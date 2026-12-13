@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // GLB 반입 검사: 저장소에 넣기 전에 용량 · 삼각형 수 · 리깅(본) · 클립 · 압축 방식 · 텍스처 크기 · 재질(금속 · 광택)을 본다.
-//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro] [--json]
+//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro | town_<소품>] [--json]
 // 검수 기준 전체(눈으로 보는 항목 포함)는 docs/3D_PROPS.md "검수 기준". 눈으로 볼 그림은 tools/glb_preview.mjs 로 뽑는다.
 // 종료 코드 1 = 반입 불가 (CI 10 MB 제한 초과, GLB 가 아님, 읽을 수 없는 압축 방식, 파일명 규칙 위반)
 // 경고만 있으면 0 (권장 예산 초과 등). 의존성 없이 GLB 의 JSON 청크만 읽는다.
 import fs from 'node:fs';
 import path from 'node:path';
+import { TOWN_PROPS, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
 
 const MB = 1024 * 1024;
 export const BUDGET = {
@@ -19,7 +20,17 @@ export const BUDGET = {
 export const SLOT_FILES = {
   pet_cat: 'pet_cat.glb', pet_cat_milk: 'pet_cat_milk.glb', pet_cat_calico: 'pet_cat_calico.glb', pet_cat_choco: 'pet_cat_choco.glb',
   intro: 'intro_cat.glb',
+  // 마을 구역 소품(data/town_content.js): town_<id> → town_<id>.glb
+  ...Object.fromEntries(Object.keys(TOWN_PROPS).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
+export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 27개 + 기본 건물)
+// 마을 소품 슬롯에서 사람이 눈으로 확인할 것
+export const TOWN_VISUAL_CHECKS = [
+  '마을 말투: 둥근 모서리 · 파스텔 · 단순한 덩어리 (사실적 질감 · 글자 · 로고 없음)',
+  '바닥이 평평하고 원점(바닥 가운데)에 서 있다 · 앞(+Z)이 큰길 쪽',
+  '무광 (금속 · 플라스틱 광택 없음), 발광은 등불 · 전구에만',
+  '위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)',
+];
 // 고양이 모델 슬롯에서 사람이 눈으로 확인할 것 (자동 검사로는 못 본다)
 export const VISUAL_CHECKS = [
   '작은 점눈 · 작은 동공 (큰 눈알 · 반짝이 눈 금지)',
@@ -115,7 +126,9 @@ export function inspectGLB(file, { slot } = {}) {
     if (m.gloss.length) warnings.push(`재질 ${m.name}: 광택 확장 ${m.gloss.join(', ')} — 무광 톤과 안 맞는다`);
     if (m.emissive) warnings.push(`재질 ${m.name}: 발광(emissive) — 낮밤 조명과 따로 논다`);
   }
-  if (slot) info.visualChecks = VISUAL_CHECKS;
+  const town = slot?.startsWith('town_');
+  if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
+  if (town && tris > TOWN_TRIS && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 마을 소품은 ${TOWN_TRIS.toLocaleString()} 이하 권장`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 
   // 경고 (권장)
@@ -138,7 +151,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2), json = args.includes('--json');
   const si = args.indexOf('--slot'), slot = si >= 0 ? args[si + 1] : undefined;
   const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--slot');
-  if (!file) { console.error('사용법: node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro] [--json]'); process.exit(2); }
+  if (!file) { console.error('사용법: node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro | town_<소품>] [--json]'); process.exit(2); }
   const r = inspectGLB(file, { slot });
   if (json) console.log(JSON.stringify(r, null, 1));
   else {

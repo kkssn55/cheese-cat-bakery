@@ -1,0 +1,4 @@
+{
+  "_doc": "마을 구역 소품 3D 슬롯 반입 목록. ready 에 적은 소품만 town_<id>.glb 를 읽는다. 비어 있으면 모든 소품을 코드 도형으로 그린다. 소품 목록 · 자리는 www/js/data/town_content.js, 규칙은 docs/3D_PROPS.md \"마을 구역 소품\".",
+  "ready": []
+}

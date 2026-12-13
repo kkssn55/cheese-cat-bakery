@@ -110,6 +110,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 교감 탭 털색 GLB (흰 · 삼색 · 검은) | 저장소 밖 (대용량) | `www/assets/models/pet_cat_{milk,calico,choco}.glb` + `props.json` 슬롯 | `node tools/check_glb.mjs <파일> --slot <슬롯>` | 이 문서 |
 | 고양이 분리 파츠 Sheet 13~16 (메인쿤 · 회색 줄무늬 · 치즈 태비 · 샴) | `art/sheets/sheet<번호>_<cat>.png` (+ 같은 이름 `.json`) | `www/assets/img/cats/<cat>/<part>.png` + `parts.json` | `tools/split_parts_sheet.py --list`, `polish/validate_sheets.py --ready polish/sheets/<번호>_<cat>.json` | `art/sheets/README.md`, `polish/README.md` "Sheet 13–16 반입과 검증" (PR #10 · #16 머지 후 `main` 에 생긴다) |
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
+| 마을 구역 소품 27종 (등불 · 화단 · 노점 · 온실 · 시소 …) | 저장소 밖 | `www/assets/models/town_<소품>.glb` + `town.json` 의 `ready` | `node tools/check_glb.mjs <파일> --slot town_<소품>` | 아래 "마을 구역 소품" |
 | 손님 파츠 시트 27~42 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~42)" |
 
 - 아트 에셋은 Antigravity 담당이 기본이다. 반입 전에 이슈로 선점한다 (`area:art`, AGENTS.md 3.1 · 7장).
@@ -293,3 +294,58 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 - [ ] AI티 금지: 쇠맛 광택 · 과한 털 디테일 · 손가락/발가락 개수 이상 · 녹은 윤곽 · 글자 같은 무늬가 없다
 - [ ] 워터마크 제거: 우하단 작은 반짝이 워터마크가 어느 파츠에도 남아 있지 않다
 - [ ] 가게와 어울림: 크레용 외곽선 · 둥근 몸, 기존 손님(곰 · 강아지 · 병아리)과 나란히 놓아도 튀지 않는다
+
+
+## 마을 구역 소품 (`town_<소품>`)
+
+마을 탑뷰의 구역이 자라면서 놓이는 건물 장식 · 놀이기구 · 노점 27종. 어떤 단계에 무엇이 어디 놓이는지는 `www/js/data/town_content.js`(`TOWN_PROPS` · `ZONE_STAGES`),
+그리는 쪽은 `www/js/game/town_props.js`. **지금 저장소에 소품 GLB 는 하나도 없고 모두 코드 도형으로 그린다**(가짜 GLB 금지).
+
+- 슬롯 · 파일: 소품 id 마다 `town_<id>` → `www/assets/models/town_<id>.glb`. 반입 목록 `www/assets/models/town.json` 의 `ready` 에 id 를 넣어야 읽는다(비어 있으면 GLB 요청 0).
+- 맞춤: GLB 는 소품 자리(폭×깊이 · 높이)에 같은 비율로 줄여 바닥 가운데를 원점에 맞춘다. 원점 = 바닥 가운데, 앞(+Z) = 큰길 쪽으로 내보낸다.
+- 폴백: 목록에 있는데 파일이 없거나 · 깨졌거나 · 메시가 없으면 **그 소품만** 코드 도형. 이유를 모아 콘솔 경고 한 줄(`[마을 소품] …`). `town.json` 이 없거나 깨지면 모두 코드 도형 + 경고 한 줄.
+- 예산: 한 파일 10 MB 이하(CI), 소품 하나 삼각형 8,000 이하 권장(한 화면에 소품 27개 + 기본 건물). 텍스처 1024.
+- 검사: `node tools/check_glb.mjs www/assets/models/town_<id>.glb --slot town_<id>` → 아래 눈 검수 → `town.json` 의 `ready` 에 추가 → `node tools/town_props_test.mjs --shot <png>` 로 그림 확인.
+- 재질: 마을 화면이 주는 재질 함수를 같이 써서(`townPropKit(THREE, { mat: kit.mat })`) 같은 색은 기본 건물과 한 덩어리로 그린다. 실측: 소품 27종을 다 놓아도 draw call +21(144 → 165).
+- 아트 에셋 기본 담당은 Antigravity. 반입 전에 이슈로 선점한다(`area:art`).
+
+### 소품 검수 (눈으로)
+
+- [ ] 마을 말투: 둥근 모서리 · 파스텔 · 단순한 덩어리 (사실적 질감 · 글자 · 로고 없음)
+- [ ] 바닥이 평평하고 원점(바닥 가운데)에 서 있다 · 앞(+Z)이 큰길 쪽
+- [ ] 무광 (금속 · 플라스틱 광택 없음), 발광은 등불 · 전구에만
+- [ ] 위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)
+
+### 슬롯 표
+
+| 구역 | 단계 | 소품 | 슬롯 · 파일 (`www/assets/models/`) | 놓는 곳 | 자리(폭×깊이 · 높이) |
+| --- | :---: | --- | --- | --- | --- |
+| 치즈냥 베이커리 | 1 | 문 옆 등불 | `town_bakery_lamps` · `town_bakery_lamps.glb` | 건물 벽 · 지붕 | 0.8 |
+| 치즈냥 베이커리 | 2 | 창가 꽃 상자 | `town_bakery_flowerbox` · `town_bakery_flowerbox.glb` | 건물 벽 · 지붕 | 0.5 |
+| 치즈냥 베이커리 | 3 | 지붕 빵 간판 | `town_bakery_roof_bread` · `town_bakery_roof_bread.glb` | 건물 벽 · 지붕 | 1.6 |
+| 문 앞 마당 | 1 | 화단 | `town_front_flowerbed` · `town_front_flowerbed.glb` | 땅 | 2.6×0.9 · 0.6 |
+| 문 앞 마당 | 2 | 벤치 | `town_front_bench` · `town_front_bench.glb` | 땅 | 1.9×0.7 · 0.9 |
+| 문 앞 마당 | 3 | 꽃 아치 | `town_front_arch` · `town_front_arch.glb` | 땅 | 3×0.5 · 2.8 |
+| 확장 예정지 | 1 | 배달함 | `town_lot_mailbox` · `town_lot_mailbox.glb` | 땅 | 0.8×0.6 · 1.2 |
+| 확장 예정지 | 2 | 배달 자전거 | `town_lot_delivery_bike` · `town_lot_delivery_bike.glb` | 땅 | 1.5×0.6 · 1.1 |
+| 확장 예정지 | 3 | 별관 화분 | `town_lot_planters` · `town_lot_planters.glb` | 땅 | 3.6×0.5 · 0.8 |
+| 분수 광장 | 1 | 광장 꽃길 | `town_plaza_flowerbeds` · `town_plaza_flowerbeds.glb` | 땅 | 9×0.8 · 0.5 |
+| 분수 광장 | 2 | 풍선 수레 | `town_plaza_balloon_cart` · `town_plaza_balloon_cart.glb` | 땅 | 1.3×0.8 · 2.6 |
+| 분수 광장 | 3 | 꽃시계 | `town_plaza_flower_clock` · `town_plaza_flower_clock.glb` | 땅 | 1.6×1.6 · 0.6 |
+| 상점가 | 1 | 과일 노점 | `town_shops_fruit_stall` · `town_shops_fruit_stall.glb` | 땅 | 1.9×1 · 1.9 |
+| 상점가 | 2 | 꽃수레 | `town_shops_flower_cart` · `town_shops_flower_cart.glb` | 땅 | 1.7×0.9 · 1.4 |
+| 상점가 | 3 | 전구 줄 | `town_shops_lights` · `town_shops_lights.glb` | 공중(전구 줄) | 0.4 |
+| 재료 농장 | 1 | 건초 더미 | `town_farm_hay` · `town_farm_hay.glb` | 땅 | 2×1.1 · 1.1 |
+| 재료 농장 | 2 | 허수아비 | `town_farm_scarecrow` · `town_farm_scarecrow.glb` | 땅 | 1.2×0.4 · 2.2 |
+| 재료 농장 | 3 | 딸기 온실 | `town_farm_greenhouse` · `town_farm_greenhouse.glb` | 땅 | 2.6×1.8 · 1.7 |
+| 정류장 | 1 | 자판기 | `town_station_vending` · `town_station_vending.glb` | 땅 | 0.9×0.7 · 1.6 |
+| 정류장 | 2 | 시계탑 | `town_station_clock` · `town_station_clock.glb` | 땅 | 0.6×0.6 · 3 |
+| 정류장 | 3 | 자전거 거치대 | `town_station_bike_rack` · `town_station_bike_rack.glb` | 땅 | 1.7×0.7 · 0.9 |
+| 냥냥 공원 | 1 | 모래 놀이터 | `town_park_sandbox` · `town_park_sandbox.glb` | 땅 | 1.7×1.7 · 0.5 |
+| 냥냥 공원 | 2 | 오리배 | `town_park_duck_boat` · `town_park_duck_boat.glb` | 연못 위 | 1.1×0.7 · 1 |
+| 냥냥 공원 | 3 | 시소 | `town_park_seesaw` · `town_park_seesaw.glb` | 땅 | 2.2×0.5 · 0.8 |
+| 이웃 마을 | 1 | 이웃 우체통 | `town_homes_mailboxes` · `town_homes_mailboxes.glb` | 땅 | 1.7×0.5 · 1.1 |
+| 이웃 마을 | 2 | 이웃 텃밭 | `town_homes_garden` · `town_homes_garden.glb` | 땅 | 2.4×1.2 · 0.6 |
+| 이웃 마을 | 3 | 빨랫줄 | `town_homes_clothesline` · `town_homes_clothesline.glb` | 땅 | 1.9×0.3 · 1.5 |
+
+- 놓는 곳이 '땅'인 소품은 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품과 안 겹침(`tools/town_content.test.mjs`). 마을 화면에 붙여 본 실측(통합 미리보기): 기본 건물과 겹침 0(벽 · 지붕에 붙는 소품과 밭 속 허수아비 제외), 걷는 캐릭터가 소품 바닥에 들어간 표본 0/669.

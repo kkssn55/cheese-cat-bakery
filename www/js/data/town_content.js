@@ -1,0 +1,170 @@
+// 마을 탑뷰 구역 콘텐츠: 구역이 열리는 조건 · 구역 단계(자라는 모습) · 단계마다 놓이는 건물/소품과 그 3D 슬롯.
+// 순수 데이터와 계산만 있다(DOM · three.js 없음). 소품을 그리는 쪽은 game/town_props.js, 마을 화면은 ui/town.js
+// (claude/fervent-pascal-5302mc, 통합 8 단계에서 들어온다 → docs/merge-checklist-v07.md 6장).
+//
+// 원칙
+// - 구역 단계는 이미 하고 있는 진행(가게 단계 · 꾸미기 · 포토카드 · 손님 수 · 재료 창고 · 알바생 · 놀이 · 쓰다듬기)에서
+//   저절로 정해진다. 새 재화 · 새 세이브 필드 · 서버 데이터가 없다. 단계는 줄지 않는다(줄지 않는 값만 쓴다).
+// - 단계가 올라도 수익 배율은 그대로다(보기만 바뀐다) → 반자동 수익 · 오븐 러시 보상표(docs/DESIGN.md)가 그대로 맞다.
+// - 광고 · 결제 · 뽑기와 묶지 않는다.
+//
+// 좌표는 마을 땅(XZ, 1 단위 ≈ 고양이 한 마리 폭). 구역 사각형은 data/town.js 의 ZONES.rect 와 같아야 한다
+// (통합 뒤에는 그쪽을 import 하고 여기 사본을 지운다 — tools/town_content.test.mjs 가 사본끼리 대조).
+import { UNLOCK_AT } from './goals.js';
+
+export const TOWN_ZONE_IDS = ['bakery', 'front', 'lot', 'plaza', 'shops', 'farm', 'station', 'park', 'homes'];
+
+/** [x0, z0, x1, z1] — data/town.js ZONES.rect 사본 */
+export const ZONE_RECT = {
+  bakery: [-15, -13, -4, -5], front: [-15, -5, -4, 1], lot: [-3, -12, 5, -2], plaza: [7, -14, 18, -1],
+  shops: [20, -13, 31, -1], farm: [-31, -14, -17, -2], station: [-31, 6, -21, 14], park: [-19, 7, 0, 20], homes: [7, 7, 31, 20],
+};
+
+/** 구역이 열리는 조건: data/goals.js 의 UNLOCK_AT 키(목표 진행). 없는 구역은 처음부터 열림 */
+export const ZONE_UNLOCK = { lot: 'expand', plaza: 'events', shops: 'shop', station: 'helpers', park: 'mini', homes: 'social' };
+export const zoneOpen = (S, id) => !ZONE_UNLOCK[id] || (S.goal?.i || 0) >= UNLOCK_AT[ZONE_UNLOCK[id]];
+
+const count = (o, f = Boolean) => Object.values(o || {}).filter(f).length;
+/** 단계를 정하는 진행 값. 모두 줄지 않는 값이다 */
+export const ZONE_METRICS = {
+  shopLv:  { label: '가게 단계',     get: (S) => S.shopLv || 1 },
+  decor:   { label: '꾸민 가구',     get: (S) => count(S.decor) },
+  cards:   { label: '포토카드',      get: (S) => count(S.cards) },
+  visits:  { label: '맞이한 손님',   get: (S) => S.stats?.visits || 0 },
+  pantry:  { label: '재료 창고 레벨', get: (S) => S.stations?.pantry || 1 },
+  helpers: { label: '알바생',        get: (S) => count(S.helpers) },
+  plays:   { label: '놀이 횟수',     get: (S) => S.mini?.plays || 0 },
+  pets:    { label: '쓰다듬기',      get: (S) => S.stats?.pets || 0 },
+};
+
+/**
+ * 구역 단계. stages[0] 은 열린 직후 모습(소품 없음 = data/town.js 가 그리는 기본 건물만).
+ * 단계마다 need(진행 값) 를 넘으면 props 가 더해진다. hint 는 카드에 보이는 다음 단계 안내.
+ */
+export const ZONE_STAGES = {
+  bakery:  { metric: 'shopLv', stages: [
+    { need: 1, name: '동네 빵집' },
+    { need: 2, name: '골목 맛집',     props: ['bakery_lamps'],      hint: '가게를 2단계로 넓히면 문 옆에 등불이 켜져요' },
+    { need: 3, name: '인기 베이커리', props: ['bakery_flowerbox'],  hint: '가게를 3단계로 넓히면 창가에 꽃 상자가 놓여요' },
+    { need: 5, name: '치즈냥 본점',   props: ['bakery_roof_bread'], hint: '가게를 5단계로 넓히면 지붕에 커다란 빵 간판이 올라가요' }] },
+  front:   { metric: 'decor', stages: [
+    { need: 0, name: '테라스 자리' },
+    { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 화단이 생겨요' },
+    { need: 6, name: '쉬어 가는 마당', props: ['front_bench'],      hint: '가구를 6개 꾸미면 마당에 벤치가 놓여요' },
+    { need: 9, name: '꽃 아치 마당',  props: ['front_arch'],        hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서요' }] },
+  lot:     { metric: 'shopLv', stages: [
+    { need: 1, name: '빈터' },
+    { need: 2, name: '별관 1층',      props: ['lot_mailbox'],       hint: '가게를 2단계로 넓히면 별관이 올라가고 배달함이 생겨요' },
+    { need: 3, name: '별관 2층',      props: ['lot_delivery_bike'], hint: '가게를 3단계로 넓히면 배달 자전거가 와요' },
+    { need: 4, name: '별관 3층',      props: ['lot_planters'],      hint: '가게를 4단계로 넓히면 별관 앞에 화분이 놓여요' }] },
+  plaza:   { metric: 'cards', stages: [
+    { need: 0, name: '분수 광장' },
+    { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds'],  hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생겨요' },
+    { need: 5, name: '풍선 광장',     props: ['plaza_balloon_cart'], hint: '포토카드를 5장 모으면 풍선 수레가 와요' },
+    { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock'], hint: '포토카드를 8장 모으면 꽃시계가 피어요' }] },
+  shops:   { metric: 'visits', stages: [
+    { need: 0, name: '상점가' },
+    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall'], hint: '손님 150마리를 맞이하면 과일 노점이 서요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart'], hint: '손님 600마리를 맞이하면 꽃수레가 와요' },
+    { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
+  farm:    { metric: 'pantry', stages: [
+    { need: 1, name: '밀밭' },
+    { need: 3,  name: '건초 농장',     props: ['farm_hay'],          hint: '재료 창고를 3레벨로 올리면 건초 더미가 쌓여요' },
+    { need: 6,  name: '허수아비 농장', props: ['farm_scarecrow'],    hint: '재료 창고를 6레벨로 올리면 허수아비가 밭을 지켜요' },
+    { need: 10, name: '온실 농장',     props: ['farm_greenhouse'],   hint: '재료 창고를 10레벨로 올리면 딸기 온실이 생겨요' }] },
+  station: { metric: 'helpers', stages: [
+    { need: 0, name: '정류장' },
+    { need: 1, name: '자판기 정류장', props: ['station_vending'],   hint: '알바생을 1명 모집하면 자판기가 놓여요' },
+    { need: 3, name: '시계 정류장',   props: ['station_clock'],     hint: '알바생을 3명 모집하면 시계탑이 서요' },
+    { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
+  park:    { metric: 'plays', stages: [
+    { need: 0, name: '냥냥 공원' },
+    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox'],      hint: '놀이를 한 번 하면 모래 놀이터가 생겨요' },
+    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat'],    hint: '놀이를 5번 하면 연못에 오리배가 떠요' },
+    { need: 15, name: '시소 공원',     props: ['park_seesaw'],       hint: '놀이를 15번 하면 시소가 놓여요' }] },
+  homes:   { metric: 'pets', stages: [
+    { need: 0, name: '이웃 마을' },
+    { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes'],   hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생겨요' },
+    { need: 50,  name: '텃밭 골목',    props: ['homes_garden'],      hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭이 생겨요' },
+    { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸려요' }] },
+};
+
+/**
+ * 소품. zone · at(마을 좌표 [x, z]) · rot(y 회전, 라디안) · foot(바닥 차지 [폭, 깊이], 땅 위 소품만) · h(높이, GLB 맞춤용)
+ * mount: 'ground'(땅 · 다른 소품과 겹치면 안 됨) | 'wall'(건물 벽 · 지붕에 붙음, 바닥 차지 없음) | 'air'(공중 줄 · 바닥 차지 없음) | 'water'(연못 위)
+ * 3D 슬롯 이름은 town_<id>, 파일은 www/assets/models/town_<id>.glb (없으면 game/town_props.js 가 코드 도형으로 그린다)
+ */
+export const TOWN_PROPS = {
+  bakery_lamps:       { zone: 'bakery',  name: '문 옆 등불',     at: [-9.5, -6.1],  rot: 0, mount: 'wall',   h: 0.8 },
+  bakery_flowerbox:   { zone: 'bakery',  name: '창가 꽃 상자',   at: [-9.5, -6.0],  rot: 0, mount: 'wall',   h: 0.5 },
+  bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   h: 1.6 },
+  front_flowerbed:    { zone: 'front',   name: '화단',           at: [-13.3, 0.2],  rot: 0, mount: 'ground', foot: [2.6, 0.9], h: 0.6 },
+  front_bench:        { zone: 'front',   name: '벤치',           at: [-6.2, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
+  front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [3.0, 0.5], h: 2.8, walkThrough: true },
+  lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
+  lot_delivery_bike:  { zone: 'lot',     name: '배달 자전거',    at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
+  lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [0.6, -4.6],   rot: 0, mount: 'ground', foot: [3.6, 0.5], h: 0.8 },
+  plaza_flowerbeds:   { zone: 'plaza',   name: '광장 꽃길',      at: [12.5, -1.9],  rot: 0, mount: 'ground', foot: [9.0, 0.8], h: 0.5, gap: 2.6 },
+  plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
+  plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
+  shops_fruit_stall:  { zone: 'shops',   name: '과일 노점',      at: [22.4, -3.6],  rot: 0, mount: 'ground', foot: [1.9, 1.0], h: 1.9 },
+  shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
+  shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    h: 0.4 },
+  farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
+  farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
+  farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -4.6], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 },
+  station_vending:    { zone: 'station', name: '자판기',         at: [-29.6, 10.0], rot: Math.PI / 2, mount: 'ground', foot: [0.9, 0.7], h: 1.6 },
+  station_clock:      { zone: 'station', name: '시계탑',         at: [-22.7, 8.5],  rot: 0, mount: 'ground', foot: [0.6, 0.6], h: 3.0 },
+  station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
+  park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-12.4, 10.4], rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
+  park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
+  park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
+  homes_mailboxes:    { zone: 'homes',   name: '이웃 우체통',    at: [14.1, 13.9],  rot: 0, mount: 'ground', foot: [1.7, 0.5], h: 1.1 },
+  homes_garden:       { zone: 'homes',   name: '이웃 텃밭',      at: [22.0, 14.0],  rot: 0, mount: 'ground', foot: [2.4, 1.2], h: 0.6 },
+  homes_clothesline:  { zone: 'homes',   name: '빨랫줄',         at: [29.4, 13.6],  rot: 0, mount: 'ground', foot: [1.9, 0.3], h: 1.5 },
+};
+export const townPropSlot = (id) => `town_${id}`;
+export const townPropFile = (id) => `town_${id}.glb`;
+
+/** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */
+export function zoneStage(S, id) {
+  if (!zoneOpen(S, id)) return -1;
+  const { metric, stages } = ZONE_STAGES[id];
+  const v = ZONE_METRICS[metric].get(S);
+  let st = 0;
+  for (let i = 1; i < stages.length; i++) if (v >= stages[i].need) st = i;
+  return st;
+}
+
+/** 지금 단계까지 놓인 소품 id (잠긴 구역은 빈 목록) */
+export function zoneProps(S, id) {
+  const st = zoneStage(S, id);
+  return ZONE_STAGES[id].stages.slice(1, st + 1).flatMap((s) => s.props || []);
+}
+
+/** 구역 카드에 보일 것: 열림 · 단계 이름 · n/최대 · 다음 단계 안내와 진행(have/need) */
+export function zoneInfo(S, id) {
+  const def = ZONE_STAGES[id], st = zoneStage(S, id), max = def.stages.length - 1;
+  const m = ZONE_METRICS[def.metric], have = m.get(S);
+  const nx = st >= 0 && st < max ? def.stages[st + 1] : null;
+  return {
+    id, open: st >= 0, stage: Math.max(0, st), max, name: def.stages[Math.max(0, st)].name, props: zoneProps(S, id),
+    next: nx && { name: nx.name, hint: nx.hint, label: m.label, have: Math.min(have, nx.need), need: nx.need },
+  };
+}
+
+/** 모든 구역 단계 { id: stage } — 저장하지 않는다(진행 값에서 매번 계산). 단계가 오른 구역 찾기에 쓴다 */
+export const townStages = (S) => Object.fromEntries(TOWN_ZONE_IDS.map((id) => [id, zoneStage(S, id)]));
+
+/** 이전 townStages 와 비교해 새로 열린 구역 · 단계가 오른 구역 (마을 화면이 토스트 · 반짝임에 쓴다) */
+export function townChanges(prev, S) {
+  const now = townStages(S), out = [];
+  for (const id of TOWN_ZONE_IDS) {
+    if (prev[id] === undefined || now[id] <= prev[id]) continue;
+    const st = ZONE_STAGES[id].stages[now[id]];
+    out.push(prev[id] < 0
+      ? { id, kind: 'open', stage: now[id] }
+      : { id, kind: 'grow', stage: now[id], name: st.name, props: ZONE_STAGES[id].stages.slice(prev[id] + 1, now[id] + 1).flatMap((s) => s.props || []) });
+  }
+  return out;
+}

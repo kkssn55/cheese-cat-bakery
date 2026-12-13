@@ -135,3 +135,38 @@ git push origin claude/semi-auto-core
 3. **[터치 영역] 폰에서 "◀ 가게로" 버튼이 작다.** 실제 크기 70×27(SE) · 74×28 · 81×31px — 44pt 권장보다 낮다. 화면 축소 비율을 감안해 폰에서 높이를 키운다(iPad · 데스크톱은 48~52px 로 충분).
 4. (작음) 가게 구역에 "치즈냥 베이커리" 이름표와 3D 간판 글자가 함께 보여 같은 글이 두 번 나온다.
 5. (연결 대기) 마을 고양이는 코드 3D 고양이다. Tripo 털색 GLB(`pet_cat_<coat>`)는 반입되면 교감 화면과 같은 슬롯을 마을에서도 읽게 한다 — 통합 뒤 작업.
+
+
+### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
+
+#14 에 들어간 `www/js/data/town_content.js`(구역 열림 · 단계 · 소품 자리) · `www/js/game/town_props.js`(소품 그리기 · GLB 슬롯) · `www/assets/models/town.json` 을
+마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 다섯 군데다. 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음).
+
+```js
+// 1) import
+import { TOWN_ZONE_IDS, zoneOpen, zoneInfo, zoneProps } from '../data/town_content.js';
+import { townPropKit, loadTownGLBs, buildTownProps, disposeTownGLBs } from '../game/town_props.js';
+// 2) 잠금 판정을 한곳으로 (data/town.js ZONES 의 unlock 필드는 지운다)
+export const zoneUnlocked = (z) => zoneOpen(S, z.id);
+// 3) initGL: buildTown(t) 바로 앞
+t.townGLBs = await loadTownGLBs(THREE); t.propKit = townPropKit(THREE, { mat: kit.mat });
+// 4) buildTown 끝, mergeStatic(t) 바로 앞
+scene.add(buildTownProps(THREE, t.propKit, TOWN_ZONE_IDS.flatMap((id) => zoneProps(S, id)), t.townGLBs.glbs).group);
+// 5) 구역 카드(select)에 단계 줄, disposeGL 에 정리
+const i = zoneInfo(S, z.id); // i.name · i.stage/i.max · i.next?.hint · i.next?.have/need
+t.propKit?.dispose(); disposeTownGLBs(t.townGLBs.glbs);
+```
+
+실측 (데스크톱 1280×720, 후반 상태 = 모든 구역 3단계, 소품 27종):
+
+| 항목 | 결과 |
+| --- | --- |
+| 콘솔 오류 · 경고 | 0 · 0 |
+| 기본 건물과 겹침 | 0 (벽 · 지붕 소품 — 등불 · 빵 간판 — 과 밭 속 허수아비는 일부러 붙임) |
+| 걷는 캐릭터가 소품 바닥 안 | 0 / 669 표본 (8초) |
+| draw calls (입구 화면) | 144 → 165 (재질을 마을과 같이 써서 소품 수만큼 늘지 않음. 따로 쓰면 232) |
+| 프레임 | 1.25 → 1.44 ms |
+| 구역 카드 | 초반 "테라스 자리 0/3단계 · 다음: 가구를 3개 꾸미면 마당에 화단이 생겨요 (꾸민 가구 0/3)", 후반 "꽃 아치 마당 3/3단계 · 다 자랐어요" (9곳 모두 확인) |
+
+- 그림: `docs/screenshots/town_zones_preview_front.png` (후반 상태 문 앞 마당 — 등불 · 창가 꽃 상자 · 지붕 빵 간판 · 화단 · 꽃 아치 · 벤치 · 별관 소품, 카드에 단계 줄).
+- 통합 뒤 `town_content.js` 의 `ZONE_RECT` 사본을 `data/town.js` 에서 import 하도록 바꾸고, 스모크 테스트에 "후반 상태로 마을을 열면 소품 27개 · 구역 카드 단계 줄" 단계를 더한다.

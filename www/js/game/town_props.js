@@ -1,0 +1,242 @@
+// 마을 구역 소품(건물 장식 · 놀이기구 · 노점 …)을 three.js 로 만든다. 어떤 소품이 어디에 놓이는지는 data/town_content.js.
+//
+// - 3D 슬롯: www/assets/models/town.json 의 ready 에 적은 소품만 www/assets/models/town_<id>.glb 를 읽는다.
+//   GLB 는 소품 자리(foot · h)에 맞춰 줄이고 바닥 가운데를 맞춘다. 없거나 못 읽으면 그 소품만 코드 도형으로 그린다.
+//   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
+// - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
+// - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
+import { TOWN_PROPS, townPropFile } from '../data/town_content.js';
+
+export const TOWN_MANIFEST = 'town.json';
+export const TOWN_WARN = '[마을 소품]';
+
+/**
+ * 재질 · 도형 꾸러미. dispose() 로 한꺼번에 푼다.
+ * shared.mat 을 주면 그 재질 함수(마을 화면의 kit.mat)를 같이 써서 같은 색은 같은 재질 → 마을의 정적 메시 합치기에서
+ * 기본 건물과 한 덩어리로 그려진다(draw call 이 소품 수만큼 늘지 않는다). 그 재질은 주인이 푼다.
+ */
+export function townPropKit(THREE, shared = {}) {
+  const mats = new Map(), geos = {};
+  const mat = shared.mat || ((color, extra) => {
+    const key = color + (extra ? JSON.stringify(extra) : '');
+    if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra }));
+    return mats.get(key);
+  });
+  const G = (name, make) => (geos[name] ||= make());
+  return {
+    mat,
+    box: () => G('box', () => new THREE.BoxGeometry(1, 1, 1)),
+    cyl: () => G('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14)),
+    cone: () => G('cone', () => new THREE.ConeGeometry(1, 1, 10)),
+    ball: () => G('ball', () => new THREE.IcosahedronGeometry(1, 1)),
+    torus: () => G('torus', () => new THREE.TorusGeometry(1, 0.12, 6, 18, Math.PI)),
+    dispose() { mats.forEach((m) => m.dispose()); Object.values(geos).forEach((g) => g.dispose()); },
+  };
+}
+
+// ───────── 코드 도형 소품 ─────────
+const WOOD = '#c98a54', WOOD_D = '#8a6a52', CREAM = '#fffaf0', LEAF = '#8fd06e', POT = '#d8835a';
+const BLOOM = ['#ff8fa3', '#ffd36a', '#b49af0', '#ffb07a'];
+
+function maker(THREE, kit, root) {
+  const add = (geo, color, [x, y, z], [sx, sy, sz], rot, extra) => {
+    const m = new THREE.Mesh(geo, kit.mat(color, extra));
+    m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+    if (rot) m.rotation.set(...rot);
+    root.add(m);
+    return m;
+  };
+  return {
+    add,
+    /** 바닥 중앙 (x, z), 아래 높이 y 부터 hgt 만큼 */
+    block: (x, z, w, d, hgt, color, y = 0, rot) => add(kit.box(), color, [x, y + hgt / 2, z], [w, hgt, d], rot),
+    post: (x, z, hgt, color = WOOD_D, r = 0.06, y = 0) => add(kit.cyl(), color, [x, y + hgt / 2, z], [r, hgt, r]),
+    ball: (x, y, z, r, color, extra) => add(kit.ball(), color, [x, y, z], [r, r * 0.92, r], null, extra),
+    flowers: (x, z, w, d, y, n = 6) => {
+      for (let i = 0; i < n; i++) {
+        const u = n > 1 ? i / (n - 1) - 0.5 : 0;
+        add(kit.ball(), BLOOM[i % BLOOM.length], [x + u * w, y + 0.12, z + ((i % 2) - 0.5) * d * 0.5], [0.17, 0.15, 0.17]);
+      }
+    },
+    bulbs: (x0, x1, z, y, sag, n) => {
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, x = x0 + (x1 - x0) * u, yy = y - sag * 4 * u * (1 - u);
+        add(kit.ball(), BLOOM[i % BLOOM.length], [x, yy, z], [0.09, 0.11, 0.09], null, { emissive: 0x6b5a20 });
+      }
+      const len = Math.abs(x1 - x0);
+      add(kit.box(), WOOD_D, [(x0 + x1) / 2, y - sag * 0.6, z], [len, 0.02, 0.02]);
+    },
+  };
+}
+
+/** 소품 id → (THREE, kit, root, P) 로 도형을 붙이는 함수. 치수는 TOWN_PROPS 의 foot · h 와 맞춘다 */
+const RECIPES = {
+  // 베이커리 벽 · 지붕: 원점 = 문 앞 벽(z = -6.1), 지붕은 용마루 가운데
+  bakery_lamps: (P) => { for (const s of [-1, 1]) { P.block(s * 1.25, -0.05, 0.12, 0.3, 0.08, WOOD_D, 2.45); P.ball(s * 1.25, 2.2, 0.12, 0.2, '#fff1b8', { emissive: 0x806020 }); P.block(s * 1.25, 0.12, 0.26, 0.26, 0.06, WOOD_D, 2.42); } },
+  bakery_flowerbox: (P) => { for (const s of [-1, 1]) { P.block(s * 3, 0.1, 2.0, 0.35, 0.25, WOOD, 0.55); P.flowers(s * 3, 0.1, 1.7, 0.3, 0.8, 6); } },
+  bakery_roof_bread: (P) => {
+    P.post(-0.5, 0, 0.5, WOOD_D, 0.06, 6.3); P.post(0.5, 0, 0.5, WOOD_D, 0.06, 6.3);
+    P.add(P.kitBall, '#e9a95a', [0, 7.15, 0], [0.85, 0.45, 0.42]);
+    for (const x of [-0.4, 0, 0.4]) P.block(x, 0.38, 0.08, 0.06, 0.32, '#c27a3a', 7.25, [0, 0, 0.35]);
+  },
+  // 문 앞 마당
+  front_flowerbed: (P) => { P.block(0, 0, 2.6, 0.9, 0.22, '#c99a6b'); P.block(0, 0, 2.4, 0.7, 0.26, '#8a5a3a'); P.flowers(0, 0, 2.2, 0.6, 0.3, 9); },
+  front_bench: (P) => { P.block(0, 0, 1.8, 0.55, 0.1, WOOD, 0.42); P.block(0, -0.25, 1.8, 0.1, 0.45, WOOD, 0.5); for (const x of [-0.75, 0.75]) P.block(x, 0, 0.1, 0.5, 0.42, WOOD_D); },
+  front_arch: (P) => {
+    for (const s of [-1, 1]) { P.post(s * 1.4, 0, 2.2, CREAM, 0.08); P.block(s * 1.4, 0, 0.35, 0.35, 0.18, '#e2a46c'); }
+    P.add(P.kitTorus, CREAM, [0, 2.2, 0], [1.4, 1.4, 1.4]);
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; P.ball(Math.cos(a) * 1.4, 2.2 + Math.sin(a) * 1.4, 0, 0.16, i % 2 ? LEAF : BLOOM[i % 4]); }
+  },
+  // 확장 예정지
+  lot_mailbox: (P) => { P.post(0, 0, 0.8, WOOD_D, 0.06); P.block(0, 0, 0.7, 0.5, 0.45, '#e8885a', 0.75); P.block(0, 0.26, 0.4, 0.02, 0.06, CREAM, 0.95); },
+  lot_delivery_bike: (P) => {
+    for (const x of [-0.5, 0.5]) P.add(P.kitCyl, '#5d5d6b', [x, 0.3, 0], [0.3, 0.06, 0.3], [Math.PI / 2, 0, 0]);
+    P.block(0, 0, 1.0, 0.08, 0.08, '#6fa7d9', 0.45, [0, 0, 0.15]); P.post(0.45, 0, 0.5, '#6fa7d9', 0.04, 0.4);
+    P.block(-0.55, 0, 0.5, 0.45, 0.35, '#ffd36a', 0.55); P.block(0.45, 0, 0.08, 0.5, 0.05, '#5d5d6b', 0.95);
+  },
+  lot_planters: (P) => { for (const x of [-1.5, -0.5, 0.5, 1.5]) { P.add(P.kitCyl, POT, [x, 0.22, 0], [0.22, 0.44, 0.22]); P.ball(x, 0.62, 0, 0.3, LEAF); } },
+  // 분수 광장
+  plaza_flowerbeds: (P) => { for (const s of [-1, 1]) { const x = s * 2.9; P.block(x, 0, 3.2, 0.8, 0.18, '#e2d2b6'); P.block(x, 0, 3.0, 0.6, 0.22, '#8a5a3a'); P.flowers(x, 0, 2.7, 0.5, 0.25, 8); } },
+  plaza_balloon_cart: (P) => {
+    P.block(0, 0, 1.1, 0.7, 0.45, '#f59a8a', 0.3); P.block(0, 0, 1.2, 0.8, 0.06, CREAM, 0.75);
+    for (const x of [-0.4, 0.4]) P.add(P.kitCyl, '#5d5d6b', [x, 0.18, 0.36], [0.18, 0.05, 0.18], [Math.PI / 2, 0, 0]);
+    P.post(0, -0.1, 1.2, WOOD_D, 0.03, 0.8);
+    [['#ff8fa3', -0.3, 2.2], ['#ffd36a', 0.05, 2.42], ['#b49af0', 0.36, 2.18], ['#8fd4f2', 0.0, 1.98]].forEach(([c, x, y]) => P.ball(x, y, -0.1, 0.22, c));
+  },
+  plaza_flower_clock: (P) => {
+    P.add(P.kitCyl, '#e2d2b6', [0, 0.08, 0], [0.8, 0.16, 0.8]); P.add(P.kitCyl, '#8fd06e', [0, 0.18, 0], [0.7, 0.06, 0.7]);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.ball(Math.cos(a) * 0.58, 0.26, Math.sin(a) * 0.58, 0.09, BLOOM[i % 4]); }
+    P.block(0, -0.18, 0.06, 0.36, 0.05, '#7a4e36', 0.3); P.block(0.12, 0, 0.26, 0.05, 0.05, '#7a4e36', 0.3);
+  },
+  // 상점가
+  shops_fruit_stall: (P) => {
+    P.block(0, 0, 1.8, 0.9, 0.7, WOOD); for (const x of [-0.85, 0.85]) P.post(x, -0.35, 1.8, WOOD_D, 0.05);
+    for (let k = 0; k < 4; k++) P.block(-0.68 + k * 0.45, -0.05, 0.45, 1.05, 0.08, k % 2 ? CREAM : '#8fbf5a', 1.75, [0.25, 0, 0]);
+    for (let i = 0; i < 6; i++) P.ball(-0.6 + i * 0.24, 0.78, 0.1, 0.11, ['#f2735c', '#ffb07a', '#ffd36a'][i % 3]);
+  },
+  shops_flower_cart: (P) => {
+    P.block(0, 0, 1.4, 0.7, 0.4, '#8fd4f2', 0.35); for (const x of [-0.45, 0.45]) P.add(P.kitCyl, '#5d5d6b', [x, 0.2, 0.36], [0.2, 0.05, 0.2], [Math.PI / 2, 0, 0]);
+    P.block(0.8, 0, 0.4, 0.06, 0.06, WOOD_D, 0.65); P.flowers(0, 0, 1.2, 0.5, 0.75, 8); P.flowers(0, 0, 0.9, 0.3, 0.95, 5);
+  },
+  shops_lights: (P) => { for (const x of [-3.7, 0, 3.7]) P.bulbs(x - 1.5, x + 1.5, 0, 2.05, 0.25, 8); },
+  // 재료 농장
+  farm_hay: (P) => { for (const [x, y] of [[-0.45, 0.36], [0.45, 0.36], [0, 0.96]]) P.add(P.kitCyl, '#f2d36b', [x, y, 0], [0.36, 0.88, 0.36], [0, 0, Math.PI / 2]); },
+  farm_scarecrow: (P) => {
+    P.post(0, 0, 1.7, WOOD_D, 0.05); P.block(0, 0, 1.1, 0.07, 0.07, WOOD_D, 1.3);
+    P.block(0, 0, 0.5, 0.3, 0.55, '#6fa7d9', 0.95); P.ball(0, 1.75, 0, 0.22, '#f2d36b');
+    P.add(P.kitCone, '#c98a54', [0, 2.05, 0], [0.38, 0.3, 0.38]);
+  },
+  farm_greenhouse: (P) => {
+    P.block(0, 0, 2.6, 1.8, 1.1, '#cfeefa', 0, null); P.block(0, 0, 2.62, 1.82, 0.12, CREAM, 0);
+    P.add(P.kitCyl, '#cfeefa', [0, 1.1, 0], [0.9, 2.6, 0.9], [0, 0, Math.PI / 2]);
+    for (const x of [-0.8, 0, 0.8]) P.block(x, 0.92, 0.5, 0.04, 0.3, '#f2735c', 0.2);
+  },
+  // 정류장
+  station_vending: (P) => { P.block(0, 0, 0.85, 0.65, 1.5, '#f2735c'); P.block(0, 0.33, 0.6, 0.02, 0.7, '#cfeefa', 0.6); P.block(0.25, 0.33, 0.12, 0.03, 0.3, CREAM, 0.2); },
+  station_clock: (P) => { P.post(0, 0, 2.4, '#7f8aa3', 0.09); P.add(P.kitCyl, CREAM, [0, 2.6, 0], [0.32, 0.12, 0.32], [Math.PI / 2, 0, 0]); P.block(0, 0.07, 0.03, 0.02, 0.22, '#5d5d6b', 2.55); P.block(0.06, 0.07, 0.14, 0.02, 0.03, '#5d5d6b', 2.6); },
+  station_bike_rack: (P) => { P.block(0, 0, 1.7, 0.08, 0.08, '#7f8aa3', 0.05); for (const x of [-0.6, 0, 0.6]) P.add(P.kitTorus, '#7f8aa3', [x, 0.1, 0], [0.32, 0.6, 0.32], [0, Math.PI / 2, 0]); },
+  // 냥냥 공원
+  park_sandbox: (P) => { P.block(0, 0, 1.7, 1.7, 0.22, WOOD); P.block(0, 0, 1.45, 1.45, 0.24, '#f2dca0'); P.block(0.35, 0.3, 0.3, 0.3, 0.12, '#f2735c', 0.24); P.add(P.kitCone, '#ffd36a', [-0.35, 0.36, -0.3], [0.2, 0.24, 0.2]); },
+  park_duck_boat: (P) => { P.block(0, 0, 1.0, 0.6, 0.3, CREAM, 0.05); P.ball(0.45, 0.55, 0, 0.2, CREAM); P.add(P.kitCone, '#ffb07a', [0.66, 0.52, 0], [0.06, 0.14, 0.06], [0, 0, -Math.PI / 2]); P.block(-0.1, 0, 0.4, 0.5, 0.06, '#6fa7d9', 0.36); },
+  park_seesaw: (P) => { P.block(0, 0, 0.3, 0.3, 0.32, '#f2735c'); P.block(0, 0, 2.2, 0.22, 0.08, '#ffd36a', 0.32, [0, 0, 0.12]); for (const s of [-1, 1]) P.block(s * 0.95, 0, 0.06, 0.3, 0.2, '#6fa7d9', 0.4 - s * 0.12); },
+  // 이웃 마을
+  homes_mailboxes: (P) => { for (const [x, c] of [[-0.6, '#f2735c'], [0, '#6fa7d9'], [0.6, '#8fbf5a']]) { P.post(x, 0, 0.75, WOOD_D, 0.04); P.block(x, 0, 0.42, 0.4, 0.3, c, 0.72); } },
+  homes_garden: (P) => { P.block(0, 0, 2.4, 1.2, 0.16, WOOD); P.block(0, 0, 2.2, 1.0, 0.2, '#8a5a3a'); for (let i = 0; i < 8; i++) P.ball(-0.9 + (i % 4) * 0.6, 0.32, (i < 4 ? -0.25 : 0.25), 0.15, i % 3 ? LEAF : '#f2735c'); },
+  homes_clothesline: (P) => { for (const x of [-0.9, 0.9]) P.post(x, 0, 1.4, WOOD_D, 0.04); P.block(0, 0, 1.8, 0.02, 0.02, CREAM, 1.35); [['#ffd36a', -0.45], ['#f59a8a', 0.05], ['#8fd4f2', 0.5]].forEach(([c, x]) => P.block(x, 0, 0.36, 0.03, 0.42, c, 0.92)); },
+};
+export const TOWN_RECIPES = Object.keys(RECIPES);
+
+function buildCode(THREE, kit, id) {
+  const root = new THREE.Group();
+  const P = maker(THREE, kit, root);
+  P.kitBall = kit.ball(); P.kitCyl = kit.cyl(); P.kitCone = kit.cone(); P.kitTorus = kit.torus();
+  RECIPES[id](P);
+  return root;
+}
+
+/** GLB 장면을 소품 자리에 맞춘다: 바닥 가운데를 원점에, foot(폭 · 깊이)와 h 안에 들어가게 같은 비율로 줄인다 */
+function fitGLB(THREE, scene, def) {
+  const model = scene.clone(true);
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+  const lim = [def.foot?.[0] ?? Infinity, def.h ?? Infinity, def.foot?.[1] ?? Infinity];
+  const s = Math.min(lim[0] / (size.x || 1), lim[1] / (size.y || 1), lim[2] / (size.z || 1));
+  const k = Number.isFinite(s) && s > 0 ? s : 1;
+  model.scale.multiplyScalar(k);
+  const c = box.getCenter(new THREE.Vector3());
+  model.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+  const root = new THREE.Group(); root.add(model);
+  return root;
+}
+
+/** 소품 하나: { obj(마을 좌표에 놓인 Group), src: 'glb' | 'code' } */
+export function buildTownProp(THREE, kit, id, glbs = new Map()) {
+  const def = TOWN_PROPS[id];
+  if (!def || !RECIPES[id]) throw new Error(`알 수 없는 마을 소품: ${id}`);
+  const g = glbs.get(id);
+  const obj = g ? fitGLB(THREE, g, def) : buildCode(THREE, kit, id);
+  obj.position.set(def.at[0], def.mount === 'water' ? 0.06 : 0, def.at[1]);
+  obj.rotation.y = def.rot || 0;
+  obj.userData = { townProp: id, src: g ? 'glb' : 'code' };
+  return { obj, src: g ? 'glb' : 'code' };
+}
+
+/** 여러 소품을 한 Group 으로 (zoneProps 결과를 그대로 넘긴다) */
+export function buildTownProps(THREE, kit, ids, glbs) {
+  const group = new THREE.Group();
+  const src = {};
+  for (const id of ids) { const r = buildTownProp(THREE, kit, id, glbs); group.add(r.obj); src[id] = r.src; }
+  return { group, src };
+}
+
+/**
+ * 3D 슬롯 읽기. town.json 의 ready 에 적은 소품만 GLB 를 받는다(meshopt 압축 포함).
+ * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]] }. 실패는 모아서 경고 한 줄.
+ */
+export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
+  const out = { glbs: new Map(), ready: [], loaded: [], failed: [] };
+  let list;
+  try {
+    const r = await fetch(base + TOWN_MANIFEST);
+    if (!r.ok) throw new Error(`${TOWN_MANIFEST} 없음 (${r.status})`);
+    list = (await r.json()).ready;
+    if (!Array.isArray(list)) throw new Error(`${TOWN_MANIFEST} 의 ready 가 목록이 아님`);
+  } catch (e) {
+    console.warn(`${TOWN_WARN} ${e.message || e} → 소품은 모두 코드 도형`);
+    return out;
+  }
+  out.ready = list.slice();
+  if (!list.length) return out;
+  let loader;
+  try {
+    const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');
+    const { MeshoptDecoder } = await import('../../vendor/three/addons/libs/meshopt_decoder.module.js');
+    loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  } catch (e) {
+    console.warn(`${TOWN_WARN} GLB 로더를 못 읽음 → 소품은 모두 코드 도형`, e);
+    return out;
+  }
+  await Promise.all(list.map(async (id) => {
+    if (!TOWN_PROPS[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    try {
+      const gltf = await loader.loadAsync(base + townPropFile(id));
+      let meshes = 0;
+      gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
+      if (!meshes) throw new Error('메시가 없음');
+      out.glbs.set(id, gltf.scene); out.loaded.push(id);
+    } catch (e) {
+      out.failed.push([id, String(e?.message || e).slice(0, 80)]);
+    }
+  }));
+  if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
+  return out;
+}
+
+/** loadTownGLBs 가 받은 장면의 도형 · 재질 · 텍스처를 푼다 */
+export function disposeTownGLBs(glbs) {
+  for (const scene of glbs.values()) scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry?.dispose();
+    for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v && v.isTexture) v.dispose(); m.dispose(); }
+  });
+  glbs.clear();
+}
