@@ -16,6 +16,7 @@ import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
+import { createCat3D } from './cat3d.js';
 import { dayState } from '../game/daynight.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
@@ -81,6 +82,7 @@ export function closeLive() {
   $('#hud-menu').hidden = true;
   if (!live) return false;
   live.el.remove();
+  live.close?.();
   live = null;
   return true;
 }
@@ -226,16 +228,33 @@ export function openHire() {
 // ───────── 내 고양이 (육성) ─────────
 export function openCatRoom() {
   closeLive();
-  const cv = h('canvas', { class: 'cat-canvas', width: 440, height: 530 });
+  // 3D 고양이(기본). WebGL 을 못 쓰면 2D 그림으로 폴백한다.
+  const cv3 = h('canvas', { class: 'cat-canvas3d' });
+  const cv = h('canvas', { class: 'cat-canvas', width: 440, height: 530, hidden: true });
   const drawCat = () => {
     const c = img.mycat, x = cv.getContext('2d');
     x.clearRect(0, 0, cv.width, cv.height);
     x.drawImage(c, 0, 0, c.width, c.height, 0, 0, cv.width, cv.width * c.height / c.width);
   };
-  drawCat();
-  const stage = h('div', { class: 'cat-stage' }, cv, h('p', { class: 'cat-tip' }, '쓰다듬어 주세요'));
+  const tip = h('p', { class: 'cat-tip' }, '쓰다듬어 주세요');
+  const stage = h('div', { class: 'cat-stage' }, cv3, cv, tip);
+  let cat3d = null, closed = false, purring = false;
+  createCat3D(cv3, {
+    accessory: S.cat.accessory,
+    onPurr: (lv) => {
+      sfx.purr(lv);
+      const now = lv > 0.45;
+      if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
+    },
+  }).then((c) => {
+    if (closed) { c?.dispose(); return; }
+    if (c) { cat3d = c; stage.dataset.mode = '3d'; window.__cat3d = c; }
+    else { cv3.hidden = true; cv.hidden = false; drawCat(); stage.dataset.mode = '2d'; }
+  });
   let lastPet = 0, down = false;
   const pet = (e) => {
+    const zone = cat3d ? cat3d.pet(e.clientX, e.clientY) : 'head';
+    if (!zone) return;
     const now = performance.now();
     if (now - lastPet < 220) return;
     lastPet = now;
@@ -245,12 +264,19 @@ export function openCatRoom() {
     heart.style.top = (e.clientY - r.top) * k + 'px';
     stage.append(heart);
     setTimeout(() => heart.remove(), 800);
-    sfx.tap();
+    if (!cat3d) sfx.tap();
     update();
   };
-  cv.addEventListener('pointerdown', (e) => { down = true; pet(e); });
-  cv.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse' && e.buttons) pet(e); });
-  window.addEventListener('pointerup', () => { down = false; }, { once: false });
+  const onUp = () => { down = false; cat3d?.release(); };
+  for (const c of [cv3, cv]) {
+    c.addEventListener('pointerdown', (e) => { down = true; pet(e); });
+    c.addEventListener('pointermove', (e) => {
+      if (down || e.pointerType === 'mouse' && e.buttons) pet(e);
+      else cat3d?.look(e.clientX, e.clientY);
+    });
+  }
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 
   const side = h('div', { class: 'cat-side' });
   const update = () => {
@@ -270,14 +296,14 @@ export function openCatRoom() {
       h('p', { class: 'fx-line' }, `우리 가게 판매가 +${(c.level - 1) * 3}% · 쓰다듬기 ${c.petEnergy}/${R.PET_ENERGY_MAX}`),
       h('h3', {}, '간식 주기'),
       h('div', { class: 'row' }, TREATS.map((t) =>
-        h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); update(); } } },
+        h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
           h('b', {}, t.name), h('span', {}, `♥+${t.love}`), coin(fmt(t.cost))))),
       h('h3', {}, '꾸미기'),
       h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
         const ok = G.accessoryUnlocked(a);
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
-          onTap: () => { c.accessory = a.id; composeMyCat(a.id); drawCat(); saveState(); update(); },
+          onTap: () => { c.accessory = a.id; composeMyCat(a.id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
         }, a.name, !ok && h('small', {}, a.iap ? '스타터 팩' : `Lv.${a.needLv}`));
       })),
       h('div', { class: 'row left' },
@@ -300,7 +326,17 @@ export function openCatRoom() {
     h('div', { class: 'panel cat-room', onTap: () => {} },
       h('button', { class: 'x', onTap: closeLive }, '×'), stage, side));
   $('#layer-pop').append(el);
-  live = { el, update: () => { if (S.gold !== update.g) { update.g = S.gold; update(); } } };
+  live = {
+    el,
+    update: () => { if (S.gold !== update.g) { update.g = S.gold; update(); } },
+    close: () => {
+      closed = true;
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      cat3d?.dispose();
+      sfx.purr(0);
+    },
+  };
 }
 
 export function askName(initial = '') {
