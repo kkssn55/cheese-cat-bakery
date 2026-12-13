@@ -2,7 +2,7 @@
 // CI 용: App Store Connect API 키(시크릿)를 찾아 검증하고, 번들 ID · 팀 ID 를 확정한다.
 //
 // 입력 (환경 변수)
-//   SECRETS_JSON   ${{ toJSON(secrets) }} — APP_STORE_CONNECT_* 시크릿을 이름/형태로 분류한다
+//   APP_STORE_CONNECT_*  시크릿. 이름이 조금 달라도 이름/형태로 Key ID · Issuer ID · 개인 키를 분류한다
 //   IOS_BUNDLE_ID  (선택) 저장소 변수. 없으면 App Store Connect 에 등록된 앱에서 고른다
 //   APPLE_TEAM_ID  (선택) 없으면 번들 ID 의 seedId 로 알아낸다
 // 출력 ($GITHUB_OUTPUT): key_id, issuer_id, key_path, bundle_id, team_id, app_name
@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const fail = (msg) => { console.error(`::error::${msg}`); process.exit(1); };
-const secrets = JSON.parse(process.env.SECRETS_JSON || '{}');
+const secrets = process.env; // 워크플로우가 APP_STORE_CONNECT_* 시크릿을 환경 변수로 넘겨 준다
 const names = Object.keys(secrets).filter((n) => /^(APP_STORE_CONNECT|ASC|APPLE)_/.test(n) && secrets[n]);
 console.log('발견한 시크릿 이름:', names.join(', ') || '(없음)');
 
@@ -63,7 +63,7 @@ async function api(pathname) {
 // 앱 레코드 확인 (API 로는 앱을 새로 만들 수 없어서, App Store Connect 에 미리 만들어져 있어야 한다)
 const apps = (await api('/v1/apps?limit=200&fields[apps]=name,bundleId')).data.map((a) => ({ id: a.id, ...a.attributes }));
 console.log(`API 키 확인 완료. 등록된 앱 ${apps.length}개.`);
-const want = (process.env.IOS_BUNDLE_ID || names.filter((n) => /BUNDLE/.test(n)).map((n) => secrets[n].trim())[0] || '').trim();
+const want = (process.env.IOS_BUNDLE_ID || names.filter((n) => /BUNDLE_ID/.test(n)).map((n) => secrets[n].trim())[0] || '').trim();
 let app;
 if (want) {
   app = apps.find((a) => a.bundleId === want);
