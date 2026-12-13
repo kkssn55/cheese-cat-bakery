@@ -8,6 +8,7 @@
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
 import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, townPropFile } from '../data/town_content.js';
+import { buildTownLODs, disposeTownLODs } from './town_lod.js';
 
 export const TOWN_MANIFEST = 'town.json';
 export const TOWN_WARN = '[마을 소품]';
@@ -366,10 +367,11 @@ export function townIntakeBlock(manifest, id) {
 
 /**
  * 3D 슬롯 읽기. town.json 의 ready 에 적은 소품만 GLB 를 받는다(meshopt 압축 포함).
- * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]] }. 실패는 모아서 경고 한 줄.
+ * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]], lods: { id: [단계 0 삼각형, 1, 2] } }. 실패는 모아서 경고 한 줄.
+ * 받은 GLB 마다 화면 예산용 단순한 판(LOD, town_lod.js)을 한 번 만든다 — 못 만들면 단계 0 만(그래도 뷰 컬링 · 먼 것 숨기기로 예산을 지킨다).
  */
 export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
-  const out = { glbs: new Map(), ready: [], loaded: [], failed: [] };
+  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {} };
   let list, m;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
@@ -406,6 +408,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
       gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
       if (!meshes) throw new Error('메시가 없음');
       out.glbs.set(id, gltf.scene); out.loaded.push(id);
+      try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
     } catch (e) {
       out.failed.push([id, String(e?.message || e).slice(0, 80)]);
     }
@@ -416,6 +419,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
 
 /** loadTownGLBs 가 받은 장면의 도형 · 재질 · 텍스처를 푼다 */
 export function disposeTownGLBs(glbs) {
+  for (const scene of glbs.values()) disposeTownLODs(scene);
   for (const scene of glbs.values()) scene.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry?.dispose();

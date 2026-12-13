@@ -13,6 +13,7 @@ import { UNLOCK_AT } from '../www/js/data/goals.js';
 import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS } from './check_glb.mjs';
 import { NODES, ROADS, LANE_MAX, REST, BODY_R, CART, CAT, HELPER, route, makeWalkers, stepWalkers, seeded, bodyHits, ZONE_TAGS, project, LABEL_Y, CAT_LABEL_Y } from './fixtures/town_walk.mjs';
 import { placeBubbles, rectsHit } from '../www/js/game/bubbles.js';
+import { planTownLOD, townView, townBoxVisible, TOWN_LAYER_BUDGET, TOWN_CODE_RESERVE, TOWN_SCREEN_BUDGET, TOWN_LOD_LEVELS, TOWN_PITCH, TOWN_VIEW_UNITS } from '../www/js/game/town_lod.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 /** 마을 실물 상자 (e8c4f24 + merge-checklist 6.4, tools/fixtures/town_village.json) */
@@ -178,9 +179,9 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
     '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) — 실제 파일만(가짜 에셋 금지)');
   // Tripo 반입 상태: 탈락(rejected) · 재생성본 검수 대기(recheck) · 반입 대기 메모(_intake) 모두 실제 슬롯 이름
   assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
-  assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart'], '꽃수레: rev 1 큰 타원 눈 탈락 → 재생성본 rev 2 검수 대기');
-  assert.equal(manifest.recheck.shops_flower_cart.passed, '', '검수 통과 기록 전 → 로더 · check_glb 가 막는다');
-  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id] || TOWN_SHAPES[id], `${id} 는 마을 슬롯`);
+  assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart', 'homes_post_sign'], '꽃수레: rev 1 큰 타원 눈 탈락 → rev 2 검수 대기 · 우체국 간판: rev 1 글자 오류(ONE PI9E) 탈락 → 글자 없는 rev 2 검수 대기');
+  for (const id of ['shops_flower_cart', 'homes_post_sign']) assert.equal(manifest.recheck[id].passed, '', `${id}: 검수 통과 기록 전 → 로더 · check_glb 가 막는다`);
+  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id] || TOWN_SHAPES[id] || TOWN_PROP_RESERVED[id], `${id} 는 마을 슬롯(예약 포함)`);
   assert.ok(manifest._intake.front_bench.includes('발바닥'), '나무 벤치 결함(분리된 발바닥 조각) 기록');
   // 12-14 신규 Tripo GLB 4종: 고양이 우물 · 빵 가판대 · 꽃수레(재생성) · 빵 간판(→ 지붕 빵 간판)
   for (const id of ['homes_cat_well', 'shops_bread_stand', 'shops_flower_cart', 'bakery_roof_bread']) {
@@ -477,9 +478,11 @@ test('Tripo 12-14 05:15 반입: 고양이 귀 버스정류장(정류장 1단계)
   }
 });
 
-test('예약 슬롯: 다음 Tripo 3종(고양이 귀 우체국 간판 · 빵 모양 벤치 · 우유병 분수)은 그리지 않고(힌트 · 코드 도형 · ready 없음) 쿼드 4,000 요청만', () => {
+test('예약 슬롯: 다음 Tripo 5종(고양이 귀 우체국 간판 재생성본 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 마을 게시판)은 그리지 않고(힌트 · 코드 도형 · ready 없음) 슬롯만', () => {
   const R = TOWN_PROP_RESERVED, M = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
-  assert.deepEqual(Object.keys(R), ['homes_post_sign', 'front_bread_bench', 'park_milk_fountain']);
+  assert.deepEqual(Object.keys(R), ['homes_post_sign', 'front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'plaza_notice_board']);
+  assert.ok(R.homes_post_sign.noText && M.recheck.homes_post_sign, '글자 오류로 탈락한 간판: 글자 없는 재생성본만(검수 통과 기록 전 반입 불가)');
+  assert.deepEqual([R.front_bread_bench.quads, R.park_milk_fountain.quads], [5660, 5734], '전달받은 Tripo 면 수');
   for (const [id, r] of Object.entries(R)) {
     assert.ok(TOWN_ZONE_IDS.includes(r.zone) && id.startsWith(r.zone + '_'), `${id}: 구역 ${r.zone}`);
     assert.ok(!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id], `${id}: 아직 마을 소품이 아니다`);
@@ -488,7 +491,7 @@ test('예약 슬롯: 다음 Tripo 3종(고양이 귀 우체국 간판 · 빵 모
     assert.ok(!M.ready.includes(id), `${id}: ready 에 없다`);
     assert.ok(!Object.values(ZONE_STAGES).some((z) => z.stages.some((st) => (st.hint || '').includes(r.name))), `${id}: 단계 힌트가 아직 "${r.name}" 을 약속하지 않는다`);
     assert.equal(SLOT_FILES[townPropSlot(id)], townPropFile(id), `${id}: check_glb 슬롯`);
-    assert.equal(r.quads * 2, TOWN_TRIS, `${id}: 쿼드 4,000 = 소품 예산 삼각형 8,000`); assert.ok(!r.at && r.stage == null, `${id}: 자리 · 단계는 반입 때`);
+    assert.ok(r.quads == null || r.quads * 2 > TOWN_TRIS, `${id}: 받은 판이 소품 예산(8,000)을 넘어도 화면 예산은 LOD 가 맞춘다`); assert.ok(!r.at && r.stage == null, `${id}: 자리 · 단계는 반입 때`);
   }
 });
 
@@ -626,4 +629,70 @@ test('이름표: 구역 이름표 9개는 서로 안 겹치고(줌 1 · 1.9), �
   assert.ok(raw > 0, `규칙이 없으면 고양이 이름표가 구역 이름표(문 앞 마당)를 덮는다: ${raw}`);
   assert.equal(shownHit, 0, '보이는 이름표 겹침 0');
   assert.ok(seen > 1000 && hidden / seen < 0.2, `숨기는 때는 잠깐: ${hidden}/${seen}`);
+});
+
+// ───────── 화면 삼각형 예산 (game/town_lod.js: 뷰 컬링 + 카메라 중심 거리 LOD) ─────────
+test('화면 예산 계산: 화면 밖은 안 그림 · 넘으면 먼 GLB 부터 1 → 2 단계 · 그래도 넘으면 가장 먼 것부터 숨김 · 코드 도형은 그대로 · 마을 카메라와 같은 화면', () => {
+  assert.equal(TOWN_SCREEN_BUDGET, 120000); assert.equal(TOWN_CODE_RESERVE, 25000); assert.equal(TOWN_LAYER_BUDGET, 95000);
+  assert.deepEqual(TOWN_LOD_LEVELS.map((l) => l.tris), [Infinity, 2000, 400], '#44 근 · 중 · 원 (8,000 원본 / 2,000 / 400)');
+  assert.equal(TOWN_PITCH, (55 * Math.PI) / 180); assert.equal(TOWN_VIEW_UNITS, 22, '마을 브랜치 data/town.js PITCH · VIEW_UNITS 와 같다');
+  // 보이는가 = 마을 이름표가 쓰는 project()(직교 55°)로 상자 꼭짓점을 찍었을 때 화면에 걸치는가
+  const W = 1280, H = 720;
+  for (const zoom of [1, 1.9]) for (let k = 0; k < 400; k++) {
+    const r = seeded(k + 1), cam = { cx: r() * 40 - 20, cz: r() * 30 - 15, zoom };
+    const x = r() * 70 - 35, z = r() * 50 - 25, w = r() * 3 + 0.2, d = r() * 3 + 0.2, h = r() * 4 + 0.2, box = [x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2];
+    const pts = []; for (const X of [box[0], box[1]]) for (const Y of [0, h]) for (const Z of [box[4], box[5]]) pts.push(project(X, Y, Z, cam, W, H));
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    const onScreen = Math.max(...xs) >= 0 && Math.min(...xs) <= W && Math.max(...ys) >= 0 && Math.min(...ys) <= H;
+    assert.equal(townBoxVisible(box, townView(cam, W, H)), onScreen, `상자 ${box.map((v) => v.toFixed(1))} 카메라 ${JSON.stringify(cam)}`);
+  }
+  // 줄 세운 GLB 6개(각 10,000 / 2,000 / 400) + 코드 도형 2개(500, 고정 몫 — 하나는 화면 밖) + 화면 밖 GLB 1개
+  const it = (key, x, tris, fixed) => ({ key, box: [x - 0.5, x + 0.5, 0, 1, -0.5, 0.5], tris, fixed });
+  const items = [...[0, 2, 4, 6, 8, 10].map((x) => it(`g${x}`, x, [10000, 2000, 400])), it('code', 1, [500], true), it('code_far', 300, [500], true), it('far', 200, [10000, 2000, 400])];
+  const cam = { cx: 0, cz: 0, zoom: 1 };
+  const all = planTownLOD(items, cam, W, H, { budget: 1e9 });
+  assert.equal(all.level.far, -1, '화면 밖 GLB 는 안 그림'); assert.equal(all.culled, 1); assert.equal(all.fixed, 1000, '코드 도형은 화면 밖이어도 센다(마을이 한 메시로 합침)');
+  assert.equal(all.full, 61000); assert.equal(all.all, 71000); assert.deepEqual(all.byLevel, [6, 0, 0]); assert.equal(all.level.code_far, 0);
+  const p = planTownLOD(items, cam, W, H, { budget: 40000 });
+  assert.ok(p.tris <= 40000); assert.deepEqual(['g10', 'g8', 'g6', 'g4'].map((k) => p.level[k]), [1, 1, 1, 0], '먼 것부터 1 단계 — 예산 안에 들면 멈춘다(61,000 → 37,000)');
+  assert.deepEqual([p.level.g0, p.level.g2, p.level.code], [0, 0, 0], '가운데 가까운 것 · 코드 도형은 원본'); assert.equal(p.dropped, 0);
+  const q = planTownLOD(items, cam, W, H, { budget: 6000 });
+  assert.ok(q.tris <= 6000); assert.equal(q.level.g10, 2); assert.equal(q.level.code, 0, '코드 도형은 바꿀 판이 없다');
+  const z = planTownLOD(items, cam, W, H, { budget: 2500 });
+  assert.ok(z.tris <= 2500 && z.dropped > 0 && z.level.g10 === -1, '모두 2 단계로도 넘으면 가장 먼 GLB 부터 숨긴다'); assert.ok(z.level.g0 >= 0 && z.level.code === 0, '가운데 GLB · 코드 도형은 남는다');
+  assert.deepEqual(planTownLOD(items, cam, W, H, { budget: 40000 }), p, '같은 화면이면 같은 결과(프레임마다 깜빡이지 않음)');
+});
+
+test('화면 예산 실측(노드): 실제 반입본 GLB 14개를 단순화(단계 0/1/2) · 후반 상태 소품 46종 + 바닥 교체로 화면비 4 × 줌 1 · 1.9 를 마을 끝까지 훑어 이 층 ≤ 95,000 · 원본 그대로면 넘는다', async () => {
+  const THREE = await import('../www/vendor/three/three.module.js');
+  const { readGLBScene } = await import('./fixtures/town_glb_node.mjs');
+  const T = await import('../www/js/game/town_props.js');
+  const L = await import('../www/js/game/town_lod.js');
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  const glbs = new Map(), lods = {};
+  for (const id of manifest.ready) { const sc = readGLBScene(THREE, path.join(ROOT, 'www/assets/models', townPropFile(id))); glbs.set(id, sc); lods[id] = await L.buildTownLODs(THREE, sc); }
+  for (const [id, t] of Object.entries(lods)) assert.ok(t[1] <= t[0] * 0.5 && t[2] <= t[1], `${id}: ${t.join(' / ')}`);
+  const sum = (k) => Object.values(lods).reduce((n, t) => n + t[k], 0);
+  assert.equal(sum(0), 164964, '반입본 원본 합계 = 문서의 164,964'); assert.ok(sum(1) < 40000 && sum(2) < 16000, `단순한 판 합계 ${sum(1)} / ${sum(2)}`);
+  const kit = T.townPropKit(THREE);
+  const { group } = T.buildTownProps(THREE, kit, Object.keys(TOWN_PROPS), glbs, TOWN_BASE.bakery_building.glbProps);
+  const base = Object.keys(TOWN_BASE).map((id) => T.buildTownBase(THREE, id, glbs)).filter(Boolean);
+  const lod = L.attachTownLOD(THREE, [...group.children, ...base]);
+  assert.equal(lod.items.length, 46 + 2, '소품 46 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수)');
+  assert.equal(lod.items.filter((x) => !x.fixed).length, 12 + 2, 'GLB 14개만 끄고 바꾼다, 코드 도형 34개는 고정 몫');
+  const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN
+  let before = 0, after = 0, views = 0;
+  for (const ar of [4 / 3, 16 / 9, 19.5 / 9, 21 / 9]) for (const zoom of [1, 1.9]) {
+    const h = 720, w = Math.round(h * ar), hh = 11 / zoom, vw = 2 * hh * ar, vd = (2 * hh) / Math.sin(TOWN_PITCH);
+    const lim = (lo, hi, span) => { const a = lo + span / 2 - M, b = hi - span / 2 + M; return a > b ? [(lo + hi) / 2, (lo + hi) / 2] : [a, b]; };
+    const [xa, xb] = lim(TOWN.x0, TOWN.x1, vw), [za, zb] = lim(TOWN.z0, TOWN.z1, vd);
+    for (let cx = xa; cx <= xb + 1e-9; cx += 1) for (let cz = za; cz <= zb + 1e-9; cz += 1) {
+      const p = planTownLOD(lod.items, { cx, cz, zoom }, w, h); views++;
+      before = Math.max(before, p.full); after = Math.max(after, p.tris);
+      assert.ok(p.tris <= TOWN_LAYER_BUDGET && p.dropped === 0, `${w}×${h} 줌 ${zoom} (${cx}, ${cz}): ${p.tris} · 숨김 ${p.dropped}`);
+    }
+  }
+  assert.ok(before > TOWN_LAYER_BUDGET, `컬링만으로는 넘는다(${before})`); assert.ok(after + TOWN_CODE_RESERVE <= TOWN_SCREEN_BUDGET);
+  assert.ok(views > 1000);
+  kit.dispose();
 });

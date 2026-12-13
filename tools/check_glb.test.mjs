@@ -429,9 +429,9 @@ test('Tripo 12-14 05:15 반입 3종(고양이 귀 버스정류장 · 크로와�
 });
 
 
-test('예약 슬롯: 쿼드 4,000 으로 요청한 다음 Tripo 3종(고양이 귀 우체국 간판 · 빵 모양 벤치 · 우유병 분수)은 삼각형 8,000 을 넘으면 반입 불가 — 파일은 만들지 않는다', () => {
+test('예약 슬롯: 빵 모양 벤치(쿼드 5,660) · 우유병 분수(5,734)는 전달받은 면 수보다 크면 반입 불가 · 글자 오류로 탈락한 우체국 간판은 재생성본 검수 통과 기록 전 반입 불가 · 잼 병 화분 · 게시판은 자리만 — 파일은 만들지 않는다', () => {
   const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
-  assert.deepEqual(Object.keys(TOWN_PROP_RESERVED), ['homes_post_sign', 'front_bread_bench', 'park_milk_fountain']);
+  assert.deepEqual(Object.keys(TOWN_PROP_RESERVED), ['homes_post_sign', 'front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'plaza_notice_board']);
   for (const [id, r] of Object.entries(TOWN_PROP_RESERVED)) {
     const slot = `town_${id}`, file = `town_${id}.glb`;
     assert.equal(SLOT_FILES[slot], file, `${id}: check_glb 슬롯`); assert.equal(slotOfFile(file), slot, `${id}: 파일 이름 → 슬롯`);
@@ -439,22 +439,33 @@ test('예약 슬롯: 쿼드 4,000 으로 요청한 다음 Tripo 3종(고양이 �
     assert.ok(!fs.existsSync(path.join(ROOT, 'www/assets/models', file)), `${file}: 받지 못한 파일을 만들지 않는다`);
     assert.ok(!town.ready.includes(id), `${id}: ready 에 없다`);
     assert.equal(slotBudget(slot).tris, TOWN_TRIS, `${id}: 마을 소품 예산`);
-    assert.equal(r.quads, 4000, id); assert.equal(r.at, undefined, `${id}: 자리는 실물을 보고 반입 때`);
+    assert.equal(r.at, undefined, `${id}: 자리는 실물을 보고 반입 때`);
   }
-  // check_glb: 쿼드 4,000 = 삼각형 8,000 까지 반입 가능(예약 슬롯 반입 절차 안내), 넘으면 반입 불가 — 예산 경고가 아니라 막는다
-  const ok = inspectGLB(meshGLB('town_front_bread_bench.glb', grid(63)), { slot: 'town_front_bread_bench' });
-  assert.equal(ok.info.tris, 7938); assert.deepEqual(ok.errors, []);
-  assert.ok(!ok.warnings.some((w) => w.startsWith('삼각형')), '예산 안');
-  assert.ok(ok.warnings.some((w) => w.includes('예약 슬롯 town_front_bread_bench') && w.includes('TOWN_PROPS') && w.includes('ready')), '반입하면 TOWN_PROPS 로 옮기고 ready 에 넣으라는 안내');
-  const over = inspectGLB(meshGLB('town_front_bread_bench.glb', grid(64)), { slot: 'town_front_bread_bench' });
-  assert.equal(over.info.tris, 8192);
-  assert.ok(over.errors.some((e) => e.includes('요청한 감축본이 아님') && e.includes('쿼드 4,000') && e.includes('빵 모양 벤치')), over.errors.join(' / '));
-  for (const id of ['homes_post_sign', 'park_milk_fountain']) // --slot 없이 파일 이름만으로도(scanModels · CI 와 같은 길)
-    assert.ok(inspectGLB(meshGLB(`town_${id}.glb`, grid(64))).errors.some((e) => e.includes('요청한 감축본이 아님')), id);
-  // 같은 삼각형이라도 요청 상한이 없는 소품 슬롯(05:15 반입 버스정류장 · 기존 벤치)은 예산 경고만 — 마을 화면 예산 초과도 경고 유지
-  for (const slot of ['town_station_bus_stop', 'town_front_bench']) {
+  assert.deepEqual(Object.values(TOWN_PROP_RESERVED).map((r) => r.quads ?? null), [null, 5660, 5734, null, null], '면 수를 전달받은 둘만 상한');
+  // check_glb: 전달받은 쿼드 × 2 까지 반입 가능(예산 경고 + 반입 절차 안내), 넘으면 반입 불가 — 덜 줄인 원본이 섞이지 않게
+  for (const [id, quads] of [['front_bread_bench', 5660], ['park_milk_fountain', 5734]]) {
+    const slot = `town_${id}`;
+    const ok = inspectGLB(meshGLB(`${slot}.glb`, grid(75)), { slot });
+    assert.equal(ok.info.tris, 11250); assert.deepEqual(ok.errors, [], id);
+    assert.ok(ok.warnings.some((w) => w.startsWith('삼각형 11,250')), `${id}: 소품 예산(8,000) 경고는 그대로 — 화면 예산은 LOD 가 맞춘다`);
+    assert.ok(ok.warnings.some((w) => w.includes(`예약 슬롯 ${slot}`) && w.includes('TOWN_PROPS') && w.includes('ready')), '반입하면 TOWN_PROPS 로 옮기고 ready 에 넣으라는 안내');
+    const over = inspectGLB(meshGLB(`${slot}.glb`, grid(76)), { slot });
+    assert.equal(over.info.tris, 11552);
+    assert.ok(over.errors.some((e) => e.includes('요청한 감축본이 아님') && e.includes(`쿼드 ${quads.toLocaleString()}`) && e.includes(TOWN_PROP_RESERVED[id].name)), over.errors.join(' / '));
+    assert.ok(inspectGLB(meshGLB(`${slot}.glb`, grid(76))).errors.some((e) => e.includes('요청한 감축본이 아님')), `${id}: --slot 없이 파일 이름만으로도(scanModels · CI 와 같은 길)`);
+  }
+  // 우체국 간판: 기존본(5,612면) 글자 'ONE PI9E' 오류로 탈락 → 재생성본 검수(글자 없음) 통과 기록 전엔 반입 불가, 기록 뒤엔 글자 확인 경고와 함께 반입 가능
+  assert.deepEqual(town.recheck.homes_post_sign.rev, 2); assert.equal(town.recheck.homes_post_sign.passed, '');
+  assert.match(town.recheck.homes_post_sign.was[0], /5,612면.*ONE PI9E.*탈락.*글자 있는 간판은 반입 금지/);
+  const sign = inspectGLB(meshGLB('town_homes_post_sign.glb', grid(40)));
+  assert.ok(sign.errors.some((e) => e.includes('재생성본 검수 전 town_homes_post_sign')), sign.errors.join(' / '));
+  const passed = { ...town, recheck: { ...town.recheck, homes_post_sign: { ...town.recheck.homes_post_sign, passed: 'rev 2 · 글자 없음 · 소품 검수 7항목 통과' } } };
+  const signOk = inspectGLB(meshGLB('town_homes_post_sign.glb', grid(40)), { manifest: passed });
+  assert.deepEqual(signOk.errors, []); assert.ok(signOk.warnings.some((w) => w.includes('글자 없는 간판만 반입')), signOk.warnings.join(' / '));
+  // 면 수를 아직 모르는 둘(잼 병 화분 · 게시판)과 요청 상한이 없는 소품 슬롯은 예산 경고만
+  for (const slot of ['town_shops_jam_planter', 'town_plaza_notice_board', 'town_station_bus_stop', 'town_front_bench']) {
     const r = inspectGLB(meshGLB(`${slot}.glb`, grid(64)), { slot });
     assert.deepEqual(r.errors, [], slot); assert.ok(r.warnings.some((w) => w.startsWith('삼각형 8,192')), slot);
   }
-  assert.match(town._pending.tripo_quad4000, /고양이 귀 우체국 간판 · 빵 모양 벤치 · 우유병 분수.*쿼드 4,000.*반입 불가.*164,964/);
+  assert.match(town._pending.tripo_quad4000, /빵 모양 벤치 쿼드 5,660 · 우유병 분수 쿼드 5,734.*반입 불가.*LOD.*114,368.*ONE PI9E.*딸기잼 병 화분 · 고양이 귀 마을 게시판/);
 });

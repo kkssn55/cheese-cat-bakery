@@ -155,15 +155,22 @@ export const TOWN_PROPS = {
  * - at 이 있으면 자리 · 단계(stage = 그 구역 단계 번호)를 미리 골라 둔 것: 동선 · 3D · 150초 걷기 · 이름표 겹침 0 을 테스트가 그 단계부터 확인한다.
  *   상자는 실물을 보기 전 어림이라, 반입 때 GLB 비율에 맞춰 줄이거나 늘리고 다시 확인한다.
  * - got: Tripo 에서 다운로드까지 된 파일(크기 KB · 쿼드). 업로드가 막혀 아직 받지 못했다.
- * - quads: Tripo 에 요청한 쿼드 상한. 받은 GLB 삼각형이 quads × 2 를 넘으면 check_glb 가 반입 불가(요청한 감축본이 아님).
+ * - quads: Tripo 에 요청했거나 전달받은 쿼드 수. 받은 GLB 삼각형이 quads × 2 를 넘으면 check_glb 가 반입 불가(요청한 감축본이 아님).
+ * - noText: 글자 오류로 탈락한 판이 있는 간판 — 글자 있는 판은 반입 금지(town.json recheck 의 검수 통과 기록 전엔 로더 · check_glb 가 막는다).
  * 반입 = 파일을 바이트 그대로 www/assets/models/town_<id>.glb 로 → 이 항목을 TOWN_PROPS 로 옮기고 단계 props · 힌트 · 코드 도형을 넣고 → town.json ready.
  * (12-14 05:15 예약한 버스정류장 · 크로와상 그네 · 우유병 우체통은 같은 날 Drive 업로드 → 반입해 TOWN_PROPS 로 옮겼다.)
  */
 export const TOWN_PROP_RESERVED = {
-  // 12-14 05:15 — Tripo 생성 중, 쿼드 4,000 이하로 요청. 자리 · 단계는 실물 비율을 보고 반입 때 정한다
-  homes_post_sign:      { zone: 'homes',   name: '고양이 귀 우체국 간판', quads: 4000 },
-  front_bread_bench:    { zone: 'front',   name: '빵 모양 벤치',          quads: 4000 },
-  park_milk_fountain:   { zone: 'park',    name: '우유병 분수',           quads: 4000 },
+  // 고양이 귀 우체국 간판: 기존본(5,612면)은 간판 글자 'ONE PI9E' 오류로 탈락 → 글자 없는 재생성본 생성 중(12-14). 글자 있는 간판은 반입 금지:
+  //   town.json recheck.homes_post_sign 에 재생성본이 눈 검수(글자 없음)를 통과했다는 기록(passed)이 생기기 전에는 로더 · check_glb 가 막는다
+  homes_post_sign:      { zone: 'homes',   name: '고양이 귀 우체국 간판', noText: true },
+  // 05:15 에 쿼드 4,000 으로 요청 → Tripo 결과 쿼드 5,660 · 5,734(텍스처 생성 중, 12-14 정기 체크). 받은 판 그대로 반입하고 화면 예산은 LOD(game/town_lod.js)가 맞춘다.
+  //   quads = 전달받은 면 수: 그보다 큰 판(덜 줄인 원본 · 다른 파일)이 오면 check_glb 가 반입 불가
+  front_bread_bench:    { zone: 'front',   name: '빵 모양 벤치',          quads: 5660 },
+  park_milk_fountain:   { zone: 'park',    name: '우유병 분수',           quads: 5734 },
+  // 12-14 정기 체크 — Tripo 생성 중(면 수 전달 전). 자리 · 단계는 실물 비율을 보고 반입 때 정한다
+  shops_jam_planter:    { zone: 'shops',   name: '딸기잼 병 화분' },
+  plaza_notice_board:   { zone: 'plaza',   name: '고양이 귀 마을 게시판' },
 };
 export const townPropSlot = (id) => `town_${id}`;
 export const townPropFile = (id) => `town_${id}.glb`;

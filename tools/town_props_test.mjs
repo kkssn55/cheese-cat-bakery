@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 46종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
-//   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
+//   node tools/town_props_test.mjs [--shot <png 경로>] [--lod-shot <폴더>]
+//   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림, --lod-shot: 화면 예산 — 가장 무거운 16:9 화면의 원본 / LOD 그림 둘)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -23,6 +24,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/town_props_test.html`;
 const si = process.argv.indexOf('--shot'), SHOT = si > 0 ? process.argv[si + 1] : null;
+const li = process.argv.indexOf('--lod-shot'), LOD_SHOT = li > 0 ? process.argv[li + 1] : null;
 const browser = await chromium.launch();
 const step = (s) => console.log(`  ✓ ${s}`);
 
@@ -382,6 +384,67 @@ try {
     assert.deepEqual(real.errors, []); await real.p.close();
   }
   step('모양 교체(가로수 · 빵 가로등): GLB 는 나무 자리 · 크기에 맞춘 복제본(도형 공유) · 깨지면 null → 코드 가로등 · 경고 1줄 · 저장소 그대로면 둘 다 코드 도형');
+  {
+    // 화면 삼각형 예산(town_lod.js): 후반 상태(구역 다 자람) · 실제 반입본 GLB 로 마을 카메라(직교 55°, 세로 22 단위 × 줌)를 화면비 4 가지 × 줌 1 · 1.9 로
+    // 마을 끝까지 0.5 간격으로 훑어 가장 무거운 화면을 찾고, 그 화면을 실제로 그려 renderer.info 삼각형을 잰다(원본 그대로 · three 기본 절두체 컬링만 / layer.update 뒤)
+    const real = await open(null);
+    const r = await real.p.evaluate(async (wantShot) => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const { createTownLayer } = await import('/js/game/town_layer.js');
+      const L = await import('/js/game/town_lod.js');
+      const S = { goal: { i: 99 }, shopLv: 5, decor: Object.fromEntries([...Array(12)].map((_, i) => ['d' + i, true])), cards: Object.fromEntries([...Array(12)].map((_, i) => ['c' + i, 1])),
+        stats: { visits: 5000, pets: 999 }, stations: { pantry: 15 }, helpers: { a: 1, b: 1, c: 1, d: 1, e: 1 }, mini: { plays: 99 } };
+      const layer = await createTownLayer(THREE, S, { base: '/assets/models/' });
+      const scene = new THREE.Scene(); scene.add(layer.props); for (const o of Object.values(layer.base)) if (o) scene.add(o);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); scene.add(sun);
+      const canvas = document.getElementById('c');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xbfe09a);
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), P = L.TOWN_PITCH, D = 60;
+      const draw = (cam, w, h) => { // 마을 브랜치 ui/town.js 의 카메라 놓기와 같다
+        canvas.width = w; canvas.height = h; renderer.setSize(w, h, false);
+        const ppu = (h / L.TOWN_VIEW_UNITS) * cam.zoom;
+        Object.assign(camera, { left: -w / 2 / ppu, right: w / 2 / ppu, top: h / 2 / ppu, bottom: -h / 2 / ppu }); camera.updateProjectionMatrix();
+        camera.position.set(cam.cx, Math.sin(P) * D, cam.cz + Math.cos(P) * D); camera.lookAt(cam.cx, 0, cam.cz);
+        renderer.render(scene, camera); return renderer.info.render.triangles;
+      };
+      const original = () => { for (const it of layer.lod.items) { it.obj.visible = true; for (const [m, l] of it.meshes) m.geometry = l[0]; it.cur = 0; } };
+      const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5, rows = []; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN (clampPan)
+      let shots = null;
+      for (const [name, ar] of [['4:3', 4 / 3], ['16:9', 16 / 9], ['19.5:9', 19.5 / 9], ['21:9', 21 / 9]]) for (const zoom of [1, 1.9]) {
+        const h = 720, w = Math.round(h * ar), hh = L.TOWN_VIEW_UNITS / 2 / zoom, vw = 2 * hh * ar, vd = (2 * hh) / Math.sin(P);
+        const lim = (lo, hi, span) => { const a = lo + span / 2 - M, b = hi - span / 2 + M; return a > b ? [(lo + hi) / 2, (lo + hi) / 2] : [a, b]; };
+        const [xa, xb] = lim(TOWN.x0, TOWN.x1, vw), [za, zb] = lim(TOWN.z0, TOWN.z1, vd);
+        let views = 0, heavy = null, worst = 0, dropped = 0, two = 0;
+        for (let cx = xa; cx <= xb + 1e-9; cx += 0.5) for (let cz = za; cz <= zb + 1e-9; cz += 0.5) {
+          const p = L.planTownLOD(layer.lod.items, { cx, cz, zoom }, w, h); views++;
+          if (!heavy || p.full > heavy.p.full) heavy = { p, cam: { cx, cz, zoom } };
+          worst = Math.max(worst, p.tris); dropped = Math.max(dropped, p.dropped); two = Math.max(two, p.byLevel[2]);
+        }
+        original(); const before = draw(heavy.cam, w, h);
+        if (wantShot && name === '16:9' && zoom === 1) shots = { full: canvas.toDataURL('image/png') };
+        const plan = layer.update(heavy.cam, w, h), after = draw(heavy.cam, w, h);
+        if (shots && !shots.lod) shots.lod = canvas.toDataURL('image/png');
+        rows.push({ name, zoom, views, all: plan.all, full: plan.full, before, planned: plan.tris, after, worst, dropped, two, byLevel: plan.byLevel, cam: [heavy.cam.cx, heavy.cam.cz] });
+      }
+      const lods = layer.lods, items = layer.lod.items.length;
+      layer.dispose(); renderer.dispose();
+      return { rows, lods, items, budget: L.TOWN_LAYER_BUDGET, reserve: L.TOWN_CODE_RESERVE, screen: L.TOWN_SCREEN_BUDGET, shots };
+    }, !!LOD_SHOT);
+    assert.deepEqual(real.errors, []); await real.p.close();
+    assert.equal(r.budget, 95000); assert.equal(r.screen - r.reserve, r.budget, '이 층 예산 = 화면 12만 − 마을 코드 도형 몫');
+    assert.equal(Object.keys(r.lods).length, 14, '반입된 GLB 14개 모두 단순한 판이 있다');
+    for (const [id, t] of Object.entries(r.lods)) assert.ok(t.length === 3 && t[1] <= t[0] * 0.5 && t[2] <= t[1], `${id}: 단계 0 > 1 > 2 (${t.join(' / ')})`);
+    for (const x of r.rows) {
+      assert.ok(x.after <= x.planned && x.planned <= r.budget, `${x.name} 줌 ${x.zoom}: 그린 삼각형 ${x.after} ≤ 계획 ${x.planned} ≤ ${r.budget}`);
+      assert.ok(x.worst <= r.budget, `${x.name} 줌 ${x.zoom}: 훑은 ${x.views} 화면 모두 예산 안 (최대 ${x.worst})`);
+      assert.ok(x.worst + r.reserve <= r.screen, `${x.name} 줌 ${x.zoom}: 마을 코드 도형 몫까지 더해도 화면 12만 안`);
+      assert.equal(x.dropped, 0, `${x.name} 줌 ${x.zoom}: 지금 반입본으로는 먼 것을 숨기지 않고 LOD 만으로 맞는다`);
+    }
+    assert.ok(r.rows.some((x) => x.before > r.budget), 'LOD 없이(원본 + 절두체 컬링만)는 넓은 화면에서 예산을 넘는다 — 이 장치가 실제로 일한다');
+    if (LOD_SHOT && r.shots) for (const [k, v] of Object.entries(r.shots)) fs.writeFileSync(path.join(LOD_SHOT, `town_lod_${k}.png`), Buffer.from(v.split(',')[1], 'base64'));
+    for (const x of r.rows) console.log(`    ${x.name.padEnd(6)} 줌 ${x.zoom}: 화면 ${x.views} · 다 원본이면 ${x.all.toLocaleString()} · 가장 무거운 화면(${x.cam.map((v) => v.toFixed(1))}) 원본 ${x.before.toLocaleString()} → LOD ${x.after.toLocaleString()} (단계 ${x.byLevel.join('/')}) · 훑은 화면 최대 ${x.worst.toLocaleString()}`);
+    step(`화면 삼각형 예산: 실제 반입본 GLB 14개(단계 0/1/2) · 화면비 4 × 줌 2 를 마을 끝까지 훑어 이 층 최대 ${Math.max(...r.rows.map((x) => x.worst)).toLocaleString()} ≤ ${r.budget.toLocaleString()}(+ 마을 코드 도형 몫 ${r.reserve.toLocaleString()} = 화면 12만 안) · 원본 그대로면 최대 ${Math.max(...r.rows.map((x) => x.before)).toLocaleString()} · 숨긴 것 0`);
+  }
   console.log('PASS');
 } catch (e) {
   console.error(e);

@@ -239,9 +239,10 @@ export function inspectGLB(file, { slot, manifest } = {}) {
     if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${fslot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
     else if (block) errors.push(`재생성본 검수 전 ${fslot}: ${block} — 소품 검수 7항목(특히 예전 탈락 이유)을 확인하고 town.json recheck.${id}.passed 에 판 · 날짜 · 확인한 사람을 적은 뒤 반입`);
     const rsv = TOWN_PROP_RESERVED[id];
-    // 요청 사양: Tripo 에 쿼드 상한을 걸어 요청한 슬롯은 넘으면 반입 불가(예산 경고가 아니다) — 마을 화면 삼각형이 이미 예산을 넘어 감축본만 받는다
-    if (rsv?.quads && tris > rsv.quads * 2) errors.push(`요청한 감축본이 아님: 삼각형 ${info.tris.toLocaleString()} > 쿼드 ${rsv.quads.toLocaleString()}(삼각형 ${(rsv.quads * 2).toLocaleString()}) — ${rsv.name} 은 Tripo 에 쿼드 ${rsv.quads.toLocaleString()} 이하로 요청했다, 그 감축본을 다시 받는다`);
+    // 요청 사양: 쿼드 수를 정해 요청했거나 전달받은 슬롯은 그보다 크면 반입 불가(예산 경고가 아니다) — 덜 줄인 원본 · 다른 파일이 섞여 들어오지 않게
+    if (rsv?.quads && tris > rsv.quads * 2) errors.push(`요청한 감축본이 아님: 삼각형 ${info.tris.toLocaleString()} > 쿼드 ${rsv.quads.toLocaleString()}(삼각형 ${(rsv.quads * 2).toLocaleString()}) — ${rsv.name} 은 쿼드 ${rsv.quads.toLocaleString()} 판으로 요청 · 전달받았다, 그 판을 다시 받는다`);
     if (rsv) warnings.push(`예약 슬롯 ${fslot}(${rsv.name}): 아직 마을에 그리지 않는다 — 반입하면 data/town_content.js 의 TOWN_PROP_RESERVED 에서 TOWN_PROPS 로 옮기고(자리 · 단계 · 힌트 · 코드 도형) town.json ready 에 넣는다`);
+    if (rsv?.noText) warnings.push(`글자 없는 간판만 반입 (${rsv.name}): 예전 판이 글자 오류로 탈락했다 — glb_preview 로 간판 · 몸통에 글자가 하나도 없는지 보고 town.json recheck.${id}.passed 를 적는다`);
     if (block) { /* 위에서 막음 */ } else if (re) warnings.push(`예전 판 탈락 이력 (${[].concat(re.was || []).join(' · ')}): 이 파일이 검수를 통과한 rev ${re.rev} 인지 확인 — 같은 파일명이라 예전 파일이 다시 들어와도 모른다`);
   }
   info.islands = meshIslands(g, bin);
