@@ -369,13 +369,13 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 
 | 구역 | 단계 | 소품 | 슬롯 · 파일 (`www/assets/models/`) | 놓는 곳 | 자리(폭×깊이 · 높이) |
 | --- | :---: | --- | --- | --- | --- |
-| 치즈냥 베이커리 | 1 | 문 옆 등불 | `town_bakery_lamps` · `town_bakery_lamps.glb` | 건물 벽 · 지붕 | 0.8 |
-| 치즈냥 베이커리 | 2 | 창가 꽃 상자 | `town_bakery_flowerbox` · `town_bakery_flowerbox.glb` | 건물 벽 · 지붕 | 0.5 |
-| 치즈냥 베이커리 | 3 | 지붕 빵 간판 | `town_bakery_roof_bread` · `town_bakery_roof_bread.glb` | 건물 벽 · 지붕 | 1.6 |
+| 치즈냥 베이커리 | 1 | 문 옆 등불 | `town_bakery_lamps` · `town_bakery_lamps.glb` | 건물 벽 (높이 2.0 부터) | 2.9×0.6 · 0.8 |
+| 치즈냥 베이커리 | 2 | 창가 꽃 상자 | `town_bakery_flowerbox` · `town_bakery_flowerbox.glb` | 건물 벽 (높이 0.55 부터) | 8×0.4 · 0.5 |
+| 치즈냥 베이커리 | 3 | 지붕 빵 간판 | `town_bakery_roof_bread` · `town_bakery_roof_bread.glb` | 지붕 용마루 (높이 6.3 부터) | 1.8×0.9 · 1.6 |
 | 문 앞 마당 | 1 | 화단 | `town_front_flowerbed` · `town_front_flowerbed.glb` | 땅 | 2.6×0.9 · 0.6 |
 | 문 앞 마당 | 2 | 벤치 | `town_front_bench` · `town_front_bench.glb` | 땅 | 1.9×0.7 · 0.9 |
 | 문 앞 마당 | 2 | 가로등 | `town_front_streetlamp` · `town_front_streetlamp.glb` | 땅 | 0.5×0.5 · 2.6 |
-| 문 앞 마당 | 3 | 꽃 아치 | `town_front_arch` · `town_front_arch.glb` | 땅 | 3×0.5 · 2.8 |
+| 문 앞 마당 | 3 | 꽃 아치 | `town_front_arch` · `town_front_arch.glb` | 땅 (가운데 3.6 은 길) | 4.3×0.5 · 2.8 |
 | 확장 예정지 | 1 | 배달함 | `town_lot_mailbox` · `town_lot_mailbox.glb` | 땅 | 0.8×0.6 · 1.2 |
 | 확장 예정지 | 2 | 배달 자전거 | `town_lot_delivery_bike` · `town_lot_delivery_bike.glb` | 땅 | 1.5×0.6 · 1.1 |
 | 확장 예정지 | 3 | 별관 화분 | `town_lot_planters` · `town_lot_planters.glb` | 땅 | 3.6×0.5 · 0.8 |
@@ -385,7 +385,7 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 상점가 | 1 | 과일 노점 | `town_shops_fruit_stall` · `town_shops_fruit_stall.glb` | 땅 | 1.9×1 · 1.9 |
 | 상점가 | 1 | 빵 가판대 | `town_shops_bread_stand` · `town_shops_bread_stand.glb` | 땅 | 1.4×0.8 · 1.8 |
 | 상점가 | 2 | 꽃수레 | `town_shops_flower_cart` · `town_shops_flower_cart.glb` | 땅 | 1.7×0.9 · 1.4 |
-| 상점가 | 3 | 전구 줄 | `town_shops_lights` · `town_shops_lights.glb` | 공중(전구 줄) | 0.4 |
+| 상점가 | 3 | 전구 줄 | `town_shops_lights` · `town_shops_lights.glb` | 공중 (높이 1.65 부터) | 10.4×0.3 · 0.4 |
 | 재료 농장 | 1 | 건초 더미 | `town_farm_hay` · `town_farm_hay.glb` | 땅 | 2×1.1 · 1.1 |
 | 재료 농장 | 2 | 허수아비 | `town_farm_scarecrow` · `town_farm_scarecrow.glb` | 땅 | 1.2×0.4 · 2.2 |
 | 재료 농장 | 3 | 딸기 온실 | `town_farm_greenhouse` · `town_farm_greenhouse.glb` | 땅 | 2.6×1.8 · 1.7 |
@@ -400,20 +400,43 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 이웃 마을 | 2 | 고양이 우물 | `town_homes_cat_well` · `town_homes_cat_well.glb` | 땅 | 1.2×1.2 · 1.6 |
 | 이웃 마을 | 3 | 빨랫줄 | `town_homes_clothesline` · `town_homes_clothesline.glb` | 땅 | 1.9×0.3 · 1.5 |
 
-- 놓는 곳이 '땅'인 소품은 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품과 안 겹침(`tools/town_content.test.mjs`). 마을 화면에 붙여 본 실측(통합 미리보기): 기본 건물과 겹침 0(벽 · 지붕에 붙는 소품과 밭 속 허수아비 제외), 걷는 캐릭터가 소품 바닥에 들어간 표본 0/669.
+- 놓는 곳이 '땅'인 소품은 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품과 안 겹침(`tools/town_content.test.mjs`).
+- 벽 · 공중 소품: GLB 는 `fit`(폭×깊이) · `h` 안으로 줄이고 바닥을 `y` 높이에 둔다(땅에 놓으면 건물 속에 묻힌다). 코드 도형은 레시피가 높이를 직접 정한다.
+- 가운데가 트인 소품(`gap`): 광장 꽃길 · 꽃 아치는 가운데 `gap` 폭이 길이다. 꽃 아치는 안쪽 3.6 으로 손님 차선(±0.95 + 몸 0.4 = 2.7) · 재료 수레(±0.9 + 반폭 0.82 = 3.44)가 지나간다. GLB 도 기둥이 바깥 0.35 안에 와야 한다(안쪽에 걸리면 손님이 기둥을 뚫는다).
+- 마을 실물 × 성장 실측(2026-12-14, `docs/merge-checklist-v07.md` 6.4): 가게 1~5 × 구역 0~3단계에서 소품 ↔ 마을 건물 · 장식 3D 겹침 0, 소품끼리 0, 손님 · 고양이 · 수레가 소품 · 장식을 뚫는 표본 0/100,035(마을 쪽 수정 5건 적용 뒤), 이름표 겹침 0. 같은 검사를 CI 사본(`tools/fixtures/town_village.json` · `town_walk.mjs`)으로 매번 돌린다(알바생 동선 정류장 ↔ 가게 문 포함).
 
-### Tripo 소품 반입 상태 (12-14 전달)
+### Tripo 소품 반입 상태 (12-14 전달 · 01:28 갱신)
 
-받은 Tripo 모델은 아직 저장소에 없다(파일 전달 전). 아래 슬롯 · 규칙 · 검수 기준만 먼저 만들었고, 파일이 오면 그대로 반입한다. 반입 대기 메모는 `www/assets/models/town.json` 의 `_intake`, 탈락은 `rejected`.
+받은 Tripo 모델은 아직 하나도 저장소에 없다(파일 전달 전). 그래서 슬롯 · 로더 · 폴백 · 검수 기준까지만 만들었고 `ready` 는 비어 있다(가짜 GLB 금지). 파일이 오면 아래 순서대로 반입한다. 반입 대기 메모는 `www/assets/models/town.json` 의 `_intake`, 탈락은 `rejected`, 탈락했다가 다시 만든 판은 `recheck`.
 
 | Tripo 모델 | 슬롯 → 파일 (`www/assets/models/`) | 자리 (폭×깊이 · 높이) | 상태 | 반입 전에 할 일 |
 | --- | --- | --- | --- | --- |
 | 우체통 | `town_homes_mailboxes` → `town_homes_mailboxes.glb` (이웃 우체통, 이웃 마을 1단계) | 1.7×0.5 · 1.1 | 합격 · 다운로드 완료 | 이름 바꾸기 → `check_glb` → 눈 검수. 한 개짜리 우체통이면 같은 비율로 높이 1.1 에 맞춰 한 개로 선다 |
 | 가로등 | `town_front_streetlamp` → `town_front_streetlamp.glb` (문 앞 마당 2단계, 벤치 옆) | 0.5×0.5 · 2.6 | 합격 · 다운로드 완료 | 이름 바꾸기 → `check_glb` → 눈 검수. 등 부분만 발광 |
 | 나무 벤치 | `town_front_bench` → `town_front_bench.glb` (문 앞 마당 2단계) | 1.9×0.7 · 0.9 | 리토폴로지 10,255 면 · 2.4 MB 다운로드 완료, **결함: 분리된 발바닥 조각** | 발바닥 조각을 몸통에 붙이거나 지운 뒤 반입(`check_glb` 의 "떨어진 작은 조각" 경고가 0 이어야 한다). 면수는 권장 8,000 초과 → 경고(막지는 않음), 가능하면 8,000 이하로 |
-| 꽃수레 | `town_shops_flower_cart` | 1.7×0.9 · 1.4 | **탈락 (큰 타원 눈) · 반입 금지** | `town.json` 의 `rejected` 에 있다: `ready` 에 넣어도 게임이 읽지 않고(코드 도형), `check_glb` 가 오류로 막는다. 새로 만든 모델이 작은 점눈으로 눈 검수를 통과하면 `rejected` 에서 지우고 반입 |
-| 빵 가판대 | `town_shops_bread_stand` → `town_shops_bread_stand.glb` (상점가 1단계, 과일 노점 옆) | 1.4×0.8 · 1.8 | Tripo 생성 중 | 받으면 같은 순서. 빵 모양은 둥근 덩어리, 글자 · 로고 없음 |
-| 고양이 우물 | `town_homes_cat_well` → `town_homes_cat_well.glb` (이웃 마을 2단계, 텃밭 옆) | 1.2×1.2 · 1.6 | Tripo 생성 중 | 받으면 같은 순서. 고양이 장식이 있으면 작은 점눈 · 작은 동공(큰 눈알 탈락) |
+| **고양이 우물** (신규) | `town_homes_cat_well` → `town_homes_cat_well.glb` (이웃 마을 2단계, 텃밭 옆 (17.6, 13.6)) | 1.2×1.2 · 1.6 | **신규 GLB 생성 완료 (12-14)** · 저장소 반입 전 · 소품 검수 전 | 반입 순서 그대로. 고양이 장식은 작은 점눈 · 작은 동공(큰 눈알 탈락), 물은 무광 |
+| **빵 가판대** (신규) | `town_shops_bread_stand` → `town_shops_bread_stand.glb` (상점가 1단계, **(28.4, -1.9)** 큰길 쪽) | 1.4×0.8 · 1.8 | **신규 GLB 생성 완료 (12-14)** · 저장소 반입 전 · 소품 검수 전 | 반입 순서 그대로. 빵은 둥근 덩어리, 글자 · 로고 없음. 자리를 12-14 옮겼다 — 예전 자리(23.1, -5.4)는 전구 줄(높이 1.65~2.05) 밑이라 3D 로 겹쳤다 |
+| **빵 간판** (신규) | `town_bakery_roof_bread` → `town_bakery_roof_bread.glb` (베이커리 3단계 "지붕 빵 간판", 벽 소품) | 1.8×0.9 · 1.6, 바닥이 **용마루 높이 6.3** | **신규 GLB 생성 완료 (12-14)** · 저장소 반입 전 · 소품 검수 전 | 반입 순서 그대로. 바닥 가운데가 원점, 앞(+Z)이 큰길 쪽. 로더가 `fit` 1.8×0.9 · `h` 1.6 안으로 줄여 y 6.3 에 올린다(땅에 두면 건물 속에 묻힘). 글자 · 로고 없음(간판 글자는 마을이 그린다) |
+| **꽃수레** (재생성) | `town_shops_flower_cart` → `town_shops_flower_cart.glb` (상점가 2단계, (28.6, -3.6)) | 1.7×0.9 · 1.4 | **rev 1 탈락**(큰 타원 눈, 12-14) → **rev 2 신규 GLB 생성 완료 (12-14)** · 저장소 반입 전 · **재검수 전 = 막힘** | 아래 "탈락 · 재생성 절차" |
+
+**탈락 · 재생성 절차 (꽃수레 기준)**
+
+- 상태 기록 (`town.json`):
+  - `rejected: { id: "이유" }` — 지금 판이 탈락. `ready` 에 넣어도 게임이 읽지 않는다(코드 도형 · 요청도 안 함 · 경고 한 줄 "탈락 · 반입 금지"). `check_glb --slot` 은 오류로 막는다.
+  - `recheck: { id: { rev, was: [예전 판 탈락 이유…], passed } }` — 예전 판이 탈락해서 다시 만든 판. **`passed` 가 비어 있으면 `rejected` 와 똑같이 막힌다**(경고 "재생성본 rev N 검수 통과 기록 없음"). 파일은 같은 이름으로 덮어쓰므로 파일만 봐서는 예전 판인지 알 수 없다 → 사람 확인 기록으로만 연다.
+  - 지금: 꽃수레는 `rejected` 에서 빼서 `recheck`(rev 2, `was` = rev 1 큰 타원 눈 탈락, `passed` 빈칸)로 옮겼다.
+- 여는 법 (반입 PR 하나에서):
+  1. rev 2 파일을 `town_shops_flower_cart.glb` 로 넣는다.
+  2. `node tools/check_glb.mjs www/assets/models/town_shops_flower_cart.glb --slot town_shops_flower_cart` — `passed` 가 비어 있으면 여기서 오류로 멈춘다(정상).
+  3. 아래 탈락 기준 · "소품 검수" 7항목을 눈으로 본다(`glb_preview` 3/4 그림, 특히 눈).
+  4. 통과하면 `passed` 에 `"rev 2 · 2026-12-?? · 확인한 사람"` 을 적는다 → `check_glb` 는 "예전 판 탈락 이력" 경고만 낸다.
+  5. `ready` 에 `shops_flower_cart` 추가, `_intake` 에서 지움 → `node tools/town_props_test.mjs --shot <png>` → `npm test`.
+- 또 탈락하면: `recheck` 에서 빼고 `rejected` 에 이유를 적는다(rev 3 을 만들면 다시 `recheck` 로, `was` 에 rev 2 이유를 더한다). 테스트(`check_glb.test` "탈락 · 재생성", `town_props_test` 2 · 2-b)가 이 흐름을 그대로 검사한다.
+- 꽃수레 탈락 기준 (rev 1 에서 걸린 것 포함):
+  - [ ] **눈**: 꽃 장식 · 수레 앞 얼굴 · 동물 장식 어디에도 큰 타원 눈 · 큰 눈알 · 큰 동공이 없다(있으면 작은 점눈). rev 1 탈락 이유.
+  - [ ] 바퀴 · 손잡이 · 꽃이 몸통에 붙어 있다(떨어진 조각 0).
+  - [ ] 꽃은 마을 화단과 같은 따뜻한 원색 덩어리(파스텔로 씻긴 색 · 사실적 꽃잎 질감 탈락).
+  - [ ] 1.7×0.9 · 1.4 안에 같은 비율로 들어가고 바닥이 평평하다, 앞(+Z)이 큰길 쪽.
 
 - 반입 순서(한 PR): 받은 파일을 슬롯 파일명으로 바꿔 `www/assets/models/` 에 넣는다 → `node tools/check_glb.mjs www/assets/models/town_<id>.glb --slot town_<id>` 오류 0 → 위 "소품 검수" 7항목 → `town.json` 의 `ready` 에 id 추가 · `_intake` 에서 지움 → `node tools/town_props_test.mjs --shot <png>` 로 그림 확인 → `npm test`.
 - 공통 탈락 기준: 큰 눈알 · 큰 타원 눈, 각진 로우폴리 면 · 깨진 곡면, 광택 · 금속, 파스텔로 씻긴 색(파스텔은 아이콘에만), 글자 · 로고, 떨어진 조각.

@@ -109,7 +109,21 @@ function checkFit(id, box, def, tol = 0.25) {
     assert.ok(x0 >= def.at[0] - hw && x1 <= def.at[0] + hw && z0 >= def.at[1] - hd && z1 <= def.at[1] + hd,
       `${id}: 바닥 ${[(x1 - x0).toFixed(2), (z1 - z0).toFixed(2)]} 가 자리 ${def.foot} 안 (중심 ${def.at})`);
     assert.ok(y0 >= -0.01, `${id}: 땅 아래로 안 들어감`);
+  } else { // 벽 · 공중: 맞춤 상자(fit) 안 · 올린 높이(y)부터
+    const [w, d] = def.fit;
+    assert.ok(x0 >= def.at[0] - w / 2 - tol && x1 <= def.at[0] + w / 2 + tol && z0 >= def.at[1] - d / 2 - tol && z1 <= def.at[1] + d / 2 + tol,
+      `${id}: ${[(x1 - x0).toFixed(2), (z1 - z0).toFixed(2)]} 가 맞춤 상자 ${def.fit} 안 (중심 ${def.at})`);
+    assert.ok(y0 >= def.y - tol && y1 <= def.y + def.h * 1.3 + tol, `${id}: 높이 ${y0.toFixed(2)}~${y1.toFixed(2)} 가 y ${def.y} 부터 h ${def.h}`);
   }
+}
+/** 소품끼리 실제 도형 상자가 3D 로 겹치는 쌍 (꽃길처럼 가운데가 트인 소품은 상자로 보면 넓으니 tol 만큼 줄여 본다) */
+function clashes(boxes, ids, tol = 0.02) {
+  const out = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const a = boxes[ids[i]], b = boxes[ids[j]];
+    if ([0, 1, 2].every((k) => a.min[k] + tol < b.max[k] - tol && b.min[k] + tol < a.max[k] - tol)) out.push(`${ids[i]} ↔ ${ids[j]}`);
+  }
+  return out;
 }
 
 try {
@@ -128,6 +142,7 @@ try {
     const bad = [];
     for (const id of r.ids) { assert.equal(r.src[id], 'code'); try { checkFit(id, r.boxes[id], r.props[id]); } catch (e) { bad.push(e.message); } }
     assert.deepEqual(bad, [], '코드 도형이 선언한 자리 · 크기를 벗어남:\n' + bad.join('\n'));
+    assert.deepEqual(clashes(r.boxes, r.ids), [], '후반(모든 구역 최대 단계) 소품끼리 3D 로 겹침');
     if (SHOT) {
       assert.ok(r.px > 20000, '소품이 그려졌다: ' + r.px);
       await p.locator('#c').screenshot({ path: SHOT });
@@ -135,35 +150,57 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('반입 없음(지금) → GLB 요청 0 · 소품 30종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안 · 경고 0 · 오류 0');
+  step('반입 없음(지금) → GLB 요청 0 · 소품 30종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
     const { p, errors, warns } = await open({
-      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost', 'farm_wheat', 'shops_flower_cart'], rejected: { shops_flower_cart: '큰 타원 눈' } },
+      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost', 'farm_wheat', 'shops_flower_cart', 'farm_greenhouse'],
+        rejected: { farm_greenhouse: '큰 눈알' }, recheck: { shops_flower_cart: { rev: 2, was: ['rev 1: 큰 타원 눈'], passed: '' } } },
       'town_plaza_balloon_cart.glb': FIXTURE, 'town_farm_wheat.glb': FIXTURE, 'town_farm_hay.glb': 'not a glb', 'town_park_seesaw.glb': null,
-      'town_shops_flower_cart.glb': FIXTURE, // 멀쩡한 파일이어도 탈락(rejected)이면 읽지 않는다
+      // 멀쩡한 파일이어도 탈락(rejected) · 재생성본 검수 통과 기록 전(recheck, passed 비어 있음)이면 읽지 않는다
+      'town_shops_flower_cart.glb': FIXTURE, 'town_farm_greenhouse.glb': FIXTURE,
     });
     const asked = [];
-    p.on('request', (q) => { if (/town_shops_flower_cart/.test(q.url())) asked.push(q.url()); });
+    p.on('request', (q) => { if (/town_(shops_flower_cart|farm_greenhouse)/.test(q.url())) asked.push(q.url()); });
     const r = await build(p);
-    assert.deepEqual(asked, [], '탈락한 꽃수레 GLB 는 요청하지 않는다');
-    assert.equal(r.src.shops_flower_cart, 'code', '탈락 → 코드 도형');
+    assert.deepEqual(asked, [], '탈락 · 검수 전 재생성본 GLB 는 요청하지 않는다');
+    assert.equal(r.src.shops_flower_cart, 'code', '재생성본 검수 전 → 코드 도형'); assert.equal(r.src.farm_greenhouse, 'code', '탈락 → 코드 도형');
     assert.deepEqual(r.loaded.loaded.sort(), ['farm_wheat', 'plaza_balloon_cart']);
     assert.ok(r.base.farm_wheat?.meshes > 0, '밀밭 GLB → 바닥 교체');
     checkFit('farm_wheat(glb)', r.base.farm_wheat, r.baseDefs.farm_wheat, 0.02);
-    assert.deepEqual(r.loaded.failed.map(([id]) => id).sort(), ['farm_hay', 'ghost', 'park_seesaw', 'shops_flower_cart']);
+    assert.deepEqual(r.loaded.failed.map(([id]) => id).sort(), ['farm_greenhouse', 'farm_hay', 'ghost', 'park_seesaw', 'shops_flower_cart']);
     assert.equal(r.src.plaza_balloon_cart, 'glb'); assert.equal(r.src.farm_hay, 'code'); assert.equal(r.src.park_seesaw, 'code');
     checkFit('plaza_balloon_cart(glb)', r.boxes.plaza_balloon_cart, r.props.plaza_balloon_cart, 0.02);
     const b = r.boxes.plaza_balloon_cart;
     assert.ok(Math.abs(b.min[1]) < 0.01, 'GLB 바닥이 땅에 닿는다');
     assert.equal(warns.length, 1, '경고 한 줄: ' + warns.join(' / '));
-    for (const id of ['farm_hay', 'park_seesaw', 'ghost', 'shops_flower_cart']) assert.ok(warns[0].includes(id), `경고에 ${id}`);
-    assert.ok(warns[0].includes('슬롯에 없는 이름') && warns[0].includes('탈락 · 반입 금지'));
+    for (const id of ['farm_hay', 'park_seesaw', 'ghost', 'shops_flower_cart', 'farm_greenhouse']) assert.ok(warns[0].includes(id), `경고에 ${id}`);
+    assert.ok(warns[0].includes('슬롯에 없는 이름') && warns[0].includes('탈락 · 반입 금지') && warns[0].includes('재생성본 rev 2 검수 통과 기록 없음'));
     assert.deepEqual(errors, []);
     await p.close();
   }
-  step('GLB 반입(테스트 meshopt GLB) → 그 소품 · 밀밭 바닥만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름 · 탈락(꽃수레)은 코드 도형 · 탈락 파일은 요청도 안 함 · 경고 1줄');
+  step('GLB 반입(테스트 meshopt GLB) → 그 소품 · 밀밭 바닥만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름 · 탈락 · 검수 전 재생성본(꽃수레 rev 2)은 코드 도형 · 요청도 안 함 · 경고 1줄');
+
+  // 2-b) 12-14 신규 Tripo GLB 자리: 꽃수레 재생성본이 검수를 통과(passed)하면 읽는다 · 빵 간판(지붕 빵 간판, 벽 소품)은 용마루 높이(y 6.3)에
+  //      맞춤 상자 안으로 올라간다(땅바닥에 묻히지 않음) · 고양이 우물 · 빵 가판대는 자기 자리 · 전구 줄(공중)도 y 1.65 에
+  {
+    const { p, errors, warns } = await open({
+      'town.json': { ready: ['shops_flower_cart', 'bakery_roof_bread', 'homes_cat_well', 'shops_bread_stand', 'shops_lights'],
+        recheck: { shops_flower_cart: { rev: 2, was: ['rev 1: 큰 타원 눈'], passed: 'rev 2 · 소품 검수 7항목 통과' } } },
+      'town_shops_flower_cart.glb': FIXTURE, 'town_bakery_roof_bread.glb': FIXTURE, 'town_homes_cat_well.glb': FIXTURE, 'town_shops_bread_stand.glb': FIXTURE, 'town_shops_lights.glb': FIXTURE,
+    });
+    const r = await build(p);
+    assert.deepEqual(r.loaded.loaded.sort(), ['bakery_roof_bread', 'homes_cat_well', 'shops_bread_stand', 'shops_flower_cart', 'shops_lights']);
+    for (const id of r.loaded.loaded) { assert.equal(r.src[id], 'glb'); checkFit(`${id}(glb)`, r.boxes[id], r.props[id], 0.02); }
+    const roof = r.boxes.bakery_roof_bread;
+    assert.ok(Math.abs(roof.min[1] - 6.3) < 0.01 && roof.max[1] <= 6.3 + 1.6 + 0.01, `빵 간판 GLB 가 용마루 위: ${roof.min[1].toFixed(2)}~${roof.max[1].toFixed(2)}`);
+    for (const id of ['homes_cat_well', 'shops_bread_stand', 'shops_flower_cart']) assert.ok(Math.abs(r.boxes[id].min[1]) < 0.01, `${id} GLB 바닥이 땅에`);
+    assert.deepEqual(clashes(r.boxes, r.ids), [], 'GLB 로 바꿔도 소품끼리 3D 겹침 0');
+    assert.deepEqual(warns, []); assert.deepEqual(errors, []);
+    await p.close();
+  }
+  step('신규 Tripo GLB 자리: 꽃수레 재생성본은 검수 통과 기록 뒤에만 GLB · 빵 간판은 지붕 용마루(y 6.3) 위 맞춤 상자 안 · 우물 · 빵 가판대 · 전구 줄 자리 안 · 3D 겹침 0');
 
   // 3) town.json 없음 · 깨짐 → 모두 코드 도형, 경고 한 줄
   for (const [label, body] of [['없음', null], ['깨짐', '{ broken']]) {

@@ -1,7 +1,9 @@
 // 마을 구역 소품(건물 장식 · 놀이기구 · 노점 …)을 three.js 로 만든다. 어떤 소품이 어디에 놓이는지는 data/town_content.js.
 //
 // - 3D 슬롯: www/assets/models/town.json 의 ready 에 적은 소품만 www/assets/models/town_<id>.glb 를 읽는다.
-//   GLB 는 소품 자리(foot · h)에 맞춰 줄이고 바닥 가운데를 맞춘다. 없거나 못 읽으면 그 소품만 코드 도형으로 그린다.
+//   GLB 는 소품 자리(foot · h, 벽 · 공중 소품은 fit · h)에 맞춰 줄이고 바닥 가운데를 맞춘다. 벽 · 공중 소품은 그 높이(y, 예: 지붕 용마루 6.3)에
+//   바닥을 올린다. 없거나 못 읽으면 그 소품만 코드 도형으로 그린다.
+//   rejected(탈락) · recheck(예전 판 탈락 → 재생성본 검수 통과 기록 전)인 슬롯은 ready 에 있어도 읽지 않는다(townIntakeBlock).
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
@@ -86,10 +88,11 @@ const RECIPES = {
     P.block(0, 0, 0.36, 0.36, 0.14, WOOD_D); P.post(0, 0, 2.3, '#5d5d6b', 0.06, 0.14);
     P.ball(0, 2.34, 0, 0.2, '#fff1b8', { emissive: 0x6b5a20 }); P.block(0, 0, 0.36, 0.36, 0.06, '#5d5d6b', 2.5); // 둥근 등 + 작은 갓
   },
-  front_arch: (P) => {
-    for (const s of [-1, 1]) { P.post(s * 1.4, 0, 2.2, CREAM, 0.08); P.block(s * 1.4, 0, 0.35, 0.35, 0.18, '#e2a46c'); }
-    P.add(P.kitTorus, CREAM, [0, 2.2, 0], [1.4, 1.4, 1.4]);
-    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; P.ball(Math.cos(a) * 1.4, 2.2 + Math.sin(a) * 1.4, 0, 0.16, i % 2 ? LEAF : BLOOM[i % 4]); }
+  front_arch: (P) => { // 기둥 안쪽 3.6 (gap): 손님 · 수레가 기둥에 안 닿고 지나간다. 아치는 납작한 반원(머리 위 1.8~2.9)
+    const X = 1.975;
+    for (const s of [-1, 1]) { P.post(s * X, 0, 1.8, CREAM, 0.08); P.block(s * X, 0, 0.35, 0.35, 0.18, '#e2a46c'); }
+    P.add(P.kitTorus, CREAM, [0, 1.8, 0], [X, 1.0, 1.4]);
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; P.ball(Math.cos(a) * X, 1.8 + Math.sin(a) * 1.0, 0, 0.16, i % 2 ? LEAF : BLOOM[i % 4]); }
   },
   // 확장 예정지
   lot_mailbox: (P) => { P.post(0, 0, 0.8, WOOD_D, 0.06); P.block(0, 0, 0.7, 0.5, 0.45, '#e8885a', 0.75); P.block(0, 0.26, 0.4, 0.02, 0.06, CREAM, 0.95); },
@@ -170,11 +173,12 @@ function buildCode(THREE, kit, id) {
   return root;
 }
 
-/** GLB 장면을 소품 자리에 맞춘다: 바닥 가운데를 원점에, foot(폭 · 깊이)와 h 안에 들어가게 같은 비율로 줄인다 */
+/** GLB 장면을 소품 자리에 맞춘다: 바닥 가운데를 원점에, foot(땅 소품) 또는 fit(벽 · 공중 소품)의 폭 · 깊이와 h 안에 들어가게 같은 비율로 줄인다 */
 function fitGLB(THREE, scene, def) {
   const model = scene.clone(true);
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
-  const lim = [def.foot?.[0] ?? Infinity, def.h ?? Infinity, def.foot?.[1] ?? Infinity];
+  const wd = def.foot || def.fit;
+  const lim = [wd?.[0] ?? Infinity, def.h ?? Infinity, wd?.[1] ?? Infinity];
   const s = Math.min(lim[0] / (size.x || 1), lim[1] / (size.y || 1), lim[2] / (size.z || 1));
   const k = Number.isFinite(s) && s > 0 ? s : 1;
   model.scale.multiplyScalar(k);
@@ -190,7 +194,8 @@ export function buildTownProp(THREE, kit, id, glbs = new Map()) {
   if (!def || !RECIPES[id]) throw new Error(`알 수 없는 마을 소품: ${id}`);
   const g = glbs.get(id);
   const obj = g ? fitGLB(THREE, g, def) : buildCode(THREE, kit, id);
-  obj.position.set(def.at[0], def.mount === 'water' ? 0.06 : 0, def.at[1]);
+  // 코드 도형은 자기 높이를 품고 있다(지붕 간판은 y 6.3 부터 그린다). GLB 는 바닥이 0 이라 벽 · 공중 소품은 y 로 올린다
+  obj.position.set(def.at[0], def.mount === 'water' ? 0.06 : g ? def.y || 0 : 0, def.at[1]);
   obj.rotation.y = def.rot || 0;
   obj.userData = { townProp: id, src: g ? 'glb' : 'code' };
   return { obj, src: g ? 'glb' : 'code' };
@@ -218,26 +223,42 @@ export function buildTownProps(THREE, kit, ids, glbs) {
 }
 
 /**
+ * 반입 문지기: town.json(manifest)을 보고 이 슬롯 GLB 를 읽으면 안 되는 이유. 읽어도 되면 null.
+ * - rejected[id]: 지금 판이 검수에서 탈락 → 반입 금지
+ * - recheck[id] = { rev, was: [예전 판 탈락 이유…], passed }: 예전 판이 탈락해서 다시 만든 슬롯.
+ *   재생성본이 소품 검수를 통과했다는 기록(passed: 판 · 날짜 · 확인한 사람)이 비어 있으면 반입 금지.
+ *   (파일명은 같은 이름으로 덮어쓰므로 파일만 봐서는 예전 판인지 모른다 → 사람 확인 기록으로 연다)
+ * tools/check_glb.mjs 도 같은 함수로 막는다.
+ */
+export function townIntakeBlock(manifest, id) {
+  const rej = manifest?.rejected?.[id];
+  if (rej) return `탈락 · 반입 금지 (${String(rej).slice(0, 40)})`;
+  const re = manifest?.recheck?.[id];
+  if (re && !String(re.passed || '').trim()) return `재생성본 rev ${re.rev ?? '?'} 검수 통과 기록 없음 (예전 판 탈락: ${String([].concat(re.was || [])[0] || '?').slice(0, 30)})`;
+  return null;
+}
+
+/**
  * 3D 슬롯 읽기. town.json 의 ready 에 적은 소품만 GLB 를 받는다(meshopt 압축 포함).
  * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]] }. 실패는 모아서 경고 한 줄.
  */
 export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [] };
-  let list, rejected;
+  let list, m;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
     if (!r.ok) throw new Error(`${TOWN_MANIFEST} 없음 (${r.status})`);
-    const m = await r.json();
-    list = m.ready; rejected = m.rejected && typeof m.rejected === 'object' ? m.rejected : {};
+    m = await r.json();
+    list = m?.ready;
     if (!Array.isArray(list)) throw new Error(`${TOWN_MANIFEST} 의 ready 가 목록이 아님`);
   } catch (e) {
     console.warn(`${TOWN_WARN} ${e.message || e} → 소품은 모두 코드 도형`);
     return out;
   }
   out.ready = list.slice();
-  // 검수에서 탈락한 모델(rejected: 예 큰 눈알 꽃수레)은 ready 에 잘못 들어가도 파일을 읽지 않는다 → 코드 도형
-  for (const id of list.filter((k) => rejected[k])) out.failed.push([id, `탈락 · 반입 금지 (${String(rejected[id]).slice(0, 40)})`]);
-  list = list.filter((k) => !rejected[k]);
+  // 탈락한 모델(rejected) · 검수 통과 기록 전 재생성본(recheck, 예: 꽃수레 rev 2)은 ready 에 들어가도 파일을 읽지 않는다 → 코드 도형
+  for (const id of list) { const why = townIntakeBlock(m, id); if (why) out.failed.push([id, why]); }
+  list = list.filter((k) => !townIntakeBlock(m, k));
   if (!list.length) {
     if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
     return out;

@@ -11,9 +11,13 @@ import {
 import { TOWN_RECIPES } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
 import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS } from './check_glb.mjs';
-import { NODES, ROADS, LANE_MAX, REST, BODY_R } from './fixtures/town_walk.mjs';
+import { NODES, ROADS, LANE_MAX, REST, BODY_R, CART, CAT, HELPER, route, makeWalkers, stepWalkers, seeded, bodyHits, ZONE_TAGS, project, LABEL_Y, CAT_LABEL_Y } from './fixtures/town_walk.mjs';
+import { placeBubbles, rectsHit } from '../www/js/game/bubbles.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+/** 마을 실물 상자 (e8c4f24 + merge-checklist 6.4, tools/fixtures/town_village.json) */
+const VILLAGE = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/town_village.json'), 'utf8'));
+const villageSolids = (lv) => [...VILLAGE.all, ...VILLAGE.shopLv[lv]];
 const ROAD_Z = 3, ROAD_X = 3, ROAD_HALF = 2; // data/town.js: 큰길(동서) z = 3 · 남쪽 길 x = 3 · 폭 4
 
 /** 새 게임 세이브에서 단계 계산에 쓰는 값만 */
@@ -159,11 +163,23 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
   const design = fs.readFileSync(path.join(ROOT, 'docs/DESIGN.md'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
   assert.deepEqual(manifest.ready, [], '지금은 반입된 소품 GLB 없음(가짜 에셋 금지)');
-  // Tripo 반입 상태: 탈락(rejected)은 슬롯 id 로만, 반입 대기 메모(_intake)도 실제 슬롯 이름
-  assert.deepEqual(Object.keys(manifest.rejected), ['shops_flower_cart'], '큰 타원 눈 꽃수레는 탈락 · 반입 금지');
-  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id], `${id} 는 마을 슬롯`);
+  // Tripo 반입 상태: 탈락(rejected) · 재생성본 검수 대기(recheck) · 반입 대기 메모(_intake) 모두 실제 슬롯 이름
+  assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
+  assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart'], '꽃수레: rev 1 큰 타원 눈 탈락 → 재생성본 rev 2 검수 대기');
+  assert.equal(manifest.recheck.shops_flower_cart.passed, '', '검수 통과 기록 전 → 로더 · check_glb 가 막는다');
+  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id], `${id} 는 마을 슬롯`);
   assert.ok(manifest._intake.front_bench.includes('발바닥'), '나무 벤치 결함(분리된 발바닥 조각) 기록');
-  for (const id of ['front_streetlamp', 'shops_bread_stand', 'homes_cat_well']) assert.ok(zonePropsAll().includes(id), `${id} 는 구역 단계에 놓인다`);
+  // 12-14 신규 Tripo GLB 4종: 고양이 우물 · 빵 가판대 · 꽃수레(재생성) · 빵 간판(→ 지붕 빵 간판)
+  for (const id of ['homes_cat_well', 'shops_bread_stand', 'shops_flower_cart', 'bakery_roof_bread']) {
+    assert.ok(manifest._intake[id]?.includes('신규 GLB'), `${id}: 신규 GLB 반입 대기 메모`);
+    assert.ok(zonePropsAll().includes(id), `${id} 는 구역 단계에 놓인다`);
+  }
+  // 벽 · 공중 소품은 GLB 를 올릴 높이(y) · 맞춤 상자(fit)가 있다 (지붕 간판 GLB 가 땅바닥에 묻히지 않게), 땅 소품은 foot
+  for (const [id, p] of Object.entries(TOWN_PROPS)) {
+    if (p.mount === 'wall' || p.mount === 'air') assert.ok(p.y > 0 && p.fit?.length === 2 && !p.foot, `${id}: y · fit`);
+    else assert.ok(p.foot && p.y === undefined && !p.fit, `${id}: 땅 소품은 foot 만`);
+  }
+  assert.equal(TOWN_PROPS.bakery_roof_bread.y, 6.3, '지붕 빵 간판: 베이커리 용마루(처마 4 + 지붕 2.4) 위');
   for (const [id, p] of Object.entries(TOWN_PROPS)) {
     assert.equal(SLOT_FILES[townPropSlot(id)], townPropFile(id));
     assert.ok(doc.includes(`\`${townPropFile(id)}\``), `3D_PROPS.md 에 ${townPropFile(id)}`);
@@ -218,9 +234,12 @@ test('구역 바닥 교체: 베이커리 건물 외관 · 마을 분수는 잠�
 
 test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 포함)과 쉬는 자리에 소품 · 바닥 교체 건물이 하나도 안 걸린다', () => {
   // 길: 중심선 ± (차선 0.95 + 몸 0.4), 쉬는 자리: 노드 ± (흩어지는 폭 + 몸 0.4). 마을 브랜치 e8c4f24 의 걷기 규칙 그대로(tools/fixtures/town_walk.mjs)
-  const band = LANE_MAX + BODY_R, deg = (n) => ROADS.filter((r) => r.includes(n)).length;
+  // 재료 수레가 다니는 길(문 앞 마당 ↔ 농장)은 수레 차선 0.9 + 수레 반폭 0.82, 수레가 쉬는 곳은 ± (0.3 · 0.18 + 돌아도 닿는 반지름 1.02)
+  const cartRoads = new Set(route('yard', 'farm').slice(1).map((n, i, a) => [i ? a[i - 1] : 'yard', n].sort().join('-')));
+  const cartR = Math.hypot(...CART.half), deg = (n) => ROADS.filter((r) => r.includes(n)).length;
   const walk = [
     ...ROADS.map(([a, b]) => {
+      const band = cartRoads.has([a, b].sort().join('-')) ? CART.lane + CART.half[0] : LANE_MAX + BODY_R;
       const [p, q] = [NODES[a], NODES[b]], vertical = p[0] === q[0];
       const ext = (n) => (deg(n) >= 3 ? band : BODY_R); // 갈림길: 차선이 돌아 나감 · 막다른 끝: 몸만큼
       const lo = p[vertical ? 1 : 0] <= q[vertical ? 1 : 0] ? a : b, hi = lo === a ? b : a;
@@ -228,12 +247,14 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
       return [`길 ${a}-${b}`, vertical ? [side[0], along[0], side[1], along[1]] : [along[0], side[0], along[1], side[1]]];
     }),
     ...Object.entries(REST).map(([n, [sx, sz]]) => [`쉬는 곳 ${n}`, [NODES[n][0] - sx - BODY_R, NODES[n][1] - sz - BODY_R, NODES[n][0] + sx + BODY_R, NODES[n][1] + sz + BODY_R]]),
+    ...CART.loop.map((n) => [`수레 쉬는 곳 ${n}`, [NODES[n][0] - 0.3 - cartR, NODES[n][1] - 0.18 - cartR, NODES[n][0] + 0.3 + cartR, NODES[n][1] + 0.18 + cartR]]),
+    ...CAT.loop.map((n) => [`고양이 쉬는 곳 ${n}`, ((s) => [NODES[n][0] - s - CAT.r, NODES[n][1] - s * 0.6 - CAT.r, NODES[n][0] + s + CAT.r, NODES[n][1] + s * 0.6 + CAT.r])(n === 'door' ? 0 : 1.3)]),
   ];
   for (const [a, b] of ROADS) assert.ok(NODES[a][0] === NODES[b][0] || NODES[a][1] === NODES[b][1], `길 ${a}-${b} 는 축에 나란하다 (상자 판정이 정확)`);
-  // 땅에 놓이는 것: 소품(벽 · 공중 · 물 위 · 지나가는 아치 제외), 가운데가 트인 꽃길(gap)은 두 조각으로
+  // 땅에 놓이는 것: 소품(벽 · 공중 제외), 가운데가 트인 꽃길 · 꽃 아치(gap)는 양쪽 두 조각으로 (아치 안쪽 3.6 은 길)
   const solids = [];
   for (const [id, p] of Object.entries(TOWN_PROPS)) {
-    if (!p.foot || p.mount === 'wall' || p.mount === 'air' || p.walkThrough) continue;
+    if (!p.foot || p.mount === 'wall' || p.mount === 'air') continue;
     if (p.gap) {
       const half = (p.foot[0] - p.gap) / 2, off = p.gap / 2 + half / 2;
       for (const s of [-1, 1]) solids.push([id, footBox({ ...p, at: [p.at[0] + s * off, p.at[1]], foot: [half, p.foot[1]] })]);
@@ -243,5 +264,131 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   const hits = [];
   for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
   assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
-  assert.equal(solids.length, 25 + 1 + 3, '땅 · 물 위 소품 25(꽃길은 두 조각) + 바닥 교체 3 을 모두 검사했다');
+  assert.equal(solids.length, 26 + 2 + 3, '땅 · 물 위 소품 26(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 3 을 모두 검사했다');
+});
+
+// ───────── 마을 실물(e8c4f24 + merge-checklist 6.4) × 성장 ─────────
+/** 가게 단계 lv, 다른 구역은 모두 k 단계 */
+function grown(lv, k) {
+  const S = late(); S.shopLv = lv;
+  for (const id of TOWN_ZONE_IDS) {
+    const { metric, stages } = ZONE_STAGES[id], v = stages[Math.min(k, stages.length - 1)].need;
+    if (metric === 'shopLv') continue;
+    if (metric === 'visits') S.stats.visits = v; else if (metric === 'pets') S.stats.pets = v; else if (metric === 'pantry') S.stations.pantry = v;
+    else if (metric === 'plays') S.mini.plays = v; else S[metric] = Object.fromEntries(Array.from({ length: v }, (_, i) => [`${metric}${i}`, true]));
+  }
+  return S;
+}
+/** 소품이 차지하는 3D 상자들 [x0, z0, x1, z1, y0, y1] (선언한 자리 = GLB 가 채울 수 있는 최대). gap 은 양쪽 조각 + 아치는 머리 위(1.8~) */
+function envelope(p) {
+  const y0 = p.mount === 'wall' || p.mount === 'air' ? p.y : 0, y1 = y0 + p.h, q = { ...p, foot: p.foot || p.fit };
+  if (!p.gap) return [[...footBox(q), y0, y1]];
+  const half = (q.foot[0] - p.gap) / 2, off = p.gap / 2 + half / 2;
+  const out = [-1, 1].map((s) => [...footBox({ ...q, at: [p.at[0] + s * off, p.at[1]], foot: [half, q.foot[1]] }), y0, y1]);
+  if (p.walkThrough) out.push([...footBox(q), 1.8, y1]);
+  return out;
+}
+const ov3 = (a, b, tol = 0.01) => a[0] + tol < b[2] && b[0] + tol < a[2] && a[1] + tol < b[3] && b[1] + tol < a[3] && a[4] + tol < b[5] && b[4] + tol < a[5];
+const inRect = (b, [x0, z0, x1, z1]) => b[0] >= x0 && b[2] <= x1 && b[1] >= z0 && b[3] <= z1;
+
+test('마을 실물 × 성장: 가게 1~5단계 × 구역 0~3단계마다 소품 자리(GLB 최대 크기)가 마을 건물 · 장식과 3D 로 안 겹친다', () => {
+  assert.ok(VILLAGE.all.length > 250 && Object.keys(VILLAGE.shopLv).join() === '1,2,3,4,5', '마을 실물 상자 (e8c4f24 에서 뽑음)');
+  const WHEAT = new Set(['#f2d36b', '#e9c45a']);
+  let checked = 0;
+  const hits = new Set();
+  for (let lv = 1; lv <= 5; lv++) for (let k = 0; k <= 3; k++) {
+    const S = grown(lv, k), solids = villageSolids(lv);
+    for (const id of TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))) {
+      const p = TOWN_PROPS[id];
+      for (const e of envelope(p)) for (const v of solids) {
+        checked++;
+        if (!ov3(e, v)) continue;
+        if (p.mount === 'wall' && p.zone === 'bakery' && inRect(v, ZONE_RECT.bakery)) continue; // 벽 · 지붕 소품은 베이커리 건물에 붙인다
+        if (p.inField && WHEAT.has(v[6]) && v[5] <= 0.6) continue; // 밭 속 허수아비
+        hits.add(`가게 ${lv} · ${k}단계: ${id} ↔ ${v[6]} [${v.slice(0, 6).join(', ')}]`);
+      }
+    }
+  }
+  assert.deepEqual([...hits], [], '소품 자리가 마을 건물 · 장식에 걸림:\n' + [...hits].join('\n'));
+  assert.ok(checked > 90000, '검사한 쌍: ' + checked);
+  // 소품끼리도 3D 로 (다른 구역 · 벽/공중 소품 포함): 후반 30개 전부
+  const all = TOWN_ZONE_IDS.flatMap((z) => zoneProps(late(), z)).flatMap((id) => envelope(TOWN_PROPS[id]).map((e) => [id, e]));
+  const pp = [];
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i][0] !== all[j][0] && ov3(all[i][1], all[j][1])) pp.push(`${all[i][0]} ↔ ${all[j][0]}`);
+  assert.deepEqual(pp, [], '소품끼리 3D 겹침');
+});
+
+/** 시드 고정으로 150초 걷기 (0.05초 × 3000, 2번마다 표본): onSample(w) 를 걷는 것마다 부른다 */
+function walkTown(lv, onSample, seed = lv, helpers = 0) {
+  const W = makeWalkers(lv, seeded(seed), { helpers });
+  for (let i = 0; i < 3000; i++) { stepWalkers(W, 0.05); if (i % 2 === 0) for (const w of W.list) if (w.vis) onSample(w, i); }
+  return W;
+}
+
+test('마을 실물 걷기 × 성장: 손님 · 고양이 · 수레 · 알바생이 150초 동안 소품 · 마을 건물/장식에 한 번도 안 닿는다 (e8c4f24 걷기 규칙 사본, 시드 고정)', () => {
+  // 알바생 동선(정류장 → 큰길 → 베이커리 문)은 손님 길 위에 있다 — 위 띠 검사(ROADS 전부)에 들어 있고, 여기서는 실제로 걷게 한다
+  const hr = route(...HELPER.loop);
+  assert.deepEqual([hr[0], hr.at(-1)], ['station', 'door']);
+  for (let i = 1; i < hr.length; i++) assert.ok(ROADS.some(([a, b]) => (a === hr[i - 1] && b === hr[i]) || (b === hr[i - 1] && a === hr[i])), `알바생 길 ${hr[i - 1]}-${hr[i]} 은 마을 길`);
+  let samples = 0;
+  const hits = {}, kinds = {};
+  for (let lv = 1; lv <= 5; lv++) {
+    const S = grown(lv, 3); // 그 가게 단계에서 소품이 가장 많은 모습 (낮은 단계 소품은 이 안에 다 있다)
+    const props = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z)).flatMap((id) => envelope(TOWN_PROPS[id]).filter((e) => e[4] < 1.4 && TOWN_PROPS[id].mount !== 'wall').map((e) => [id, e]));
+    const solids = villageSolids(lv).filter((v) => v[4] < 1.4 && !String(v[6]).includes('판')).map((v) => [`${v[6]} ${v.slice(0, 2)}`, v]);
+    walkTown(lv, (w) => {
+      samples++; kinds[w.kind] = (kinds[w.kind] || 0) + 1;
+      for (const [id, b] of props) if (bodyHits(w, b)) hits[`${w.kind} ↔ 소품 ${id}`] = (hits[`${w.kind} ↔ 소품 ${id}`] || 0) + 1;
+      for (const [id, b] of solids) if (bodyHits(w, b)) hits[`${w.kind} ↔ 마을 ${id}`] = (hits[`${w.kind} ↔ 마을 ${id}`] || 0) + 1;
+    }, lv, lv); // 알바생 = 가게 단계만큼 (1~5명)
+  }
+  assert.deepEqual(hits, {}, '걷다가 닿음');
+  assert.ok(samples > 60000 && kinds.guest > 50000 && kinds.cat > 4000 && kinds.cart > 4000 && kinds.helper > 5000, `표본 ${samples} ${JSON.stringify(kinds)}`);
+});
+
+test('통합 때 고칠 곳(merge-checklist 6.4): e8c4f24 그대로면 손님 · 고양이 · 수레가 광장 입구 가로등 · 농장 울타리 · 이웃 울타리 · 입간판을 뚫는다', () => {
+  assert.deepEqual(Object.keys(VILLAGE.fixed).sort(), ['farm_fence', 'homes_fence', 'plaza_lamp', 'yard_aboard']);
+  const key = (v) => v.slice(0, 6).join();
+  const now = new Set([1, 2, 3, 4, 5].flatMap((lv) => villageSolids(lv).map(key)));
+  const hit = Object.fromEntries(Object.keys(VILLAGE.fixed).map((k) => [k, 0]));
+  for (const [k, boxes] of Object.entries(VILLAGE.fixed)) for (const b of boxes) assert.ok(!now.has(key(b)), `${k}: 고친 뒤 사본에는 없다`);
+  for (let lv = 1; lv <= 5; lv++) walkTown(lv, (w) => { for (const [k, boxes] of Object.entries(VILLAGE.fixed)) for (const b of boxes) if (b[4] < 1.4 && bodyHits(w, b)) hit[k]++; });
+  for (const [k, n] of Object.entries(hit)) assert.ok(n > 0, `${k}: 고치기 전에는 걷는 몸이 닿는다 (${n})`);
+  const doc = fs.readFileSync(path.join(ROOT, 'docs/merge-checklist-v07.md'), 'utf8');
+  const sec = doc.slice(doc.indexOf('### 6.4'));
+  assert.ok(doc.includes('### 6.4'), '체크리스트 6.4');
+  for (const w of ['광장 입구 가로등', '농장 울타리', '이웃 집 울타리', '입간판', '고양이 이름표']) assert.ok(sec.includes(w), `6.4 에 "${w}"`);
+});
+
+test('이름표: 구역 이름표 9개는 서로 안 겹치고(줌 1 · 1.9), 고양이 이름표는 구역 이름표를 덮는 동안 숨긴다 → 보이는 이름표 겹침 0', () => {
+  const VW = 1280, VH = 720;
+  // 크기: 실측(Jua) 과 넉넉한 어림(글자 20px + 여백 34, 잠긴 구역은 자물쇠 22px 더) 중 큰 값, 아래로 꼬리 9px
+  const zoneW = (id) => Math.max(VILLAGE.tags[id][0], [...ZONE_TAGS[id][0]].length * 20 + 34 + 22);
+  const zoneRect = (id, cam) => { const q = project(ZONE_TAGS[id][1][0], LABEL_Y, ZONE_TAGS[id][1][1], cam, VW, VH), w = zoneW(id); return { l: q.x - w / 2, r: q.x + w / 2, t: q.y - 37, b: q.y + 9 }; };
+  for (const zoom of [1, 1.9]) {
+    const cam = { cx: 0, cz: 0, zoom }, ids = Object.keys(ZONE_TAGS), r = ids.map((id) => zoneRect(id, cam));
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(!rectsHit(r[i], r[j]), `줌 ${zoom}: ${ids[i]} · ${ids[j]} 이름표가 겹친다`);
+  }
+  // 고양이 이름표: 이름 2~8글자(15px 글꼴) — 고양이를 150초 걷게 하면서, 카메라를 구역마다 두고 본다
+  let raw = 0, shownHit = 0, seen = 0, hidden = 0;
+  const cams = Object.values(ZONE_TAGS).flatMap(([, at]) => [1, 1.9].map((zoom) => ({ cx: at[0], cz: at[1], zoom })));
+  walkTown(5, (w, i) => {
+    if (w.kind !== 'cat' || i % 10) return;
+    for (const cam of cams) {
+      const fixed = Object.keys(ZONE_TAGS).map((id) => zoneRect(id, cam));
+      for (const n of [2, 5, 8]) {
+        const q = project(w.x, CAT_LABEL_Y, w.z, cam, VW, VH), cw = Math.max(VILLAGE.tags.cat[0], n * 16 + 24);
+        if (q.x < -cw || q.x > VW + cw || q.y < -40 || q.y > VH + 40) continue;
+        const me = { l: q.x - cw / 2, r: q.x + cw / 2, t: q.y - 26, b: q.y + 8 };
+        seen++;
+        if (fixed.some((f) => rectsHit(f, me))) raw++;
+        const shown = placeBubbles([{ rect: me, p: 0 }], fixed); // ui/town.js placeLabels 가 쓸 규칙 (6.4 의 5)
+        if (!shown.length) hidden++;
+        if (shown.some((s) => fixed.some((f) => rectsHit(f, s.rect)))) shownHit++;
+      }
+    }
+  });
+  assert.ok(raw > 0, `규칙이 없으면 고양이 이름표가 구역 이름표(문 앞 마당)를 덮는다: ${raw}`);
+  assert.equal(shownHit, 0, '보이는 이름표 겹침 0');
+  assert.ok(seen > 1000 && hidden / seen < 0.2, `숨기는 때는 잠깐: ${hidden}/${seen}`);
 });

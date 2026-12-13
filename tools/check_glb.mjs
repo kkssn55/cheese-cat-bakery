@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TOWN_PROPS, TOWN_BASE, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
+import { townIntakeBlock } from '../www/js/game/town_props.js';
 
 const MB = 1024 * 1024;
 export const BUDGET = {
@@ -41,10 +42,14 @@ export const TOWN_VISUAL_CHECKS = [
   '조각이 몸통에 붙어 있다: 떠 있거나 따로 떨어진 조각(발바닥 · 손잡이 · 장식) 없음 (check_glb 가 떨어진 작은 조각 수를 센다)',
 ];
 const TOWN_MANIFEST_FILE = new URL('../www/assets/models/town.json', import.meta.url);
-/** town.json 의 rejected: 검수에서 탈락한 모델의 슬롯 id → 이유. 그 슬롯은 반입하지 않는다 */
-export function townRejected() {
-  try { return JSON.parse(fs.readFileSync(TOWN_MANIFEST_FILE, 'utf8')).rejected || {}; } catch { return {}; }
+/** www/assets/models/town.json (마을 3D 슬롯 반입 목록) */
+export function townManifest() {
+  try { return JSON.parse(fs.readFileSync(TOWN_MANIFEST_FILE, 'utf8')); } catch { return {}; }
 }
+/** town.json 의 rejected: 지금 판이 검수에서 탈락한 슬롯 id → 이유. 그 슬롯은 반입하지 않는다 */
+export const townRejected = () => townManifest().rejected || {};
+/** town.json 의 recheck: 예전 판이 탈락해서 다시 만든 슬롯 id → { rev, was, passed } */
+export const townRecheck = () => townManifest().recheck || {};
 
 /**
  * 떨어진 작은 조각: 위치가 같은 꼭짓점을 이어 삼각형 덩어리를 센다(프리미티브마다). 전체 삼각형의 2% 미만인 덩어리를 "작은 조각"으로 본다.
@@ -117,7 +122,7 @@ function imageSize(buf) {
   return null;
 }
 
-export function inspectGLB(file, { slot } = {}) {
+export function inspectGLB(file, { slot, manifest } = {}) {
   const errors = [], warnings = [];
   const buf = fs.readFileSync(file);
   const info = { file: path.basename(file), bytes: buf.length };
@@ -184,7 +189,12 @@ export function inspectGLB(file, { slot } = {}) {
   }
   const town = slot?.startsWith('town_');
   if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
-  if (town && townRejected()[slot.replace(/^town_/, '')]) errors.push(`탈락한 슬롯 ${slot}: ${townRejected()[slot.replace(/^town_/, '')]} — 새로 만든 모델이 눈 검수를 통과하면 www/assets/models/town.json 의 rejected 에서 지운 뒤 반입`);
+  if (town) { // 반입 문지기(게임 로더와 같은 함수): 탈락 · 재생성본 검수 통과 기록 전이면 막는다
+    const man = manifest || townManifest(), id = slot.replace(/^town_/, ''), block = townIntakeBlock(man, id), re = man.recheck?.[id];
+    if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${slot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
+    else if (block) errors.push(`재생성본 검수 전 ${slot}: ${block} — 소품 검수 7항목(특히 예전 탈락 이유)을 확인하고 town.json recheck.${id}.passed 에 판 · 날짜 · 확인한 사람을 적은 뒤 반입`);
+    else if (re) warnings.push(`예전 판 탈락 이력 (${[].concat(re.was || []).join(' · ')}): 이 파일이 검수를 통과한 rev ${re.rev} 인지 확인 — 같은 파일명이라 예전 파일이 다시 들어와도 모른다`);
+  }
   info.islands = meshIslands(g, bin);
   if (town && info.islands.small) warnings.push(`떨어진 작은 조각 ${info.islands.small}개 (삼각형 ${info.islands.smallTris.toLocaleString()} / ${info.islands.tris.toLocaleString()}): 몸통에 붙었는지 눈으로 확인 — 떠 있거나 빠진 조각(예: 벤치 발바닥)은 붙이거나 지우고 다시 받는다`);
   if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);

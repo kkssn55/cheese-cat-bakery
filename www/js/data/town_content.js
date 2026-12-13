@@ -92,16 +92,19 @@ export const ZONE_STAGES = {
 /**
  * 소품. zone · at(마을 좌표 [x, z]) · rot(y 회전, 라디안) · foot(바닥 차지 [폭, 깊이], 땅 위 소품만) · h(높이, GLB 맞춤용)
  * mount: 'ground'(땅 · 다른 소품과 겹치면 안 됨) | 'wall'(건물 벽 · 지붕에 붙음, 바닥 차지 없음) | 'air'(공중 줄 · 바닥 차지 없음) | 'water'(연못 위)
+ * gap: 가운데가 트인 폭(길이 지나가는 자리). 땅을 차지하는 것은 양쪽 두 조각뿐(광장 꽃길 · 꽃 아치 기둥). walkThrough: 그 빈칸 위로 머리 위 장식이 지나간다(아치).
+ * 벽 · 공중 소품의 GLB 맞춤: y(바닥을 올리는 높이, 예: 지붕 용마루 6.3) · fit([폭, 깊이] 상자, 바닥 차지가 아니라 GLB 를 줄이는 기준).
+ *   코드 도형은 그 높이에 이미 그려져 있고, GLB 는 바닥이 0 이라 y 만큼 올린다 → 지붕 간판 GLB 가 건물 안 땅바닥에 묻히지 않는다.
  * 3D 슬롯 이름은 town_<id>, 파일은 www/assets/models/town_<id>.glb (없으면 game/town_props.js 가 코드 도형으로 그린다)
  */
 export const TOWN_PROPS = {
-  bakery_lamps:       { zone: 'bakery',  name: '문 옆 등불',     at: [-9.5, -6.1],  rot: 0, mount: 'wall',   h: 0.8 },
-  bakery_flowerbox:   { zone: 'bakery',  name: '창가 꽃 상자',   at: [-9.5, -6.0],  rot: 0, mount: 'wall',   h: 0.5 },
-  bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   h: 1.6 },
+  bakery_lamps:       { zone: 'bakery',  name: '문 옆 등불',     at: [-9.5, -6.1],  rot: 0, mount: 'wall',   y: 2.0, fit: [2.9, 0.6], h: 0.8 },
+  bakery_flowerbox:   { zone: 'bakery',  name: '창가 꽃 상자',   at: [-9.5, -6.0],  rot: 0, mount: 'wall',   y: 0.55, fit: [8.0, 0.4], h: 0.5 },
+  bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   y: 6.3, fit: [1.8, 0.9], h: 1.6 },
   front_flowerbed:    { zone: 'front',   name: '화단',           at: [-13.3, 0.2],  rot: 0, mount: 'ground', foot: [2.6, 0.9], h: 0.6 },
-  front_bench:        { zone: 'front',   name: '벤치',           at: [-6.2, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
+  front_bench:        { zone: 'front',   name: '벤치',           at: [-6.1, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
   front_streetlamp:   { zone: 'front',   name: '가로등',         at: [-4.6, 0.2],   rot: 0, mount: 'ground', foot: [0.5, 0.5], h: 2.6 },
-  front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [3.0, 0.5], h: 2.8, walkThrough: true },
+  front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [4.3, 0.5], h: 2.8, gap: 3.6, walkThrough: true }, // 안쪽 3.6 = 손님 차선 2.7 · 수레 3.44 가 지나간다
   lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
   lot_delivery_bike:  { zone: 'lot',     name: '배달 자전거',    at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
   lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [0.6, -4.6],   rot: 0, mount: 'ground', foot: [3.6, 0.5], h: 0.8 },
@@ -109,12 +112,12 @@ export const TOWN_PROPS = {
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
   plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
   shops_fruit_stall:  { zone: 'shops',   name: '과일 노점',      at: [22.4, -3.6],  rot: 0, mount: 'ground', foot: [1.9, 1.0], h: 1.9 },
-  shops_bread_stand:  { zone: 'shops',   name: '빵 가판대',      at: [23.1, -5.4],  rot: 0, mount: 'ground', foot: [1.4, 0.8], h: 1.8 },
+  shops_bread_stand:  { zone: 'shops',   name: '빵 가판대',      at: [28.4, -1.9],  rot: 0, mount: 'ground', foot: [1.4, 0.8], h: 1.8 }, // 큰길 쪽(전구 줄 아래를 피해 12-14 옮김)
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
-  shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    h: 0.4 },
+  shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
-  farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -4.6], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 },
+  farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -5.2], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 }, // 수레가 쉬며 도는 자리(농장 끝) 밖
   station_vending:    { zone: 'station', name: '자판기',         at: [-29.6, 10.0], rot: Math.PI / 2, mount: 'ground', foot: [0.9, 0.7], h: 1.6 },
   station_clock:      { zone: 'station', name: '시계탑',         at: [-22.7, 8.5],  rot: 0, mount: 'ground', foot: [0.6, 0.6], h: 3.0 },
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },

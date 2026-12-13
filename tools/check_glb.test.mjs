@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS, townRejected } from './check_glb.mjs';
+import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS, townRejected, townRecheck } from './check_glb.mjs';
 
 const fixture = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/meshopt_test.glb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
@@ -140,11 +140,25 @@ test('떨어진 작은 조각: 벤치 발바닥처럼 몸통과 안 붙은 조�
   assert.equal(townTris('town_front_bench'), TOWN_TRIS);
 });
 
-test('탈락한 모델은 반입 금지: town.json rejected 의 꽃수레(큰 타원 눈)는 check_glb 가 막는다', () => {
-  assert.ok(townRejected().shops_flower_cart?.includes('눈'), 'rejected 에 꽃수레 · 이유');
-  const r = inspectGLB(meshGLB('town_shops_flower_cart.glb', plate()), { slot: 'town_shops_flower_cart' });
-  assert.ok(r.errors.some((e) => e.includes('탈락한 슬롯 town_shops_flower_cart')), r.errors.join(' / '));
-  const ok = inspectGLB(meshGLB('town_front_streetlamp.glb', plate()), { slot: 'town_front_streetlamp' });
-  assert.deepEqual(ok.errors, [], '가로등 · 빵 가판대 · 고양이 우물 슬롯은 열려 있다');
-  for (const id of ['front_streetlamp', 'shops_bread_stand', 'homes_cat_well', 'homes_mailboxes', 'front_bench']) assert.equal(SLOT_FILES[`town_${id}`], `town_${id}.glb`);
+test('탈락 · 재생성: 꽃수레 rev 1(큰 타원 눈)은 탈락 이력, 재생성본 rev 2 는 검수 통과 기록(passed) 전까지 check_glb 가 막는다', () => {
+  assert.deepEqual(townRejected(), {}, '지금 막힌 판(rejected)은 없다 — 꽃수레는 재생성본 검수 대기(recheck)로 옮김');
+  const re = townRecheck().shops_flower_cart;
+  assert.equal(re.rev, 2); assert.ok(re.was.some((w) => w.includes('rev 1') && w.includes('큰 타원 눈')), '예전 판 탈락 이유가 남아 있다'); assert.equal(re.passed, '');
+  const cart = meshGLB('town_shops_flower_cart.glb', plate());
+  const r = inspectGLB(cart, { slot: 'town_shops_flower_cart' });
+  assert.ok(r.errors.some((e) => e.includes('재생성본 검수 전 town_shops_flower_cart') && e.includes('rev 2') && e.includes('passed')), r.errors.join(' / '));
+  // 사람이 소품 검수를 통과시키고 passed 를 적으면 열린다(예전 판 이력은 경고로 남음)
+  const passed = { recheck: { shops_flower_cart: { ...re, passed: 'rev 2 · 소품 검수 7항목 통과 (작은 점눈)' } } };
+  const ok2 = inspectGLB(cart, { slot: 'town_shops_flower_cart', manifest: passed });
+  assert.deepEqual(ok2.errors, []);
+  assert.ok(ok2.warnings.some((w) => w.includes('예전 판 탈락 이력') && w.includes('큰 타원 눈')), ok2.warnings.join(' / '));
+  // 재생성본도 다시 탈락하면 rejected 로 → 오류
+  const again = inspectGLB(cart, { slot: 'town_shops_flower_cart', manifest: { rejected: { shops_flower_cart: 'rev 2 도 큰 눈' } } });
+  assert.ok(again.errors.some((e) => e.includes('탈락한 슬롯 town_shops_flower_cart') && e.includes('recheck')), again.errors.join(' / '));
+  // 신규 Tripo GLB 4종 중 나머지 3종(고양이 우물 · 빵 가판대 · 빵 간판 → 지붕 빵 간판) 슬롯은 열려 있다
+  for (const id of ['homes_cat_well', 'shops_bread_stand', 'bakery_roof_bread', 'front_streetlamp']) {
+    const ok = inspectGLB(meshGLB(`town_${id}.glb`, plate()), { slot: `town_${id}` });
+    assert.deepEqual(ok.errors, [], `${id} 슬롯은 열려 있다`);
+  }
+  for (const id of ['front_streetlamp', 'shops_bread_stand', 'homes_cat_well', 'homes_mailboxes', 'front_bench', 'bakery_roof_bread', 'shops_flower_cart']) assert.equal(SLOT_FILES[`town_${id}`], `town_${id}.glb`);
 });
