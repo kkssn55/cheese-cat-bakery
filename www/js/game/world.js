@@ -16,7 +16,8 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { DECOR_BY_ID } from '../data/decor.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
+import { W, ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
+import { bubbleRect, wideWidth, rectsHit } from './bubbles.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -105,7 +106,23 @@ export function fxSparkle(x, y, n = 5) {
 function fxFly(img, from, to, size, delay = 0, onDone) {
   world.fx.push({ type: 'fly', img, x0: from.x, y0: from.y, x1: to.x, y1: to.y, size, t: -delay, life: 0.55, onDone });
 }
-function say(a, text, sec = 1.6) { a.bubble = text; a.bubbleT = sec; }
+// 말풍선: 기기 글꼴이 넓어도 안 겹치게 넉넉한 폭(글자마다 18px)으로 미리 비켜 준다 (render.js 가 실제 폭으로 한 번 더 본다)
+// p 1 = 중요한 말(인사 · 교대 · 고양이 부탁): 겹치는 잡담을 지우고 뜬다. p 0 = 잡담: 다른 말풍선과 겹치면 이번엔 참는다
+const headH = (a) => (a === world.cat ? (a.state === 'nap' ? 108 : 170) : a.helper ? 138 : world.staff[a.id] === a ? 150 : 138); // render.js 키 (고양이 말풍선은 머리 +20)
+const talkers = () => [...world.customers, ...Object.values(world.staff), ...Object.values(world.helpers), world.cat];
+function wideRect(a, s) {
+  const r = bubbleRect(a.x, a.y - headH(a), wideWidth(s), W);
+  return { ...r, t: r.t - 24, b: r.b + 24 }; // 위아래는 키 차이(파츠 시트 손님은 더 낮다) · 깡충만큼 넉넉하게
+}
+function say(a, text, sec = 1.6, p = 1) {
+  const r = wideRect(a, text);
+  for (const b of talkers()) {
+    if (b === a || !b.bubble || !rectsHit(r, wideRect(b, b.bubble))) continue;
+    if (p > (b.bubbleP || 0)) { b.bubble = null; b.bubbleT = 0; } else if (!p) return false;
+  }
+  a.bubble = text; a.bubbleT = sec; a.bubbleP = p; a.bubbleAt = world.time;
+  return true;
+}
 
 // ───────── 반자동 수익 ─────────
 /** 수익 틱 하나: 계산대에서 코인이 튀어나와 HUD 로 날아간다 */
@@ -434,7 +451,7 @@ function updateCustomer(c, dt) {
       break;
     case 'browse':
       c.t -= dt;
-      if (Math.random() < dt * 0.12 && !c.bubble) say(c, pick(CHAT), 1.8);
+      if (Math.random() < dt * 0.12 && !c.bubble) say(c, pick(CHAT), 1.8, 0);
       if (Math.random() < dt * 0.25) c.dir = -c.dir; // 빵을 이것저것 둘러본다
       if (c.t <= 0) { guestLeaves(c); c.state = 'wait'; c.t = 0.6; }
       break;
@@ -496,7 +513,7 @@ function updateMyCat(a, dt) {
     a.state = 'idle';
     a.t = rand(2, 5);
     if (Math.random() < 0.4) {
-      say(a, mood < 30 ? pick(['심심해…', '놀아줘…']) : pick(['야옹~', '빵 냄새 좋아!', '쓰담쓰담 해줘', '오늘도 화이팅!']), 2);
+      say(a, mood < 30 ? pick(['심심해…', '놀아줘…']) : pick(['야옹~', '빵 냄새 좋아!', '쓰담쓰담 해줘', '오늘도 화이팅!']), 2, 0);
     }
   } else if (a.state === 'toTower') {
     // 캣타워까지는 손님 자리 앞을 지나간다: 손님이 없을 때만 건너간다 (그동안 손님은 들어오지 않는다)

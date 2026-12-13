@@ -14,6 +14,7 @@ import { world, towerSpot, upgradeBadge } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 import { guestHeight } from './guest_art.js';
+import { bubbleRect, placeBubbles } from './bubbles.js';
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
 let bg = null;
@@ -490,13 +491,14 @@ function bubble(x, px, py, w, h, fill = '#fffaf0') {
   x.fillStyle = fill; x.fillRect(px - 7, py - 6, 14, 5);
 }
 
-function speech(x, a, top) {
-  if (!a.bubble) return;
+// 말풍선: 실제 글자 폭으로 자리를 잡고(bubbles.js), 겹치면 중요한 말 → 먼저 뜬 말만 그 프레임에 보인다
+export let shownBubbles = []; // 마지막 프레임에 보인 말풍선 (스모크 테스트가 겹침을 본다)
+function speeches(x, list) {
   x.font = FONT(18);
-  const w = x.measureText(a.bubble).width + 28;
-  const px = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, a.x));
-  bubble(x, px, top - 8, w, 36);
-  text(x, a.bubble, px, top - 25, 18);
+  const items = list.filter(([a]) => a.bubble).map(([a, top]) => ({ a, p: a.bubbleP ?? 1, at: a.bubbleAt ?? 0, rect: bubbleRect(a.x, top, x.measureText(a.bubble).width + 28, W) }));
+  const shown = placeBubbles(items);
+  shown.forEach(({ a, rect }) => { bubble(x, rect.px, rect.b, rect.r - rect.l, 36); text(x, a.bubble, rect.px, rect.b - 17, 18); });
+  return shown;
 }
 
 // 손님: 주문 말풍선 없이 빵을 둘러보다가 하나 골라 들고 나간다
@@ -979,7 +981,7 @@ export function render(x, ratio) {
     if (cat.gift > 0) drawGift(x, cat, catTop + 20);
     else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
   }
-  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
+  shownBubbles = speeches(x, tops.filter(([a]) => !(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)).map(([a, top]) => [a, a === cat ? catTop + 20 : top]));
   drawFx(x);
   if (!photo) drawHint(x);
 
