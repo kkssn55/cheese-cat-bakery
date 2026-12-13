@@ -8,15 +8,19 @@
 
 ---
 
-## 1. 사전 요구사항 체크
+## 1. 사전 요구사항 및 현재 연동 상태 체크 (`e466dde` 기준)
 
-- [ ] **Apple Developer Program** 멤버십 활성 상태 (개인 또는 법인, 연 \$99)
-- [ ] **macOS + Xcode 26 이상 (iOS 26 SDK 이상)** 설치 완료 *(2026년 4월 28일부터 App Store Connect 업로드 필수)*
-- [ ] 메인 게임 빌드(`dist/`) + Capacitor iOS 프로젝트 생성 완료 (`npx cap add ios && npx cap sync ios`)
-- [ ] Firebase iOS 설정 파일(`ios/App/App/GoogleService-Info.plist`) 배치 완료
-- [ ] `ios/App/App/Assets.xcassets/AppIcon.appiconset`에 **파스텔톤 · 알파 채널 없는 `1024 × 1024 px`** 아이콘 등록 완료
-- [ ] `ios/App/App/Info.plist`에 가로형 고정(`LandscapeLeft`/`LandscapeRight`), `UIRequiresFullScreen`, `ITSAppUsesNonExemptEncryption = false`, `NSUserTrackingUsageDescription`, `GADApplicationIdentifier`, `SKAdNetworkItems` 반영 완료 ([스니펫](./templates/Info.plist.snippet.xml))
-- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 타겟 포함 완료 ([템플릿](./templates/PrivacyInfo.xcprivacy))
+> **현재 확인된 상태**: GitHub Actions **iOS · TestFlight #11 (`49087878936`)** 이 `xcode-27` 러너에서 **`com.studioashbell.cheesecatbakery`** 로 아카이브·서명·TestFlight 업로드까지 이미 성공(`** EXPORT SUCCEEDED **`)했습니다. 아래는 정식 베타 운영(외부 테스트) 및 App Store 전환 전 남은 준비 항목입니다. *(스토어 심사 제출은 하지 않습니다.)*
+
+- [x] **Apple Developer Program** 및 App Store Connect 앱(`com.studioashbell.cheesecatbakery`) 등록 · API Key 시크릿 작동 확인 (`tools/ci/asc_resolve.mjs`)
+- [x] **Xcode 27 (iOS 27 SDK)** CI 파이프라인 구축 (`.github/workflows/ios-testflight.yml`, Capacitor 9 · Node 24)
+- [x] `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` — **파스텔톤 · 무알파 `1024 × 1024 px` RGB** 반영 완료
+- [x] `ios/App/App/Info.plist` — 가로형 고정(`LandscapeLeft`/`LandscapeRight`), `UIRequiresFullScreen`, `UIStatusBarHidden`, `ITSAppUsesNonExemptEncryption = false`, `NSPhotoLibraryAddUsageDescription` 반영 완료
+- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 파일 추가 및 Xcode 타겟 포함 *(현재 미존재 — [`docs/templates/PrivacyInfo.xcprivacy`](./templates/PrivacyInfo.xcprivacy) 참고)*
+- [ ] `ios/App/App.xcodeproj/project.pbxproj`의 `PRODUCT_BUNDLE_IDENTIFIER` 영구 통일 (`com.cheesecat.bakery` → `com.studioashbell.cheesecatbakery`, 이슈 #3)
+- [ ] `TARGETED_DEVICE_FAMILY = "1,2"` 확인: iPad(`2`) 지원 유지 시 iPad 13인치 가로 스크린샷(`2752×2064`) 필수, iPhone 전용 출시 시 `"1"`로 변경
+- [ ] 이슈 #4/#5/#6 연동 시 추가: **Sign in with Apple** · **In-App Purchase** Capability, `GoogleService-Info.plist`(Actions Secret), `NSUserTrackingUsageDescription` / `GADApplicationIdentifier` / `SKAdNetworkItems`
+- [ ] PR #1 머지 후 `.github/workflows/ios-testflight.yml` 푸시 트리거를 `main` + `workflow_dispatch` 중심으로 축소 검토 (이슈 #2)
 
 ---
 

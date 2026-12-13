@@ -98,11 +98,12 @@ Sign in with Google or Apple to safely sync your bakery across devices. You can 
 | 기능 영역 | Android 권한 / 설정 | iOS Capability / Info.plist 키 | 비고 (심사 핵심) |
 | :--- | :--- | :--- | :--- |
 | **네트워크 · 서버 동기화** | `INTERNET`, `ACCESS_NETWORK_STATE` | 기본 허용 (ATS HTTPS) | 최소 서버 데이터 동기화 + 운영자 가시성 |
-| **Firebase Google / Apple 로그인** | `google-services.json`, SHA-1/SHA-256 등록 | **Sign in with Apple** Capability + `GoogleService-Info.plist` + `REVERSED_CLIENT_ID` | **Apple Guideline 4.8**: Google 로그인 제공 시 Apple 로그인 필수 |
-| **선택형 보상광고 (AdMob)** | `AD_ID`, `com.google.android.gms.ads.APPLICATION_ID` | `GADApplicationIdentifier`, `NSUserTrackingUsageDescription`(ATT), `SKAdNetworkItems` | **강제 전면/배너 광고 금지**, 보상형 광고만 사용자 선택 시 노출 |
-| **인앱결제 (캐릭터/유료 재화)** | Google Play Billing (`BILLING` 자동 병합) | **In-App Purchase** Capability (StoreKit 2) | **Apple Guideline 3.1.1**: 설정 화면에 **구매 복원(Restore Purchases)** 필수 |
-| **버그 · 비정상 플레이 감지** | Firebase Crashlytics / Analytics / App Check (Play Integrity) | Firebase Crashlytics / Analytics / App Check (App Attest) | 시계 조작/비정상 재화 변조 감지 및 크래시 관측성 확보 |
-| **미사용 권한 (절대 미요청)** | 카메라, 위치, 마이크, 연락처, 외부저장소 **미사용** | 카메라, 위치, 사진첩, 마이크 **미사용** | 최소 권한 원칙으로 심사 마찰 제거 |
+| **Firebase Google / Apple 로그인** | `google-services.json`, SHA-1/SHA-256 등록 (`@capgo/capacitor-social-login`) | **Sign in with Apple** Capability + `GoogleService-Info.plist` + `REVERSED_CLIENT_ID` | **Apple Guideline 4.8**: Google 로그인 제공 시 Apple 로그인 필수 |
+| **선택형 보상광고 (AdMob)** | `AD_ID`, `com.google.android.gms.ads.APPLICATION_ID` | `GADApplicationIdentifier`, `NSUserTrackingUsageDescription`(ATT), `SKAdNetworkItems` | **강제 전면/배너 광고 금지**, 보상형 광고 6곳만 사용자 선택 시 노출 |
+| **인앱결제 (확정형 8종 · 뽑기 없음)** | Google Play Billing (`BILLING` 자동 병합) | **In-App Purchase** Capability (StoreKit 2) | **Apple Guideline 3.1.1**: 설정 화면에 **구매 복원** 필수 (상품표: [monetization-auth-integration-spec.md](./monetization-auth-integration-spec.md) §1.1) |
+| **사진 모드 저장 / 공유** | `@capacitor/filesystem`(CACHE) + `@capacitor/share` (외부 저장소 권한 불필요) | `NSPhotoLibraryAddUsageDescription` (*쓰기 전용*, 사진첩 읽기 미요청) | 실제 `ios/App/App/Info.plist`에 반영됨 |
+| **버그 · 비정상 플레이 감지** | Firestore `logs` (30일 TTL) + `watchSave`/`detect.js` + `dailyReport` 웹훅 | 동일 (추후 Crashlytics / App Check 확장 가능) | 시계 조작(`clock_back`)/재화 속도 이상치 감지 |
+| **미사용 권한 (절대 미요청)** | 카메라, 위치, 마이크, 연락처, 외부저장소 읽기 **미사용** | 카메라, 위치, 사진첩 읽기, 마이크 **미사용** | 최소 권한 원칙 유지 |
 
 ---
 
