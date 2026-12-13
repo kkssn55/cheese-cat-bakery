@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 치즈냥 베이커리 (com.studioashbell.cheesecatbakery)
-Capacitor / Android / iOS 문서 · 템플릿 · 앱 코드 정적 검증 스크립트.
+Capacitor / Android / iOS 문서 · 템플릿 · 앱 코드 통합 정적 검증 스크립트.
 
 사용법:
-  # 1) 현재 저장소(docs/ + 앱 코드가 있으면 자동 포함) 검증
+  # 1) 현재 저장소(docs/ + 앱 코드) strict 검증 (CI 기본 실행)
   python3 docs/scripts/verify-mobile-setup.py
 
-  # 2) 격리 워크트리(예: Claude 브랜치)의 실제 앱 코드까지 함께 검증
-  python3 docs/scripts/verify-mobile-setup.py --repo-dir /tmp/ccb-wt-lucid
+  # 2) 다른 워크트리/경로 대상 검증
+  python3 docs/scripts/verify-mobile-setup.py --repo-dir /path/to/worktree
 
-  # 3) 이슈 #3(식별자 통일 진행 중) 등 알려진 코드 불일치를 감사 리포트 모드로 출력(종료코드 0)
-  python3 docs/scripts/verify-mobile-setup.py --repo-dir /tmp/ccb-wt-lucid --audit-only
+  # 3) 알려진 코드 불일치를 경고로만 출력하는 감사 모드
+  python3 docs/scripts/verify-mobile-setup.py --audit-only
 """
 
 from __future__ import annotations
@@ -28,8 +28,9 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-EXPECTED_BUNDLE_ID = "com.studioashbell.cheesecatbakery"
+DOC_BUNDLE_ID = "com.studioashbell.cheesecatbakery"
 FORBIDDEN_OLD_IDS = ["com.cheesecatbakery.app", "com.cheesecatbakery"]
+GAME_DESIGN_DOCS = {"3D_PROPS.md", "DESIGN.md", "FIREBASE.md"}
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 SCRIPT_REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -54,9 +55,18 @@ def fail(msg: str, errors: list[str]) -> None:
     errors.append(msg)
 
 
+def resolve_expected_bundle_id(target_root: Path) -> str:
+    """코드가 기준이다: capacitor.config.json 의 appId 를 읽어 기준 ID 로 사용하되 문서 기준과 대조한다."""
+    cfg_path = target_root / "capacitor.config.json"
+    if cfg_path.exists():
+        data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return data.get("appId", DOC_BUNDLE_ID)
+    return DOC_BUNDLE_ID
+
+
 # ── 1. docs/templates & docs/*.md 검증 ─────────────────────────────────────
 
-def check_capacitor_config_template(errors: list[str]) -> None:
+def check_capacitor_config_template(expected_id: str, errors: list[str]) -> None:
     src = TEMPLATES_DIR / "capacitor.config.ts.example"
     if not src.exists():
         fail(f"Missing {src}", errors)
@@ -81,7 +91,7 @@ def check_capacitor_config_template(errors: list[str]) -> None:
         )
         cfg = json.loads(res.stdout)
 
-    assert cfg["appId"] == EXPECTED_BUNDLE_ID, f"Unexpected appId: {cfg['appId']}"
+    assert cfg["appId"] == expected_id, f"Unexpected appId: {cfg['appId']} != {expected_id}"
     assert cfg["appName"] == "치즈냥 베이커리"
     assert cfg["webDir"] in ("www", "dist"), f"Unexpected webDir: {cfg['webDir']}"
     assert cfg["server"]["androidScheme"] == "https"
@@ -95,11 +105,11 @@ def check_capacitor_config_template(errors: list[str]) -> None:
     ok(f"capacitor.config.ts.example 구문 실행 및 스키마 검증 (webDir={cfg['webDir']}, prod 기본값)")
 
 
-def check_android_manifest_template(errors: list[str]) -> None:
+def check_android_manifest_template(expected_id: str, errors: list[str]) -> None:
     path = TEMPLATES_DIR / "AndroidManifest.snippet.xml"
     tree = ET.parse(path)
     root = tree.getroot()
-    if root.attrib.get("package") != EXPECTED_BUNDLE_ID:
+    if root.attrib.get("package") != expected_id:
         fail(f"AndroidManifest.snippet.xml package mismatch: {root.attrib.get('package')}", errors)
         return
 
@@ -123,11 +133,11 @@ def check_android_manifest_template(errors: list[str]) -> None:
     ok("AndroidManifest.snippet.xml XML 유효성 · 패키지 ID · sensorLandscape · 최소 권한 검증")
 
 
-def check_ios_plist_templates(errors: list[str]) -> None:
+def check_ios_plist_templates(expected_id: str, errors: list[str]) -> None:
     info_path = TEMPLATES_DIR / "Info.plist.snippet.xml"
     with info_path.open("rb") as f:
         info_plist = plistlib.load(f)
-    assert info_plist["CFBundleIdentifier"] == EXPECTED_BUNDLE_ID
+    assert info_plist["CFBundleIdentifier"] == expected_id
     assert info_plist["ITSAppUsesNonExemptEncryption"] is False
     assert info_plist["UIRequiresFullScreen"] is True
     expected_orient = [
@@ -182,7 +192,7 @@ def check_keystore_properties() -> None:
     ok("keystore.properties.example 키/값 구문 검증")
 
 
-def check_cross_doc_consistency(errors: list[str]) -> None:
+def check_cross_doc_consistency(expected_id: str, errors: list[str]) -> None:
     md_files = sorted(DOCS_DIR.glob("*.md"))
     assert len(md_files) >= 5, "Expected at least 5 markdown docs in docs/"
 
@@ -201,9 +211,11 @@ def check_cross_doc_consistency(errors: list[str]) -> None:
             fail(f"Leftover iOS portrait orientation in {path}", errors)
 
     for md in md_files:
+        if md.name in GAME_DESIGN_DOCS:
+            continue
         txt = md.read_text(encoding="utf-8")
-        if EXPECTED_BUNDLE_ID not in txt:
-            fail(f"Expected bundle ID missing in {md.name}", errors)
+        if expected_id not in txt:
+            fail(f"Expected bundle ID '{expected_id}' missing in {md.name}", errors)
         for m in re.finditer(r"\]\((\./[^)#]+)\)", txt):
             target = (md.parent / m.group(1)).resolve()
             if not target.exists():
@@ -244,17 +256,20 @@ def check_metadata_limits() -> None:
 
 # ── 2. 실제 앱 코드 대상 검증 (capacitor.config.json / www / android / ios 존재 시) ──
 
-def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -> None:
+def check_app_codebase(target_root: Path, expected_id: str, audit_only: bool, errors: list[str]) -> None:
     cap_json_path = target_root / "capacitor.config.json"
     www_dir = target_root / "www"
     if not cap_json_path.exists() and not www_dir.exists():
-        info(f"앱 본체 코드 미존재({target_root}) — docs/ 전용 검증 모드 (PR #1 머지 후 자동 활성화)")
+        info(f"앱 본체 코드 미존재({target_root}) — docs/ 전용 검증 모드")
         return
 
     print(f"\n--- App Codebase Audit ({target_root}) ---")
     report = warn if audit_only else (lambda m: fail(m, errors))
 
-    # 2.1 앱 식별자 불일치 전수 검사 (이슈 #3)
+    # 2.1 앱 식별자 전수 일치 검사 (코드 기준 == 문서 기준)
+    if expected_id != DOC_BUNDLE_ID:
+        report(f"capacitor.config.json appId '{expected_id}' != docs DOC_BUNDLE_ID '{DOC_BUNDLE_ID}'")
+
     found_ids: dict[str, list[str]] = {}
     if cap_json_path.exists():
         cap = json.loads(cap_json_path.read_text(encoding="utf-8"))
@@ -280,10 +295,14 @@ def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -
         ]
         found_ids["android/.../strings.xml (package_name/custom_url_scheme)"] = pkgs
 
-    for java_file in (target_root / "android/app/src/main/java").rglob("MainActivity.java") if (target_root / "android/app/src/main/java").exists() else []:
-        m = re.search(r"^\s*package\s+([a-zA-Z0-9_.]+)\s*;", java_file.read_text(encoding="utf-8"), re.MULTILINE)
-        if m:
-            found_ids[str(java_file.relative_to(target_root))] = [m.group(1)]
+    expected_java_path = target_root / "android/app/src/main/java" / expected_id.replace(".", "/") / "MainActivity.java"
+    if (target_root / "android/app/src/main/java").exists():
+        if not expected_java_path.exists():
+            report(f"Expected Android MainActivity path missing: {expected_java_path.relative_to(target_root)}")
+        for java_file in (target_root / "android/app/src/main/java").rglob("MainActivity.java"):
+            m = re.search(r"^\s*package\s+([a-zA-Z0-9_.]+)\s*;", java_file.read_text(encoding="utf-8"), re.MULTILINE)
+            if m:
+                found_ids[str(java_file.relative_to(target_root))] = [m.group(1)]
 
     pbx_path = target_root / "ios/App/App.xcodeproj/project.pbxproj"
     if pbx_path.exists():
@@ -293,12 +312,12 @@ def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -
     mismatches = []
     for loc, vals in found_ids.items():
         for v in vals:
-            if v and v != EXPECTED_BUNDLE_ID:
-                mismatches.append(f"{loc}: '{v}' != '{EXPECTED_BUNDLE_ID}'")
+            if v and v != DOC_BUNDLE_ID:
+                mismatches.append(f"{loc}: '{v}' != '{DOC_BUNDLE_ID}'")
     if mismatches:
-        report(f"이슈 #3 앱 식별자 불일치 {len(mismatches)}건 감지: " + "; ".join(mismatches))
+        report(f"앱 식별자 불일치 {len(mismatches)}건 감지: " + "; ".join(mismatches))
     else:
-        ok(f"앱 코드 전체 식별자 일치 ({EXPECTED_BUNDLE_ID})")
+        ok(f"코드·네이티브·문서 앱 식별자 전체 일치 ({DOC_BUNDLE_ID})")
 
     # 2.2 가로형 고정 검사 (Android / iOS)
     manifest_path = target_root / "android/app/src/main/AndroidManifest.xml"
@@ -323,7 +342,7 @@ def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -
             report(f"ios Info.plist orientation/fullscreen 불일치: {orients}, fullScreen={iinfo.get('UIRequiresFullScreen')}")
 
     if not (target_root / "ios/App/App/PrivacyInfo.xcprivacy").exists():
-        warn("ios/App/App/PrivacyInfo.xcprivacy 미존재 (docs/templates/PrivacyInfo.xcprivacy 적용 필요)")
+        warn("ios/App/App/PrivacyInfo.xcprivacy 미존재 (App Store 정식 제출 전 docs/templates/PrivacyInfo.xcprivacy 적용 필요)")
     else:
         ok("ios/App/App/PrivacyInfo.xcprivacy 존재")
 
@@ -392,7 +411,7 @@ def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -
         except ImportError:
             info("Pillow 미설치로 assets/*.png 픽셀 검사 생략")
 
-    # 2.6 가격 표기 일관성 검사 (products.js vs meta_ui.js)
+    # 2.6 가격 표기 · 서버 이상감지 · 계정 삭제 사전 점검 (경고 리포트)
     prod_js = www_dir / "js/data/products.js"
     meta_ui = www_dir / "js/ui/meta_ui.js"
     if prod_js.exists() and meta_ui.exists():
@@ -401,10 +420,32 @@ def check_app_codebase(target_root: Path, audit_only: bool, errors: list[str]) -
         m_pass = re.search(r"id:\s*'nyanPass'.*?priceLabel:\s*'([^']+)'", ptxt, re.S)
         m_ui = re.search(r"냥패스 열기\s*(₩[0-9,]+)", utxt)
         if m_pass and m_ui and m_pass.group(1) != m_ui.group(1):
-            warn(f"가격 표기 불일치 감지: products.js nyanPass='{m_pass.group(1)}' vs meta_ui.js='{m_ui.group(1)}'")
+            warn(f"이슈 #4 가격 표기 불일치: products.js nyanPass='{m_pass.group(1)}' vs meta_ui.js='{m_ui.group(1)}'")
+
+    online_js = www_dir / "js/game/online.js"
+    if online_js.exists():
+        otxt = online_js.read_text(encoding="utf-8")
+        if "paid: Object.keys(S.iap).filter((k) => S.iap[k]).length" in otxt:
+            warn("이슈 #4/#6 점검: online.js summary().paid가 소모성 젤리(gems_s/m/l) 구매를 미집계 → detect.js gems_free 오탐 주의")
+
+    cloud_js = www_dir / "js/platform/cloud.js"
+    rules_path = target_root / "firebase/firestore.rules"
+    if cloud_js.exists() and rules_path.exists():
+        if "deleteAccount" not in cloud_js.read_text(encoding="utf-8") or "allow delete" not in rules_path.read_text(encoding="utf-8"):
+            warn("이슈 #6 점검: 인앱 계정 삭제(deleteAccount / firestore.rules allow delete) 미구현 — Apple 5.1.1(v) · Play 정책 대비 필요")
+
+    # 2.7 반려된 Tripo GLB 미등록 확인
+    props_json = www_dir / "assets/models/props.json"
+    if props_json.exists():
+        pdata = json.loads(props_json.read_text(encoding="utf-8"))
+        pet_cat_file = (pdata.get("props", {}).get("pet_cat") or {}).get("file", "")
+        if "tripo" in str(pet_cat_file).lower():
+            report(f"반려된 Tripo 고양이 GLB가 props.json에 등록되어 있음: {pet_cat_file}")
+        else:
+            ok("반려된 Tripo 고양이 GLB 미등록 확인 (교감 2.5D 퍼펫 기본, 리깅 GLB 대기)")
 
 
-def report_environment_readiness(target_root: Path) -> None:
+def report_environment_readiness() -> None:
     android_home = os.environ.get("ANDROID_HOME", "")
     has_api36 = bool(android_home) and (Path(android_home) / "platforms" / "android-36").exists()
     has_api37 = bool(android_home) and (Path(android_home) / "platforms" / "android-37").exists()
@@ -423,16 +464,19 @@ def main() -> int:
     parser.add_argument("--audit-only", action="store_true", help="Report app-code mismatches as warnings instead of failing exit code")
     args = parser.parse_args()
 
+    target_root = args.repo_dir.resolve()
+    expected_id = resolve_expected_bundle_id(target_root)
     errors: list[str] = []
+
     print("=== Cheese Cat Bakery Mobile Setup Verification ===")
-    check_capacitor_config_template(errors)
-    check_android_manifest_template(errors)
-    check_ios_plist_templates(errors)
+    check_capacitor_config_template(expected_id, errors)
+    check_android_manifest_template(expected_id, errors)
+    check_ios_plist_templates(expected_id, errors)
     check_keystore_properties()
-    check_cross_doc_consistency(errors)
+    check_cross_doc_consistency(expected_id, errors)
     check_metadata_limits()
-    check_app_codebase(args.repo_dir.resolve(), args.audit_only, errors)
-    report_environment_readiness(args.repo_dir.resolve())
+    check_app_codebase(target_root, expected_id, args.audit_only, errors)
+    report_environment_readiness()
 
     if errors:
         print(f"=== VERIFICATION FAILED ({len(errors)} error(s)) ===")
