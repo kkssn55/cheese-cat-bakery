@@ -27,11 +27,12 @@ export async function loadArt() {
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
-  CUSTOMERS.forEach((c) => { img[c.id] = makeCritter(c); });
+  CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = makeCritter(c); });
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());
   HELPERS.forEach((d) => { img['h_' + d.id] = tinted(img[d.base], d.tint); });
+  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = tinted(img[c.base], c.tint); }); // 비밀 고양이
   composeMyCat('none');
 }
 
@@ -212,6 +213,14 @@ const drawAccessory = {
       x.lineTo(196 + Math.cos(a) * r, 70 + Math.sin(a) * r);
     }
     x.closePath(); x.fill(); x.stroke();
+  },
+  beret(x) { // 딸기 베레모 (의상)
+    x.lineWidth = 4;
+    x.save(); x.translate(150, 22); x.rotate(-0.1);
+    x.fillStyle = '#f2707f'; ell(x, 0, 0, 62, 26);
+    x.fillStyle = '#fff'; for (const [sx, sy] of [[-30, -4], [-8, 6], [14, -6], [34, 4], [2, -12]]) { x.beginPath(); x.ellipse(sx, sy, 2.5, 4, 0.3, 0, 7); x.fill(); }
+    x.fillStyle = '#8fc97a'; ell(x, 4, -24, 12, 7);
+    x.restore();
   },
   crown(x) {
     x.fillStyle = '#ffd45e'; x.lineWidth = 4;

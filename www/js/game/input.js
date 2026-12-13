@@ -25,8 +25,9 @@ export function handleTap(px, py, ui) {
   if (front?.ready && onActor(px, py, front, 190, 60)) return void G.checkoutFront();
 
   // 3) 내 고양이 → 육성 화면
-  if (onActor(px, py, world.cat, world.cat.state === 'nap' ? 128 : world.cat.gift > 0 ? 250 : 190, 70)) {
+  if (onActor(px, py, world.cat, world.cat.state === 'nap' ? 128 : world.cat.gift > 0 || world.cat.play > 0 ? 250 : 190, 70)) {
     if (G.collectGift()) return;
+    if (G.takePlay()) return ui.play();
     G.tapActor(world.cat); sfx.meow();
     return ui.catRoom();
   }

@@ -3,7 +3,7 @@ import { BREADS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
 import { SHOP_LEVELS, activeEvents, BOOST_MULT } from '../data/meta.js';
 
-export const OFFLINE_MAX_SEC = 4 * 60 * 60;
+export const OFFLINE_MAX_SEC = 8 * 60 * 60;
 export const OFFLINE_MIN_SEC = 60;
 export const STATION_MAX_LV = 15;
 export const CAT_MAX_LV = 10;

@@ -35,6 +35,7 @@ export function defaultState() {
     tower: false,       // 캣타워 보유
     cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
     cards: {}, // { cardId: 획득 시각 }
+    dex: {},   // 손님 도감 { customerId: 맞이한 횟수 }
     photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]
     iap: { removeAds: false, starterPack: false, themePack: false },
     settings: { sound: true, clock: 'game' }, // clock: 'game' | 'real'
@@ -68,6 +69,7 @@ export function loadState() {
 
 // 예전 세이브 보정
 function migrate(s) {
+  s.dex ||= {};
   if (typeof s.ingredients === 'number') { // 재료가 한 종류였던 버전
     const each = Math.floor(s.ingredients / 3);
     s.ing = { flour: each, milk: each, egg: each };

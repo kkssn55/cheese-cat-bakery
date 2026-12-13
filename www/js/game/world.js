@@ -7,10 +7,12 @@ import * as R from '../core/rules.js';
 import { BREADS, BREAD_BY_ID, INGREDIENTS } from '../data/breads.js';
 import { currentGoal } from '../data/goals.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
-import { CUSTOMERS } from '../data/customers.js';
+import { CUSTOMERS, CUSTOMER_BY_ID, DEX_GEMS, SECRET_CHANCE } from '../data/customers.js';
+import { UNLOCK_AT } from '../data/goals.js';
+import { MINI_COST } from '../data/meta.js';
 import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
-import { advanceDay } from './daynight.js';
+import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
 import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD } from './layout.js';
 
@@ -28,7 +30,8 @@ export const world = {
   pulse: { pantry: 0, oven: 0, shelf: 0, counter: 0, board: 0, flour: 0, milk: 0, egg: 0 }, // 탭 시 통통 튀는 연출 타이머
   need: {},       // 모자란 재료 { flour: 남은 표시 시간 } (재료 창고 칸이 깜빡인다)
   spawnT: 2,
-  giftT: 45,      // 내 고양이가 다음 선물을 가져올 때까지
+  giftT: 45,
+  playT: 70,      // 내 고양이가 다음에 놀자고 조를 때까지      // 내 고양이가 다음 선물을 가져올 때까지
   paused: false,  // 사진 모드의 '멈춤'
   photo: null,    // 사진 모드 상태 (ui/photo.js)
   hint: null,     // 튜토리얼 안내 { x, y, text }
@@ -168,8 +171,17 @@ export function checkoutFront() {
 function doCheckout(c) {
   const bread = BREAD_BY_ID[c.want];
   let pay = R.priceOf(S, bread) * c.has;
-  const tip = Math.random() < R.tipChance(S);
+  const who = CUSTOMER_BY_ID[c.kind];
+  const tip = !who.pay && Math.random() < R.tipChance(S);
   if (tip) pay = Math.round(pay * 1.2);
+  if (who.pay) pay *= who.pay; // 비밀 고양이는 통 크게 낸다
+  if (!S.dex[c.kind]) { // 도감 첫 등록
+    const gems = who.secret ? DEX_GEMS.secret : DEX_GEMS.normal;
+    S.gems += gems;
+    emit('dex', who, gems);
+    fxSparkle(c.x, c.y - 90, 12);
+  }
+  S.dex[c.kind] = (S.dex[c.kind] || 0) + 1;
   S.gold += pay;
   S.stats.earned += pay;
   S.stats.sold += c.has;
@@ -179,7 +191,7 @@ function doCheckout(c) {
   c.state = 'leave';
   c.mood = 'happy';
   world.pulse.counter = 0.25;
-  fxText(c.x, c.y - 160, `+${pay}${tip ? ' 팁!' : ''}`, '#e09a1f', 34);
+  fxText(c.x, c.y - 160, `+${pay}${who.pay ? ` ×${who.pay}!` : tip ? ' 팁!' : ''}`, '#e09a1f', 34);
   giveHeart(c);
   for (let k = 0; k < Math.min(5, 1 + Math.floor(pay / 25)); k++) {
     fxFly('coin', { x: c.x + rand(-20, 20), y: c.y - 110 }, HUD_GOLD, 30, k * 0.06);
@@ -375,14 +387,23 @@ function moveTo(a, tx, ty, speed, dt) {
   return false;
 }
 
-function spawnCustomer() {
+/** 지금 조건이 맞는 손님 중에서 고른다. 비밀 고양이는 조건이 맞아도 가끔만 온다 (한 번에 한 마리) */
+function pickCustomer() {
+  const env = { night: dayState().isNight };
+  const ok = CUSTOMERS.filter((c) => !c.cond || c.cond(S, env));
+  const secrets = ok.filter((c) => c.secret && !world.customers.some((o) => o.kind === c.id));
+  if (secrets.length && Math.random() < SECRET_CHANCE) return pick(secrets).id;
+  return pick(ok.filter((c) => !c.secret)).id;
+}
+
+export function spawnCustomer(forceKind) { // forceKind: 테스트용
   const un = R.unlockedBreads(S);
   const stocked = un.filter((b) => S.breads[b.id].stock > 0);
   const want = (stocked.length && Math.random() < 0.7 ? pick(stocked) : pick(un)).id;
   const idx = BREADS.findIndex((b) => b.id === want);
   const p = slotPos(idx);
   world.customers.push(actor(doorX(), rand(590, 615), {
-    kind: pick(CUSTOMERS).id, state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
+    kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
     patience: rand(14, 20), tx: p.x + rand(-34, 34), ty: rand(578, 600), dir: -1, mood: null, ready: false, payT: 0, t: 0,
   }));
 }
@@ -497,6 +518,12 @@ function updateMyCat(a, dt) {
   const mood = S.cat.mood;
   // 선물: 기분이 괜찮으면 가끔 골드를 물어 온다 (탭해서 받기)
   if (a.gift > 0) a.gift = Math.max(0, a.gift - dt);
+  // 말풍선 미니게임: 놀이가 열린 뒤, 행동력이 있으면 가끔 "놀자!" 말풍선을 띄운다
+  if (a.play > 0) a.play = Math.max(0, a.play - dt);
+  if ((world.playT -= dt) <= 0) {
+    world.playT = rand(80, 130);
+    if (S.goal.i >= UNLOCK_AT.mini && S.energy >= MINI_COST && !a.gift && !a.play && a.state !== 'nap') { a.play = 40; say(a, '같이 놀자!', 2.5); }
+  }
   if ((world.giftT -= dt) <= 0) {
     world.giftT = rand(75, 120);
     if (mood >= 40 && !a.gift && a.state !== 'nap') { a.gift = 60; say(a, '선물 가져왔어!', 2.5); }
@@ -545,6 +572,14 @@ function updateHint() {
 }
 
 let cardT = 0;
+/** 놀자 말풍선을 탭했으면 true (UI 가 미니게임을 연다) */
+export function takePlay() {
+  const c = world.cat;
+  if (!c.play) return false;
+  c.play = 0;
+  return true;
+}
+
 /** 캣타워 자리는 살 만해졌을 때(또는 지금 목표일 때)만 보여 준다: 손님 동선을 가리지 않게 */
 export const towerSpot = () => S.tower || S.gold >= R.TOWER_COST * 0.6 || currentGoal(S).id === 'tower';
 

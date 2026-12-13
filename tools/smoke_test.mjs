@@ -98,7 +98,8 @@ try {
   assert.ok((await S()).iap.removeAds); step('인앱결제 자리(테스트 지급)');
 
   // 수집/성장 · BM: 가게 확장 → 알바생(골드/젤리) → 테마 → 출석/미션/냥패스 → 미니게임
-  await p.evaluate(() => { __game.S.gold += 40000; __game.S.gems += 500; });
+  // 젤리 수를 정확히 비교하려고 도감 첫 등록 보상이 끼어들지 않게 미리 채워 둔다
+  await p.evaluate(() => { const S = __game.S; for (const id of ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']) S.dex[id] ||= 1; S.gold += 40000; S.gems = 500; });
   await p.evaluate(() => __game.UI.openExpand()); await tap('#expand-go'); await p.waitForTimeout(200);
   await p.evaluate(() => __game.UI.openHire('helpers'));
   await tap('[data-helper=latte]'); await tap('[data-helper-gem=mocha]'); await p.waitForTimeout(200);
@@ -126,6 +127,23 @@ try {
   s = await S();
   assert.equal(s.energy, e0 - 15); assert.ok(s.gold > gold0); assert.equal(s.mini.plays, 3); step('미니게임 3종 (행동력 소모 · 보상)');
   await p.evaluate(() => __game.UI.closeLive());
+
+  // 손님 도감 · 비밀 고양이 · 말풍선 미니게임 · 의상
+  s = await S(); assert.ok(Object.keys(s.dex).length >= 1, '계산한 손님은 도감에 등록된다');
+  const gems0 = s.gems;
+  await p.evaluate(() => { const g = __game; g.S.breads.cheese_bread.stock = 5; g.G.world.customers.length = 0; g.G.world.queue.length = 0; delete g.S.dex.purr; delete g.S.dex.moon; g.G.spawnCustomer('purr'); });
+  for (let i = 0; i < 100 && !(await S()).dex.purr; i++) { await p.evaluate(() => __game.G.checkoutFront()); await p.waitForTimeout(300); }
+  s = await S(); assert.ok(s.dex.purr, '비밀 고양이 도감 등록'); assert.ok(s.gems >= gems0 + 10);
+  await p.evaluate(() => __game.UI.openCards('dex')); await p.waitForSelector('[data-dex=purr]:not(.off)'); await p.waitForSelector('[data-dex=moon].off');
+  await p.evaluate(() => __game.UI.closeLive());
+  await p.evaluate(() => { const g = __game, c = g.G.world.cat; g.S.energy = 10; c.state = 'idle'; c.sortY = null; c.gift = 0; c.t = 99; c.x = 500; c.y = 670; c.play = 40; });
+  await p.mouse.click(500, 600); await p.waitForTimeout(300);
+  await p.evaluate(() => import('./js/ui/minigames.js').then((m) => m.debugFinish(0.9, 12))); await tap('#mini-done');
+  s = await S(); assert.equal(s.energy, 5); assert.equal(s.mini.plays, 4);
+  await p.evaluate(() => __game.UI.openShop('pack')); await tap('[data-buy=costumeBerry]'); await tap('.modal .btn:not(.ghost)'); await p.waitForTimeout(300);
+  await p.evaluate(() => __game.UI.closeLive());
+  assert.ok((await S()).iap.costumeBerry); assert.ok(await p.evaluate(() => __game.G.accessoryUnlocked({ iap: 'costumeBerry' })));
+  step('손님 도감 · 비밀 고양이 · 말풍선 미니게임 · 의상');
 
   // 저장 → 2시간 뒤 재접속 → 오프라인 보상
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 2 * 3600 * 1000; return JSON.stringify(d); });

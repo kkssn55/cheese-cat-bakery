@@ -1,5 +1,5 @@
 // 베이커리 씬 렌더링 (Canvas 2D). 배경은 한 번만 그려 캐시하고, 나머지는 매 프레임 그린다.
-import { THEME_BY_ID } from '../data/meta.js';
+import { THEME_BY_ID, SHOP_LEVELS } from '../data/meta.js';
 import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
@@ -603,6 +603,27 @@ function drawGift(x, cat, top) {
   x.fillStyle = '#ffd45e'; x.fillRect(gx - 4, gy - 34, 8, 22);
 }
 
+// 놀자 말풍선 (털실 공): 탭하면 미니게임 한 판
+function drawPlay(x, cat, top) {
+  const b = Math.abs(Math.sin(world.time * 5)) * 7, gx = cat.x, gy = top - 14 - b;
+  bubble(x, gx, gy, 62, 54, '#dff3ff');
+  circle(x, gx, gy - 27, 15, '#f79aa8', 3);
+  x.lineWidth = 2.5; x.strokeStyle = LINE;
+  x.beginPath(); x.arc(gx - 6, gy - 27, 13, -0.9, 0.9); x.stroke();
+  x.beginPath(); x.arc(gx + 8, gy - 30, 12, 2.2, 4.0); x.stroke();
+}
+
+// 문 위 간판: 가게 확장 단계가 보이게 (이름 + 별)
+function drawShopSign(x) {
+  const lv = SHOP_LEVELS[S.shopLv - 1], d = ST.door, cx = d.x, cy = d.y - d.h - 44;
+  const w = 150;
+  x.lineWidth = 3; x.strokeStyle = LINE;
+  x.beginPath(); x.moveTo(cx - 50, cy - 40); x.lineTo(cx - 50, cy - 18); x.moveTo(cx + 50, cy - 40); x.lineTo(cx + 50, cy - 18); x.stroke();
+  box(x, cx - w / 2, cy - 22, w, 50, 12, '#fff4dc', 4);
+  text(x, lv.name, cx, cy - 4, 19, '#7a4e36');
+  text(x, '★'.repeat(S.shopLv) + '☆'.repeat(SHOP_LEVELS.length - S.shopLv), cx, cy + 15, 13, '#f0a63c');
+}
+
 // ───────── 사진 모드: 필터 / 프레임 ─────────
 function drawPhotoFilter(x, filter) {
   const W = VIEW.w, H = VIEW.h; // 사진은 화면 전체 기준
@@ -651,6 +672,7 @@ export function render(x, ratio) {
   drawSky(x, dn);
   x.drawImage(bg, -VIEW.ox, -VIEW.oy, VIEW.w, VIEW.h);
   drawBoard(x);
+  drawShopSign(x);
 
   // y 좌표 순으로 정렬해 앞뒤 관계를 맞춘다
   const items = [
@@ -677,8 +699,9 @@ export function render(x, ratio) {
     drawBadges(x);
     if (cat.state !== 'nap') drawCatLabel(x, cat);
     if (cat.gift > 0) drawGift(x, cat, catTop + 20);
+    else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
   }
-  tops.forEach(([a, top]) => { if (!(a === cat && cat.gift > 0 && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
+  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
   drawFx(x);
   if (!photo) drawHint(x);
 

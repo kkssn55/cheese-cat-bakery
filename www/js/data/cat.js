@@ -12,7 +12,8 @@ export const ACCESSORIES = [
   { id: 'glasses', name: '동글 안경', needLv: 4 },
   { id: 'ribbon',  name: '분홍 리본', needLv: 6 },
   { id: 'star',    name: '별 브로치', needLv: 8 },
-  { id: 'crown',   name: '왕관',      iap: 'starterPack' },
+  { id: 'crown',   name: '왕관',      iap: 'starterPack', from: '스타터 팩' },
+  { id: 'beret',   name: '딸기 베레모', iap: 'costumeBerry', from: '의상' },
 ];
 
 // 포토카드: cond(S) 가 true 가 되는 순간 획득.

@@ -7,6 +7,9 @@ import * as R from '../core/rules.js';
 import { BREADS } from '../data/breads.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
+import { CUSTOMERS } from '../data/customers.js';
+import { playMini, MINIGAMES } from './minigames.js';
+import { MINI_COST } from '../data/meta.js';
 import { PRODUCTS } from '../data/products.js';
 import { ST, BADGE, W, H } from '../game/layout.js';
 import { img, composeMyCat } from '../game/art.js';
@@ -76,6 +79,7 @@ export function initHud() {
   addEventListener('pointerdown', wake, true);
   wake();
   on('toast', toast);
+  on('dex', (c, gems) => { sfx.ding(); toast(`${c.secret ? '비밀 고양이 ' : '새 손님 '}'${c.name}' 도감 등록! 젤리 +${gems}`); });
   on('card', (card) => { sfx.ding(); toast(`포토카드 '${card.title}' 획득! 앨범에서 볼 수 있어요`); });
   on('catLevel', (lv, acc) => { if (acc) composeMyCat(acc.id); toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 +5%'}`); });
   on('purchased', (p) => { toast(`${p.name} 구매 완료!`); live?.update?.(); });
@@ -346,17 +350,18 @@ export function openCatRoom() {
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
         h('span', {}, max ? 'MAX' : `${c.love}/${need}`)),
-      c.level >= 2 && h('div', { class: 'love mood' },
+      // 기분: 쓰다듬을수록 좋아진다. 좋으면 팁 확률이 오르고 비밀 손님도 찾아온다
+      h('div', { class: 'love mood' },
         h('b', {}, '기분'),
         h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
-        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 확률 UP' : ''))),
+        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 UP' : ''))),
       h('div', { class: 'love hearts' },
         h('b', {}, '하트'),
         h('div', { class: 'bar' }, h('i', { style: { width: (c.petEnergy / R.PET_ENERGY_MAX) * 100 + '%' } })),
         h('span', {}, `${c.petEnergy}/${R.PET_ENERGY_MAX}`)),
       h('p', { class: 'fx-line' }, c.petEnergy > 0 ? '쓰다듬으면 하트를 써서 호감도가 올라요' : '하트가 없어요. 손님에게 빵을 팔면 하트를 받아요!'),
       // 다음 레벨에 무엇을 얻는지 한 줄로: 교감의 보상이 보이게
-      !max && h('div', { class: 'next-lv' }, h('b', {}, `Lv.${c.level + 1} 이 되면`),
+      !max && h('div', { class: 'next-lv' }, h('b', {}, `Lv.${c.level + 1} 달성 시`),
         h('span', {}, `빵값 +${Math.round(c.level * R.LOVE_PRICE * 100)}%` + (nextAcc ? ` · ${nextAcc.name} 꾸미기` : ''))),
       // 간식 · 꾸미기는 처음에는 숨겨 두고, 호감도 Lv.2 부터 보여 준다
       c.level >= 2 && h('h3', {}, '간식 주기'),
@@ -369,7 +374,7 @@ export function openCatRoom() {
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
           onTap: () => { c.accessory = a.id; composeMyCat(a.id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
-        }, a.name, !ok && h('small', {}, a.iap ? '스타터 팩' : `Lv.${a.needLv}`));
+        }, a.name, !ok && h('small', {}, a.iap ? a.from : `Lv.${a.needLv}`));
       })),
     );
   };
@@ -434,16 +439,38 @@ export function openCards(tab = 'cards') {
   const n = CARDS.filter((c) => S.cards[c.id]).length;
   const tabs = () => h('div', { class: 'tabs' },
     h('button', { class: 'chip' + (tab === 'cards' ? ' on' : ''), onTap: () => openCards('cards') }, `포토카드 ${n}/${CARDS.length}`),
+    h('button', { class: 'chip' + (tab === 'dex' ? ' on' : ''), id: 'tab-dex', onTap: () => openCards('dex') }, `손님 도감 ${CUSTOMERS.filter((c) => S.dex[c.id]).length}/${CUSTOMERS.length}`),
     h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`));
   panel('앨범', () => h('div', {}, tabs(),
     tab === 'cards'
       ? h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id])))
+      : tab === 'dex' ? dexGrid()
       : S.photos.length
         ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
         : h('div', { class: 'center' }, h('p', { class: 'modal-msg' }, '아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!'),
           h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
+}
+
+/** 고양이의 '놀자' 말풍선을 탭: 행동력을 쓰고 미니게임 한 판을 바로 시작 */
+export function playBubble() {
+  if (!Meta.useEnergy(MINI_COST)) return toast('행동력이 부족해요');
+  const g = MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
+  sfx.pop(); playMini(g.id);
+}
+
+// 손님 도감: 만난 손님은 그림 · 이름 · 횟수, 아직이면 실루엣과 조건. 비밀 고양이는 ??? 와 귀띔만.
+function dexGrid() {
+  const src = (c) => (img[c.id].toDataURL ? img[c.id].toDataURL() : img[c.id].src);
+  return h('div', { class: 'dex-grid' }, CUSTOMERS.map((c) => {
+    const n = S.dex[c.id] || 0;
+    return h('div', { class: 'dex' + (n ? '' : ' off') + (c.secret ? ' secret' : ''), 'data-dex': c.id },
+      h('img', { src: src(c) }),
+      h('b', {}, n || !c.secret ? c.name : '???'),
+      h('small', {}, n ? `${n}번 다녀갔어요` : c.hint),
+      c.secret && h('i', { class: 'tag' }, '비밀'));
+  }));
 }
 
 function showCardGet(card) {
@@ -487,7 +514,7 @@ export function showOffline({ gold, sec, sold = 0, love = 0, staff = 0 }) {
       h('span', {}, `빵 ${fmt(sold)}개 판매`),
       h('span', {}, `직원 ${staff}마리 근무 · 효율 ${Math.round(R.offlineEff(S) * 100)}%`),
       love ? h('span', {}, `캣타워 낮잠 ♥+${love}`) : (!S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
-      sec >= R.OFFLINE_MAX_SEC && h('span', { class: 'dim' }, '최대 4시간까지 쌓여요')),
+      sec >= R.OFFLINE_MAX_SEC && h('span', { class: 'dim' }, '최대 8시간까지 쌓여요')),
     h('div', { class: 'offline-gold' }, coin(fmt(gold))),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', id: 'offline-claim', onTap: () => give(1) }, '받기'),

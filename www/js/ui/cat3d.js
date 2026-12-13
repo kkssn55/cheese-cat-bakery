@@ -483,6 +483,17 @@ function makeAccessory(THREE, kit, id) {
     g.rotation.set(-0.2, 0.3, 0.15);
     return { group: g, anchor: 'chest' };
   }
+  if (id === 'beret') { // 딸기 베레모 (의상)
+    add(sphere, kit.toon(0xf2707f), [0, 0, 0], [0.5, 0.17, 0.5], [0, 0, 0], 0.03);
+    add(sphere, kit.toon(0x8fc97a), [0, 0.17, 0], [0.12, 0.05, 0.12], [0, 0, 0], false);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      add(sphere, kit.toon(0xffffff), [Math.cos(a) * 0.3, 0.1, Math.sin(a) * 0.3], [0.022, 0.035, 0.022], [0, 0, 0], false);
+    }
+    g.position.set(0.1, 1.0, 0.08);
+    g.rotation.set(-0.12, 0, -0.2);
+    return { group: g, anchor: 'head' };
+  }
   if (id === 'crown') {
     const gold = kit.toon(COL.gold);
     add(new THREE.CylinderGeometry(0.3, 0.27, 0.16, 24), gold, [0, 0, 0], 1, [0, 0, 0], 0.028);

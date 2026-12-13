@@ -45,7 +45,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = canvas.getBoundingClientRect();
   handleTap(((e.clientX - r.left) / r.width) * VIEW.w - VIEW.ox, ((e.clientY - r.top) / r.height) * VIEW.h - VIEW.oy, {
     upgrade: UI.openUpgrade, bakeMenu: UI.openBakeMenu, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
-    staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand,
+    staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand, play: UI.playBubble,
   });
 });
 

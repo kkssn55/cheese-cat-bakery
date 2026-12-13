@@ -317,3 +317,14 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .hud-menu .hud-btn { white-space: nowrap; }
 .next-lv { display: flex; gap: 12px; align-items: center; margin: 10px 0 6px; padding: 10px 16px; background: #fff1dc; border: 3px dashed var(--line); border-radius: 16px; font-size: 19px; }
 .next-lv b { color: var(--rose); font-weight: normal; }
+.dex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 4px; }
+.dex { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; background: #fff; border: 3px solid var(--line); border-radius: 18px; text-align: center; }
+.dex img { height: 96px; object-fit: contain; }
+.dex b { font-weight: normal; font-size: 20px; }
+.dex small { font-size: 15px; color: #a9836b; }
+.dex.off { background: #f7eee2; border-style: dashed; }
+.dex.off img { filter: brightness(0); opacity: .18; }
+.dex.secret { background: #f3ecff; }
+.dex .tag { position: absolute; left: 8px; top: 8px; font-style: normal; font-size: 13px; padding: 2px 8px; background: #b9a2e8; color: #fff; border-radius: 10px; }
+/* 창 뒤 어두운 배경은 게임 영역 밖(넓은 화면의 양옆)까지 덮는다 */
+#layer-pop > .panel-wrap { inset: calc(-1 * var(--oy, 0px)) calc(-1 * var(--ox, 0px)); }

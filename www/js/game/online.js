@@ -11,7 +11,7 @@ import * as C from '../platform/cloud.js';
 import { isNative, platform } from '../platform/native.js';
 import { grant } from './meta.js';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 export const LINK_REWARD = { gems: 50 };
 export const LIKE_DAILY = 5, LIKE_GOLD_SEC = 60;
 export let remote = { minVersion: '0', notice: '', maintenance: false };
