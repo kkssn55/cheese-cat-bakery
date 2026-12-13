@@ -19,7 +19,7 @@
 | 순서 | 문서 | 주요 내용 |
 | :---: | :--- | :--- |
 | 1 | [빌드 검증 & 앱 식별자 · 코드 감사 보고서](./build-and-id-audit.md) | `main @ 429d1ee` (v0.5.0) 및 PR #11 (v0.6.0) Node 24 `cap sync`/`cap doctor`, Playwright 테스트, CI APK/AAB 바이너리(`aapt2`·`.so=0`·미서명) 실측 및 잔여 선결 항목 |
-| 2 | [열린 PR 병합 대비 충돌 감사 · 순서 체크리스트](./pr-merge-coordination.md) | PR #8 · #10 · #11 · #12 파일 충돌 매트릭스(PR #8 충돌 0건, PR #11↔#12 4개 파일 주의), 권장 병합 순서 및 충돌 해결 체크리스트 |
+| 2 | [열린 PR 병합 시뮬레이션 실측 · PR #12 선별 재사용표](./pr-merge-coordination.md) | `PR #11 → #8 → #10` 격리 병합 시뮬레이션(충돌 0건) + 11종 자동 검증 실측 + PR #12 파일/함수 단위 선별 재사용(3분 미니게임/겹침 0)/폐기 표 |
 | 3 | [출시 전 잔여 5건 선행 스펙](./release-remediation-specs.md) | `PrivacyInfo.xcprivacy` 초안 스펙(생성=Claude), 인앱 계정 삭제 플로우(Apple 5.1.1(v)/Play), 냥패스 가격 단일 출처, `TARGETED_DEVICE_FAMILY` iPad 결정 자료, Adaptive 아이콘 안전원 수정 스펙 |
 | 4 | [수익화 · Firebase 로그인 · 관측성 통합 스펙](./monetization-auth-integration-spec.md) | 이슈 #4(확정형 IAP 8종 · 발견 버그 3건) · #5(선택형 보상광고 6곳 · 강제 광고 금지) · #6(Firebase REST/SocialLogin · 계정 삭제 · 이상 감지) v0.6.0 대조 완료 |
 | 5 | [GitHub 이슈 코멘트 초안 (#4~#6)](./issue-comment-drafts.md) | 열린 이슈 #4 · #5 · #6에 검토 후 바로 붙여넣을 수 있는 코드 근거 코멘트 초안 |
