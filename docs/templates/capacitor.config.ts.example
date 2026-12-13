@@ -2,7 +2,10 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
  * 치즈냥 베이커리 (Cheese Cat Bakery) Capacitor 설정 템플릿
- * 사용 방법: 메인 게임 프로젝트가 준비된 뒤 프로젝트 루트에 `capacitor.config.ts`로 복사해 사용하세요.
+ * - 패키지/번들 ID: com.studioashbell.cheesecatbakery (Studio Ashbell)
+ * - 화면 방향: 가로형 고정 (Android sensorLandscape / iOS LandscapeLeft & LandscapeRight)
+ * - 스타일 기준: 앱 아이콘만 파스텔톤, 인게임/스플래시는 게임 에셋에 어울리는 차분한 웜톤 사용
+ * - 사용 방법: 메인 게임(package.json, dist/) 통합 후 프로젝트 루트에 `capacitor.config.ts`로 복사
  */
 const isDev = process.env.CAP_DEV === 'true';
 
@@ -29,7 +32,7 @@ const config: CapacitorConfig = {
       launchShowDuration: 2000,
       launchAutoHide: false,
       launchFadeOutDuration: 300,
-      backgroundColor: '#FFF6E5',
+      backgroundColor: '#FAF3E8',
       androidSplashResourceName: 'splash',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
@@ -39,19 +42,23 @@ const config: CapacitorConfig = {
     StatusBar: {
       overlaysWebView: true,
       style: 'DARK',
-      backgroundColor: '#FFF6E5',
+      backgroundColor: '#FAF3E8',
+    },
+    FirebaseAuthentication: {
+      skipNativeAuth: false,
+      providers: ['google.com', 'apple.com'],
     },
   },
 
   android: {
-    backgroundColor: '#FFF6E5',
+    backgroundColor: '#FAF3E8',
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: isDev,
   },
 
   ios: {
-    backgroundColor: '#FFF6E5',
+    backgroundColor: '#FAF3E8',
     contentInset: 'never',
     scrollEnabled: false,
     allowsLinkPreview: false,

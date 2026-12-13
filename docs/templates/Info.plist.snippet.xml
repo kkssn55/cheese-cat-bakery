@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  치즈냥 베이커리 (com.studioashbell.cheesecatbakery) iOS Info.plist 핵심 키 스니펫
+  - 가로형 고정: LandscapeLeft / LandscapeRight만 허용 (Portrait 제거)
+  - 선택형 보상광고(AdMob)용 GADApplicationIdentifier, ATT 문구, SKAdNetworkItems 포함
+  - Google Sign-In 적용 시 GoogleService-Info.plist의 REVERSED_CLIENT_ID를 CFBundleURLTypes에 추가
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>치즈냥 베이커리</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>com.studioashbell.cheesecatbakery</string>
+
+    <!-- 표준 HTTPS/Firebase 외 비면제 자체 암호화 미사용 -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+
+    <!-- 가로형 풀스크린 고정 -->
+    <key>UIRequiresFullScreen</key>
+    <true/>
+    <key>UIStatusBarHidden</key>
+    <true/>
+    <key>UIViewControllerBasedStatusBarAppearance</key>
+    <true/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- App Tracking Transparency (선택형 보상광고 맞춤화 안내; 거부해도 비맞춤형 광고/게임 정상 이용) -->
+    <key>NSUserTrackingUsageDescription</key>
+    <string>선택형 보상 광고를 더욱 관련성 높은 콘텐츠로 제공하기 위해 광고 식별자 사용을 허용해 주세요. 허용하지 않아도 모든 게임 기능과 보상 광고를 정상 이용할 수 있습니다.</string>
+
+    <!-- Google AdMob iOS App ID (실제 출시 전 프로덕션 ID로 교체 필수; 아래는 Google 공식 테스트 App ID) -->
+    <key>GADApplicationIdentifier</key>
+    <string>ca-app-pub-3940256099942544~1458002511</string>
+
+    <!-- SKAdNetworkItems (Google AdMob 기본 ID 포함; 연동 시 최신 Google 공식 목록으로 갱신) -->
+    <key>SKAdNetworkItems</key>
+    <array>
+        <dict>
+            <key>SKAdNetworkIdentifier</key>
+            <string>cstr6suwn9.skadnetwork</string>
+        </dict>
+    </array>
+</dict>
+</plist>

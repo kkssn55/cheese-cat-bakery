@@ -1,106 +1,102 @@
 # iOS TestFlight 연동 준비 가이드
 
-> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`)
+> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **가로형(Landscape) iOS/Android 힐링 고양이 타이쿤 앱**
 > **확정 Bundle ID**: `com.studioashbell.cheesecatbakery`
 > **개발사 / 팀 표기**: Studio Ashbell
-> **중요 안내**: 이 문서는 **연동 준비 및 사전 설정 가이드**입니다. 실제 App Store Connect 업로드 및 스토어 제출은 메인 게임 빌드·실기기 검증이 완료된 뒤 사용자가 직접 실행합니다.
-> **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [스토어 등록 체크리스트](./store-release-checklist.md) · [아이콘/스플래시 규격](./icon-splash-spec.md)
+> **중요 안내**: 이 문서는 **TestFlight 연동 사전 준비 및 실기기 QA 가이드**입니다. 실제 App Store Connect 업로드 및 스토어 제출은 메인 게임 빌드·서명 시크릿이 준비된 뒤 사용자가 직접 실행합니다.
+> **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [스토어 등록 체크리스트](./store-release-checklist.md) · [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) · [아이콘/스플래시 규격](./icon-splash-spec.md)
 
 ---
 
 ## 1. 사전 요구사항 체크
 
 - [ ] **Apple Developer Program** 멤버십 활성 상태 (개인 또는 법인, 연 \$99)
-- [ ] **macOS + Xcode 26 이상 (iOS 26 SDK 이상)** 설치 완료 *(2026년 4월 28일부터 App Store Connect 업로드 필수 기준)*
-- [ ] Capacitor iOS 프로젝트 생성 완료 (`npx cap add ios && npx cap sync ios`)
-- [ ] `ios/App/App/Assets.xcassets/AppIcon.appiconset`에 알파 채널 없는 `1024 × 1024 px` 아이콘 등록 완료
-- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 파일 타겟 포함 완료 ([템플릿](./templates/PrivacyInfo.xcprivacy))
-- [ ] `ios/App/App/Info.plist`에 `ITSAppUsesNonExemptEncryption = false` 설정 완료
+- [ ] **macOS + Xcode 26 이상 (iOS 26 SDK 이상)** 설치 완료 *(2026년 4월 28일부터 App Store Connect 업로드 필수)*
+- [ ] 메인 게임 빌드(`dist/`) + Capacitor iOS 프로젝트 생성 완료 (`npx cap add ios && npx cap sync ios`)
+- [ ] Firebase iOS 설정 파일(`ios/App/App/GoogleService-Info.plist`) 배치 완료
+- [ ] `ios/App/App/Assets.xcassets/AppIcon.appiconset`에 **파스텔톤 · 알파 채널 없는 `1024 × 1024 px`** 아이콘 등록 완료
+- [ ] `ios/App/App/Info.plist`에 가로형 고정(`LandscapeLeft`/`LandscapeRight`), `UIRequiresFullScreen`, `ITSAppUsesNonExemptEncryption = false`, `NSUserTrackingUsageDescription`, `GADApplicationIdentifier`, `SKAdNetworkItems` 반영 완료 ([스니펫](./templates/Info.plist.snippet.xml))
+- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 타겟 포함 완료 ([템플릿](./templates/PrivacyInfo.xcprivacy))
 
 ---
 
 ## 2. Apple Developer Portal & App Store Connect 사전 등록
 
-### 2.1 App ID (Identifier) 등록
+### 2.1 App ID (Identifier) & 필수 Capabilities 등록
 1. [Apple Developer Portal](https://developer.apple.com/account/resources/identifiers/list) > **Identifiers (+)** > **App IDs** > **App** 선택.
 2. 아래 값 입력:
    - **Description**: `Cheese Cat Bakery`
    - **Bundle ID (Explicit)**: `com.studioashbell.cheesecatbakery`
-3. **Capabilities**: 오프라인 싱글플레이어 게임 기본 상태에서는 별도 Capability 추가 불필요.
-   - *(추후 도입 시 추가: Game Center, In-App Purchase, Push Notifications, iCloud 등)*
+3. **필수 Capabilities 체크**:
+   - **`Sign in with Apple`** *(Firebase Google 로그인을 제공하므로 Apple Guideline 4.8 필수)*
+   - **`In-App Purchase`** *(캐릭터/유료 재화 해금 및 구매 복원)*
+   - *(선택 · 추후 이벤트/행동력 알림 도입 시: `Push Notifications`)*
 4. **Continue > Register** 클릭.
 
-### 2.2 App Store Connect 앱 레코드 생성
-1. [App Store Connect](https://appstoreconnect.apple.com) > **앱 (+)** > **신규 앱** 선택.
-2. 아래 정보 입력:
+### 2.2 App Store Connect 앱 레코드 및 Sandbox 테스터 준비
+1. [App Store Connect](https://appstoreconnect.apple.com) > **앱 (+)** > **신규 앱** 선택:
 
 | 항목 | 입력 값 | 비고 |
 | :--- | :--- | :--- |
 | **플랫폼** | `iOS` | |
-| **이름** | `치즈냥 베이커리` | 중복 시 `치즈냥 베이커리 - 고양이 빵집 타이쿤` 등 조정 (30자 이내) |
-| **기본 언어** | `한국어` | 글로벌 출시 시 영어(U.S.) 현지화 추가 |
-| **번들 ID** | `com.studioashbell.cheesecatbakery` | 2.1에서 등록한 ID 선택 |
-| **SKU** | `studioashbell-cheesecatbakery-ios` | 내부 관리용 고유 문자열 (스토어 비노출) |
-| **사용자 액세스** | `전체 액세스` | 팀원 역할 분리가 필요하면 `제한된 액세스` |
+| **이름** | `치즈냥 베이커리` | 30자 이내 |
+| **기본 언어** | `한국어` | 영어(`en-US`) 현지화 추가 권장 |
+| **번들 ID** | `com.studioashbell.cheesecatbakery` | 2.1에서 등록한 Explicit ID |
+| **SKU** | `studioashbell-cheesecatbakery-ios` | 내부 관리용 고유 문자열 |
+| **사용자 액세스** | `전체 액세스` | |
+
+2. **IAP 테스트용 Sandbox 테스터 생성**:
+   - App Store Connect > **사용자 및 액세스 > Sandbox > 테스터 (+)** 에서 실제 Apple ID와 겹치지 않는 테스트 이메일 등록 (TestFlight 빌드에서 실제 결제 없이 인앱결제·구매 복원 검증 가능).
 
 ---
 
-## 3. 서명(Signing) 및 프로젝트 설정
+## 3. 서명(Signing) 및 Xcode 프로젝트 설정
 
 ### 3.1 로컬 Mac 빌드 (Xcode 자동 서명 — 초기 테스트 권장)
 1. `npx cap open ios` 실행.
-2. 좌측 프로젝트 네비게이터에서 `App` 프로젝트 > `App` 타겟 선택.
-3. **Signing & Capabilities** 탭:
+2. `App` 타겟 > **Signing & Capabilities**:
    - **Automatically manage signing**: 체크
-   - **Team**: Studio Ashbell (Apple Developer 팀) 선택
+   - **Team**: Studio Ashbell 선택
    - **Bundle Identifier**: `com.studioashbell.cheesecatbakery` 확인
-4. **General** 탭:
+   - **+ Capability**: `Sign in with Apple`, `In-App Purchase` 추가 확인
+3. **General** 탭:
    - **Display Name**: `치즈냥 베이커리`
    - **Version (`MARKETING_VERSION`)**: `1.0.0`
-   - **Build (`CURRENT_PROJECT_VERSION`)**: `1` *(TestFlight 업로드마다 정수 +1 증가 필수)*
+   - **Build (`CURRENT_PROJECT_VERSION`)**: `1` *(업로드마다 정수 +1 증가)*
    - **Minimum Deployments**: `iOS 15.0` (Capacitor 8) 또는 `iOS 16.0` (Capacitor 9)
-   - **Supported Destinations**: 초기 iPhone 집중 출시 시 `iPhone`만 유지 (iPad 대응 준비 전이라면 iPad 제거 권장)
+   - **Deployment Info > Device Orientation**: **`Landscape Left`**, **`Landscape Right`** 만 체크 (`Portrait`, `Upside Down` 해제), **`Requires full screen`** 체크
+   - **Supported Destinations**: 초기 iPhone 집중 출시 시 `iPhone`만 유지 (iPad 가로형 레이아웃 검증 전이라면 iPad 제거 권장)
 
 ### 3.2 App Store Connect API Key 발급 (CI/CLI 자동 업로드 준비용)
-
-Fastlane 또는 GitHub Actions에서 2FA 입력 없이 TestFlight 빌드를 업로드하려면 API Key를 미리 발급해 둘 수 있습니다.
-
-1. App Store Connect > **사용자 및 액세스 > 통합(Integrations) > App Store Connect API**.
-2. **키 생성(+)** 클릭:
-   - **이름**: `cheese-cat-bakery-testflight-ci`
-   - **액세스**: `앱 관리자(App Manager)` (또는 `개발자(Developer)` — TestFlight 업로드 가능)
-3. 생성 후 1회만 다운로드 가능한 `.p8` 파일(`AuthKey_<KEY_ID>.p8`)과 아래 3개 값을 시크릿 매니저에 보관합니다 (**Git 커밋 절대 금지**):
-   - `APP_STORE_CONNECT_API_KEY_ID` (예: `AB12CD34EF`)
-   - `APP_STORE_CONNECT_ISSUER_ID` (UUID 형식)
-   - `APP_STORE_CONNECT_API_KEY_BASE64` (`base64 -i AuthKey_XXXX.p8`)
+1. App Store Connect > **사용자 및 액세스 > 통합(Integrations) > App Store Connect API** > **키 생성(+)**.
+2. 이름 `cheese-cat-bakery-testflight-ci`, 액세스 `앱 관리자(App Manager)` 지정.
+3. 1회 다운로드 가능한 `.p8` 파일과 아래 3개 값을 시크릿 매니저에 보관 (**Git 커밋 절대 금지**):
+   - `APP_STORE_CONNECT_API_KEY_ID`
+   - `APP_STORE_CONNECT_ISSUER_ID`
+   - `APP_STORE_CONNECT_API_KEY_BASE64`
 
 ---
 
-## 4. TestFlight 빌드 아카이브 및 업로드 절차 (준비 완료 시 실행)
+## 4. Archive 및 TestFlight 업로드 절차 (메인 빌드 준비 완료 후 실행)
 
-> **주의**: 아래 명령은 실제 TestFlight 빌드를 올릴 준비가 되었을 때 Mac 환경에서 실행합니다. (현재 단계에서는 문서 준비만 완료)
+> **주의**: 실제 업로드·제출 명령은 메인 게임 빌드와 서명 준비가 완료된 뒤 Mac 환경에서 수동 실행합니다.
 
 ### 방법 A: Xcode GUI (최초 1회 권장)
-1. 웹 게임 빌드 및 동기화:
-   ```bash
-   npm run build
-   npx cap sync ios
-   npx cap open ios
-   ```
-2. Xcode 상단 타겟 기기를 **Any iOS Device (arm64)** 로 선택.
-3. **Product > Archive** 실행.
-4. Archive 완료 후 Organizer 창에서 **Distribute App** → **App Store Connect** → **Upload** 선택.
-5. `Manage Version and Build Number`, `Upload Symbols` 옵션 확인 후 업로드.
+```bash
+npm run build
+npx cap sync ios
+npx cap open ios
+```
+1. 상단 타겟 기기를 **Any iOS Device (arm64)** 로 선택.
+2. **Product > Archive** → Organizer 창에서 **Distribute App > App Store Connect > Upload**.
 
-### 방법 B: CLI (`xcodebuild`) 자동화 명령
-`docs/templates/ExportOptions.plist`를 복사해 `TEAM_ID`를 채운 뒤 실행합니다.
+### 방법 B: CLI (`xcodebuild`) + `ExportOptions.plist`
+[`docs/templates/ExportOptions.plist`](./templates/ExportOptions.plist)의 `YOUR_APPLE_TEAM_ID`를 실제 Team ID로 채워 실행합니다. *(기본 `destination`은 로컬 `.ipa` 추출용 `export`이며, 실제 TestFlight 업로드 시에만 `upload`로 변경)*
 
 ```bash
-# 1. 웹 빌드 & iOS 동기화
 npm run build
 npx cap sync ios
 
-# 2. Archive 생성 (SPM 프로젝트 기준: -project ios/App/App.xcodeproj / CocoaPods 사용 시 -workspace ios/App/App.xcworkspace)
 xcodebuild \
   -project ios/App/App.xcodeproj \
   -scheme App \
@@ -109,7 +105,6 @@ xcodebuild \
   -archivePath build/CheeseCatBakery.xcarchive \
   archive
 
-# 3. IPA 생성 및 App Store Connect 업로드 (ExportOptions.plist의 destination=upload 사용 시)
 xcodebuild \
   -exportArchive \
   -archivePath build/CheeseCatBakery.xcarchive \
@@ -118,57 +113,40 @@ xcodebuild \
   -allowProvisioningUpdates
 ```
 
-> **참고**: `ExportOptions.plist`의 `destination`을 `export`로 두면 로컬 `.ipa`만 생성되며 업로드하지 않습니다. CI에서 별도 업로드 단계를 분리할 때 유용합니다.
+---
+
+## 5. TestFlight 테스트 그룹 구성 및 릴리즈 노트 초안
+
+### 5.1 내부 테스트 (Internal Testing — 즉시 배포, 무심사)
+- [ ] **내부 그룹 생성**: `Studio Ashbell QA` (최대 100명, App Store Connect 사용자)
+- [ ] **자동 배포 활성화** → 처리 완료(10~30분) 후 즉시 iPhone TestFlight 앱에서 설치
+
+### 5.2 외부 테스트 (External Testing — 지인/커뮤니티 클로즈드 베타)
+- [ ] **외부 그룹 생성**: `치즈냥 베타 테스터` (최대 10,000명)
+- [ ] **테스트 정보(Test Information)** 초안:
+  - **베타 앱 설명**:
+    > 20대 여성과 캣맘을 위한 가로형 힐링 고양이 베이커리 타이쿤 「치즈냥 베이커리」의 iOS 베타 버전입니다. 2.5D 빵집 운영과 3D 리깅 치즈냥 쓰다듬기 교감, 알바생 방치 운영, 친구 베이커리 방문 기능을 자유롭게 테스트하고 피드백을 남겨 주세요!
+  - **테스트 대상 (`What to Test`) 초안**:
+    > 1. 가로형 화면 전환 및 Dynamic Island/노치 좌·우 HUD 여백 확인
+    > 2. 2.5D 메인 베이커리 운영(빵 굽기, 알바생 고용, 가게 확장, 행동력) 흐름
+    > 3. 3D 교감/호감도 탭에서 고양이 쓰다듬기 반응 및 프레임/발열 확인
+    > 4. Google / Apple 로그인, 친구 베이커리 방문, 이벤트/미니게임 동작
+    > 5. 선택형 보상광고(강제 광고 없음) 및 Sandbox 인앱결제·구매 복원 동작
+- [ ] **베타 앱 심사(Beta App Review)** 제출 (동일 버전 첫 외부 빌드만 24~48시간 심사; 빌드 만료 90일 관리)
 
 ---
 
-## 5. TestFlight 테스트 그룹 구성 및 운영 체크리스트
+## 6. TestFlight 실기기 통합 QA 체크시트 (제출 전 필수 통과)
 
-### 5.1 빌드 처리 및 수출 규정 확인
-- [ ] 업로드 후 App Store Connect > **TestFlight > 빌드**에서 상태가 `처리 중` → `테스트 준비 완료`로 변경 확인 (약 10~30분)
-- [ ] `Info.plist`에 `ITSAppUsesNonExemptEncryption = false`가 반영되어 별도 암호화 경고 없이 자동 통과 확인
-
-### 5.2 내부 테스트 (Internal Testing — 즉시 테스트)
-- [ ] **내부 그룹 생성**: 예) `Studio Ashbell QA` (최대 100명, App Store Connect 등록 사용자 대상)
-- [ ] **자동 배포 활성화**: 새 빌드 처리가 끝나면 별도 심사 없이 즉시 TestFlight 앱에 푸시 알림 전송
-- [ ] 개발자 본인 iPhone에 **TestFlight** 앱 설치 → 초대 수락 → `치즈냥 베이커리` 설치 확인
-
-### 5.3 외부 테스트 (External Testing — 지인/클로즈드 베타)
-- [ ] **외부 그룹 생성**: 예) `치즈냥 베타 테스터` (최대 10,000명)
-- [ ] **테스트 정보(Test Information)** 입력:
-  - **베타 앱 설명 (예시)**:
-    > 귀여운 치즈 고양이와 함께 빵집을 운영하고 내 고양이를 키우는 힐링 타이쿤 게임 「치즈냥 베이커리」의 iOS 베타 테스트 버전입니다. 화면 잘림, 사운드, 세이브 유지 여부 등을 중점적으로 확인해 주세요!
-  - **피드백 이메일**: 공식 지원 이메일
-  - **연락처 정보**: 이름, 전화번호, 이메일
-  - **로그인 필요 여부**: 체크 해제 (로그인 없는 싱글플레이어 게임 기준)
-- [ ] **테스트 대상(`What to Test`)** 작성 예시:
-  > - 첫 실행 시 스플래시 → 타이틀 화면 전환이 자연스러운지 확인
-  > - 빵 굽기/손님 응대/고양이 교감 터치 반응 및 진동 확인
-  > - 백그라운드 전환 후 복귀 시 BGM과 게임 상태가 정상 유지되는지 확인
-  > - 앱 완전 종료 후 재실행 시 세이브 데이터 유지 확인
-- [ ] **베타 앱 심사(Beta App Review)** 제출:
-  - 동일 버전(`1.0.0`)의 **첫 번째 외부 테스트 빌드만** 심사 (보통 24~48시간).
-  - 같은 버전의 후속 빌드(`1.0.0 (2)`, `(3)`...)는 보통 즉시 승인.
-- [ ] 승인 후 이메일 초대 또는 **공개 링크(Public Link)** 생성 (인원 상한 설정 권장).
-
-### 5.4 빌드 번호 및 90일 만료 정책 관리
-- 각 TestFlight 빌드는 업로드일로부터 **90일 후 자동 만료**됩니다.
-- 동일 `MARKETING_VERSION`(`1.0.0`) 내에서 수정본을 올릴 때마다 `CURRENT_PROJECT_VERSION`(Build 번호)을 `1 → 2 → 3`으로 반드시 올려야 합니다.
-- 정식 App Store 제출 시에는 TestFlight에서 최종 검증된 빌드를 그대로 선택할 수 있습니다.
-
----
-
-## 6. TestFlight 실기기 QA 체크시트
-
-TestFlight 설치 후 실제 iPhone(최소 2개 화면 크기: 노치/Dynamic Island 기기 + 소형 기기 권장)에서 아래 항목을 점검합니다.
-
-| 카테고리 | 점검 항목 | 합격 기준 | 결과 |
-| :--- | :--- | :--- | :---: |
-| **설치/실행** | 아이콘 & 스플래시 표시 | 깨짐/검은 여백/흰 화면 깜빡임 없이 타이틀 진입 | [ ] |
-| **레이아웃** | Safe Area & 노치 대응 | 상단 재화 HUD, 하단 메뉴가 Dynamic Island/홈 바에 가리지 않음 | [ ] |
-| **터치 UX** | 연타·드래그·스크롤 | 화면 바운스(rubber-band), 텍스트 선택, 확대 팝업 발생 안 함 | [ ] |
-| **사운드** | BGM/SFX & 무음 스위치 | 첫 터치 후 정상 재생, 백그라운드 이동 시 즉시 정지 | [ ] |
-| **세이브** | 강제 종료 & 재실행 | 앱 스와이프 종료 및 기기 재부팅 후에도 진행도 유지 | [ ] |
-| **오프라인** | 비행기 모드 플레이 | 네트워크 차단 상태에서도 정상 실행·플레이·저장 | [ ] |
-| **성능/발열** | 15분 연속 플레이 | 프레임 드랍, WebView 강제 리로드(메모리 초과), 과열 없음 | [ ] |
-| **피드백** | TestFlight 스크린샷 리포트 | 테스터가 스크린샷 촬영 → 피드백 전송 정상 수신 확인 | [ ] |
+| 번호 | 카테고리 | 점검 항목 | 합격 기준 | 상태 |
+| :---: | :--- | :--- | :--- | :---: |
+| 1 | **아이콘 · 스플래시** | 파스텔톤 아이콘 & 가로형 스플래시 | 홈 화면 파스텔 아이콘 깨짐 없음, 스플래시→2.5D 타이틀 흰 화면 깜빡임 없음 | [ ] |
+| 2 | **가로형 · Safe Area** | 좌/우 180도 가로 회전 & 노치 대응 | 세로로 돌아가지 않음, Dynamic Island 좌·우 배치 모두에서 최소 HUD 버튼 가림 없음 | [ ] |
+| 3 | **2.5D 메인 장면** | 차분한 UI · 최소 HUD · 터치 반응 | 메인 장면 중심 구도 유지, 화면 바운스/텍스트 선택/길게 누르기 팝업 없음 | [ ] |
+| 4 | **3D 교감 탭** | 3D 리깅 쓰다듬기 · WebGL 안정성 | 드래그 쓰다듬기 반응 부드러움, 탭 왕복 10회 및 15분 플레이 시 크래시/강제 리로드/과열 없음 | [ ] |
+| 5 | **방치 · 행동력** | 알바생 고용 · 가게 확장 · 오프라인 정산 | 백그라운드 10분 후 복귀 시 방치 수익/행동력 정확히 계산, 서버 최소 데이터 동기화 일치 | [ ] |
+| 6 | **로그인 · 계정 삭제** | Firebase Apple / Google 로그인 & 탈퇴 | Sign in with Apple & Google 로그인 성공, 다른 기기에서 데이터 이어하기 성공, 인앱 계정 탈퇴 동작 | [ ] |
+| 7 | **선택형 보상광고** | ATT 팝업 · 보상광고 전용 정책 | 강제 전면/배너 광고 0회, ATT 거부 시에도 비맞춤형 보상광고 시청 및 보상 지급 정상 | [ ] |
+| 8 | **인앱결제 (IAP)** | Sandbox 구매 · 캐릭터 해금 · 구매 복원 | Sandbox 결제 후 캐릭터/재화 즉시 지급, 재설치 후 [구매 복원] 정상 복구 | [ ] |
+| 9 | **소셜 · 이벤트** | 베이커리 방문 · 자랑 · 경쟁 · 미니게임 | 타 유저 베이커리 정상 렌더링, 미니게임/이벤트 보상 지급, 네트워크 끊김 시 안전 안내 | [ ] |
+| 10 | **사운드 · 관측성** | 무음 스위치 · Crashlytics · 이상치 감지 | 백그라운드 전환 시 BGM 즉시 정지, 테스트 크래시/비정상 플레이 이벤트 운영 대시보드 수신 확인 | [ ] |

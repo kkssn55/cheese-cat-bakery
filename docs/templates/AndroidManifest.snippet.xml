@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  치즈냥 베이커리 (com.studioashbell.cheesecatbakery) AndroidManifest.xml 핵심 설정 스니펫
+  - 가로형 고정: sensorLandscape
+  - 2.5D + 3D 리깅 교감 탭 WebGL 가속: hardwareAccelerated="true"
+  - 선택형 보상광고(AdMob) 사용 시 APPLICATION_ID를 실제 프로덕션 ID로 교체 (테스트 시 Google 공식 테스트 App ID 사용)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.studioashbell.cheesecatbakery">
+
+    <!-- 필수 최소 권한 (카메라/위치/연락처 등 불필요 권한 추가 금지) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 선택형 보상광고(AdMob) 사용 시 Android 13+ 광고 ID 권한 명시 -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <application
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <!-- Google AdMob App ID (실제 출시 전 프로덕션 ID로 교체 필수; 아래는 Google 공식 테스트 App ID) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:exported="true"
+            android:hardwareAccelerated="true"
+            android:label="@string/title_activity_main"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppTheme.NoActionBarLaunch">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

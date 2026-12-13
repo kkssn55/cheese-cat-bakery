@@ -1,63 +1,75 @@
 # Capacitor Android / iOS 래핑 설정 가이드
 
-> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`)
-> **작성 기준**: 2026년 12월 기준 (Google Play API 36 / Apple Xcode 26+ 요구사항 반영)
-> **역할 범위**: 웹 게임 본체 코드를 수정하지 않고, 빌드 산출물(`dist/` 등)을 Android/iOS 네이티브 앱으로 래핑하기 위한 구성 및 설정 가이드입니다.
+> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS / Android 네이티브 앱 (가로형 힐링 고양이 타이쿤)**
+> **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
+> **작성 기준**: 2026년 12월 기준 (Google Play API 36 / Apple Xcode 26+ / 가로형 고정 / 2.5D+3D 교감 / BM·Firebase 반영)
+> **역할 범위**: 메인 코딩 브랜치(`claude/zealous-brown-6gvs0c`) 및 게임 본체 코드는 수정하지 않고, 빌드 산출물(`dist/`)을 iOS/Android 앱으로 래핑·검증하기 위한 설정 문서 및 템플릿을 관리합니다.
 
 ---
 
-## 1. 버전 선택 및 개발 환경 요구사항
+## 1. 제품 방향에 맞춘 네이티브 래핑 핵심 기준
 
-Capacitor는 2026년 말 기준 **Capacitor 8.x(안정 LTS 권장)** 와 **Capacitor 9.x(최신 GA)** 가 제공됩니다. 팀의 로컬 Node.js 및 Xcode 버전에 맞춰 선택하세요.
-
-| 항목 | Capacitor 8.x (권장 · 폭넓은 호환성) | Capacitor 9.x (최신 · 차세대 SDK) |
+| 구분 | 확정 방향 | Capacitor / 네이티브 반영 포인트 |
 | :--- | :--- | :--- |
-| **Node.js** | 22 LTS 이상 | 24 이상 |
-| **Android Studio** | 2025.x / 2026.x | 2026.1.4 이상 |
-| **JDK** | JDK 21 | JDK 21 이상 |
-| **Android `compileSdk` / `targetSdk`** | API 36 (Android 16) | API 36 ~ 37 |
+| **앱 형태 · 화면 방향** | 웹게임이 아닌 **iOS/Android 앱**, **가로형 고정 (Landscape)** | Android `sensorLandscape`, iOS `LandscapeLeft` + `LandscapeRight`, `@capacitor/screen-orientation` 잠금 |
+| **렌더링 구성** | 메인 **2.5D** + 교감/호감도 탭 **3D 리깅 쓰다듬기** | 하드웨어 가속(`hardwareAccelerated="true"`), WebGL 컨텍스트 복구, 저사양 기기 메모리/발열 모니터링 |
+| **UI · Safe Area** | 메인 장면 중심 **최소 HUD**, 차분한 UI | `viewport-fit=cover`, `ios.contentInset: 'never'`, **가로형 좌·우 Safe Area**(Dynamic Island/펀치홀) 대응 |
+| **비주얼 스타일** | **아이콘만 파스텔톤**, 캐릭터·인게임은 **게임 에셋다운 색감/질감** | 스플래시/WebView 배경은 인게임 톤과 자연스럽게 연결되는 차분한 중립 웜톤(`#FAF3E8`) 권장 (전체 파스텔 고정 금지) |
+| **수익화 (BM)** | 초기부터 BM 포함: **선택형 보상광고만** + **캐릭터/유료 재화 IAP** | AdMob Rewarded API 전용(전면/배너 강제 금지), StoreKit 2 / Play Billing + 구매 복원(Restore Purchases), ATT(`NSUserTrackingUsageDescription`) |
+| **계정 · 소셜 · 서버** | **Firebase Google/Apple 로그인 유도**, 베이커리 방문·자랑·경쟁, 최소 서버 데이터 + 운영자 가시성 + 버그/비정상 플레이 감지 | `@capacitor-firebase/authentication`(iOS Sign in with Apple 필수), App Check / Crashlytics / Analytics, **계정 삭제(Account Deletion)** 경로 필수 |
+
+---
+
+## 2. 버전 선택 및 개발 환경 요구사항
+
+| 항목 | Capacitor 8.x (권장 · 현재 VM Node 22 호환) | Capacitor 9.x (최신 GA) |
+| :--- | :--- | :--- |
+| **Node.js** | **22 LTS 이상** *(검증 환경: v22.23.5)* | 24 이상 |
+| **npm / `@capacitor/assets`** | npm 12+ 환경에서는 `@capacitor/assets@^4` 필수 | `@capacitor/assets@^4` |
+| **Android Studio / JDK** | Android Studio 2025/2026 · **JDK 21** *(검증 환경: OpenJDK 21.0.13)* | Android Studio 2026.1.4+ · JDK 21+ |
+| **Android `compileSdk` / `targetSdk`** | **API 36 (Android 16)** *(Google Play 2026.08.31~ 필수)* | API 36 ~ 37 |
 | **Android `minSdk`** | API 24 (Android 7.0) | API 26 (Android 8.0) |
-| **Xcode (macOS 필수)** | Xcode 26 이상 (iOS 26 SDK) | Xcode 27 이상 (iOS 27 SDK) |
+| **Xcode (macOS 필수)** | **Xcode 26 이상 (iOS 26 SDK)** *(App Store 2026.04.28~ 필수)* | Xcode 27 이상 (iOS 27 SDK) |
 | **iOS Deployment Target** | iOS 15.0 이상 | iOS 16.0 이상 |
 | **iOS 패키지 매니저** | Swift Package Manager (SPM 기본) / CocoaPods | Swift Package Manager (SPM) |
 
-> **스토어 필수 기준 (2026년 하반기~)**
-> - **Google Play**: 신규 앱 및 업데이트 모두 `targetSdkVersion` **36 (Android 16)** 이상 필수 (2026년 8월 31일 시행).
-> - **Apple App Store**: **Xcode 26 / iOS 26 SDK** 이상으로 빌드 필수 (2026년 4월 28일 시행).
-
 ---
 
-## 2. 앱 식별자 및 기본 메타데이터 (확정)
+## 3. 확정 식별자 및 설정 템플릿 맵
 
-스토어 최초 등록 후 **`appId` (Package Name / Bundle ID)는 변경할 수 없습니다.** 아래 확정값을 Android와 iOS에 동일하게 적용합니다.
+스토어 최초 등록 후 **`appId` (Package Name / Bundle ID)는 변경할 수 없습니다.**
 
-| 항목 | 확정 값 | 설명 |
+| 항목 | 확정 값 | 비고 |
 | :--- | :--- | :--- |
-| **App ID / Bundle ID** (`appId`) | `com.studioashbell.cheesecatbakery` | Android `applicationId` 및 iOS `Bundle Identifier` 공통 사용 |
-| **개발사 / 스튜디오** | `Studio Ashbell` | 스토어 개발자/저작권 표기 |
-| **App Name** (`appName`) | `치즈냥 베이커리` | 홈 화면 표시 이름 (영어 현지화: `Cheese Cat Bakery`) |
-| **Web Build Dir** (`webDir`) | `dist` | Vite 기준 `dist` (빌드 도구에 맞춰 조정) |
-| **초기 버전** | `1.0.0` (Build `1`) | SemVer (`versionName` / `CFBundleShortVersionString`) + 정수 빌드 번호 (`versionCode` / `CFBundleVersion`) |
+| **App ID / Bundle ID** | `com.studioashbell.cheesecatbakery` | Android `applicationId` 및 iOS `Bundle Identifier` 공통 |
+| **개발사 / 스튜디오** | `Studio Ashbell` | 스토어 개발자/저작권 표기 (`© 2026 Studio Ashbell`) |
+| **앱 이름** | `치즈냥 베이커리` (`Cheese Cat Bakery`) | 20대 여성·캣맘 타깃 힐링 고양이 타이쿤 |
+| **화면 방향** | **가로형 고정 (Landscape)** | `sensorLandscape` / `LandscapeLeft`, `LandscapeRight` |
+| **Web Build Dir** | `dist` | 메인 게임 빌드 산출물 폴더 기준 |
+| **초기 버전** | `1.0.0` (Build `1`) | SemVer + 정수 빌드 번호 |
 
-> 바로 복사해 쓸 수 있는 설정 템플릿은 [`docs/templates/`](./templates/) 폴더(`capacitor.config.ts.example`, `PrivacyInfo.xcprivacy`, `ExportOptions.plist`, `keystore.properties.example`)에 함께 준비되어 있습니다.
+> 바로 복사해 적용할 수 있는 검증 완료 템플릿은 [`docs/templates/`](./templates/)에 준비되어 있습니다:
+> - [`capacitor.config.ts.example`](./templates/capacitor.config.ts.example)
+> - [`AndroidManifest.snippet.xml`](./templates/AndroidManifest.snippet.xml)
+> - [`Info.plist.snippet.xml`](./templates/Info.plist.snippet.xml)
+> - [`PrivacyInfo.xcprivacy`](./templates/PrivacyInfo.xcprivacy)
+> - [`ExportOptions.plist`](./templates/ExportOptions.plist)
+> - [`keystore.properties.example`](./templates/keystore.properties.example)
 
 ---
 
-## 3. Capacitor 설치 및 초기화 절차
+## 4. Capacitor 설치 및 플러그인 스택
 
-메인 웹 게임의 `package.json`과 빌드 파이프라인이 준비된 후, 프로젝트 루트에서 아래 순서대로 실행합니다.
+메인 게임 코드(`package.json`, `dist/`)가 `main`에 합류한 뒤 프로젝트 루트에서 실행합니다.
 
-### 3.1 패키지 설치
+### 4.1 코어 & 네이티브 게임 UX 플러그인
 
 ```bash
-# 1. Capacitor 코어 및 CLI 설치 (Capacitor 8 기준, 9 사용 시 @latest 또는 @9)
-npm install @capacitor/core@^8
-npm install -D @capacitor/cli@^8
+# 1. Capacitor 8 코어 · CLI · 플랫폼
+npm install @capacitor/core@^8 @capacitor/android@^8 @capacitor/ios@^8
+npm install -D @capacitor/cli@^8 @capacitor/assets@^4
 
-# 2. Android / iOS 플랫폼 패키지 설치
-npm install @capacitor/android@^8 @capacitor/ios@^8
-
-# 3. 모바일 게임 래핑 필수 공식 플러그인 설치
+# 2. 가로형 게임 필수 공식 플러그인
 npm install @capacitor/app@^8 \
             @capacitor/splash-screen@^8 \
             @capacitor/status-bar@^8 \
@@ -66,104 +78,51 @@ npm install @capacitor/app@^8 \
             @capacitor/screen-orientation@^8
 ```
 
-> **플러그인별 역할**
-> - `@capacitor/app`: 백그라운드 전환 시 BGM 일시정지, Android 하드웨어 뒤로가기 버튼 처리
-> - `@capacitor/splash-screen`: 웹 게임 로딩 완료 시점에 맞춰 스플래시 화면 부드럽게 닫기
-> - `@capacitor/status-bar`: 상단 상태바 숨김(몰입형) 또는 게임 테마색 적용
-> - `@capacitor/haptics`: 빵 굽기, 고양이 쓰다듬기 등 터치 진동 피드백 (App Store Guideline 4.2 대응에 유리)
-> - `@capacitor/preferences`: `localStorage` 휘발 위험을 보완하는 네이티브 영구 저장소 (iOS `UserDefaults` / Android `SharedPreferences`)
-> - `@capacitor/screen-orientation`: 세로(Portrait) 또는 가로(Landscape) 화면 방향 고정
-
-### 3.2 초기화 및 플랫폼 추가
+### 4.2 Firebase 로그인 · 관측성 · BM(보상광고/IAP) 플러그인
 
 ```bash
-# Capacitor 설정 초기화 (capacitor.config.ts 생성)
+# 3. Firebase 네이티브 인증(Google / Sign in with Apple) · 크래시 · 분석 · App Check(비정상 플레이 방어)
+npm install @capacitor-firebase/authentication@^8 \
+            @capacitor-firebase/crashlytics@^8 \
+            @capacitor-firebase/analytics@^8 \
+            @capacitor-firebase/app-check@^8
+
+# 4. 선택형 보상광고 전용 (애쉬벨 스타일: 전면/배너 강제 노출 금지, Rewarded API만 사용)
+npm install @capacitor-community/admob@^8
+
+# 5. 인앱결제 (캐릭터/유료 재화 해금 + 구매 복원): RevenueCat 또는 네이티브 StoreKit2/Play Billing
+npm install @revenuecat/purchases-capacitor
+```
+
+> **참고**: Firebase 네이티브 설정 파일(`android/app/google-services.json`, `ios/App/App/GoogleService-Info.plist`)은 Firebase Console에서 `com.studioashbell.cheesecatbakery` 앱 등록 후 다운로드해 배치합니다.
+
+### 4.3 초기화 및 플랫폼 추가
+
+```bash
 npx cap init "치즈냥 베이커리" "com.studioashbell.cheesecatbakery" --web-dir=dist
+# docs/templates/capacitor.config.ts.example 내용을 루트 capacitor.config.ts로 복사
 
-# 웹 게임 프로덕션 빌드 선행 (dist/ 생성 확인)
 npm run build
-
-# 네이티브 프로젝트 생성
 npx cap add android
 npx cap add ios
-
-# 웹 빌드 결과물 및 플러그인 동기화
 npx cap sync
 ```
 
 ---
 
-## 4. `capacitor.config.ts` 권장 설정 템플릿
+## 5. `capacitor.config.ts` 핵심 설정 요약
 
-프로젝트 루트의 `capacitor.config.ts`에 아래 구성을 적용합니다. (`webDir`, `appId`, 테마 배경색은 실제 게임에 맞게 조정하세요.)
+전체 코드는 [`docs/templates/capacitor.config.ts.example`](./templates/capacitor.config.ts.example) 참고.
 
-```ts
-import type { CapacitorConfig } from '@capacitor/cli';
+- `appId: 'com.studioashbell.cheesecatbakery'`
+- `server.androidScheme: 'https'` (Firebase/Auth/fetch/IndexedDB 안정성)
+- `plugins.SplashScreen`: `launchAutoHide: false`, `splashFullScreen: true`, `splashImmersive: true`, `backgroundColor: '#FAF3E8'` (게임 에셋과 자연스럽게 이어지는 차분한 웜톤)
+- `plugins.StatusBar`: `overlaysWebView: true` (가로형 몰입 풀스크린; 런타임에 `StatusBar.hide()` 호출 권장)
+- `plugins.FirebaseAuthentication`: `skipNativeAuth: false`, `providers: ['google.com', 'apple.com']`
+- `android`: `webContentsDebuggingEnabled: isDev` (릴리즈 빌드 반드시 `false`), `allowMixedContent: false`
+- `ios`: `contentInset: 'never'`, `scrollEnabled: false`, `allowsLinkPreview: false`, `preferredContentMode: 'mobile'`
 
-const isDev = process.env.CAP_DEV === 'true';
-
-const config: CapacitorConfig = {
-  appId: 'com.studioashbell.cheesecatbakery',
-  appName: '치즈냥 베이커리',
-  webDir: 'dist',
-
-  // 개발 중 실기기 라이브 리로드가 필요할 때만 CAP_DEV=true로 활성화
-  ...(isDev
-    ? {
-        server: {
-          url: process.env.CAP_SERVER_URL || 'http://192.168.0.10:5173',
-          cleartext: true,
-        },
-      }
-    : {
-        server: {
-          // Android에서 쿠키/IndexedDB/fetch 안정성을 위해 https 스킴 권장
-          androidScheme: 'https',
-        },
-      }),
-
-  plugins: {
-    SplashScreen: {
-      launchShowDuration: 2000,
-      launchAutoHide: false, // 게임 초기 리소스 로딩 완료 후 JS에서 SplashScreen.hide() 호출 권장
-      launchFadeOutDuration: 300,
-      backgroundColor: '#FFF6E5', // 치즈냥 베이커리 크림 배경색 (게임 테마에 맞게 변경)
-      androidSplashResourceName: 'splash',
-      androidScaleType: 'CENTER_CROP',
-      showSpinner: false,
-      splashFullScreen: true,
-      splashImmersive: true,
-    },
-    StatusBar: {
-      overlaysWebView: true, // 게임 캔버스를 상태바 영역까지 확장 (Safe Area CSS와 함께 사용)
-      style: 'DARK', // 밝은 배경일 때 어두운 아이콘 ('LIGHT'는 어두운 배경용)
-      backgroundColor: '#FFF6E5',
-    },
-  },
-
-  android: {
-    backgroundColor: '#FFF6E5',
-    allowMixedContent: false,
-    captureInput: true,
-    webContentsDebuggingEnabled: isDev, // 프로덕션 배포 시 반드시 false
-  },
-
-  ios: {
-    backgroundColor: '#FFF6E5',
-    contentInset: 'never', // 게임 풀스크린 렌더링 (CSS env(safe-area-inset-*)로 UI 여백 제어)
-    scrollEnabled: false, // 게임 터치/드래그 중 화면 바운스(rubber-band) 방지
-    allowsLinkPreview: false, // 길게 누르기 시 링크 미리보기 팝업 방지
-    preferredContentMode: 'mobile',
-    limitsNavigationsToAppBoundDomains: false,
-  },
-};
-
-export default config;
-```
-
-### 4.1 `package.json` 권장 스크립트 추가 예시
-
-메인 코드 작업과 충돌하지 않도록 추후 통합 시 아래 스크립트만 추가하면 됩니다.
+### `package.json` 권장 스크립트
 
 ```json
 {
@@ -178,19 +137,15 @@ export default config;
 
 ---
 
-## 5. Android 네이티브 설정
+## 6. Android 네이티브 설정 (가로형 · API 36 · Firebase · AdMob · IAP)
 
-`npx cap add android` 실행 후 생성되는 `android/` 폴더 내 주요 설정입니다.
-
-### 5.1 SDK 버전 확인 (`android/variables.gradle`)
-
-2026년 Google Play 필수 정책(`targetSdkVersion >= 36`)을 충족하는지 확인합니다.
+### 6.1 `android/variables.gradle`
 
 ```groovy
 ext {
-    minSdkVersion = 24        // Capacitor 9 사용 시 26
-    compileSdkVersion = 36    // Android 16
-    targetSdkVersion = 36     // Google Play 2026.08.31~ 필수 기준
+    minSdkVersion = 24
+    compileSdkVersion = 36    // Android 16 (Google Play 2026.08.31~ 필수)
+    targetSdkVersion = 36
     androidxActivityVersion = '1.10.1'
     androidxAppCompatVersion = '1.7.0'
     androidxCoordinatorLayoutVersion = '1.3.0'
@@ -201,262 +156,113 @@ ext {
 }
 ```
 
-### 5.2 화면 방향, 하드웨어 가속 및 권한 (`android/app/src/main/AndroidManifest.xml`)
+### 6.2 `android/app/src/main/AndroidManifest.xml` (가로형 고정 핵심)
 
-- **화면 방향 고정**: 세로형 타이쿤/육성 게임이면 `android:screenOrientation="portrait"`, 가로형이면 `"sensorLandscape"` 설정.
-- **불필요한 권한 최소화**: 오프라인 중심 웹 게임이라면 기본 `INTERNET` 외의 카메라·위치·저장소 권한은 추가하지 마세요.
-- **오디오/그래픽**: `android:hardwareAccelerated="true"` 유지.
+전체 스니펫은 [`docs/templates/AndroidManifest.snippet.xml`](./templates/AndroidManifest.snippet.xml) 참고.
 
-```xml
-<activity
-    android:name=".MainActivity"
-    android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
-    android:exported="true"
-    android:hardwareAccelerated="true"
-    android:label="@string/title_activity_main"
-    android:launchMode="singleTask"
-    android:screenOrientation="portrait"
-    android:theme="@style/AppTheme.NoActionBarLaunch">
-    <intent-filter>
-        <action android:name="android.intent.action.MAIN" />
-        <category android:name="android.intent.category.LAUNCHER" />
-    </intent-filter>
-</activity>
-```
+- `android:screenOrientation="sensorLandscape"` — 양방향 가로 회전 지원(충전 케이블 방향 편의성), 세로 전환 차단.
+- `android:hardwareAccelerated="true"` — 2.5D 캔버스 + 3D 리깅 교감 탭 WebGL 성능 보장.
+- `com.google.android.gms.ads.APPLICATION_ID` 메타데이터 — 선택형 보상광고(AdMob) 연동 시 실제 App ID로 교체.
+- `com.google.android.gms.permission.AD_ID` — Android 13+ 광고 ID 사용 시 명시(선택형 보상광고 정책과 데이터 보안 선언 일치 필수).
+- **권한 최소화**: `INTERNET`, `ACCESS_NETWORK_STATE`, `BILLING`(Play Billing 라이브러리 자동 병합) 외 카메라/위치/연락처 권한 금지.
 
-> **대화면(태블릿/폴더블) 참고**: Android 16(API 36)부터 대화면 기기에서는 OS가 `screenOrientation` 제한을 무시하고 리사이즈를 허용하는 정책이 강화되었습니다. CSS 레이아웃이 다양한 종횡비(9:16, 9:20, 4:3, 16:9)에서도 깨지지 않도록 반응형 대응이 중요합니다.
+### 6.3 릴리즈 서명 (`android/app/build.gradle`) 및 AAB 빌드
 
-### 5.3 릴리즈 서명(Keystore) 및 빌드 설정 (`android/app/build.gradle`)
-
-1. **업로드 키스토어 생성** (최초 1회, 키 파일과 비밀번호는 Git에 절대 커밋하지 않고 안전한 암호 관리자에 백업):
-
-```bash
-keytool -genkey -v \
-  -keystore cheese-cat-upload-key.jks \
-  -alias cheese-cat-release \
-  -keyalg RSA \
-  -keysize 2048 \
-  -validity 10000
-```
-
-2. **`android/keystore.properties` 생성** (`.gitignore`에 반드시 추가):
-
-```properties
-storeFile=/절대경로/cheese-cat-upload-key.jks
-storePassword=YOUR_STORE_PASSWORD
-keyAlias=cheese-cat-release
-keyPassword=YOUR_KEY_PASSWORD
-```
-
-3. **`android/app/build.gradle` 서명 구성 추가**:
-
-```groovy
-def keystorePropertiesFile = rootProject.file("keystore.properties")
-def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-
-android {
-    namespace = "com.studioashbell.cheesecatbakery"
-    compileSdk = rootProject.ext.compileSdkVersion
-
-    defaultConfig {
-        applicationId "com.studioashbell.cheesecatbakery"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1        // 스토어 업로드마다 +1 증가 필수
-        versionName "1.0.0"  // 사용자 노출 버전
-    }
-
-    signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-            }
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
-}
-```
-
-4. **AAB (Android App Bundle) 빌드 명령**:
-
-```bash
-cd android
-./gradlew bundleRelease
-# 산출물: android/app/build/outputs/bundle/release/app-release.aab
-```
-
-### 5.4 16 KB 메모리 페이지 크기 호환성 확인
-
-Google Play는 Android 15+ 기기를 대상으로 네이티브 `.so` 라이브러리를 포함하는 앱에 **16 KB 페이지 크기 정렬**을 요구합니다.
-- 순수 웹 + Capacitor 공식 플러그인만 사용할 경우 보통 네이티브 `.so` 바이너리가 없어 자동 충족됩니다.
-- 광고 SDK(AdMob), 결제, SQLite 등 네이티브 서드파티 플러그인을 추가할 경우 Android Studio의 **Build > Analyze APK...** 로 `.aab` 내부 `.so` 파일의 16 KB 정렬 여부를 반드시 검증하세요.
+1. 업로드 키스토어 생성(최초 1회, Git 커밋 절대 금지):
+   ```bash
+   keytool -genkey -v \
+     -keystore cheese-cat-upload-key.jks \
+     -alias cheese-cat-release \
+     -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. [`docs/templates/keystore.properties.example`](./templates/keystore.properties.example)을 `android/keystore.properties`로 복사해 작성.
+3. `android/app/build.gradle`에 `applicationId "com.studioashbell.cheesecatbakery"`, `signingConfigs.release`, `minifyEnabled true`, `shrinkResources true` 적용 + `apply plugin: 'com.google.gms.google-services'` 및 Crashlytics 플러그인 추가.
+4. AAB 빌드:
+   ```bash
+   cd android && ./gradlew bundleRelease
+   # 산출물: android/app/build/outputs/bundle/release/app-release.aab
+   ```
+5. **16 KB 메모리 페이지 크기 검증**: Firebase/AdMob/Billing 등 네이티브 `.so` 라이브러리가 포함되므로 Android Studio **Build > Analyze APK...** 로 `.aab` 내부 `.so` 파일의 16 KB 정렬을 반드시 확인합니다.
 
 ---
 
-## 6. iOS 네이티브 설정
+## 7. iOS 네이티브 설정 (가로형 · Xcode 26+ · Apple 로그인 · ATT · IAP)
 
-`npx cap add ios` 실행 후 생성되는 `ios/` 폴더 내 주요 설정입니다. (iOS 빌드 및 업로드는 **macOS + Xcode 26+** 환경 필수)
+### 7.1 `ios/App/App/Info.plist` (가로형 고정 핵심)
 
-### 6.1 `Info.plist` 핵심 키 (`ios/App/App/Info.plist`)
+전체 스니펫은 [`docs/templates/Info.plist.snippet.xml`](./templates/Info.plist.snippet.xml) 참고.
 
-```xml
-<!-- 앱 표시 이름 (한국어 기본 또는 InfoPlist.strings로 다국어 분리) -->
-<key>CFBundleDisplayName</key>
-<string>치즈냥 베이커리</string>
+- **가로형 전용 방향**: `UISupportedInterfaceOrientations`에 `UIInterfaceOrientationLandscapeLeft`, `UIInterfaceOrientationLandscapeRight`만 포함 (`Portrait` 제거).
+- **`UIRequiresFullScreen`**: `true` (iPad Split View로 인한 2.5D/3D 레이아웃 깨짐 방지).
+- **`UIStatusBarHidden`**: `true` + `UIViewControllerBasedStatusBarAppearance = true` (가로형 게임 풀스크린 몰입).
+- **`ITSAppUsesNonExemptEncryption`**: `false` (표준 HTTPS/Firebase 외 자체 비면제 암호화 미사용).
+- **선택형 보상광고(AdMob) 설정**:
+  - `GADApplicationIdentifier`: AdMob iOS App ID (`ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY`)
+  - `NSUserTrackingUsageDescription`: ATT 동의 팝업 문구 (선택형 보상광고 품질 개선 안내 — 거부해도 게임 및 비맞춤형 보상광고 정상 이용 가능해야 함!)
+  - `SKAdNetworkItems`: Google AdMob 공식 SKAdNetwork ID 목록 추가
+- **Google Sign-In URL Scheme**: `GoogleService-Info.plist`의 `REVERSED_CLIENT_ID`를 `CFBundleURLTypes`에 등록.
 
-<!-- 표준 HTTPS 외 자체 암호화 미사용 시 수출 규정 질문 자동 생략 -->
-<key>ITSAppUsesNonExemptEncryption</key>
-<false/>
+### 7.2 Xcode Signing & Capabilities
 
-<!-- 지원 화면 방향 (세로 전용 게임 예시; 가로 전용이면 LandscapeLeft/Right) -->
-<key>UISupportedInterfaceOrientations</key>
-<array>
-    <string>UIInterfaceOrientationPortrait</string>
-</array>
-
-<!-- 상태바 표시 제어 -->
-<key>UIViewControllerBasedStatusBarAppearance</key>
-<true/>
-```
-
-> **iPad 지원 여부 결정**:
-> - Xcode > Target `App` > **General > Supported Destinations**에서 iPad를 남겨두면 App Store 심사 시 **iPad 레이아웃 및 iPad 13인치 스크린샷**이 필수가 됩니다.
-> - 초기 출시에서 iPhone 전용으로 집중하려면 Supported Destinations에서 iPad를 제거(`TARGETED_DEVICE_FAMILY = 1`)하고 추후 대응하는 전략이 안전합니다.
-
-### 6.2 `PrivacyInfo.xcprivacy` (Apple 필수 개인정보 매니페스트)
-
-Capacitor 런타임 및 `@capacitor/preferences`는 내부적으로 `UserDefaults` API를 사용합니다. App Store Connect 업로드 시 경고를 피하려면 `ios/App/App/PrivacyInfo.xcprivacy` 파일이 프로젝트 타겟에 포함되어 있는지 확인하고, 누락된 경우 아래 템플릿을 추가합니다.
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>NSPrivacyTracking</key>
-    <false/>
-    <key>NSPrivacyTrackingDomains</key>
-    <array/>
-    <key>NSPrivacyCollectedDataTypes</key>
-    <array/>
-    <key>NSPrivacyAccessedAPITypes</key>
-    <array>
-        <dict>
-            <key>NSPrivacyAccessedAPIType</key>
-            <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
-            <key>NSPrivacyAccessedAPITypeReasons</key>
-            <array>
-                <string>CA92.1</string>
-            </array>
-        </dict>
-    </array>
-</dict>
-</plist>
-```
-
-> 광고 SDK(AdMob 등)나 분석 SDK(Firebase Analytics 등)를 추후 도입하면 `NSPrivacyTracking` 및 `NSPrivacyCollectedDataTypes`를 해당 SDK 가이드에 맞춰 업데이트해야 합니다.
-
-### 6.3 Xcode 서명 및 아카이브 절차
-
-1. `npx cap open ios`로 Xcode 열기 (`ios/App/App.xcworkspace` 또는 SPM 프로젝트 `App.xcodeproj`).
-2. `App` 타겟 > **Signing & Capabilities**:
-   - **Automatically manage signing** 체크
-   - **Team**: Apple Developer Program 팀 선택
-   - **Bundle Identifier**: `com.studioashbell.cheesecatbakery` 확인
-3. **General > Identity**:
-   - `Version`: `1.0.0` (`CFBundleShortVersionString`)
-   - `Build`: `1` (`CFBundleVersion`, 업로드마다 증가)
-4. 상단 기기 선택기를 **Any iOS Device (arm64)** 로 변경.
-5. 메뉴 **Product > Archive** 실행 → Organizer 창에서 **Distribute App > App Store Connect > Upload**.
-   - TestFlight 연동 상세 절차는 [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md)를 참고하세요.
+1. `npx cap open ios` → `App` 타겟 > **Signing & Capabilities**:
+   - **Bundle Identifier**: `com.studioashbell.cheesecatbakery`
+   - **Team**: Studio Ashbell (Apple Developer Program)
+   - **필수 Capabilities 추가**:
+     - **Sign in with Apple** *(Apple Guideline 4.8: Google 로그인을 제공하면 Apple 로그인 필수!)*
+     - **In-App Purchase** *(캐릭터/유료 재화 해금)*
+2. `ios/App/App/PrivacyInfo.xcprivacy` 타겟 포함 ([템플릿](./templates/PrivacyInfo.xcprivacy)).
+3. 상세 Archive / TestFlight 연동 절차는 [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) 참고.
 
 ---
 
-## 7. 메인 게임 코드와의 연동 포인트 (클로드 전달용 핸드오프 메모)
+## 8. 메인 게임 코드(클로드) 연동 핸드오프 체크리스트
 
-> 본 문서는 게임 본체 코드를 수정하지 않고 작성되었습니다. 추후 메인 개발(클로드) 측에서 모바일 래핑을 고려해 반영하면 좋은 최소 요구사항입니다.
+> 메인 게임 코드는 클로드가 `claude/zealous-brown-6gvs0c` 브랜치에서 담당합니다. 추후 통합 시 아래 인터페이스가 맞춰지면 래핑 이슈를 최소화할 수 있습니다.
 
-| 항목 | 권장 구현 | 이유 |
+| 영역 | 메인 게임 권장 대응 | 이유 |
 | :--- | :--- | :--- |
-| **상대 경로 빌드** | Vite `base: './'` (또는 루트 절대경로 `/`) | Capacitor 로컬 번들 서빙 시 에셋 404 방지 |
-| **Safe Area 대응** | `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">` + CSS `env(safe-area-inset-top/bottom)` | iPhone Dynamic Island / 홈 인디케이터 및 Android 펀치홀 겹침 방지 |
-| **세이브 데이터 영속성** | 웹은 `localStorage`, 네이티브(`Capacitor.isNativePlatform()`)는 `@capacitor/preferences`로 추상화 | iOS WKWebView는 저장공간 부족 시 `localStorage`/IndexedDB를 임의 삭제할 수 있음 |
-| **오디오 정책 & 라이프사이클** | 첫 터치 이벤트에서 `AudioContext.resume()` 호출 + `App.addListener('appStateChange')`로 백그라운드 시 BGM 음소거 | iOS/Android 자동재생 차단 해제 및 홈 화면 전환 시 소리 계속 재생 방지 |
-| **스플래시 종료 타이밍** | 초기 게임 화면 마운트 후 `SplashScreen.hide()` 호출 | 흰 화면(FOUC) 깜빡임 없이 자연스러운 게임 진입 |
-| **Android 뒤로가기** | `App.addListener('backButton')`으로 모달 닫기 → 메인 화면에서는 종료 확인 팝업 또는 `App.exitApp()` | 뒤로가기 누를 때 게임이 예고 없이 즉시 꺼지는 현상 방지 |
-| **터치 UX 최적화** | `touch-action: manipulation`, `-webkit-user-select: none`, `-webkit-touch-callout: none` | 빠른 연타(빵 굽기/고양이 터치) 시 더블탭 확대·텍스트 선택 방지 |
+| **가로형 Safe Area** | `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">` + 좌·우 `env(safe-area-inset-left/right)` 및 하단 `env(safe-area-inset-bottom)` 패딩 | 가로 모드에서 Dynamic Island/노치가 좌·우에 위치하므로 최소 HUD 버튼이 잘리지 않도록 보호 |
+| **화면 방향 잠금** | 앱 초기화 시 `ScreenOrientation.lock({ orientation: 'landscape' })` + `StatusBar.hide()` | 웹뷰 로딩 직후 가로 몰입형 상태 보장 |
+| **3D 교감 탭 WebGL 관리** | 교감/호감도 탭 이탈 시 3D 렌더 루프 일시정지, `webglcontextlost` 핸들러 구현, 텍스처/지오메트리 dispose | iOS WKWebView 메모리 상한 초과로 인한 화이트스크린 강제 리로드 방지 |
+| **터치/제스처 보호** | `touch-action: none`(3D 쓰다듬기 캔버스) / `manipulation`(UI), `-webkit-user-select: none`, `-webkit-touch-callout: none` | 쓰다듬기 드래그 중 iOS 화면 스와이프·확대·텍스트 선택 방지 |
+| **로컬 캐시 + 서버 동기화** | 네이티브 오프라인 캐시는 `@capacitor/preferences` 병행, 핵심 재화/해금/방치 정산/경쟁 기록은 Firebase 서버 최소 데이터 검증 | iOS `localStorage` 휘발 방지 및 시계 조작 등 비정상 플레이 감지 |
+| **계정 삭제 & 구매 복원 UI** | 설정 화면에 **[계정 탈퇴/데이터 삭제]** 및 **[구매 복원(Restore Purchases)]** 버튼 배치 | Apple App Store(5.1.1(v), 3.1.1) 및 Google Play 계정 삭제 정책 필수 요건 |
+| **오디오 & 라이프사이클** | 첫 터치 `AudioContext.resume()`, `App.addListener('appStateChange')`로 백그라운드 BGM 일시정지 및 복귀 시 방치 수익 정산, Android `backButton` 처리 | 모바일 OS 정책 준수 및 방치(알바생/행동력) 시간 정산 정확도 확보 |
+| **스플래시 종료** | 초기 리소스·2.5D 씬 준비 완료 후 `SplashScreen.hide({ fadeOutDuration: 300 })` | 흰 화면 깜빡임 제거 |
 
 ---
 
-## 8. Git 관리 및 `.gitignore` 권장 규칙
-
-Capacitor 공식 권장 방식은 **`android/` 및 `ios/` 폴더를 Git에 커밋하는 것**입니다(네이티브 설정·아이콘·스플래시·`Info.plist`·`AndroidManifest.xml` 변경사항을 보존하기 위함). 단, 빌드 캐시와 서명 키는 반드시 제외해야 합니다.
+## 9. `.gitignore` 권장 규칙 (네이티브 시크릿 보호)
 
 ```gitignore
 # === Capacitor / Native Secrets & Build Artifacts ===
-# Android
 android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
 android/keystore.properties
+android/app/google-services.json
 *.jks
 *.keystore
 
-# iOS
 ios/App/Pods/
 ios/App/build/
 ios/DerivedData/
+ios/App/App/GoogleService-Info.plist
 *.p12
 *.mobileprovision
 *.cer
+*.p8
 
-# Capacitor 로컬 빌드 캐시
 .capacitor/
 ```
 
 ---
 
-## 9. 일상 개발 및 배포 워크플로우
+## 10. 자동 검증 실행 방법
+
+설정 템플릿·번들 ID·가로형 고정·스타일 정정 규칙·내부 링크 정합성은 아래 스크립트로 언제든 재검증할 수 있습니다:
 
 ```bash
-# 1. 웹 게임 코드 변경 후 네이티브 프로젝트에 반영
-npm run build
-npx cap sync
-
-# 2. 아이콘/스플래시 리소스 갱신 시 (docs/icon-splash-spec.md 참고)
-npx capacitor-assets generate
-
-# 3. 네이티브 IDE 실행 및 실기기 테스트
-npx cap open android   # Android Studio에서 실기기 실행 / AAB 빌드
-npx cap open ios       # Xcode에서 실기기 실행 / Archive & TestFlight 업로드
+python3 docs/scripts/verify-mobile-setup.py
 ```
-
----
-
-## 10. 자주 발생하는 문제 해결 (Troubleshooting)
-
-1. **앱 실행 시 흰 화면만 뜨고 멈춤**
-   - `capacitor.config.ts`의 `webDir` 경로가 실제 빌드 폴더(`dist`)와 일치하는지 확인.
-   - `npm run build` 후 `npx cap sync`를 실행했는지 확인.
-   - `index.html`의 스크립트/CSS 경로가 잘못된 서브패스(`/cheese-cat-bakery/...`)로 빌드되지 않았는지 확인.
-2. **Android에서 오디오가 안 나오거나 뒤로가기 시 앱이 바로 꺼짐**
-   - Web Audio API는 최초 사용자 터치 이후 `resume()` 필요.
-   - `@capacitor/app`의 `backButton` 리스너 등록 여부 확인.
-3. **iOS 실기기에서 상단 노치/하단 바에 게임 UI가 가려짐**
-   - `viewport-fit=cover` 메타 태그와 `capacitor.config.ts`의 `ios.contentInset: 'never'` 설정 확인 후, 상단 HUD와 하단 버튼에 `padding-top: env(safe-area-inset-top)`, `padding-bottom: env(safe-area-inset-bottom)` 적용.
-4. **iOS Archive 업로드 시 Missing Compliance 경고**
-   - `ios/App/App/Info.plist`에 `ITSAppUsesNonExemptEncryption = false` 추가.
