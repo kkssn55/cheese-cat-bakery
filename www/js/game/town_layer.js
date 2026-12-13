@@ -1,5 +1,5 @@
 // 마을 화면(ui/town.js, 마을 브랜치)에 구역 콘텐츠를 붙이는 한 곳. 통합 때 ui/town.js 는 이 파일만 부른다.
-//   구역 단계 소품 30종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 마을 분수)
+//   구역 단계 소품 35종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 마을 분수)
 //   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
 import { TOWN_ZONE_IDS, TOWN_BASE, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';

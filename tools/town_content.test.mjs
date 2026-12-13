@@ -97,7 +97,7 @@ test('새 게임: 베이커리 · 문 앞 마당 · 농장만 열림(0단계), �
   assert.equal(zoneInfo(S, 'plaza').open, false);
 });
 
-test('후반: 모든 구역이 최대 단계, 소품 30개 전부', () => {
+test('후반: 모든 구역이 최대 단계, 소품 35개 전부', () => {
   const S = late();
   for (const id of TOWN_ZONE_IDS) {
     const info = zoneInfo(S, id);
@@ -174,6 +174,18 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
     assert.ok(manifest._intake[id]?.includes('신규 GLB'), `${id}: 신규 GLB 반입 대기 메모`);
     assert.ok(zonePropsAll().includes(id), `${id} 는 구역 단계에 놓인다`);
   }
+  // 12-14 02:04 Tripo 소품 7종: 새 슬롯 5(마을 표지판 · 실외 빵 화덕 · 고양이 동상 · 꽃밭 · 잼 가게 가판) + 기존 슬롯 2(빵 배달 자전거 · 과일 가판)
+  const NEW7 = { station_town_sign: '마을 표지판', farm_bread_oven: '실외 빵 화덕', park_cat_statue: '고양이 동상', park_flowerfield: '꽃밭', shops_jam_stand: '잼 가게 가판', lot_delivery_bike: '빵 배달 자전거', shops_fruit_stall: '과일 가판' };
+  for (const [id, label] of Object.entries(NEW7)) {
+    assert.ok(manifest._intake[id]?.includes(`Tripo ${label}`), `${id}: 반입 대기 메모 "Tripo ${label}"`);
+    assert.ok(zonePropsAll().includes(id) && TOWN_PROPS[id].mount === 'ground', `${id} 는 구역 단계에 놓이는 땅 소품`);
+  }
+  assert.match(manifest._intake.shops_jam_stand, /검수 합격 · GLB 내보내기 진행 중/);
+  assert.match(manifest._intake.shops_fruit_stall, /생성 중/);
+  assert.match(manifest._intake.park_cat_statue, /작은 점눈.*검은 고양이면 눈동자/);
+  // 단계: 정류장 1 · 재료 농장 2 · 냥냥 공원 1 · 3 · 상점가 2 (단계 문턱은 그대로, 소품만 더함)
+  const stageOf = (id) => ZONE_STAGES[TOWN_PROPS[id].zone].stages.findIndex((st) => st.props?.includes(id));
+  assert.deepEqual(Object.keys(NEW7).map(stageOf), [1, 2, 3, 1, 2, 2, 1]);
   // 벽 · 공중 소품은 GLB 를 올릴 높이(y) · 맞춤 상자(fit)가 있다 (지붕 간판 GLB 가 땅바닥에 묻히지 않게), 땅 소품은 foot
   for (const [id, p] of Object.entries(TOWN_PROPS)) {
     if (p.mount === 'wall' || p.mount === 'air') assert.ok(p.y > 0 && p.fit?.length === 2 && !p.foot, `${id}: y · fit`);
@@ -264,7 +276,7 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   const hits = [];
   for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
   assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
-  assert.equal(solids.length, 26 + 2 + 3, '땅 · 물 위 소품 26(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 3 을 모두 검사했다');
+  assert.equal(solids.length, 31 + 2 + 3, '땅 · 물 위 소품 31(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 3 을 모두 검사했다');
 });
 
 // ───────── 마을 실물(e8c4f24 + merge-checklist 6.4) × 성장 ─────────
@@ -311,7 +323,7 @@ test('마을 실물 × 성장: 가게 1~5단계 × 구역 0~3단계마다 소품
   }
   assert.deepEqual([...hits], [], '소품 자리가 마을 건물 · 장식에 걸림:\n' + [...hits].join('\n'));
   assert.ok(checked > 90000, '검사한 쌍: ' + checked);
-  // 소품끼리도 3D 로 (다른 구역 · 벽/공중 소품 포함): 후반 30개 전부
+  // 소품끼리도 3D 로 (다른 구역 · 벽/공중 소품 포함): 후반 35개 전부
   const all = TOWN_ZONE_IDS.flatMap((z) => zoneProps(late(), z)).flatMap((id) => envelope(TOWN_PROPS[id]).map((e) => [id, e]));
   const pp = [];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i][0] !== all[j][0] && ov3(all[i][1], all[j][1])) pp.push(`${all[i][0]} ↔ ${all[j][0]}`);
@@ -368,6 +380,15 @@ test('이름표: 구역 이름표 9개는 서로 안 겹치고(줌 1 · 1.9), �
   for (const zoom of [1, 1.9]) {
     const cam = { cx: 0, cz: 0, zoom }, ids = Object.keys(ZONE_TAGS), r = ids.map((id) => zoneRect(id, cam));
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(!rectsHit(r[i], r[j]), `줌 ${zoom}: ${ids[i]} · ${ids[j]} 이름표가 겹친다`);
+    // 구역 이름표(누르는 것)가 소품을 가리지 않는다: 소품 35개의 화면 상자(바닥 네 모서리 ~ 꼭대기, 여유 6px) ↔ 이름표 9개. 카메라는 평행 투영이라 위치와 상관없이 줌만 본다
+    const covered = [];
+    for (const [pid, p] of Object.entries(TOWN_PROPS)) {
+      const y0 = p.mount === 'wall' || p.mount === 'air' ? p.y : 0, [w, d] = p.foot || p.fit, c = Math.cos(p.rot || 0), s = Math.sin(p.rot || 0), pts = [];
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (const y of [y0, y0 + p.h]) pts.push(project(p.at[0] + (u * w / 2) * c + (v * d / 2) * s, y, p.at[1] - (u * w / 2) * s + (v * d / 2) * c, cam, VW, VH));
+      const pr = { l: Math.min(...pts.map((q) => q.x)) - 6, r: Math.max(...pts.map((q) => q.x)) + 6, t: Math.min(...pts.map((q) => q.y)) - 6, b: Math.max(...pts.map((q) => q.y)) + 6 };
+      ids.forEach((tid, i) => { if (rectsHit(pr, r[i])) covered.push(`${pid} ← ${tid}`); });
+    }
+    assert.deepEqual(covered, [], `줌 ${zoom}: 구역 이름표가 소품을 가린다`);
   }
   // 고양이 이름표: 이름 2~8글자(15px 글꼴) — 고양이를 150초 걷게 하면서, 카메라를 구역마다 두고 본다
   let raw = 0, shownHit = 0, seen = 0, hidden = 0;

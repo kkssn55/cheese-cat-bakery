@@ -26,7 +26,7 @@ export const SLOT_FILES = {
   // 마을 구역 바닥 교체(TOWN_BASE, 예: town_farm_wheat 밀밭 플롯)
   ...Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
-export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 30개 + 기본 건물)
+export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 35개 + 기본 건물)
 /** 마을 슬롯의 권장 삼각형: 바닥 교체 슬롯은 자기 tris(넓은 바닥), 소품은 TOWN_TRIS */
 export const townTris = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.tris ?? TOWN_TRIS;
 /** 마을 바닥 교체 슬롯의 권장 용량(MB). 소품은 null (공통 5 MB 권장만) */
@@ -35,10 +35,10 @@ export const townMB = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.m
 export const TOWN_VISUAL_CHECKS = [
   '마을 말투: 둥근 모서리 · 단순한 덩어리 · 마을과 같은 따뜻한 색 (파스텔 톤은 아이콘에만, 사실적 질감 · 글자 · 로고 없음)',
   '바닥이 평평하고 원점(바닥 가운데)에 서 있다 · 앞(+Z)이 큰길 쪽',
-  '무광 (금속 · 플라스틱 광택 없음), 발광은 등불 · 전구에만',
+  '무광 · 쇠맛 없음: 금속 · 플라스틱 광택, 3D 프린터 출력물 느낌(층 줄무늬 · 단색 플라스틱 덩어리)이면 탈락. 발광은 등불 · 전구 · 화덕 불에만',
   '위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)',
-  '매끈한 메시 · 텍스처: 각진 로우폴리 면 · 깨진 곡면 · 얼룩진 텍스처면 탈락',
-  '동물 장식(간판 고양이 등)이 있으면 작은 점눈 · 작은 동공 (큰 눈알 탈락)',
+  '매끈한 메시 · 텍스처: 부드러운 곡면. 각진 로우폴리 면 · 깨진 곡면 · 얼룩진 텍스처면 탈락',
+  '동물 장식(간판 고양이 · 고양이 동상 등)이 있으면 작은 점눈 · 작은 동공 (큰 눈알 탈락), 검은 고양이는 눈동자가 털 위에서 또렷이 보인다',
   '조각이 몸통에 붙어 있다: 떠 있거나 따로 떨어진 조각(발바닥 · 손잡이 · 장식) 없음 (check_glb 가 떨어진 작은 조각 수를 센다)',
 ];
 const TOWN_MANIFEST_FILE = new URL('../www/assets/models/town.json', import.meta.url);
@@ -133,9 +133,11 @@ export function inspectGLB(file, { slot, manifest } = {}) {
   const binStart = 20 + jsonLen + 8, bin = buf.subarray(binStart, binStart + (buf.length > binStart ? buf.readUInt32LE(20 + jsonLen) : 0));
 
   // 삼각형 수
-  let tris = 0, prims = 0;
+  let tris = 0, prims = 0, normals = 0, vcolors = 0;
   for (const m of g.meshes || []) for (const p of m.primitives || []) {
     prims++;
+    if (p.attributes?.NORMAL != null) normals++;
+    if (p.attributes?.COLOR_0 != null) vcolors++;
     const mode = p.mode ?? 4;
     const n = p.indices != null ? g.accessors[p.indices].count : g.accessors[p.attributes.POSITION]?.count || 0;
     tris += mode === 4 ? n / 3 : mode === 5 || mode === 6 ? Math.max(0, n - 2) : 0;
@@ -198,6 +200,9 @@ export function inspectGLB(file, { slot, manifest } = {}) {
   info.islands = meshIslands(g, bin);
   if (town && info.islands.small) warnings.push(`떨어진 작은 조각 ${info.islands.small}개 (삼각형 ${info.islands.smallTris.toLocaleString()} / ${info.islands.tris.toLocaleString()}): 몸통에 붙었는지 눈으로 확인 — 떠 있거나 빠진 조각(예: 벤치 발바닥)은 붙이거나 지우고 다시 받는다`);
   if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);
+  // 부드러운 메시 · 3D 프린터 느낌: 법선이 없으면 면마다 각져 보이고, 텍스처 · 꼭짓점 색이 없으면 단색 플라스틱 덩어리(출력물)처럼 보인다
+  if (town && prims && normals < prims) warnings.push(`법선(NORMAL) 없는 프리미티브 ${prims - normals}/${prims}: 면이 각지게 보인다 — 부드러운 법선(smooth normals)으로 다시 내보낸다`);
+  if (town && prims && !textures.length && !vcolors) warnings.push('텍스처 · 꼭짓점 색 없음: 단색 플라스틱 덩어리(3D 프린터 출력물) 느낌 — Tripo 텍스처 포함으로 다시 내보낸다');
   if (town && townMB(slot) && buf.length > townMB(slot) * MB && buf.length <= BUDGET.hardBytes) warnings.push(`용량 ${info.mb} MB: 이 마을 슬롯은 ${townMB(slot)} MB 이하 권장 (텍스처 1024 + meshopt)`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 

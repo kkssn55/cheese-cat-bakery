@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 30종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 35종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
@@ -129,13 +129,13 @@ function clashes(boxes, ids, tol = 0.02) {
 try {
   console.log('마을 구역 소품');
 
-  // 1) 지금 저장소: town.json ready 비어 있음 → GLB 요청 0, 소품 30종 모두 코드 도형, 자리 · 크기 안, 경고 0
+  // 1) 지금 저장소: town.json ready 비어 있음 → GLB 요청 0, 소품 35종 모두 코드 도형, 자리 · 크기 안, 경고 0
   {
     const { p, errors, warns } = await open(null);
     const asked = [];
     p.on('request', (r) => { if (/assets\/models\/town_/.test(r.url())) asked.push(r.url()); });
     const r = await build(p, SHOT);
-    assert.equal(r.ids.length, 30);
+    assert.equal(r.ids.length, 35);
     assert.deepEqual(r.loaded, { ready: [], loaded: [], failed: [] });
     assert.deepEqual(asked, [], 'GLB 를 하나도 요청하지 않는다');
     assert.deepEqual(r.base, { farm_wheat: null }, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
@@ -150,7 +150,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('반입 없음(지금) → GLB 요청 0 · 소품 30종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('반입 없음(지금) → GLB 요청 0 · 소품 35종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -201,6 +201,24 @@ try {
     await p.close();
   }
   step('신규 Tripo GLB 자리: 꽃수레 재생성본은 검수 통과 기록 뒤에만 GLB · 빵 간판은 지붕 용마루(y 6.3) 위 맞춤 상자 안 · 우물 · 빵 가판대 · 전구 줄 자리 안 · 3D 겹침 0');
+
+  // 2-c) 12-14 02:04 Tripo 7종(마을 표지판 · 실외 빵 화덕 · 고양이 동상 · 꽃밭 · 잼 가게 가판 · 빵 배달 자전거 · 과일 가판): 파일이 오면 그 자리에 맞춰 읽고,
+  //      한 소품만 깨져도 그 소품만 코드 도형(경고 한 줄)
+  {
+    const NEW7 = ['station_town_sign', 'farm_bread_oven', 'park_cat_statue', 'park_flowerfield', 'shops_jam_stand', 'lot_delivery_bike', 'shops_fruit_stall'];
+    const files = Object.fromEntries(NEW7.map((id) => [`town_${id}.glb`, FIXTURE]));
+    files['town_park_cat_statue.glb'] = 'not a glb'; // 깨진 내보내기
+    const { p, errors, warns } = await open({ 'town.json': { ready: NEW7 }, ...files });
+    const r = await build(p);
+    assert.deepEqual(r.loaded.loaded.sort(), NEW7.filter((id) => id !== 'park_cat_statue').sort());
+    assert.equal(r.src.park_cat_statue, 'code', '깨진 고양이 동상 → 코드 도형(작은 점눈)');
+    for (const id of NEW7) { checkFit(`${id}(${r.src[id]})`, r.boxes[id], r.props[id], 0.02); if (r.src[id] === 'glb') assert.ok(Math.abs(r.boxes[id].min[1]) < 0.01, `${id} GLB 바닥이 땅에`); }
+    assert.deepEqual(clashes(r.boxes, r.ids), [], '7종을 GLB 로 바꿔도 소품끼리 3D 겹침 0');
+    assert.equal(warns.length, 1, warns.join(' / ')); assert.ok(warns[0].includes('park_cat_statue'));
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+  step('Tripo 7종 슬롯(표지판 · 화덕 · 고양이 동상 · 꽃밭 · 잼 가판 · 빵 배달 자전거 · 과일 가판): GLB 는 자리 상자 안 · 바닥이 땅에 · 깨진 것만 코드 도형 · 경고 1줄 · 3D 겹침 0');
 
   // 3) town.json 없음 · 깨짐 → 모두 코드 도형, 경고 한 줄
   for (const [label, body] of [['없음', null], ['깨짐', '{ broken']]) {

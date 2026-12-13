@@ -1,10 +1,14 @@
-// 손님 파츠 시트(Gemini 27~52) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~52)".
+// 손님 파츠 시트(Gemini 27~53) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~53)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
 // 손님은 분위기 연출만 한다: 주문 · 말풍선 압박 없이 둘러보다 빵 하나 들고 나간다(world.js). 도감 첫 등록 젤리는 기존 손님과 같다.
+import { TOWN_ZONE_IDS, zoneStage } from './town_content.js';
+
 const decorCount = (S) => Object.values(S.decor || {}).filter(Boolean).length;
 const breadCount = (S) => Object.values(S.breads || {}).filter((b) => b && b.unlocked).length;
+/** 마을(문 밖 탑뷰)에서 n 단계 이상 자란 구역 수 — 단계는 줄지 않는 진행 값에서 계산(data/town_content.js) */
+const grownZones = (S, n) => TOWN_ZONE_IDS.filter((id) => zoneStage(S, id) >= n).length;
 
 /** sheet: 시트 번호 · id: 시트/폴더 이름(소문자 snake_case) · replaces: 이미 있는 손님의 그림만 바꿀 때 그 손님 id */
 export const GUEST_SHEETS = [
@@ -35,6 +39,8 @@ export const GUEST_SHEETS = [
   { sheet: 50, id: 'red_panda',    name: '레서판다',   hint: '우리 고양이에게 옷을 입혀 주면', cond: (S) => !!S.cat?.accessory && S.cat.accessory !== 'none' },
   { sheet: 51, id: 'hedgehog_mom', name: '엄마 고슴도치', hint: '사진을 세 장 찍으면',         cond: (S) => (S.photos?.length || 0) >= 3 },
   { sheet: 52, id: 'meerkat',      name: '미어캣',     hint: '손님을 열 종류 맞이하면',        cond: (S) => Object.keys(S.dex || {}).length >= 10 },
+  // 53: 마을 구역 성장과 묶은 첫 손님. 느긋한 카피바라는 마을이 자라 쉴 곳이 생기면 놀러 온다
+  { sheet: 53, id: 'capybara',     name: '카피바라',   hint: '마을 구역 세 곳을 2단계까지 키우면', cond: (S) => grownZones(S, 2) >= 3 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

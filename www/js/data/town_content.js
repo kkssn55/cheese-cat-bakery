@@ -55,7 +55,7 @@ export const ZONE_STAGES = {
   lot:     { metric: 'shopLv', stages: [
     { need: 1, name: '빈터' },
     { need: 2, name: '별관 1층',      props: ['lot_mailbox'],       hint: '가게를 2단계로 넓히면 별관이 올라가고 배달함이 생겨요' },
-    { need: 3, name: '별관 2층',      props: ['lot_delivery_bike'], hint: '가게를 3단계로 넓히면 배달 자전거가 와요' },
+    { need: 3, name: '별관 2층',      props: ['lot_delivery_bike'], hint: '가게를 3단계로 넓히면 빵 배달 자전거가 와요' },
     { need: 4, name: '별관 3층',      props: ['lot_planters'],      hint: '가게를 4단계로 넓히면 별관 앞에 화분이 놓여요' }] },
   plaza:   { metric: 'cards', stages: [
     { need: 0, name: '분수 광장' },
@@ -65,23 +65,23 @@ export const ZONE_STAGES = {
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서요' },
-    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart'], hint: '손님 600마리를 맞이하면 꽃수레가 와요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 와요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
     { need: 3,  name: '건초 농장',     props: ['farm_hay'],          hint: '재료 창고를 3레벨로 올리면 건초 더미가 쌓여요' },
-    { need: 6,  name: '허수아비 농장', props: ['farm_scarecrow'],    hint: '재료 창고를 6레벨로 올리면 허수아비가 밭을 지켜요' },
+    { need: 6,  name: '허수아비 농장', props: ['farm_scarecrow', 'farm_bread_oven'], hint: '재료 창고를 6레벨로 올리면 허수아비가 밭을 지키고 수레 옆에 실외 빵 화덕이 생겨요' },
     { need: 10, name: '온실 농장',     props: ['farm_greenhouse'],   hint: '재료 창고를 10레벨로 올리면 딸기 온실이 생겨요' }] },
   station: { metric: 'helpers', stages: [
     { need: 0, name: '정류장' },
-    { need: 1, name: '자판기 정류장', props: ['station_vending'],   hint: '알바생을 1명 모집하면 자판기가 놓여요' },
+    { need: 1, name: '자판기 정류장', props: ['station_vending', 'station_town_sign'], hint: '알바생을 1명 모집하면 자판기와 마을 표지판이 놓여요' },
     { need: 3, name: '시계 정류장',   props: ['station_clock'],     hint: '알바생을 3명 모집하면 시계탑이 서요' },
     { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
-    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox'],      hint: '놀이를 한 번 하면 모래 놀이터가 생겨요' },
+    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield'], hint: '놀이를 한 번 하면 모래 놀이터와 꽃밭이 생겨요' },
     { need: 5,  name: '오리배 공원',   props: ['park_duck_boat'],    hint: '놀이를 5번 하면 연못에 오리배가 떠요' },
-    { need: 15, name: '시소 공원',     props: ['park_seesaw'],       hint: '놀이를 15번 하면 시소가 놓여요' }] },
+    { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓여요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes'],   hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생겨요' },
@@ -106,7 +106,7 @@ export const TOWN_PROPS = {
   front_streetlamp:   { zone: 'front',   name: '가로등',         at: [-4.6, 0.2],   rot: 0, mount: 'ground', foot: [0.5, 0.5], h: 2.6 },
   front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [4.3, 0.5], h: 2.8, gap: 3.6, walkThrough: true }, // 안쪽 3.6 = 손님 차선 2.7 · 수레 3.44 가 지나간다
   lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
-  lot_delivery_bike:  { zone: 'lot',     name: '배달 자전거',    at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
+  lot_delivery_bike:  { zone: 'lot',     name: '빵 배달 자전거', at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
   lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [0.6, -4.6],   rot: 0, mount: 'ground', foot: [3.6, 0.5], h: 0.8 },
   plaza_flowerbeds:   { zone: 'plaza',   name: '광장 꽃길',      at: [12.5, -1.9],  rot: 0, mount: 'ground', foot: [9.0, 0.8], h: 0.5, gap: 3.6 },
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
@@ -115,14 +115,19 @@ export const TOWN_PROPS = {
   shops_bread_stand:  { zone: 'shops',   name: '빵 가판대',      at: [28.4, -1.9],  rot: 0, mount: 'ground', foot: [1.4, 0.8], h: 1.8 }, // 큰길 쪽(전구 줄 아래를 피해 12-14 옮김)
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
+  shops_jam_stand:    { zone: 'shops',   name: '잼 가게 가판',   at: [25.0, -3.7],  rot: 0, mount: 'ground', foot: [1.6, 0.9], h: 1.9 }, // 과일 노점 · 꽃수레와 한 줄, 전구 줄(z -5.65~-5.35) 앞
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
+  farm_bread_oven:    { zone: 'farm',    name: '실외 빵 화덕',   at: [-22.5, -4.8], rot: 0, mount: 'ground', foot: [1.4, 1.2], h: 1.8 }, // 재료 수레가 서는 곳(농장 끝) 뒤, 수레가 돌아도 닿지 않는 자리
   farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -5.2], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 }, // 수레가 쉬며 도는 자리(농장 끝) 밖
   station_vending:    { zone: 'station', name: '자판기',         at: [-29.6, 10.0], rot: Math.PI / 2, mount: 'ground', foot: [0.9, 0.7], h: 1.6 },
   station_clock:      { zone: 'station', name: '시계탑',         at: [-22.7, 8.5],  rot: 0, mount: 'ground', foot: [0.6, 0.6], h: 3.0 },
+  station_town_sign:  { zone: 'station', name: '마을 표지판',    at: [-29.3, 6.4],  rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.0 }, // 서쪽 마을 입구, 큰길을 본다 (글자 없이 빵 · 고양이 그림)
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
-  park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-12.4, 10.4], rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
+  park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-14.1, 8.1],  rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
   park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
+  park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
+  park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   homes_mailboxes:    { zone: 'homes',   name: '이웃 우체통',    at: [14.1, 13.9],  rot: 0, mount: 'ground', foot: [1.7, 0.5], h: 1.1 },
   homes_garden:       { zone: 'homes',   name: '이웃 텃밭',      at: [22.0, 14.0],  rot: 0, mount: 'ground', foot: [2.4, 1.2], h: 0.6 },

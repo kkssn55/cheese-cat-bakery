@@ -140,6 +140,24 @@ test('떨어진 작은 조각: 벤치 발바닥처럼 몸통과 안 붙은 조�
   assert.equal(townTris('town_front_bench'), TOWN_TRIS);
 });
 
+test('부드러운 메시 · 3D 프린터 느낌: 마을 슬롯에서 법선 없음 · 텍스처/꼭짓점 색 없음을 경고 (12-14 02:04 신규 소품 검수 기준)', () => {
+  // 법선 · 텍스처 없는 판(단색 출력물 같은 모델) → 경고 두 줄, 막지는 않는다
+  const bare = inspectGLB(meshGLB('town_park_cat_statue.glb', plate()), { slot: 'town_park_cat_statue' });
+  assert.deepEqual(bare.errors, []);
+  assert.ok(bare.warnings.some((w) => w.includes('법선(NORMAL) 없는') && w.includes('각지게')), bare.warnings.join(' / '));
+  assert.ok(bare.warnings.some((w) => w.includes('3D 프린터')), bare.warnings.join(' / '));
+  // 법선 · 텍스처가 있는 Tripo 내보내기(테스트 meshopt GLB) → 조용
+  const tex = inspectGLB(fixture.replace(/[^/]+$/, 'meshopt_test.glb'));
+  assert.ok(!tex.warnings.some((w) => w.includes('법선') || w.includes('3D 프린터')));
+  // 교감 탭 고양이 슬롯에는 이 두 경고를 붙이지 않는다(리깅 검사가 따로 있다)
+  assert.ok(!inspectGLB(meshGLB('pet_cat_grey.glb', plate()), { slot: 'pet_cat_grey' }).warnings.some((w) => w.includes('3D 프린터')));
+  // 눈 검수: 쇠맛 · 3D 프린터 · 부드러운 곡면 · 작은 점눈 · 검은 고양이 눈동자
+  const all = TOWN_VISUAL_CHECKS.join(' ');
+  for (const k of ['쇠맛', '3D 프린터', '부드러운 곡면', '작은 점눈', '고양이 동상', '검은 고양이는 눈동자']) assert.ok(all.includes(k), k);
+  // 새 슬롯 5종 + 기존 슬롯에 붙인 2종(빵 배달 자전거 · 과일 가판)
+  for (const id of ['station_town_sign', 'farm_bread_oven', 'park_cat_statue', 'park_flowerfield', 'shops_jam_stand', 'lot_delivery_bike', 'shops_fruit_stall']) assert.equal(SLOT_FILES[`town_${id}`], `town_${id}.glb`, id);
+});
+
 test('탈락 · 재생성: 꽃수레 rev 1(큰 타원 눈)은 탈락 이력, 재생성본 rev 2 는 검수 통과 기록(passed) 전까지 check_glb 가 막는다', () => {
   assert.deepEqual(townRejected(), {}, '지금 막힌 판(rejected)은 없다 — 꽃수레는 재생성본 검수 대기(recheck)로 옮김');
   const re = townRecheck().shops_flower_cart;
