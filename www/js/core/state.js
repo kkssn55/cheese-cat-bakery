@@ -1,0 +1,61 @@
+// 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
+import { BREADS } from '../data/breads.js';
+
+const KEY = 'cheesecat.save.v1';
+export const SAVE_VERSION = 1;
+export let S = null;
+
+export function defaultState() {
+  const now = Date.now();
+  return {
+    v: SAVE_VERSION,
+    createdAt: now,
+    lastSeen: now,
+    gold: 0,
+    ingredients: 6,
+    stats: { sold: 0, served: 0, earned: 0, lost: 0 },
+    stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
+    breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
+    ovenSlots: [], // [{ breadId, count, remain, total } | null]
+    staff: { milk: false, calico: false, choco: false },
+    cat: { name: '', level: 1, love: 0, petEnergy: 15, petEnergyAt: now, accessory: 'none' },
+    cards: {}, // { cardId: 획득 시각 }
+    iap: { removeAds: false, starterPack: false },
+    settings: { sound: true },
+    tutorial: 0,
+  };
+}
+
+// 저장본에 없는 필드는 기본값으로 채운다 (버전 업 시 필드 추가 대응)
+function merge(base, saved) {
+  for (const k of Object.keys(saved)) {
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (isObj(base[k]) && isObj(saved[k])) merge(base[k], saved[k]);
+    else base[k] = saved[k];
+  }
+  return base;
+}
+
+export function loadState() {
+  S = defaultState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) merge(S, JSON.parse(raw));
+  } catch (e) {
+    console.warn('세이브 로드 실패, 새 게임으로 시작', e);
+    S = defaultState();
+  }
+  S.v = SAVE_VERSION;
+  return S;
+}
+
+export function saveState() {
+  if (!S) return;
+  S.lastSeen = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
+}
+
+export function resetState() {
+  localStorage.removeItem(KEY);
+  S = null; // 리로드 직전 pagehide 저장으로 되살아나지 않게
+}

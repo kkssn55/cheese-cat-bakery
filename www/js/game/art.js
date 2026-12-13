@@ -1,0 +1,170 @@
+// 이미지 로딩 + 캔버스로 만드는 임시 아트(동물 손님, 코인, 액세서리).
+import { BREADS } from '../data/breads.js';
+import { CUSTOMERS } from '../data/customers.js';
+
+export const LINE = '#96644a'; // 크레용 외곽선 색
+export const img = {};         // 이름 → Image/Canvas
+
+function load(name, src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => { img[name] = im; resolve(); };
+    im.onerror = () => reject(new Error('이미지 로드 실패: ' + src));
+    im.src = src;
+  });
+}
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+export async function loadArt() {
+  await Promise.all([
+    ...['cheese', 'choco', 'milk', 'calico'].map((n) => load(n, `assets/img/cats/${n}.png`)),
+    ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
+  ]);
+  BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
+  CUSTOMERS.forEach((c) => { img[c.id] = makeCritter(c); });
+  img.coin = makeCoin();
+  composeMyCat('none');
+}
+
+function silhouette(src) {
+  const [c, x] = canvas(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = '#d9b99a';
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+function makeCoin() {
+  const [c, x] = canvas(48, 48);
+  x.lineWidth = 4; x.strokeStyle = '#c98a2b'; x.fillStyle = '#ffd45e';
+  x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = '#fff3b8';
+  x.beginPath(); x.arc(18, 17, 6, 0, 7); x.fill();
+  return c;
+}
+
+const ell = (x, cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); x.stroke(); };
+
+// 동글동글한 동물 손님 (140 x 160). 정식 아트가 나오면 이미지로 교체.
+function makeCritter({ id, body, accent }) {
+  const [c, x] = canvas(140, 160);
+  x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE;
+  // 귀 (몸통 뒤)
+  x.fillStyle = body;
+  if (id === 'bunny') {
+    ell(x, 48, 34, 13, 30, -0.15); ell(x, 92, 34, 13, 30, 0.15);
+    x.fillStyle = accent; x.strokeStyle = 'transparent';
+    ell(x, 48, 36, 6, 19, -0.15); ell(x, 92, 36, 6, 19, 0.15);
+    x.strokeStyle = LINE;
+  } else if (id === 'bear') {
+    ell(x, 34, 58, 16, 16); ell(x, 106, 58, 16, 16);
+  } else if (id === 'pig') {
+    x.fillStyle = accent;
+    x.beginPath(); x.moveTo(26, 70); x.lineTo(30, 42); x.lineTo(54, 56); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(114, 70); x.lineTo(110, 42); x.lineTo(86, 56); x.closePath(); x.fill(); x.stroke();
+  }
+  // 발
+  x.fillStyle = id === 'chick' ? accent : body;
+  ell(x, 50, 149, 16, 8); ell(x, 90, 149, 16, 8);
+  // 몸통
+  x.fillStyle = body;
+  ell(x, 70, 100, 56, 50);
+  if (id === 'puppy') { // 늘어진 귀
+    x.fillStyle = accent;
+    ell(x, 22, 92, 13, 26, 0.25); ell(x, 118, 92, 13, 26, -0.25);
+  }
+  if (id === 'chick') { // 머리 깃
+    x.beginPath(); x.moveTo(70, 50); x.quadraticCurveTo(58, 34, 66, 30); x.moveTo(70, 50); x.quadraticCurveTo(80, 32, 76, 28); x.stroke();
+  }
+  if (id === 'bear') { // 주둥이
+    x.fillStyle = accent; x.strokeStyle = 'transparent';
+    ell(x, 70, 104, 20, 15);
+    x.strokeStyle = LINE;
+  }
+  // 얼굴
+  x.fillStyle = '#f7a8a0'; x.strokeStyle = 'transparent';
+  ell(x, 34, 106, 11, 7); ell(x, 106, 106, 11, 7);
+  x.fillStyle = '#6b4433';
+  ell(x, 49, 92, 5.5, 5.5); ell(x, 91, 92, 5.5, 5.5);
+  x.strokeStyle = LINE; x.lineWidth = 4;
+  if (id === 'chick') {
+    x.fillStyle = accent;
+    x.beginPath(); x.moveTo(60, 98); x.lineTo(80, 98); x.lineTo(70, 110); x.closePath(); x.fill(); x.stroke();
+  } else if (id === 'pig') {
+    x.fillStyle = accent; ell(x, 70, 104, 14, 10);
+    x.fillStyle = '#b86a75'; x.strokeStyle = 'transparent'; ell(x, 65, 104, 2.5, 3.5); ell(x, 75, 104, 2.5, 3.5);
+    x.strokeStyle = LINE;
+  } else {
+    x.beginPath(); x.arc(64, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+    x.beginPath(); x.arc(76, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+  }
+  // 손
+  x.lineWidth = 5; x.fillStyle = id === 'chick' ? body : '#fffaf3';
+  if (id === 'bear' || id === 'pig' || id === 'puppy') x.fillStyle = body;
+  ell(x, 38, 128, 11, 10); ell(x, 102, 128, 11, 10);
+  return c;
+}
+
+// ───────── 내 고양이 꾸미기 ─────────
+// 좌표는 cheese.png(290x320) 기준. 위쪽 여백 PAD 를 두고 합성한다.
+export const CAT_PAD = 30;
+const drawAccessory = {
+  none() {},
+  flower(x) {
+    x.fillStyle = '#fff'; x.lineWidth = 4;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - 1.57;
+      ell(x, 78 + Math.cos(a) * 15, 92 + Math.sin(a) * 15, 11, 11);
+    }
+    x.fillStyle = '#ffd45e'; ell(x, 78, 92, 9, 9);
+  },
+  glasses(x) {
+    x.lineWidth = 5; x.fillStyle = 'rgba(255,255,255,0.3)';
+    ell(x, 124, 152, 25, 25); ell(x, 186, 160, 25, 25);
+    x.beginPath(); x.moveTo(149, 153); x.lineTo(161, 157); x.stroke();
+  },
+  ribbon(x) {
+    x.fillStyle = '#f79aa8'; x.lineWidth = 4;
+    x.save(); x.translate(76, 94); x.rotate(-0.5);
+    for (const s of [-1, 1]) {
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 34, -20); x.quadraticCurveTo(s * 40, 0, s * 34, 20); x.closePath(); x.fill(); x.stroke();
+    }
+    ell(x, 0, 0, 9, 9);
+    x.restore();
+  },
+  star(x) {
+    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - 1.57, r = i % 2 ? 9 : 20;
+      x.lineTo(196 + Math.cos(a) * r, 70 + Math.sin(a) * r);
+    }
+    x.closePath(); x.fill(); x.stroke();
+  },
+  crown(x) {
+    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
+    x.save(); x.translate(168, 8); x.rotate(0.12);
+    x.beginPath(); x.moveTo(-32, 12); x.lineTo(-36, -22); x.lineTo(-17, -6); x.lineTo(0, -30); x.lineTo(17, -6); x.lineTo(36, -22); x.lineTo(32, 12); x.closePath();
+    x.fill(); x.stroke();
+    x.fillStyle = '#f79aa8'; ell(x, 0, 0, 5, 5);
+    x.restore();
+  },
+};
+
+/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리로 다시 합성 */
+export function composeMyCat(accessory) {
+  const base = img.cheese;
+  const [c, x] = canvas(base.width, base.height + CAT_PAD);
+  x.drawImage(base, 0, CAT_PAD);
+  x.translate(0, CAT_PAD);
+  x.strokeStyle = LINE; x.lineJoin = x.lineCap = 'round';
+  (drawAccessory[accessory] || drawAccessory.none)(x);
+  img.mycat = c;
+  return c;
+}

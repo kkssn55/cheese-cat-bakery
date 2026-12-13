@@ -1,0 +1,8 @@
+{
+  "appId": "com.cheesecat.bakery",
+  "appName": "치즈냥 베이커리",
+  "webDir": "www",
+  "backgroundColor": "#fde3c8",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
