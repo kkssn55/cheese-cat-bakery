@@ -46,6 +46,7 @@ export const ZONE_STAGES = {
     { need: 1, name: '동네 빵집' },
     { need: 2, name: '골목 맛집',     props: ['bakery_lamps'],      hint: '가게를 2단계로 넓히면 문 옆에 등불이 켜져요' },
     { need: 3, name: '인기 베이커리', props: ['bakery_flowerbox'],  hint: '가게를 3단계로 넓히면 창가에 꽃 상자가 놓여요' },
+    { need: 4, name: '테라스 베이커리', props: ['bakery_cheese_bench'], hint: '가게를 4단계로 넓히면 문 앞 마당 화단 옆에 치즈 벤치가 놓여요' },
     { need: 5, name: '치즈냥 본점',   props: ['bakery_roof_bread'], hint: '가게를 5단계로 넓히면 지붕에 커다란 빵 간판이 올라가요' }] },
   front:   { metric: 'decor', stages: [
     { need: 0, name: '테라스 자리' },
@@ -79,7 +80,7 @@ export const ZONE_STAGES = {
     { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
-    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield'], hint: '놀이를 한 번 하면 모래 놀이터와 꽃밭이 생겨요' },
+    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생겨요' },
     { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌이 놓여요' },
     { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓여요' }] },
   homes:   { metric: 'pets', stages: [
@@ -91,6 +92,7 @@ export const ZONE_STAGES = {
 
 /**
  * 소품. zone · at(마을 좌표 [x, z]) · rot(y 회전, 라디안) · foot(바닥 차지 [폭, 깊이], 땅 위 소품만) · h(높이, GLB 맞춤용)
+ * spot: 놓이는 땅이 단계 구역과 다를 때 그 구역(없으면 zone). 베이커리 구역 땅은 건물이 다 차지해서, 가게 단계로 생기는 땅 소품은 문 밖 마당(front)에 놓는다.
  * mount: 'ground'(땅 · 다른 소품과 겹치면 안 됨) | 'wall'(건물 벽 · 지붕에 붙음, 바닥 차지 없음) | 'air'(공중 줄 · 바닥 차지 없음) | 'water'(연못 위)
  * gap: 가운데가 트인 폭(길이 지나가는 자리). 땅을 차지하는 것은 양쪽 두 조각뿐(광장 꽃길 · 꽃 아치 기둥). walkThrough: 그 빈칸 위로 머리 위 장식이 지나간다(아치).
  * 벽 · 공중 소품의 GLB 맞춤: y(바닥을 올리는 높이, 예: 지붕 용마루 6.3) · fit([폭, 깊이] 상자, 바닥 차지가 아니라 GLB 를 줄이는 기준).
@@ -101,6 +103,7 @@ export const TOWN_PROPS = {
   bakery_lamps:       { zone: 'bakery',  name: '문 옆 등불',     at: [-9.5, -6.1],  rot: 0, mount: 'wall',   y: 2.0, fit: [2.9, 0.6], h: 0.8 },
   bakery_flowerbox:   { zone: 'bakery',  name: '창가 꽃 상자',   at: [-9.5, -6.0],  rot: 0, mount: 'wall',   y: 0.55, fit: [8.0, 0.4], h: 0.5 },
   bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   y: 6.3, fit: [1.8, 0.9], h: 1.6 },
+  bakery_cheese_bench: { zone: 'bakery', spot: 'front', name: '치즈 벤치', at: [-13.2, -1.1], rot: 0, mount: 'ground', foot: [1.6, 1.05], h: 1.25 }, // 가게 4단계. 문 앞 마당 서쪽 화단 뒤에서 화단을 본다 — 손님 길 · 쉬는 자리 · '문 앞 마당' 이름표 밖 (Tripo 12-14 03:52 반입)
   front_flowerbed:    { zone: 'front',   name: '화단',           at: [-13.3, 0.2],  rot: 0, mount: 'ground', foot: [2.6, 0.9], h: 0.6 },
   front_bench:        { zone: 'front',   name: '벤치',           at: [-6.1, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
   front_streetlamp:   { zone: 'front',   name: '가로등',         at: [-4.6, 0.2],   rot: 0, mount: 'ground', foot: [0.5, 0.5], h: 2.6 },
@@ -126,7 +129,8 @@ export const TOWN_PROPS = {
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
   park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-14.1, 8.1],  rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
   park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
-  park_paw_stones:    { zone: 'park',    name: '발바닥 디딤돌',  at: [-8.2, 15.2],  rot: 0, mount: 'ground', foot: [2.2, 0.8], h: 0.15 }, // 연못 동쪽 가, 고양이 발바닥 모양 돌 4개 (Tripo 12-14 03:11 리토폴로지 대기)
+  park_paw_stones:    { zone: 'park',    name: '발바닥 디딤돌',  at: [-8.2, 15.2],  rot: 0, mount: 'ground', foot: [1.8, 1.8], h: 0.3 },  // 연못 동쪽 가. Tripo 실물(12-14 03:52 반입)이 발바닥 돌 · 풀 덩어리로 거의 정사각 → 1.8 × 1.8
+  park_cat_ear_arch:  { zone: 'park',    name: '고양이 귀 아치', at: [-11.45, 8.1], rot: 0, mount: 'ground', foot: [2.4, 0.9], h: 2.4 },  // 공원 입구(큰길 쪽) 모래 놀이터 · 꽃밭 사이. 안쪽 폭이 밑동 39% 라 걸어 지나가지 않는 장식 아치 (Tripo 12-14 03:52 반입)
   park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
   park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },

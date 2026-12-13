@@ -1,14 +1,21 @@
-// 손님 파츠 시트(Gemini 27~54) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~54)".
+// 손님 파츠 시트(Gemini 27~64) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~64)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린 · 54 쿼카는 생성 중이라 슬롯만 먼저 둔다.
+// 56 · 58 · 59 도 비워 둔다(GUEST_SHEET_HOLDS): 56 미어캣은 52 미어캣의 중복 변형이라 보류, 58 비버 · 59 웜뱃은 생성 · 다운로드 미확인.
 // 손님은 분위기 연출만 한다: 주문 · 말풍선 압박 없이 둘러보다 빵 하나 들고 나간다(world.js). 도감 첫 등록 젤리는 기존 손님과 같다.
-import { TOWN_ZONE_IDS, zoneStage } from './town_content.js';
+import { TOWN_ZONE_IDS, ZONE_STAGES, zoneStage } from './town_content.js';
 
 const decorCount = (S) => Object.values(S.decor || {}).filter(Boolean).length;
 const breadCount = (S) => Object.values(S.breads || {}).filter((b) => b && b.unlocked).length;
 /** 마을(문 밖 탑뷰)에서 n 단계 이상 자란 구역 수 — 단계는 줄지 않는 진행 값에서 계산(data/town_content.js) */
 const grownZones = (S, n) => TOWN_ZONE_IDS.filter((id) => zoneStage(S, id) >= n).length;
+/** 끝까지(마지막 단계) 자란 구역 수 — 베이커리는 가게 단계에 맞춰 4단계까지라 '3단계' 가 아니라 구역마다 마지막 단계로 본다 */
+const fullZones = (S) => TOWN_ZONE_IDS.filter((id) => zoneStage(S, id) >= ZONE_STAGES[id].stages.length - 1).length;
+/** 캐릭터(골드 · 젤리로 데려오는 정직원 · 알바생)와 수집(도감 · 포토카드) 진행. 예전 세이브에 필드가 없어도 0 */
+const staffCount = (S) => Object.values(S.staff || {}).filter(Boolean).length;
+const helperCount = (S) => Object.values(S.helpers || {}).filter(Boolean).length;
+const topStaffLv = (S) => Math.max(0, ...Object.keys(S.staff || {}).filter((id) => S.staff[id]).map((id) => S.staffLv?.[id] || 1));
 
 /** sheet: 시트 번호 · id: 시트/폴더 이름(소문자 snake_case) · replaces: 이미 있는 손님의 그림만 바꿀 때 그 손님 id */
 export const GUEST_SHEETS = [
@@ -41,8 +48,24 @@ export const GUEST_SHEETS = [
   { sheet: 52, id: 'meerkat',      name: '미어캣',     hint: '손님을 열 종류 맞이하면',        cond: (S) => Object.keys(S.dex || {}).length >= 10 },
   // 53: 마을 구역 성장과 묶은 첫 손님. 느긋한 카피바라는 마을이 자라 쉴 곳이 생기면 놀러 온다
   { sheet: 53, id: 'capybara',     name: '카피바라',   hint: '마을 구역 세 곳을 2단계까지 키우면', cond: (S) => grownZones(S, 2) >= 3 },
-  // 54: 마을 손님 둘째. 잘 웃는 쿼카는 마을 구역 하나가 끝까지(3단계) 자라면 구경 온다 — 카피바라(2단계 세 곳)와 다른 문턱
-  { sheet: 54, id: 'quokka',       name: '쿼카',       hint: '마을 구역 한 곳을 끝까지 키우면',  cond: (S) => grownZones(S, 3) >= 1 },
+  // 54: 마을 손님 둘째. 잘 웃는 쿼카는 마을 구역 하나가 끝까지(마지막 단계) 자라면 구경 온다 — 카피바라(2단계 세 곳)와 다른 문턱
+  { sheet: 54, id: 'quokka',       name: '쿼카',       hint: '마을 구역 한 곳을 끝까지 키우면',  cond: (S) => fullZones(S) >= 1 },
+  // 55~64: 캐릭터 · 재화 · 해금 · 수집 손님. 골드(또는 젤리)로 데려온 고양이 직원 · 알바생, 모은 골드, 해금한 빵, 도감 · 포토카드 수집이 문턱.
+  // 젤리를 쓰라는 조건은 없다(젤리 전용 별이 없이 알바생 넷 가능 · 유료 포토카드 없이 열 장 가능). 첫 등록 젤리는 다른 손님과 같다(DEX_GEMS).
+  { sheet: 55, id: 'chinchilla',   name: '친칠라',     hint: '정직원 고양이 셋을 모두 맞이하면',   cond: (S) => staffCount(S) >= 3 },
+  { sheet: 57, id: 'ferret',       name: '페럿',       hint: '알바생을 네 명 들이면',             cond: (S) => helperCount(S) >= 4 },
+  { sheet: 60, id: 'kangaroo',     name: '캥거루',     hint: '골드를 모두 10만 벌면',             cond: (S) => (S.stats?.earned || 0) >= 100000 },
+  { sheet: 61, id: 'armadillo',    name: '아르마딜로', hint: '손님을 스무 종류 맞이하면',          cond: (S) => Object.keys(S.dex || {}).length >= 20 },
+  { sheet: 62, id: 'opossum',      name: '주머니쥐',   hint: '포토카드를 열 장 모으면',            cond: (S) => Object.keys(S.cards || {}).length >= 10 },
+  { sheet: 63, id: 'tenrec',       name: '텐렉',       hint: '빵을 여섯 가지 모두 구울 수 있게 되면', cond: (S) => breadCount(S) >= 6 },
+  { sheet: 64, id: 'pika',         name: '피카',       hint: '직원 고양이 한 마리를 Lv.5 로 키우면', cond: (S) => topStaffLv(S) >= 5 },
+];
+/** 번호만 있고 슬롯을 만들지 않은 시트: 동물이 정해지거나 생성 · 다운로드가 확인되면 GUEST_SHEETS · guests.json _slots · 문서 표에 같이 넣는다 */
+export const GUEST_SHEET_HOLDS = [
+  { sheet: 32, name: '(확인 필요)', status: '보류', why: '어떤 동물인지 전달받지 못함' },
+  { sheet: 56, name: '미어캣', status: '제외 · 보류', why: '52 미어캣과 같은 동물의 중복 변형 — 새 손님으로 두지 않는다' },
+  { sheet: 58, name: '비버', status: '미확인', why: '생성 · 다운로드 확인 안 됨 — 번호만 예약' },
+  { sheet: 59, name: '웜뱃', status: '미확인', why: '생성 · 다운로드 확인 안 됨 — 번호만 예약' },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 
@@ -58,4 +81,7 @@ export const GUEST_VISUAL_CHECKS = [
   'AI티 금지: 쇠맛 광택 · 과한 털 디테일 · 손가락/발가락 개수 이상 · 녹은 윤곽 · 글자 같은 무늬가 없다',
   '워터마크 제거: 우하단 작은 반짝이 워터마크가 어느 파츠에도 남아 있지 않다',
   '가게와 어울림: 크레용 외곽선 · 둥근 몸, 기존 손님(곰 · 강아지 · 병아리)과 나란히 놓아도 튀지 않는다',
+  '둥글고 통통: 머리 · 몸이 둥글고 통통한 비율, 길쭉한 동물(페럿 · 캥거루)도 짧고 둥글게 줄인다',
+  '검은 동물 눈동자: 털이 검거나 짙은 손님도 작은 점눈이 보인다(눈 둘레만 살짝 밝게). 눈이 털에 묻히면 불합격, 그렇다고 큰 눈알로 키우지 않는다',
+  '매끈한 텍스처: 면이 매끈하고 털 결 · 비늘(아르마딜로) · 가시(텐렉)도 단순한 무늬로. 몸 색은 동물 본래 색 — 파스텔 톤은 도감 아이콘에만',
 ];
