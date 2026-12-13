@@ -28,9 +28,11 @@
 | 8 | [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) | TestFlight v0.5.0/v0.6.0(Xcode 27.2) 실업로드 현황, 남은 준비 항목(`PrivacyInfo.xcprivacy`, iPad 결정, Capabilities), Archive/Export, 내부/외부 테스트 및 10개 항목 실기기 QA 시트 |
 | 9 | [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) | 한국어/영어 Play·App Store 메타데이터 초안(글자 수 검증 10/10), 권한·Capabilities 매트릭스(사진 모드 포함), Data Safety & App Privacy 매핑, 개인정보처리방침 전체 초안 |
 | 10 | [스토어 등록 및 출시 체크리스트](./store-release-checklist.md) | 양대 스토어 공통 준비, Google Play(API 36+, 16 KB, 12명·14일 비공개 테스트), TestFlight, App Store(Guideline 4.2/4.8/5.1.1(v)/3.1.1/ATT), 4주 타임라인 |
+| 11 | [모바일 가로형 QA 체크리스트](./mobile-landscape-qa-checklist.md) | iOS/Android 대표 6개 가로 해상도 세이프에어리어 · 풀스크린 · HUD 최소(3.35~4.46%) · 겹침 · 터치 타깃 · 가독성 실측표 및 자동 검증(`tools/mobile_qa_test.mjs`) |
 
 ## 검증 완료 템플릿 · 스크립트 · 스토어 임시본
 
 - [`docs/templates/`](./templates/) — `capacitor.config.ts.example`(`webDir: 'www'`), `AndroidManifest.snippet.xml`, `Info.plist.snippet.xml`, `PrivacyInfo.xcprivacy`, `ExportOptions.plist`, `keystore.properties.example`
 - [`docs/scripts/verify-mobile-setup.py`](./scripts/verify-mobile-setup.py) — 문서·템플릿 + 실제 앱 코드 strict 검증 스크립트 (식별자, 가로 고정, 세이프에어리어, 풀스크린 양옆 잘림, 파스텔 아이콘 정책, 반려 Tripo GLB 미등록, 메타데이터 글자 수)
+- [`tools/mobile_qa_test.mjs`](../tools/mobile_qa_test.mjs) — Playwright 기반 모바일 가로형 6개 기기 프로파일(노치/다이나믹아일랜드/펀치홀/홈바) 자동 QA 검증 스크립트
 - [`docs/scripts/build-store-graphics.py`](./scripts/build-store-graphics.py) & [`docs/store-assets/provisional/`](./store-assets/provisional/README.md) — Google Play Feature Graphic(`1024×500`) 및 가로형 스크린샷(`1920×1080`, `2868×1320`) **임시본(최종 아트 교체 전)** 자동 생성·규격 검증 파이프라인
