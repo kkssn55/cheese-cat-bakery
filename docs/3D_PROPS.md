@@ -62,6 +62,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 흰색 | `pet_cat_milk` | `pet_cat_milk.glb` | 코드로 만든 3D 고양이 (흰 털) |
 | 삼색 | `pet_cat_calico` | `pet_cat_calico.glb` | 코드로 만든 3D 고양이 (흰 털 + 주황 · 고동 얼룩) |
 | 검은색 | `pet_cat_choco` | `pet_cat_choco.glb` | 코드로 만든 3D 고양이 (먹색 털 + 호박색 눈동자 둘레) |
+| 회색 태비 | `pet_cat_grey` | `pet_cat_grey.glb` | 코드로 만든 3D 고양이 (은회색 털 + 짙은 회색 이마 · 꼬리 줄무늬) |
 
 - 슬롯에 항목을 넣기 전까지는 폴백만 보인다. 항목이 있는데 파일이 깨졌거나 없으면 콘솔 경고 하나만 남기고 폴백한다 (스모크 테스트가 확인).
 - 메인 화면(2.5D 베이커리)의 내 고양이 그림은 아직 치즈 한 종이다. 털색별 2D 그림(아래 Sheet 반입)이 들어오면 함께 바꾼다.
@@ -73,14 +74,43 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 검은 고양이 리깅본 | 약 3.5 MB | `pet_cat_choco` → `www/assets/models/pet_cat_choco.glb` | **미반입** (모든 브랜치에 없음 → TestFlight 빌드에도 없음) | 10 MB 이하라 크기는 통과. `check_glb` · 눈 검수 후 반입 |
 | 흰 고양이 리깅본 | 약 2.9 MB | `pet_cat_milk` → `www/assets/models/pet_cat_milk.glb` | **미반입** | 같음 |
 | 삼색 고양이 리깅본 | 약 3.5 MB | `pet_cat_calico` → `www/assets/models/pet_cat_calico.glb` | **미반입** | 같음 |
+| 회색 태비 리깅본 `grey_tabby_rigged.glb` (23:42 전달) | 930 KB · 스마트 메시 5,132 면 | `pet_cat_grey` → `www/assets/models/pet_cat_grey.glb` | **미반입** (다운로드만 됨) | 작은 점눈 이미지 → 스마트 메시 → 텍스처 → 자동 리깅까지 합격. 10 MB 이하. 이름을 바꾼 뒤 `check_glb` · 눈 검수 후 반입 (아래 "회색 태비 반입") |
+| 회색 태비 HD 텍스트 생성 3회 | — | 어디에도 연결하지 않음 | — | **반입 금지** (큰 눈알로 폐기) |
 | 치즈 태비 스마트 메시 4종 | — | 어디에도 연결하지 않음 | — | **반입 금지** (검수 탈락: 눈알이 튀어나온 큰 눈알 지오메트리. 텍스처로 고칠 수 없다) |
 | 검은 고양이 원본 | 134.6 MB · 약 488만 면 | — | — | **반입 금지** (CI 10 MB 초과. 위 리깅본으로 대체) |
 | 이전에 반려된 Tripo 모델 | — | — | — | **반입 금지** |
 
 - 지금 저장소에 있는 GLB 는 `cattower.glb`(자리표시자)뿐이다. 교감 탭은 털색마다 폴백(치즈 2.5D, 나머지 코드 3D 고양이)으로 돈다.
 - 리깅본이 오면 위 슬롯 그대로 들어간다. 게임이 본 이름에서 머리 · 목 · 귀 L/R · 꼬리를 찾고(`Head` · `Neck` · `Ear_L` · `Ear_R` · `Tail1…` 같은 이름), 클립은 idle · jump · pet 이 들어간 이름을 찾는다. 이름이 다르면 슬롯의 `bones` · `clips` 로 짝을 지정한다(아래 키 설명).
-- `tools/coat_glb_test.mjs` 가 이 경로를 확인한다: 테스트 안에서 만든 리깅 GLB(본 7개 · 클립 2개)를 흰 · 삼색 · 검은 슬롯에 끼워 교감 화면이 3D(GLB)로 뜨고 본 · 클립을 찾고 쓰다듬기가 닿는지, 한 색만 없거나 깨지면 그 색만 폴백하는지.
+- `tools/coat_glb_test.mjs` 가 이 경로를 확인한다: 테스트 안에서 만든 리깅 GLB(본 7개 · 클립 2개)를 흰 · 삼색 · 검은 · 회색 태비 슬롯에 끼워 교감 화면이 3D(GLB)로 뜨고 본 · 클립을 찾고 쓰다듬기가 닿는지, 한 색만 없거나 깨지면 그 색만 폴백하는지.
 - 마을 탑뷰(`claude/fervent-pascal-5302mc` 의 e8c4f24, 아직 PR 아님)의 내 고양이는 코드로 만든 작은 메시라 GLB 를 읽지 않는다. 통합 뒤 같은 털색 슬롯을 공유하도록 잇는다(`docs/merge-checklist-v07.md`).
+
+### 털색 5종 슬롯 현황 (2026-12-13 23:42)
+
+| 털색 | 슬롯 → 파일 (`www/assets/models/`) | 받은 Tripo 모델 (저장소 밖) | 상태 | 지금 교감 탭 |
+| --- | --- | --- | --- | --- |
+| 치즈 태비 (기본) | `pet_cat` → `pet_cat.glb` | 스마트 메시 4종 = 큰 눈알 지오메트리로 **반입 금지**. 합격본 없음 | 합격본 대기 | 2.5D 손그림 퍼펫 |
+| 흰색 | `pet_cat_milk` → `pet_cat_milk.glb` | 리깅본 약 2.9 MB | 다운로드됨 · 미반입 | 코드 3D 고양이 (흰 털) |
+| 삼색 | `pet_cat_calico` → `pet_cat_calico.glb` | 리깅본 약 3.5 MB | 다운로드됨 · 미반입 | 코드 3D 고양이 (흰 털 + 얼룩) |
+| 검은색 | `pet_cat_choco` → `pet_cat_choco.glb` | 리깅본 약 3.5 MB (원본 134.6 MB 는 **반입 금지**) | 다운로드됨 · 미반입 | 코드 3D 고양이 (먹색 + 호박색 눈동자 둘레) |
+| 회색 태비 | `pet_cat_grey` → `pet_cat_grey.glb` | `grey_tabby_rigged.glb` 930 KB · 5,132 면 (점눈 이미지 → 스마트 메시 → 텍스처 → 자동 리깅 합격, HD 텍스트 3회는 큰 눈알로 폐기) | 다운로드됨 · 미반입 | 코드 3D 고양이 (은회색 + 줄무늬) |
+
+- 다섯 슬롯 모두 `props.json` 의 `props` 에 아직 없다 → 다섯 털색 모두 폴백으로 돈다. 저장소에는 가짜 · 자리표시 털색 GLB 를 넣지 않는다.
+- 슬롯 · 버튼 · 폴백은 다섯 털색 모두 이미 연결돼 있다 (`data/coats.js`, 교감 화면 "털색" 줄). GLB 는 파일을 넣고 `props.json` 에 한 줄을 추가하면 바로 그 털색에 뜬다.
+- 털색을 하나씩 따로 넣어도 된다. 한 털색이 없거나 깨지면 그 털색만 폴백한다 (`coat_glb_test` 두 번째 장면).
+- 털색 버튼 다섯 개는 가장 좁은 화면(iPhone SE 가로 667×375)에서도 한 줄에 들어간다. 회색 태비 폴백 화면: `docs/screenshots/coat_grey_tabby.png`.
+
+### 회색 태비 반입 (`grey_tabby_rigged.glb` → `pet_cat_grey.glb`)
+
+1. **이름부터 바꾼다.** 받은 `grey_tabby_rigged.glb` 를 `pet_cat_grey.glb` 로 바꾼다. 받은 이름 그대로 `--slot pet_cat_grey` 로 검사하면 파일명 규칙 위반으로 `반입 불가` 다 (`check_glb.test` 가 확인).
+2. **검사한다.**
+   ```bash
+   node tools/check_glb.mjs pet_cat_grey.glb --slot pet_cat_grey
+   ```
+   930 KB · 5,132 면이라 용량 · 삼각형은 통과해야 한다. Tripo 자동 리깅의 본 이름이 `Head` · `Ear_L` · `Ear_R` · `Tail…` 과 다르면 `리깅` 경고가 뜬다 → `props.json` 슬롯의 `bones` 로 짝을 지정한다 (아래 키 설명). Draco 로 압축돼 있으면 반입 불가 → meshopt 로 다시 내보낸다.
+3. **눈으로 본다.** `node tools/glb_preview.mjs pet_cat_grey.glb` 그림으로 아래 **검수 기준** 눈 항목 + 회색 태비 항목을 확인한다. 점눈은 이미지 단계에서 합격했어도 텍스처를 입힌 결과로 한 번 더 본다.
+4. **넣는다.** `www/assets/models/pet_cat_grey.glb` 로 복사하고 `props.json` 의 `props` 에 `"pet_cat_grey": { "file": "pet_cat_grey.glb" }` (필요하면 `bones` · `clips` · `yaw`) 를 추가한다.
+5. **교감 탭 연결을 확인한다.** `npm run preview` → 교감 화면 → 털색 "회색" → `.cat-stage` 의 `data-mode` 가 `3d` (GLB) 인지, 쓰다듬으면 머리 기울임 · 귀 · 꼬리 · 눈 감기가 붙는지. 파일을 빼거나 깨면 `3d-basic`(코드 3D 고양이) 로 돌아가고 `[cat3d]` 경고가 한 줄만 뜨는지. 마지막으로 `npm test`.
 
 ### 털색 GLB 반입 절차
 
@@ -107,7 +137,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 에셋 | 받은 원본 | 게임이 읽는 최종본 | 검사 | 문서 |
 | --- | --- | --- | --- | --- |
 | 인트로 GLB | 저장소 밖 (대용량) | `www/assets/models/intro_cat.glb` + `props.json` 의 `intro` | `node tools/check_glb.mjs <파일> --slot intro` | 아래 "인트로 3D 슬롯" |
-| 교감 탭 털색 GLB (흰 · 삼색 · 검은) | 저장소 밖 (대용량) | `www/assets/models/pet_cat_{milk,calico,choco}.glb` + `props.json` 슬롯 | `node tools/check_glb.mjs <파일> --slot <슬롯>` | 이 문서 |
+| 교감 탭 털색 GLB (흰 · 삼색 · 검은 · 회색 태비) | 저장소 밖 (회색 태비는 `grey_tabby_rigged.glb` 930 KB → 이름 바꿔서) | `www/assets/models/pet_cat_{milk,calico,choco,grey}.glb` + `props.json` 슬롯 | `node tools/check_glb.mjs <파일> --slot <슬롯>` | 이 문서 |
 | 고양이 분리 파츠 Sheet 13~16 (메인쿤 · 회색 줄무늬 · 치즈 태비 · 샴) | `art/sheets/sheet<번호>_<cat>.png` (+ 같은 이름 `.json`) | `www/assets/img/cats/<cat>/<part>.png` + `parts.json` | `tools/split_parts_sheet.py --list`, `polish/validate_sheets.py --ready polish/sheets/<번호>_<cat>.json` | `art/sheets/README.md`, `polish/README.md` "Sheet 13–16 반입과 검증" (PR #10 · #16 머지 후 `main` 에 생긴다) |
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
 | 마을 구역 소품 27종 (등불 · 화단 · 노점 · 온실 · 시소 …) | 저장소 밖 | `www/assets/models/town_<소품>.glb` + `town.json` 의 `ready` | `node tools/check_glb.mjs <파일> --slot town_<소품>` | 아래 "마을 구역 소품" |
@@ -144,7 +174,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | --- | --- | --- |
 | 용량 | 10 MB 이하 (CI 제한), 5 MB 이하 권장 | 초과 = 불가 |
 | 삼각형 | 5만 이하 권장, 30만 초과 불가 | 초과 = 불가 |
-| 파일명 | 슬롯 규칙(`pet_cat_<털색>.glb`, `intro_cat.glb`), 소문자 snake_case | 다르면 불가 |
+| 파일명 | 슬롯 규칙(`pet_cat_<털색>.glb`, `intro_cat.glb`), 소문자 snake_case. 받은 이름은 바꿔서 넣는다 (`grey_tabby_rigged.glb` → `pet_cat_grey.glb`) | 다르면 불가 |
 | 압축 | meshopt 만 (Draco 불가), 텍스처는 GLB 안에 | 다르면 불가 |
 | 재질 | metallic 0 (0.5 이상 불가), roughness 0.6 이상 권장, 광택 확장 · 발광 없음 | 금속 = 불가, 나머지 경고 |
 | 텍스처 | 한 변 2048 이하 (1024 권장) | 경고 |
@@ -154,10 +184,11 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 
 - [ ] 작은 점눈 · 작은 동공 (큰 눈알 · 반짝이 눈 금지)
 - [ ] 검은 고양이는 털 위에서 동공(눈)이 또렷이 보인다
+- [ ] 회색 태비는 줄무늬가 이마 · 등 · 꼬리에만 있고 눈 · 입 · 볼 주변에 번지거나 얼룩지지 않는다
 - [ ] 얼굴에 얼룩 · 번짐 · 텍스처 이음새가 없다 (입 · 코 · 볼 주변)
 - [ ] 매끈한 무광 텍스처 (금속 · 플라스틱 광택 · AI 특유의 질감 없음)
 - [ ] 머리가 몸보다 큰 아기 비율, 귀 · 꼬리 끝이 뭉개지지 않았다
-- [ ] 반려된 Tripo 모델이 아니다 (치즈 태비 스마트 메시 4종 포함: 큰 눈알 지오메트리로 탈락)
+- [ ] 반려된 Tripo 모델이 아니다 (치즈 태비 스마트 메시 4종 · 회색 태비 HD 텍스트 3회 포함: 큰 눈알로 탈락)
 
 슬롯 키 설명 (치즈 `pet_cat` 예시, 다른 털색도 같은 키를 쓴다):
 

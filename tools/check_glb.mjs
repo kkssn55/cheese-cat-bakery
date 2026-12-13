@@ -18,7 +18,7 @@ export const BUDGET = {
 };
 // 슬롯 → 파일명 (www/assets/models/). 교감 탭 털색(data/coats.js) + 인트로(ui/intro.js INTRO_SLOT)
 export const SLOT_FILES = {
-  pet_cat: 'pet_cat.glb', pet_cat_milk: 'pet_cat_milk.glb', pet_cat_calico: 'pet_cat_calico.glb', pet_cat_choco: 'pet_cat_choco.glb',
+  pet_cat: 'pet_cat.glb', pet_cat_milk: 'pet_cat_milk.glb', pet_cat_calico: 'pet_cat_calico.glb', pet_cat_choco: 'pet_cat_choco.glb', pet_cat_grey: 'pet_cat_grey.glb',
   intro: 'intro_cat.glb',
   // 마을 구역 소품(data/town_content.js): town_<id> → town_<id>.glb
   ...Object.fromEntries(Object.keys(TOWN_PROPS).map((id) => [townPropSlot(id), townPropFile(id)])),

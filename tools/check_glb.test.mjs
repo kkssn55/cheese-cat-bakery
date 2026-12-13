@@ -28,9 +28,10 @@ test('테스트용 meshopt GLB 는 기본 검사를 통과한다', () => {
   assert.ok(r.info.extensions.includes('EXT_meshopt_compression'));
 });
 
-test('슬롯 파일명 규칙: 털색 4종 + 인트로', () => {
+test('슬롯 파일명 규칙: 털색 5종 + 인트로', () => {
   assert.equal(SLOT_FILES.intro, 'intro_cat.glb');
   assert.equal(SLOT_FILES.pet_cat_choco, 'pet_cat_choco.glb');
+  assert.equal(SLOT_FILES.pet_cat_grey, 'pet_cat_grey.glb');
   assert.ok(inspectGLB(fixture, { slot: 'intro' }).errors.some((e) => e.includes('intro_cat.glb')));
   const ok = glb('intro_cat.glb', { materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }] });
   const r = inspectGLB(ok, { slot: 'intro' });
@@ -61,5 +62,20 @@ test('리깅 GLB(Tripo 리깅본 형태): 본 · 클립을 찾고 반입 가능,
   assert.deepEqual(r.info.bones, { head: 'Head', neck: 'Neck', earL: 'Ear_L', earR: 'Ear_R', tail: 2 }); assert.equal(r.info.joints, 7); assert.deepEqual(r.info.animations, ['Idle', 'Jump']);
   const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
   assert.match(doc, /치즈 태비 스마트 메시 4종[^\n]*반입 금지[^\n]*큰 눈알/, '치즈 태비 스마트 메시 4종 = 반입 금지(큰 눈알 지오메트리)');
-  for (const c of ['pet_cat_choco', 'pet_cat_milk', 'pet_cat_calico']) assert.match(doc, new RegExp(`\`${c}\` → \`www/assets/models/${c}\\.glb\``), `${c} 반입 자리`);
+  for (const c of ['pet_cat_choco', 'pet_cat_milk', 'pet_cat_calico', 'pet_cat_grey']) assert.match(doc, new RegExp(`\`${c}\` → \`www/assets/models/${c}\\.glb\``), `${c} 반입 자리`);
+});
+
+test('회색 태비: 받은 이름(grey_tabby_rigged.glb) 그대로는 반입 불가, pet_cat_grey.glb 로 바꾸면 통과 · 문서에 5종 현황', async () => {
+  const { makeRiggedCatGLB } = await import('./fixtures/make_glb.mjs');
+  const raw = path.join(tmp, 'grey_tabby_rigged.glb'); fs.writeFileSync(raw, makeRiggedCatGLB({ color: [0.72, 0.74, 0.76, 1] }));
+  assert.ok(inspectGLB(raw, { slot: 'pet_cat_grey' }).errors.some((e) => e.includes('pet_cat_grey.glb')), '받은 이름 그대로 = 파일명 규칙 위반');
+  const f = path.join(tmp, 'pet_cat_grey.glb'); fs.copyFileSync(raw, f);
+  const r = inspectGLB(f, { slot: 'pet_cat_grey' });
+  assert.deepEqual(r.errors, []); assert.equal(r.info.bones.head, 'Head');
+  const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
+  assert.match(doc, /`grey_tabby_rigged\.glb`[^\n]*930 KB[^\n]*5,132/, '받은 파일 · 용량 · 면 수');
+  assert.match(doc, /HD 텍스트[^\n]*큰 눈알[^\n]*폐기/, 'HD 텍스트 3회 = 큰 눈알로 폐기');
+  const status = doc.slice(doc.indexOf('### 털색 5종 슬롯 현황'));
+  assert.ok(status.length > 30, '5종 현황 표가 있다');
+  for (const s of ['`pet_cat.glb`', '`pet_cat_milk.glb`', '`pet_cat_calico.glb`', '`pet_cat_choco.glb`', '`pet_cat_grey.glb`']) assert.ok(status.slice(0, 2000).includes(s), `현황 표에 ${s}`);
 });

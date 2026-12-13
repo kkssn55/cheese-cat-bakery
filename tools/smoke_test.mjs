@@ -258,7 +258,7 @@ try {
   const slots = await p.evaluate(async () => {
     const { createCat3D } = await import('./js/ui/cat3d.js'), out = {};
     const warn = console.warn; console.warn = () => {}; // 일부러 깨진 파일(choco)의 로드 실패 경고
-    for (const coat of ['milk', 'choco', 'calico', 'cheese']) {
+    for (const coat of ['milk', 'choco', 'calico', 'grey', 'cheese']) {
       const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;width:300px;height:380px'; document.body.append(cv);
       const c = await createCat3D(cv, { coat, glbOnly: coat === 'cheese' });
       out[coat] = c ? (c.isGLB ? 'glb' : 'basic') : '2.5d'; c?.dispose(); cv.remove();
@@ -267,7 +267,7 @@ try {
     return out;
   });
   await p.unroute('**/assets/models/props.json'); await p.unroute('**/assets/models/pet_cat_milk.glb'); await p.unroute('**/assets/models/pet_cat_choco.glb');
-  if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', cheese: '2.5d' }, '털색 슬롯: ' + JSON.stringify(slots));
+  if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', grey: 'basic', cheese: '2.5d' }, '털색 슬롯: ' + JSON.stringify(slots));
   await p.evaluate(() => __game.UI.openCatRoom());
   await p.waitForFunction(() => document.querySelector('.cat-stage')?.dataset.mode === '2.5d');
   await tap('[data-coat=choco]');
@@ -276,7 +276,7 @@ try {
   assert.equal((await S()).cat.coat, 'choco');
   await tap('[data-coat=cheese]'); await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode === '2.5d');
   await p.evaluate(() => __game.UI.closeLive());
-  step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
+  step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 회색 ${slots.grey} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
 
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();

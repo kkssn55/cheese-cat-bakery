@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 교감 탭 털색 슬롯이 Tripo 리깅본 같은 GLB(본 · 클립이 있는 스킨 메시)를 실제 화면에서 읽는지 (ui/cat3d.js).
 //   node tools/coat_glb_test.mjs
-// 실제 Tripo 털색 GLB(검은 3.5 MB · 흰 2.9 MB · 삼색 3.5 MB)는 아직 저장소에 없다. 여기서는 테스트 안에서 만든 리깅 GLB
+// 실제 Tripo 털색 GLB(검은 3.5 MB · 흰 2.9 MB · 삼색 3.5 MB · 회색 태비 930 KB)는 아직 저장소에 없다. 여기서는 테스트 안에서 만든 리깅 GLB
 // (tools/fixtures/make_glb.mjs: 상자 몸 + Spine · Neck · Head · Ear_L · Ear_R · Tail1 · Tail2 + Idle · Jump)를 끼워 넣는다.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/`;
 const props = JSON.parse(fs.readFileSync(path.join(www, 'assets/models/props.json'), 'utf8'));
-const COATS = { milk: [0.96, 0.94, 0.9, 1], calico: [0.93, 0.62, 0.33, 1], choco: [0.12, 0.11, 0.12, 1] };
+const COATS = { milk: [0.96, 0.94, 0.9, 1], calico: [0.93, 0.62, 0.33, 1], choco: [0.12, 0.11, 0.12, 1], grey: [0.72, 0.74, 0.76, 1] };
 const browser = await chromium.launch();
 const step = (s) => console.log(`  ✓ ${s}`);
 
@@ -66,7 +66,7 @@ try {
   console.log('교감 탭 털색 GLB (리깅본)');
   const glbs = Object.fromEntries(Object.entries(COATS).map(([c, color]) => [c, makeRiggedCatGLB({ color })]));
 
-  // 1) 흰 · 삼색 · 검은 모두 리깅 GLB → 3D(GLB), 본 · 클립을 찾아 쓰고, 쓰다듬기가 닿는다. 치즈는 2.5D 그대로
+  // 1) 흰 · 삼색 · 검은 · 회색 태비 모두 리깅 GLB → 3D(GLB), 본 · 클립을 찾아 쓰고, 쓰다듬기가 닿는다. 치즈는 2.5D 그대로
   {
     const { p, errors, warns } = await open(glbs);
     for (const coat of Object.keys(COATS)) {
@@ -80,7 +80,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('흰 · 삼색 · 검은 리깅 GLB → 3D, 머리 · 귀 L/R · 꼬리 2 · Idle/Jump 매칭, 쓰다듬기 닿음, 치즈는 2.5D (경고 0 · 오류 0)');
+  step('흰 · 삼색 · 검은 · 회색 태비 리깅 GLB → 3D, 머리 · 귀 L/R · 꼬리 2 · Idle/Jump 매칭, 쓰다듬기 닿음, 치즈는 2.5D (경고 0 · 오류 0)');
 
   // 2) 한 색만 없거나 깨져도 그 색만 코드 3D 고양이로, 경고 한 줄씩. 나머지 색은 GLB 그대로
   {

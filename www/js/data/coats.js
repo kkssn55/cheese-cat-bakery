@@ -3,15 +3,17 @@
 // 털색마다 3D 모델 슬롯이 따로 있다: assets/models/props.json 의 props[slot] (docs/3D_PROPS.md).
 // 슬롯에 GLB 가 등록돼 있으면 그 모델을 쓰고, 없으면 폴백한다:
 //   치즈 → 지금까지처럼 2.5D 손그림 퍼펫
-//   흰냥이 · 삼색이 · 검은냥이 → 코드로 만든 3D 아기 고양이(ui/cat3d.js)를 그 털색으로 칠해서
+//   흰냥이 · 삼색이 · 검은냥이 · 회색 태비 → 코드로 만든 3D 아기 고양이(ui/cat3d.js)를 그 털색으로 칠해서
 // 메인 화면(2.5D 베이커리)의 내 고양이 그림은 아직 치즈 한 종이다: 털색별 2D 그림이 들어오면 함께 바꾼다.
 //
 // 파일명 규칙(AGENTS.md 7장): www/assets/models/pet_cat_<id>.glb, 한 파일 10 MB 이하.
+// 받은 파일명은 슬롯 이름으로 바꿔서 넣는다 (예: Tripo grey_tabby_rigged.glb → pet_cat_grey.glb). 5종 현황 · 검수: docs/3D_PROPS.md
 export const COATS = [
   { id: 'cheese', name: '치즈냥이', short: '치즈', slot: 'pet_cat', file: 'pet_cat.glb', swatch: ['#ffc57e', '#f2a25a'] },
   { id: 'milk', name: '흰냥이', short: '흰색', slot: 'pet_cat_milk', file: 'pet_cat_milk.glb', swatch: ['#fffaf2', '#efe4d8'] },
   { id: 'calico', name: '삼색이', short: '삼색', slot: 'pet_cat_calico', file: 'pet_cat_calico.glb', swatch: ['#fffaf2', '#f6b26b', '#5c4238'] },
   { id: 'choco', name: '검은냥이', short: '검은색', slot: 'pet_cat_choco', file: 'pet_cat_choco.glb', swatch: ['#3d3130', '#2f2626'] },
+  { id: 'grey', name: '회색 태비', short: '회색', slot: 'pet_cat_grey', file: 'pet_cat_grey.glb', swatch: ['#b8bcc2', '#727780'] },
 ];
 export const COAT_BY_ID = Object.fromEntries(COATS.map((c) => [c.id, c]));
 export const coatOf = (S) => COAT_BY_ID[S.cat.coat] || COATS[0];
@@ -33,4 +35,6 @@ export const COAT_COLORS = {
     ],
   },
   choco: { fur: 0x3d3130, furDark: 0x2f2626, cream: 0x4d3f3c, ear: 0xe89aa8, eye: 0x1e1412, iris: 0xf2c76a, face: 0xc9a58c, stripes: false, patches: [] },
+  // 회색 태비: 은회색 털 + 짙은 회색 이마 · 꼬리 줄무늬 (치즈와 같은 줄무늬 자리)
+  grey: { fur: 0xb8bcc2, furDark: 0x727780, cream: 0xf4f2ef, ear: 0xffb3be, eye: 0x2f2624, iris: null, face: 0x4a3f3c, stripes: true, patches: [] },
 };
