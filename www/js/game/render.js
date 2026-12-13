@@ -10,7 +10,7 @@ import { DECOR } from '../data/decor.js';
 import { decorBest } from '../core/idle.js';
 import { img, LINE } from './art.js';
 import { drawPuppet } from './puppet.js';
-import { world, towerSpot } from './world.js';
+import { world, towerSpot, upgradeBadge } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 
@@ -451,9 +451,8 @@ function alertDot(x, px, py) {
 }
 
 function drawBadges(x) {
-  for (const st of Object.keys(BADGE)) {
-    const lv = S.stations[st];
-    if (lv >= R.stationCap(S) || S.gold < R.upgradeCost(S, st)) continue; // 살 수 있을 때만 떠오른다
+  const st = upgradeBadge(); // 살 수 있을 때만, 가장 싼 것 하나만 떠오른다
+  if (st) {
     const p = BADGE[st], can = true;
     const b = can ? Math.abs(Math.sin(world.time * 4)) * 5 : 0;
     circle(x, p.x, p.y - b, 20, can ? '#ffd45e' : '#f3e4d3', 4);

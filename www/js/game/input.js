@@ -19,9 +19,8 @@ export function handleTap(px, py, ui) {
   const { world } = G;
 
   // 1) 업그레이드 배지
-  for (const st of Object.keys(BADGE)) {
-    if (S.gold >= R.upgradeCost(S, st) && S.stations[st] < R.stationCap(S) && Math.hypot(px - BADGE[st].x, py - BADGE[st].y) < 32) { sfx.tap(); return ui.upgrade(st); }
-  }
+  const up = G.upgradeBadge();
+  if (up && Math.hypot(px - BADGE[up].x, py - BADGE[up].y) < 32) { sfx.tap(); return ui.upgrade(up); }
 
   // 희귀 손님 초대 전단지
   if (world.flyer > 0 && Math.abs(px - FLYER.x) < 60 && py > FLYER.y - 66 && py < FLYER.y + 14) { sfx.tap(); return ui.flyer(); }

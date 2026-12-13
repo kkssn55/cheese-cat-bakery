@@ -38,9 +38,11 @@ import { dayState } from '../game/daynight.js';
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
 // ───────── 토스트 ─────────
+const TOAST_MAX = 3; // 한꺼번에 여러 개가 와도 화면을 덮지 않게 최근 3개만 보인다
 export function toast(msg) {
-  const el = h('div', { class: 'toast' }, msg);
-  $('#toasts').append(el);
+  const el = h('div', { class: 'toast' }, msg), box = $('#toasts');
+  box.append(el);
+  while (box.children.length > TOAST_MAX) box.firstElementChild.remove();
   setTimeout(() => el.remove(), 2600);
   return el;
 }

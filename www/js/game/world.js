@@ -51,7 +51,8 @@ export function initWorld() {
   world.staff = {};
   STAFF.forEach((s) => { if (S.staff[s.id]) addStaffActor(s.id); });
   world.helpers = {};
-  HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
+  HELPERS.filter((d) => S.helpers[d.id]).sort(() => Math.random() - 0.5).slice(0, HELPER_SLOTS.length).forEach((d) => addHelperActor(d.id));
+  world.shiftT = rand(60, 90);
   const cy = Math.min(665, catFloorMax());
   world.cat = actor(300, cy, { state: 'idle', t: 1, tx: 300, ty: cy });
   syncDust();
@@ -62,10 +63,28 @@ function addStaffActor(id) {
   world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: rand(1, 3), home });
 }
 
+// 알바생은 두 자리에서 교대로 일한다: 다섯 마리가 한 화면에 서 있으면 직원 · 손님 · 내 고양이와 겹쳐 붐빈다.
+// 화면에 없는 알바생도 수익 보너스는 그대로다 (core/idle.js 는 S.helpers 만 본다).
+export const HELPER_SLOTS = [[70, 705], [460, 705]]; // 손님 자리 590 · 통로와 고양이 구역 사이
 export function addHelperActor(id) {
-  const d = HELPER_BY_ID[id];
-  world.helpers[id] = actor(d.pos[0], d.pos[1], { id, helper: true, dir: d.pos[0] > 640 ? -1 : 1 });
+  if (world.helpers[id]) return world.helpers[id];
+  const on = Object.values(world.helpers);
+  let slot = HELPER_SLOTS.findIndex((_, i) => !on.some((a) => a.slot === i));
+  if (slot < 0) { // 자리가 다 찼으면 가장 오래 일한 알바생과 교대
+    const old = on.reduce((a, b) => (a.since <= b.since ? a : b));
+    slot = old.slot; delete world.helpers[old.id];
+  }
+  const [x, y] = HELPER_SLOTS[slot];
+  world.helpers[id] = actor(x, y, { id, helper: true, slot, since: world.time, dir: 1 });
   return world.helpers[id];
+}
+
+function rotateHelpers() {
+  const off = HELPERS.filter((d) => S.helpers[d.id] && !world.helpers[d.id]);
+  if (!off.length) return;
+  const a = addHelperActor(pick(off).id);
+  fxSparkle(a.x, a.y - 60, 6);
+  say(a, pick(['교대할게요~', '제 차례예요!', '다녀왔어요~']), 1.8);
 }
 
 // ───────── 연출(fx) ─────────
@@ -118,6 +137,16 @@ function syncDust() {
   }
 }
 /** 먼지 하나 치우기 → 청결도 +15 */
+// 업그레이드(⬆) 배지는 한 번에 하나만: 지금 살 수 있는 것 중 가장 싼 관리 업그레이드 (배지가 여럿 떠 있으면 재촉하는 화면이 된다)
+export function upgradeBadge() {
+  let best = null, cost = Infinity;
+  for (const st of Object.keys(BADGE)) {
+    const c = R.upgradeCost(S, st);
+    if (S.stations[st] < R.stationCap(S) && S.gold >= c && c < cost) { best = st; cost = c; }
+  }
+  return best;
+}
+
 export function cleanDust(d) {
   const i = world.dust.indexOf(d);
   if (i < 0) return false;
@@ -471,7 +500,12 @@ function updateMyCat(a, dt) {
     }
   } else if (a.state === 'toTower') {
     // 캣타워까지는 손님 자리 앞을 지나간다: 손님이 없을 때만 건너간다 (그동안 손님은 들어오지 않는다)
-    if (world.customers.length) { a.moving = false; return; }
+    if (world.customers.length) { // 손님이 나갈 때까지 제자리에서 기다린다 (새 손님은 그동안 들어오지 않는다)
+      a.moving = false;
+      if (!a.waitSaid) { a.waitSaid = true; say(a, '손님 가면 올라갈래~', 2); }
+      return;
+    }
+    a.waitSaid = false;
     if (moveTo(a, ST.tower.x - 100, 672, 95, dt)) {
       const p = perchPos();
       a.state = 'nap'; a.t = rand(14, 22); a.napT = 0;
@@ -554,6 +588,7 @@ export function update(dt) {
 
   // 직원 / 내 고양이
   Object.values(world.staff).forEach((a) => updateStaff(a, dt));
+  if ((world.shiftT -= dt) <= 0) { world.shiftT = rand(60, 90); rotateHelpers(); }
   updateMyCat(world.cat, dt);
   for (const a of [...world.customers, ...Object.values(world.staff), ...Object.values(world.helpers), world.cat]) {
     a.hop = Math.max(0, a.hop - dt);
