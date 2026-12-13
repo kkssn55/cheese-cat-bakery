@@ -14,7 +14,7 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H } from './layout.js';
+import { ST, BADGE, slotPos, ovenSlotPos, queuePos, BROWSE_SPOTS, WALK_Y, ENTER_Y, LEAVE_Y, CUST_H, CAT_ZONE, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -51,7 +51,7 @@ export function initWorld() {
   world.helpers = {};
   HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
   const cy = Math.min(665, catFloorMax());
-  world.cat = actor(520, cy, { state: 'idle', t: 1, tx: 520, ty: cy });
+  world.cat = actor(400, cy, { state: 'idle', t: 1, tx: 400, ty: cy });
   const n = R.ovenSlots(S.stations.oven);
   while (S.ovenSlots.length < n) S.ovenSlots.push(null);
 }
@@ -398,22 +398,79 @@ function pickCustomer() {
   return pick(ok.filter((c) => !c.secret)).id;
 }
 
+// ── 손님 간격 유지 (PR #12 선별 이식: 겹침 0 분위기 동선) ──
+const SEP_RX = 70, SEP_RY = 24, SEP_SPEED = 70; // 발밑 타원 반경(가로·세로), 비켜 가는 최대 속도
+let customerSeq = 0;
+
+/** 원하는 빵 앞에서 가장 가까운 빈 칸. 모두 찼으면 null */
+function freeBrowseSpot(x) {
+  const used = new Set(world.customers.map((c) => c.spot));
+  let best = null, bestCost = Infinity;
+  BROWSE_SPOTS.forEach((sp, i) => {
+    const cost = Math.abs(sp.x - x) + sp.row * 70;
+    if (!used.has(i) && cost < bestCost) { best = i; bestCost = cost; }
+  });
+  return best;
+}
+
+/** 걸어가는 손님을 주변 손님에게서 부드럽게 밀어낸다(서 있는 손님은 밀리지 않음). */
+function separate(c, tx, ty, dt) {
+  const gx = tx - c.x, gy = ty - c.y, d = Math.hypot(gx, gy);
+  let px = 0, py = 0;
+  if (d >= 2) {
+    for (const o of world.customers) {
+      if (o === c || o.gone) continue;
+      const ex = (c.x - o.x) / SEP_RX, ey = (c.y - o.y) / SEP_RY, e = Math.hypot(ex, ey);
+      if (e >= 1) continue;
+      const side = c.id < o.id ? -1 : 1;
+      const nx = e < 0.05 ? 0 : ex / e, ny = Math.abs(ey) < 0.1 ? side * 0.7 : ey / e;
+      px += nx * (1 - e); py += ny * (1 - e);
+    }
+    const ux = gx / d, uy = gy / d, along = px * ux + py * uy;
+    if (along < 0) {
+      px -= along * ux; py -= along * uy;
+      const s = (px * -uy + py * ux) >= 0 ? 1 : -1;
+      px += -uy * s * -along; py += ux * s * -along;
+    }
+    const m = Math.hypot(px, py), fade = Math.max(0, Math.min(1, (d - 6) / 48));
+    const k = (m > 1 ? 1 / m : 1) * SEP_SPEED * fade;
+    px *= k; py *= k;
+  }
+  const a = Math.min(1, dt * 10);
+  c.sx += (px - c.sx) * a; c.sy += (py - c.sy) * a;
+  if (d < 2) { c.sx = c.sy = 0; return; }
+  c.x += c.sx * dt;
+  c.y = Math.max(WALK_Y[0], Math.min(WALK_Y[1], c.y + c.sy * dt));
+}
+
+/** 손님끼리 비켜 가며 걷기 */
+function walkTo(c, tx, ty, speed, dt) {
+  separate(c, tx, ty, dt);
+  return moveTo(c, tx, ty, speed, dt);
+}
+
 export function spawnCustomer(forceKind) { // forceKind: 테스트용
   const un = R.unlockedBreads(S);
   const stocked = un.filter((b) => S.breads[b.id].stock > 0);
   const want = (stocked.length && Math.random() < 0.7 ? pick(stocked) : pick(un)).id;
   const idx = BREADS.findIndex((b) => b.id === want);
-  const p = slotPos(idx);
-  world.customers.push(actor(doorX(), rand(590, 615), {
-    kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
-    patience: rand(14, 20), tx: p.x + rand(-34, 34), ty: rand(578, 600), dir: -1, mood: null, ready: false, payT: 0, t: 0,
+  const spot = freeBrowseSpot(slotPos(idx).x);
+  if (spot == null && !forceKind) return false;
+  const p = spot == null ? { x: BROWSE_SPOTS[0].x - 92, y: BROWSE_SPOTS[0].y } : BROWSE_SPOTS[spot];
+  let x = doorX();
+  const y = rand(ENTER_Y[0], ENTER_Y[1]);
+  while (world.customers.some((o) => Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 40)) x += 90;
+  world.customers.push(actor(x, y, {
+    id: ++customerSeq, kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
+    patience: rand(14, 20), spot, tx: p.x, ty: p.y, dir: -1, mood: null, ready: false, payT: 0, t: 0, sx: 0, sy: 0,
   }));
+  return true;
 }
 
 function updateCustomer(c, dt) {
   switch (c.state) {
     case 'toShelf':
-      if (moveTo(c, c.tx, c.ty, 120, dt)) { c.state = 'browse'; c.t = 0.5; }
+      if (walkTo(c, c.tx, c.ty, 120, dt)) { c.state = 'browse'; c.t = 0.5; }
       break;
     case 'browse': {
       c.t -= dt;
@@ -428,16 +485,16 @@ function updateCustomer(c, dt) {
         sfx.pop();
       }
       if (c.has) {
-        if (world.queue.length < R.QUEUE_MAX) { world.queue.push(c); c.state = 'queue'; }
+        if (world.queue.length < R.QUEUE_MAX) { world.queue.push(c); c.state = 'queue'; c.spot = null; }
       } else {
         c.patience -= dt;
-        if (c.patience <= 0) { c.state = 'leave'; c.mood = 'sad'; S.stats.lost++; }
+        if (c.patience <= 0) { c.state = 'leave'; c.mood = 'sad'; c.spot = null; S.stats.lost++; }
       }
       break;
     }
     case 'queue': {
       const i = world.queue.indexOf(c), p = queuePos(i);
-      const arrived = moveTo(c, p.x, p.y, 130, dt);
+      const arrived = walkTo(c, p.x, p.y, 130, dt);
       c.ready = arrived && i === 0;
       if (arrived) c.dir = 1;
       if (c.ready && S.staff.calico) {
@@ -447,7 +504,7 @@ function updateCustomer(c, dt) {
       break;
     }
     case 'leave':
-      if (moveTo(c, doorX() + 20, c.y < 600 ? 600 : c.y, 150, dt)) c.gone = true;
+      if (walkTo(c, doorX() + 20, LEAVE_Y, 150, dt)) c.gone = true;
       break;
   }
 }
@@ -533,9 +590,8 @@ function updateMyCat(a, dt) {
   if (a.state === 'idle' && a.t <= 0) {
     if (S.tower && !a.gift && Math.random() < 0.25) { a.state = 'toTower'; return; }
     a.state = 'walk';
-    a.tx = rand(170, 1080);
-    let yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
-    if (VIEW.goal && a.tx < VIEW.goal.r + 90) yMax = Math.min(yMax, VIEW.goal.t - CAT_LABEL_H - 8); // '할 일' 바 뒤로 숨지 않게
+    a.tx = rand(CAT_ZONE[0], CAT_ZONE[1]); // 손님과 계산 줄을 가리지 않게 가게 왼쪽에서 논다
+    const yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
     a.ty = rand(yMax - 35, yMax);
   } else if (a.state === 'walk' && moveTo(a, a.tx, a.ty, mood < 30 ? 50 : 80, dt)) {
     a.state = 'idle';

@@ -4,7 +4,7 @@ import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
-import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
+import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, CUST_H, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
 import { img, LINE } from './art.js';
 import { drawPuppet } from './puppet.js';
 import { world, towerSpot } from './world.js';
@@ -12,6 +12,7 @@ import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
+const bounce = (speed = 5) => Math.abs(Math.sin(world.time * speed));
 let bg = null;
 const LAMPS = [[452, 118], [896, 118]]; // 펜던트 조명 위치
 const WIN = { x: 1030, y: 330, w: 200, h: 235 };
@@ -507,9 +508,9 @@ function drawActor(x, im, a, hgt) {
   return a.y - hgt - bob - hop; // 머리 꼭대기 y
 }
 
-function bubble(x, px, py, w, h, fill = '#fffaf0') {
+function bubble(x, px, py, w, h, fill = '#fffaf0', tail = 0) {
   box(x, px - w / 2, py - h, w, h, 14, fill, 4);
-  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10); x.lineTo(px + 8, py - 2);
+  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10 + tail); x.lineTo(px + 8, py - 2);
   x.fillStyle = fill; x.fill(); x.lineWidth = 4; x.strokeStyle = LINE; x.stroke();
   x.fillStyle = fill; x.fillRect(px - 7, py - 6, 14, 5);
 }
@@ -524,28 +525,63 @@ function speech(x, a, top) {
 }
 
 function drawCustomer(x, c) {
-  const top = drawActor(x, img[c.kind], c, 138);
+  const top = drawActor(x, img[c.kind], c, CUST_H);
   const bim = img[c.want];
   if (c.has) { // 산 빵을 들고 있다
-    const bw = 44, bh = bw * bim.height / bim.width;
-    x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
-  }
-  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) {
-    const low = c.state === 'browse' && c.patience < 6;
-    bubble(x, c.x, top - 6, c.qty > 1 ? 86 : 60, 46, low ? '#ffe1da' : '#fffaf0');
     const bw = 40, bh = bw * bim.height / bim.width;
-    x.drawImage(bim, c.x - (c.qty > 1 ? 36 : 20), top - 29 - bh / 2, bw, bh);
-    if (c.qty > 1) text(x, '×2', c.x + 24, top - 28, 18);
-  } else if (c.ready && !S.staff.calico) {
-    const b = Math.abs(Math.sin(world.time * 5)) * 6;
-    bubble(x, c.x, top - 6 - b, 56, 46, '#ffe9a8');
-    x.drawImage(img.coin, c.x - 17, top - 46 - b, 34, 34);
-  } else if (c.ready && S.staff.calico) {
-    box(x, c.x - 28, top - 16, 56, 10, 5, '#fffaf0', 3);
-    box(x, c.x - 28, top - 16, 56 * Math.min(1, c.payT / R.cashierTime(S)), 10, 5, '#ffd45e', 0);
-  } else if (c.mood === 'sad') {
-    text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
+    x.drawImage(bim, c.x - bw / 2, top + CUST_H * 0.54, bw, bh);
   }
+  return top;
+}
+
+// 손님 머리 위 말풍선: 캐릭터를 모두 그린 뒤 겹치지 않게 쌓아 그린다(PR #12 선별 이식).
+function customerBubble(c) {
+  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) return { kind: 'order', w: c.qty > 1 ? 80 : 58, h: 48 };
+  if (c.ready && !S.staff.calico) return { kind: 'pay', w: 58, h: 48 };
+  if (c.ready && S.staff.calico) return { kind: 'pay', w: 58, h: 48, auto: true };
+  if (c.mood === 'sad') return { kind: 'sad' };
+  return null;
+}
+
+function drawCustomerBubbles(x, list) {
+  const placed = [];
+  const bubbles = list.map(([c, top]) => ({ c, top, b: customerBubble(c) })).filter((o) => o.b)
+    .sort((p, q) => q.c.y - p.c.y || (p.c.id || 0) - (q.c.id || 0));
+  for (const o of bubbles) {
+    const { c, b } = o;
+    if (!b.w) { o.lift = 0; continue; }
+    let lift = 0;
+    for (let n = 0; n < 4; n++) {
+      const y1 = o.top - 6 - lift, y0 = y1 - b.h;
+      const hit = placed.find((q) => Math.abs(q.x - c.x) < (q.w + b.w) / 2 + 6 && y0 < q.y1 + 6 && q.y0 < y1 + 14);
+      if (!hit) break;
+      lift = o.top - 6 - hit.y0 + 14;
+    }
+    c.bubLift = c.bubLift == null ? lift : c.bubLift + (lift - c.bubLift) * 0.2;
+    o.lift = c.bubLift;
+    placed.push({ x: c.x, w: b.w, y1: o.top - 6 - lift, y0: o.top - 6 - lift - b.h });
+  }
+  bubbles.sort((p, q) => q.lift - p.lift || p.c.y - q.c.y).forEach(({ c, top, b, lift }) => {
+    const bim = img[c.want];
+    if (b.kind === 'order') {
+      const low = c.state === 'browse' && c.patience < 6;
+      const by = top - 6 - lift;
+      bubble(x, c.x, by, b.w, b.h, low ? '#ffe1da' : '#fffaf0', lift);
+      const bw = 38, bh = bw * bim.height / bim.width, cy = by - 24;
+      x.drawImage(bim, c.x - (c.qty > 1 ? 35 : 19), cy - bh / 2, bw, bh);
+      if (c.qty > 1) text(x, `×${c.qty}`, c.x + 21, cy + 1, 19, '#7a4e36');
+    } else if (b.kind === 'pay') {
+      const by = top - 6 - lift - bounce() * 6;
+      bubble(x, c.x, by, b.w, b.h, '#ffd45e', lift);
+      x.drawImage(img.coin, c.x - 17, by - 42, 34, 34);
+      if (b.auto) {
+        box(x, c.x - 22, by - 10, 44, 6, 3, '#fffaf0', 0);
+        box(x, c.x - 22, by - 10, 44 * Math.min(1, c.payT / R.cashierTime(S)), 6, 3, '#e09a1f', 0);
+      }
+    } else {
+      text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
+    }
+  });
 }
 
 function drawStaff(x, a) {
@@ -583,8 +619,8 @@ function drawFx(x) {
   }
 }
 
-function heart(x, px, py, r) {
-  x.fillStyle = '#ff8fa0';
+function heart(x, px, py, r, fill = '#ff8fa0') {
+  x.fillStyle = fill;
   x.beginPath();
   x.moveTo(px, py + r * 0.9);
   x.bezierCurveTo(px - r * 1.6, py - r * 0.3, px - r * 0.6, py - r * 1.3, px, py - r * 0.4);
@@ -748,16 +784,15 @@ function drawMyCat(x, cat) {
 }
 
 // 고양이 이름표: 호감도 레벨 + 손님에게 받은 하트(쓰다듬기에 쓴다)
-function drawCatLabel(x, cat) {
+// 머리 위에 붙인다: 발밑은 화면 아래 '할 일' 표시에 가려지고, 머리 위가 고양이 것임을 알아보기도 쉽다.
+function drawCatLabel(x, cat, top) {
   const n = S.cat.petEnergy, full = n >= R.PET_ENERGY_MAX;
   const label = `${S.cat.name} Lv.${S.cat.level}`;
   x.font = FONT(18);
   const half = Math.max(x.measureText(label).width / 2 + 5, 56); // 이름 · 하트 막대 중 넓은 쪽의 절반
-  // 화면 밖으로 넘어가지 않게: 좌우는 화면(노치 안쪽) 안으로 밀고, 아래는 세이프 에어리어 위로 올린다
+  // 좌우는 화면(노치 안쪽) 안으로 민다. 세로는 머리 위라 '할 일' 바 · 세이프 에어리어와 겹치지 않는다
   const cx = Math.max(-VIEW.ox + VIEW.sl + half + 6, Math.min(W + VIEW.ox - VIEW.sr - half - 6, cat.x));
-  let y0 = Math.min(cat.y, safeBottom() - CAT_LABEL_H - 6);
-  const g = VIEW.goal; // 왼쪽 아래 '할 일' 바와 겹치면 그 위로
-  if (g && cx - half < g.r + 6 && y0 + CAT_LABEL_H > g.t - 4) y0 = g.t - 4 - CAT_LABEL_H;
+  const y0 = top - 44;
   text(x, label, cx, y0 + 16, 18, '#e0806c', 'center', 5);
   const bw = 84, bx = cx - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
   box(x, bx, byy, bw - 12, 12, 6, '#fffaf0', 3);
@@ -866,12 +901,14 @@ export function render(x, ratio) {
     { y: ST.tower.y, draw: () => drawTower(x) },
   ];
   const tops = [];
-  world.customers.forEach((c) => items.push({ y: c.y, draw: () => drawCustomer(x, c) }));
+  const custTops = [];
+  world.customers.forEach((c) => items.push({ y: c.y, draw: () => custTops.push([c, drawCustomer(x, c)]) }));
   Object.values(world.staff).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawStaff(x, a)]) }));
   Object.values(world.helpers).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawActor(x, img['h_' + a.id], a, 138)]) }));
   const cat = world.cat;
   items.push({ y: cat.sortY ?? cat.y, draw: () => tops.push([cat, drawMyCat(x, cat)]) });
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());
+  drawCustomerBubbles(x, custTops); // 말풍선은 모든 캐릭터 위에
 
   drawMotes(x, dn);
   drawLighting(x, dn);
@@ -881,12 +918,12 @@ export function render(x, ratio) {
   if (!photo) {
     drawOvenSlots(x);
     drawBadges(x);
-    if (cat.state !== 'nap') drawCatLabel(x, cat);
+    if (cat.state !== 'nap') drawCatLabel(x, cat, catTop + 20);
     if (world.flyer > 0) drawFlyer(x);
-    if (cat.gift > 0) drawGift(x, cat, catTop + 20);
-    else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
+    if (cat.gift > 0) drawGift(x, cat, catTop - 22);
+    else if (cat.play > 0) drawPlay(x, cat, catTop - 22);
   }
-  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
+  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + (cat.state === 'nap' || photo ? 20 : -22) : top); });
   drawFx(x);
   if (!photo) drawHint(x);
 
