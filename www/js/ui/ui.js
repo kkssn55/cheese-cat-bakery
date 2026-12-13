@@ -25,6 +25,7 @@ import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { createCat3D } from './cat3d.js';
+import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
@@ -313,9 +314,10 @@ export function openHire(tab = 'staff') {
 // ───────── 내 고양이 (육성) ─────────
 export function openCatRoom() {
   closeLive();
-  // 기본은 2.5D 퍼펫(손그림이 Live2D 처럼 움직인다). 리깅된 3D 모델(pet_cat GLB)이 등록돼 있으면 3D 로 바뀐다.
-  const cv3 = h('canvas', { class: 'cat-canvas3d' });
-  const cv = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
+  // 털색마다 3D 모델 슬롯이 있다 (data/coats.js). 그 털색의 리깅 GLB 가 등록돼 있으면 3D,
+  // 없으면 치즈는 2.5D 퍼펫(손그림이 Live2D 처럼 움직인다), 다른 털색은 코드로 만든 3D 고양이를 그 색으로 칠한다.
+  let cv3 = h('canvas', { class: 'cat-canvas3d' });
+  let cv = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
   const drawCat = () => {
     const c = img.mycat, x = cv.getContext('2d');
     x.clearRect(0, 0, cv.width, cv.height);
@@ -329,11 +331,19 @@ export function openCatRoom() {
     const now = lv > 0.45;
     if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
   };
-  createCat3D(cv3, { accessory: S.cat.accessory, glbOnly: true, onPurr: onPurr25 }).then((c) => {
-    if (closed) { c?.dispose(); return; }
-    if (c) { cat3d = c; stage.dataset.mode = '3d'; window.__cat3d = c; }
-    else { cv3.hidden = true; cv.hidden = false; cat3d = createCat25D(cv, { onPurr: onPurr25 }); stage.dataset.mode = '2.5d'; window.__cat3d = cat3d; }
-  });
+  let mountId = 0;
+  const mount = () => { // 털색을 바꾸면 모델을 새로 올린다 (WebGL 캔버스도 새로)
+    const id = ++mountId, coat = coatOf(S).id;
+    cat3d?.dispose(); cat3d = null;
+    const n3 = h('canvas', { class: 'cat-canvas3d' }), n2 = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
+    cv3.replaceWith(n3); cv.replaceWith(n2); cv3 = n3; cv = n2; bindPet();
+    stage.dataset.coat = coat; delete stage.dataset.mode;
+    createCat3D(cv3, { accessory: S.cat.accessory, coat, glbOnly: coat === 'cheese', onPurr: onPurr25 }).then((c) => {
+      if (closed || id !== mountId) { c?.dispose(); return; }
+      if (c) { cat3d = c; stage.dataset.mode = c.isGLB ? '3d' : '3d-basic'; window.__cat3d = c; }
+      else { cv3.hidden = true; cv.hidden = false; cat3d = createCat25D(cv, { onPurr: onPurr25 }); stage.dataset.mode = '2.5d'; window.__cat3d = cat3d; }
+    });
+  };
   let lastPet = 0, down = false;
   const pet = (e) => {
     const zone = cat3d ? cat3d.pet(e.clientX, e.clientY) : 'head';
@@ -351,12 +361,14 @@ export function openCatRoom() {
     update();
   };
   const onUp = () => { down = false; cat3d?.release(); };
-  for (const c of [cv3, cv]) {
-    c.addEventListener('pointerdown', (e) => { down = true; pet(e); });
-    c.addEventListener('pointermove', (e) => {
-      if (down || e.pointerType === 'mouse' && e.buttons) pet(e);
-      else cat3d?.look(e.clientX, e.clientY);
-    });
+  function bindPet() {
+    for (const c of [cv3, cv]) {
+      c.addEventListener('pointerdown', (e) => { down = true; pet(e); });
+      c.addEventListener('pointermove', (e) => {
+        if (down || e.pointerType === 'mouse' && e.buttons) pet(e);
+        else cat3d?.look(e.clientX, e.clientY);
+      });
+    }
   }
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
@@ -369,6 +381,12 @@ export function openCatRoom() {
     side.replaceChildren(...[
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
         h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경')),
+      // 털색: 언제든 무료로 바꿀 수 있다 (내 고양이의 모습이라 잠그지 않는다)
+      h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
+        h('button', {
+          class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
+          onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
+        }, h('i', { style: { background: co.swatch.length > 2 ? `conic-gradient(${co.swatch[0]} 0 50%, ${co.swatch[1]} 0 75%, ${co.swatch[2]} 0)` : `linear-gradient(135deg, ${co.swatch[0]} 55%, ${co.swatch[1]} 0)` } }), h('span', {}, co.short)))),
       h('div', { class: 'love' },
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
@@ -416,6 +434,7 @@ export function openCatRoom() {
     h('div', { class: 'panel cat-room', onTap: () => {} },
       h('button', { class: 'x', onTap: closeLive }, '×'), stage, side));
   $('#layer-pop').append(el);
+  mount();
   live = {
     el,
     update: () => { if (S.gold !== update.g) { update.g = S.gold; update(); } },

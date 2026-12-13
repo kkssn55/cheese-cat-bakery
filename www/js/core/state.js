@@ -36,7 +36,7 @@ export function defaultState() {
     staff: { milk: false, calico: false, choco: false },
     staffLv: { milk: 1, calico: 1, choco: 1 },
     tower: false,       // 캣타워 보유
-    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
+    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', coat: 'cheese', mood: 60, moodAt: now }, // coat: 털색 (data/coats.js)
     cards: {}, // { cardId: 획득 시각 }
     dex: {},   // 손님 도감 { customerId: 맞이한 횟수 }
     photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]

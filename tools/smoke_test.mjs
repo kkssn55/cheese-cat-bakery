@@ -240,6 +240,36 @@ try {
   assert.ok(['head', 'ear', 'chin', 'body', 'tail', 'paw', 'no-webgl'].includes(z3), '3D 리그 쓰다듬기: ' + z3);
   step(`3D 교감 리그 슬롯 (터치 부위: ${z3})`);
 
+  // 털색 선택: 털색마다 3D 모델 슬롯(pet_cat_<id>). GLB 가 있으면 GLB(meshopt 압축 포함), 없거나 로드에 실패하면 폴백
+  const fixture = fs.readFileSync(path.join(www, '../tools/fixtures/meshopt_test.glb'));
+  const props = JSON.parse(fs.readFileSync(path.join(www, 'assets/models/props.json'), 'utf8'));
+  props.props.pet_cat_milk = { file: 'pet_cat_milk.glb' }; props.props.pet_cat_choco = { file: 'pet_cat_choco.glb' }; // choco 는 깨진 파일
+  await p.route('**/assets/models/props.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(props) }));
+  await p.route('**/assets/models/pet_cat_milk.glb', (r) => r.fulfill({ contentType: 'model/gltf-binary', body: fixture }));
+  await p.route('**/assets/models/pet_cat_choco.glb', (r) => r.fulfill({ contentType: 'model/gltf-binary', body: 'broken' })); // 깨진 파일
+  const slots = await p.evaluate(async () => {
+    const { createCat3D } = await import('./js/ui/cat3d.js'), out = {};
+    const warn = console.warn; console.warn = () => {}; // 일부러 깨진 파일(choco)의 로드 실패 경고
+    for (const coat of ['milk', 'choco', 'calico', 'cheese']) {
+      const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;width:300px;height:380px'; document.body.append(cv);
+      const c = await createCat3D(cv, { coat, glbOnly: coat === 'cheese' });
+      out[coat] = c ? (c.isGLB ? 'glb' : 'basic') : '2.5d'; c?.dispose(); cv.remove();
+    }
+    console.warn = warn;
+    return out;
+  });
+  await p.unroute('**/assets/models/props.json'); await p.unroute('**/assets/models/pet_cat_milk.glb'); await p.unroute('**/assets/models/pet_cat_choco.glb');
+  if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', cheese: '2.5d' }, '털색 슬롯: ' + JSON.stringify(slots));
+  await p.evaluate(() => __game.UI.openCatRoom());
+  await p.waitForFunction(() => document.querySelector('.cat-stage')?.dataset.mode === '2.5d');
+  await tap('[data-coat=choco]');
+  await p.waitForFunction(() => { const s = document.querySelector('.cat-stage'); return s.dataset.coat === 'choco' && s.dataset.mode; });
+  const coatMode = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
+  assert.equal((await S()).cat.coat, 'choco');
+  await tap('[data-coat=cheese]'); await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode === '2.5d');
+  await p.evaluate(() => __game.UI.closeLive());
+  step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
+
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 10 * 3600 * 1000; return JSON.stringify(d); });
