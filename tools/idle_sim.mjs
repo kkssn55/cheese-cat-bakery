@@ -9,6 +9,7 @@ import { DECOR } from '../www/js/data/decor.js';
 import { BREADS } from '../www/js/data/breads.js';
 import { STAFF } from '../www/js/data/staff.js';
 import { SHOP_LEVELS, HELPERS, BOOST_MULT } from '../www/js/data/meta.js';
+import * as Rush from '../www/js/core/rush.js';
 const { DEFAULTS: LIMITS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
 const NOON = new Date('2026-12-14T12:00:00+09:00').getTime(); // 월요일 낮: 상시 이벤트 없음
@@ -78,9 +79,42 @@ let hourCoins;
   ok('배율 공식 (레벨 · 꾸미기 · 직원 · 고양이 · 부스트)');
 }
 
-// 6) 성장 속도: 가장 싼 것부터 사는 플레이어 (방치 수익 + 15분마다 오븐 러시 120점, 먼지는 20분마다 치움)
+// 5.5) 오븐 러시 1분 밸런스: 플레이어 모델(톡 간격 · 반응 시간 · 탄 빵 실수)로 실제 규칙을 돌려 점수 분포를 본다
+//      기준: 보통 플레이어 한 판 ≈ RUSH_TYPICAL(120)점 = 틱 수익 120번 ≈ 15분 방치 수익(112틱). 젤리 문턱 · 상한과도 맞아야 한다.
 {
-  const S = fresh(); const RUSH_PTS = 120;
+  let seed = 20261213; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const PLAYERS = { 느긋: { gap: 0.62, react: 0.45, slip: 0.10 }, 보통: { gap: 0.45, react: 0.33, slip: 0.05 }, 숙련: { gap: 0.3, react: 0.24, slip: 0.02 }, 완벽: { gap: 0.12, react: 0.1, slip: 0 } };
+  const play = (pl) => {
+    const st = Rush.newRush(['a', 'b', 'c'], ['g'], rnd); let cd = 0, sec = 0;
+    while (st.t > 0) {
+      Rush.stepRush(st, 0.05, rnd); cd -= 0.05; sec += 0.05;
+      if (cd > 0) continue;
+      const seen = st.cells.map((c, i) => ({ c, i })).filter((q) => q.c && q.c.age >= pl.react);
+      const want = seen.find((q) => q.c.type === 'bread' && q.c.id === st.order.bread) || seen.find((q) => q.c.type === 'ing') || seen.find((q) => q.c.type === 'bread') || (rnd() < pl.slip ? seen.find((q) => q.c.type === 'burnt') : null);
+      if (want) { cd = pl.gap; Rush.tapCell(st, want.i, rnd); }
+    }
+    return { ...st, sec };
+  };
+  const stat = {};
+  for (const [name, pl] of Object.entries(PLAYERS)) {
+    const rs = Array.from({ length: 800 }, () => play(pl)), pts = rs.map((r) => r.points).sort((a, b) => a - b);
+    stat[name] = { med: pts[400], p10: pts[80], p90: pts[720], max: pts.at(-1), stage: rs.map((r) => r.stage).sort((a, b) => a - b)[400], sec: rs[0].sec };
+  }
+  assert.equal(Rush.RUSH_SEC, 60, '한 판 = 1분');
+  assert.ok(Math.abs(stat.보통.sec - 60) < 0.2, '타이머가 60초에 끝난다');
+  assert.ok(Math.abs(stat.보통.med - Rush.RUSH_TYPICAL) <= Rush.RUSH_TYPICAL * 0.15, `보통 플레이어 중앙값 ${stat.보통.med}점 ≈ 기준 ${Rush.RUSH_TYPICAL}점 (±15%)`);
+  assert.ok(stat.느긋.med >= Rush.RUSH_TYPICAL * 0.6 && stat.느긋.med < stat.보통.med, `느긋한 플레이어도 기준의 60% 이상 (${stat.느긋.med}점)`);
+  assert.ok(stat.숙련.med > stat.보통.med && stat.숙련.med <= Rush.RUSH_TYPICAL * 1.8, `숙련 플레이어 ${stat.숙련.med}점 (기준의 1.8배 이하)`);
+  assert.ok(stat.완벽.max < Rush.RUSH_MAX, `이론상 최고 ${stat.완벽.max}점 < 상한 ${Rush.RUSH_MAX}점`);
+  assert.equal(Rush.rushGems(119), 0); assert.equal(Rush.rushGems(120), 1); assert.equal(Rush.rushGems(220), 3);
+  assert.ok(stat.보통.p10 < 120 && stat.보통.p90 > 120 && stat.숙련.p90 < 220 && stat.완벽.med >= 220, '젤리 1개는 보통 플레이어가 반쯤, 3개는 아주 잘해야');
+  assert.ok(stat.보통.stage >= 5, `1분 안에 스테이지가 충분히 오른다 (보통 ${stat.보통.stage})`);
+  ok('오븐 러시 1분 밸런스', Object.entries(stat).map(([n, v]) => `${n} ${v.med}점(${v.p10}~${v.p90})`).join(' · ') + ` · 최고 ${stat.완벽.max}`);
+}
+
+// 6) 성장 속도: 가장 싼 것부터 사는 플레이어 (방치 수익 + 15분마다 오븐 러시 한 판(보통 플레이어 점수), 먼지는 20분마다 치움)
+{
+  const S = fresh(); const RUSH_PTS = Rush.RUSH_TYPICAL;
   const buyables = () => [
     ...DECOR.filter((d) => !d.gems && !S.decor[d.id] && (d.tier === 1 || DECOR.some((o) => o.slot === d.slot && o.tier === d.tier - 1 && S.decor[o.id])))
       .map((d) => ({ k: 'decor:' + d.id, cost: d.cost, buy: () => { S.decor[d.id] = true; } })),
@@ -123,7 +157,7 @@ let hourCoins;
   S.cat.level = 10; S.cat.mood = 100;
   const peakTick = I.coinsPerTick(S, { live: false }) * 1.3 * 1.2 * BOOST_MULT; // 주말 · 해피아워 · 부스트 겹침
   const offline8 = I.offlineIncome(S, 8 * 3600).coins * 2;                     // 광고 2배
-  const rushMax = 500 * I.coinsPerTick(S, { live: false }) * 1.3;
+  const rushMax = Rush.RUSH_MAX * I.coinsPerTick(S, { live: false }) * 1.3; // 한 판 상한 점수 × 틱 수익 × 브런치 이벤트
   assert.ok(LIMITS.goldPerSec >= (peakTick / I.TICK_SEC) * 1.5, `goldPerSec ${LIMITS.goldPerSec} ≥ 최고 순간 수익 ${Math.round(peakTick / I.TICK_SEC)}/초 × 1.5`);
   assert.ok(LIMITS.goldBurst >= offline8 + rushMax, `goldBurst ${LIMITS.goldBurst} ≥ 오프라인 8시간×2 ${offline8} + 러시 ${Math.round(rushMax)}`);
   ok('최대 수익 vs 이상 감지 한도', `틱 최대 ${Math.round(peakTick)} · 오프라인 8h×2 ${offline8.toLocaleString()}`);

@@ -403,3 +403,11 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 @keyframes rush-in { from { transform: scale(.4) translateY(20px); opacity: 0; } }
 @keyframes rush-life { to { transform: scaleX(1); } }
 @keyframes rush-pop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -30px); } }
+
+/* ── 오븐 러시 결과: 세로로 쌓되 늘이지 않는다(그림이 찌그러지지 않게 원본 비율 유지) ── */
+.rush-body.rush-result { align-items: center; gap: 6px; }
+.rush-cat { display: block; flex: none; height: 170px; width: auto; max-width: 100%; object-fit: contain; }
+.rush-reward { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.rush-result .btn { min-width: 240px; }
+.rush-time.hurry { color: #e0603c; }
+.rush-order .rush-guest { width: auto; max-width: 110px; object-fit: contain; }

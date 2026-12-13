@@ -80,7 +80,7 @@ try {
   s0 = await S(); assert.ok(s0.decor.plant1); assert.equal(s0.gold, 60); assert.ok(r1 > r0 * 1.04, '꾸미기 +5%');
   await tap('.x'); step(`꾸미기: 화분 놓기 (틱 ${r0.toFixed(2)} → ${r1.toFixed(2)})`);
 
-  // 오븐 러시(선택형 3분 미니게임): 행동력 5 → 오븐 칸 톡 → 점수 × 틱 수익 코인
+  // 오븐 러시(선택형 1분 미니게임): 행동력 5 → 오븐 칸 톡 → 점수 × 틱 수익 코인
   await p.evaluate(() => { __game.S.energy = 30; }); await p.mouse.click(370, 420);
   await p.waitForSelector('#rush-start'); await tap('#rush-start');
   await p.waitForSelector('.rush-grid');
@@ -92,13 +92,18 @@ try {
     if (live.points > 0 && i >= 5) break;
     await p.waitForTimeout(80);
   }
-  assert.ok(live.points > 0 && live.t < 180 && live.t > 160, '빵을 톡하면 점수, 타이머는 3분부터: ' + JSON.stringify({ points: live.points, t: live.t }));
+  assert.ok(live.points > 0 && live.t < 60 && live.t > 40, '빵을 톡하면 점수, 타이머는 1분부터: ' + JSON.stringify({ points: live.points, t: live.t }));
+  assert.match(await p.evaluate(() => document.querySelector('.rush-time').textContent), /^0:[3-5]\d$/, '남은 시간 표시는 1:00 에서 내려온다');
   const unit = await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.rushUnit()));
   const goldR = (await S()).gold;
   await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.debugRush(100)));
-  await p.waitForSelector('#rush-done'); await tap('#rush-done');
+  await p.waitForSelector('#rush-done');
+  // 결과 화면의 고양이 그림은 원본 비율 그대로 (찌그러지지 않는다)
+  const ratio = await p.evaluate(() => { const im = document.querySelector('.rush-result .rush-cat'), r = im.getBoundingClientRect(); return { nat: im.naturalWidth / im.naturalHeight, shown: r.width / r.height, h: r.height }; });
+  assert.ok(Math.abs(ratio.nat - ratio.shown) < 0.02 && ratio.h > 60, `결과 그림 비율 원본 ${ratio.nat.toFixed(3)} / 화면 ${ratio.shown.toFixed(3)}`);
+  await tap('#rush-done');
   s0 = await S(); assert.equal(s0.energy, 25); assert.equal(s0.stats.rush, 1); assert.equal(s0.gold - goldR, Math.round(100 * unit));
-  step(`오븐 러시: 3분 스테이지 미니게임 (100점 → ${Math.round(100 * unit)}코인)`);
+  step(`오븐 러시: 1분 스테이지 미니게임 · 결과 그림 비율 유지 (100점 → ${Math.round(100 * unit)}코인)`);
   await dismissCards();
 
   // 관리 업그레이드 / 메뉴 / 직원 고용·레벨업 / 캣타워
