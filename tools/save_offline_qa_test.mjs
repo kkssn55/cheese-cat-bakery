@@ -38,7 +38,8 @@ test('시계 역행은 0, 정방향 조작도 8시간 상한', () => {
 });
 
 test('main 코드 정적 검사: 상수·폴백·복귀·버튼 분리', () => {
-  const rules = rd('www/js/core/rules.js');
+  // main: core/rules.js, PR #14(반자동 코어) 이후: core/idle.js 로 이동(rules.js 는 재수출)
+  const rules = ['www/js/core/rules.js', 'www/js/core/idle.js'].filter((f) => fs.existsSync(path.join(root, f))).map(rd).join('\n');
   assert.match(rules, /OFFLINE_MAX_SEC\s*=\s*8\s*\*\s*60\s*\*\s*60/);
   assert.match(rules, /OFFLINE_MIN_SEC\s*=\s*60/);
   const st = rd('www/js/core/state.js');
