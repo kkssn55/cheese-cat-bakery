@@ -107,7 +107,9 @@ try {
   for (const id of ['milk', 'calico', 'choco']) await tap(`[data-hire=${id}]`);
   await p.waitForTimeout(400); await tap('[data-stafflv=milk]'); await tap('.x');
   await dismissCards();
+  await p.evaluate(() => { __game.G.world.customers.length = 0; __game.G.world.guestT = 99; }); // 통로를 지나는 손님이 먼저 눌리지 않게
   await p.mouse.click(1196, 620); await tap('#buy-tower');
+  await p.evaluate(() => { __game.G.world.guestT = 1; });
   await dismissCards();
   let s = await S();
   assert.equal(s.stations.counter, 2); assert.ok(s.breads.croissant.unlocked);
@@ -201,7 +203,7 @@ try {
   await p.evaluate(() => { const g = __game; g.G.world.customers.length = 0; delete g.S.dex.purr; delete g.S.dex.moon; delete g.S.dex.gourmet; g.G.world.flyer = 30; });
   await p.mouse.click(1215, 290); await tap('#ad-guest'); await p.waitForTimeout(300);
   assert.equal((await S()).daily.ads.guest, 1);
-  await p.waitForFunction(() => __game.G.world.customers.some((c) => ['moon', 'purr', 'gourmet'].includes(c.kind)), null, { timeout: 5000 });
+  await p.waitForFunction(() => __game.G.world.customers.some((c) => ['moon', 'purr', 'gourmet'].includes(c.kind)), null, { timeout: 15000 }); // 고양이가 캣타워로 건너가는 중이면 그다음에 들어온다
   const goldS = (await S()).gold;
   await p.waitForFunction(() => { const c = __game.G.world.customers.find((o) => ['moon', 'purr', 'gourmet'].includes(o.kind)); if (c?.state === 'browse') c.t = 0; return !c || c.has; }, null, { timeout: 20000 });
   s = await S(); const sec = ['moon', 'purr', 'gourmet'].find((id) => s.dex[id]);
@@ -232,8 +234,9 @@ try {
 
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();
-  const expect = await p.evaluate(() => import('./js/core/idle.js').then((m) => { const d = JSON.parse(JSON.stringify(__game.S)); return m.offlineIncome(d, 10 * 3600).coins; }));
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 10 * 3600 * 1000; return JSON.stringify(d); });
+  // 기대값은 실제로 저장한 세이브에서 계산한다 (저장 전후로 청결도가 조금씩 줄어든다)
+  const expect = await p.evaluate((sv) => import('./js/core/idle.js').then((m) => m.offlineIncome(JSON.parse(sv), 10 * 3600).coins), saved);
   await p.goto('about:blank'); await p.goto(url);
   await p.evaluate((sv) => localStorage.setItem('cheesecat.save.v1', sv), saved);
   await p.reload(); await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
@@ -241,7 +244,7 @@ try {
   const g0 = (await S()).gold;
   await tap('#offline-double'); await p.waitForTimeout(400);
   s = await S();
-  assert.ok(Math.abs((s.gold - g0) - expect * 2) <= 4, `오프라인 정산 ${s.gold - g0} = 8시간 상한 ${expect} × 2`);
+  assert.ok(Math.abs((s.gold - g0) - expect * 2) <= 2, `오프라인 정산 ${s.gold - g0} = 8시간 상한 ${expect} × 2`);
   assert.equal(s.cat.name, '모찌'); assert.equal(s.photos.length, 1);
   assert.ok(s.helpers.latte && s.shopLv === 2 && s.theme === 'mintchoco'); assert.ok(s.decor.plant1);
   assert.ok(s.care.clean < before.care.clean, '자리 비운 동안 청결도도 줄어든다');

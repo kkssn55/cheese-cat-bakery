@@ -488,6 +488,7 @@ function updateHint() {
   world.hint = null;
   if (S.goal.i >= 6) return;
   const g = currentGoal(S);
+  if (g.now(S) >= g.goal) return; // 이미 끝낸 목표는 '할 일' 바에서 보상만 받으면 된다
   const at = (st, text) => ({ x: ST[st].x, y: ST[st].y - ST[st].h - 50, text });
   if (g.id === 'decor1' && S.gold >= 40) world.hint = { x: DECOR_POS.plant.x, y: DECOR_POS.plant.y - 120, text: '꾸미기 자리를 톡!' };
   if (g.id === 'clean' && !world.dust.length) { S.care.clean = Math.min(S.care.clean, 84); syncDust(); } // 처음 배우는 때: 먼지 하나가 바로 보이게
@@ -504,6 +505,7 @@ export function inviteSecret() {
   const who = pick(secrets.filter((c) => !S.dex[c.id]).length ? secrets.filter((c) => !S.dex[c.id]) : secrets);
   world.flyer = 0;
   world.invite = who.id;
+  world.guestT = Math.min(world.guestT, 0.5); // 광고를 본 보람이 바로 보이게: 빈자리가 나면 곧장 들어온다
   return who;
 }
 function updateFlyer(dt) {
