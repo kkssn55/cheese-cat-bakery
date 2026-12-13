@@ -85,7 +85,7 @@ export function openHelpers(tabs) {
     h('div', { class: 'shop-grid five' }, M.HELPERS.map((d) => {
       const own = S.helpers[d.id], locked = Meta.helperLocked(d);
       return h('div', { class: 'shop-card' + (own ? ' owned' : '') + (locked ? ' locked' : '') },
-        h('img', { src: img['h_' + d.id].toDataURL() }),
+        h('img', { src: (img['h_' + d.id].rig?.src || img['h_' + d.id]).toDataURL() }),
         h('b', {}, d.name), h('span', { class: 'role' }, d.role), h('p', {}, d.desc),
         own ? h('div', { class: 'tag' }, '근무 중')
           : locked ? h('button', { class: 'btn ghost', onTap: () => openExpand() }, `가게 ${d.needShop}단계`)

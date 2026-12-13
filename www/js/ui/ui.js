@@ -21,6 +21,7 @@ import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { createCat3D } from './cat3d.js';
+import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
 import { UNLOCK_AT } from '../data/goals.js';
@@ -306,9 +307,9 @@ export function openHire(tab = 'staff') {
 // ───────── 내 고양이 (육성) ─────────
 export function openCatRoom() {
   closeLive();
-  // 3D 고양이(기본). WebGL 을 못 쓰면 2D 그림으로 폴백한다.
+  // 기본은 2.5D 퍼펫(손그림이 Live2D 처럼 움직인다). 리깅된 3D 모델(pet_cat GLB)이 등록돼 있으면 3D 로 바뀐다.
   const cv3 = h('canvas', { class: 'cat-canvas3d' });
-  const cv = h('canvas', { class: 'cat-canvas', width: 440, height: 530, hidden: true });
+  const cv = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
   const drawCat = () => {
     const c = img.mycat, x = cv.getContext('2d');
     x.clearRect(0, 0, cv.width, cv.height);
@@ -317,17 +318,15 @@ export function openCatRoom() {
   const tip = h('p', { class: 'cat-tip' }, '쓰다듬어 주세요');
   const stage = h('div', { class: 'cat-stage' }, cv3, cv, tip);
   let cat3d = null, closed = false, purring = false;
-  createCat3D(cv3, {
-    accessory: S.cat.accessory,
-    onPurr: (lv) => {
-      sfx.purr(lv);
-      const now = lv > 0.45;
-      if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
-    },
-  }).then((c) => {
+  const onPurr25 = (lv) => {
+    sfx.purr(lv);
+    const now = lv > 0.45;
+    if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
+  };
+  createCat3D(cv3, { accessory: S.cat.accessory, glbOnly: true, onPurr: onPurr25 }).then((c) => {
     if (closed) { c?.dispose(); return; }
     if (c) { cat3d = c; stage.dataset.mode = '3d'; window.__cat3d = c; }
-    else { cv3.hidden = true; cv.hidden = false; drawCat(); stage.dataset.mode = '2d'; }
+    else { cv3.hidden = true; cv.hidden = false; cat3d = createCat25D(cv, { onPurr: onPurr25 }); stage.dataset.mode = '2.5d'; window.__cat3d = cat3d; }
   });
   let lastPet = 0, down = false;
   const pet = (e) => {
@@ -480,7 +479,7 @@ export function playBubble() {
 
 // 손님 도감: 만난 손님은 그림 · 이름 · 횟수, 아직이면 실루엣과 조건. 비밀 고양이는 ??? 와 귀띔만.
 function dexGrid() {
-  const src = (c) => (img[c.id].toDataURL ? img[c.id].toDataURL() : img[c.id].src);
+  const src = (c) => { const im = img[c.id].rig?.src || img[c.id]; return im.toDataURL ? im.toDataURL() : im.src; };
   return h('div', { class: 'dex-grid' }, CUSTOMERS.map((c) => {
     const n = S.dex[c.id] || 0;
     return h('div', { class: 'dex' + (n ? '' : ' off') + (c.secret ? ' secret' : ''), 'data-dex': c.id },

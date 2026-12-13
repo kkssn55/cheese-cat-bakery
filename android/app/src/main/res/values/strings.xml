@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">치즈냥 베이커리</string>
     <string name="title_activity_main">치즈냥 베이커리</string>
-    <string name="package_name">com.cheesecat.bakery</string>
-    <string name="custom_url_scheme">com.cheesecat.bakery</string>
+    <string name="package_name">com.studioashbell.cheesecatbakery</string>
+    <string name="custom_url_scheme">com.studioashbell.cheesecatbakery</string>
 </resources>

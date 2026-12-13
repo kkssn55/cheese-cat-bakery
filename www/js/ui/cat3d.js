@@ -24,7 +24,11 @@ class Spring {
   }
 }
 
-export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {} } = {}) {
+/** glbOnly: 리깅된 GLB(pet_cat)가 등록돼 있을 때만 3D 를 만든다. 없으면 null → 2.5D 퍼펫을 쓴다 */
+export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {}, glbOnly = false } = {}) {
+  if (glbOnly) {
+    try { if (!(await (await fetch('assets/models/props.json')).json()).props?.pet_cat?.file) return null; } catch { return null; }
+  }
   let THREE, renderer;
   try {
     THREE = await import('../../vendor/three/three.module.js');

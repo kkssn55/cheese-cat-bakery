@@ -1,4 +1,4 @@
-package com.cheesecat.bakery;
+package com.studioashbell.cheesecatbakery;
 
 import android.os.Build;
 import android.os.Bundle;

@@ -6,6 +6,7 @@ import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
 import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
 import { img, LINE } from './art.js';
+import { drawPuppet } from './puppet.js';
 import { world, towerSpot } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
@@ -390,7 +391,8 @@ function drawActor(x, im, a, hgt) {
   x.beginPath(); x.ellipse(a.x, a.y - 3, wd * 0.36, 9, 0, 0, 7); x.fill();
   x.save();
   x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(a.dir * (1 - breathe), 1 + breathe);
-  x.drawImage(im, -wd / 2, -hgt, wd, hgt);
+  if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: a.state === 'nap' ? 1 : undefined, breathe: 0 });
+  else x.drawImage(im, -wd / 2, -hgt, wd, hgt);
   x.restore();
   return a.y - hgt - bob - hop; // 머리 꼭대기 y
 }
@@ -437,7 +439,7 @@ function drawCustomer(x, c) {
 }
 
 function drawStaff(x, a) {
-  const top = drawActor(x, img[a.id], a, 150);
+  const top = drawActor(x, img[a.id + '_pup'], a, 150);
   if (a.carry) {
     a.carry.forEach((d, i) => {
       const im = img[d.breadId], bw = 46, bh = bw * im.height / im.width;

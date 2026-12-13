@@ -8,11 +8,11 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.cheesecat.bakery"
+    namespace = "com.studioashbell.cheesecatbakery"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         // CI 가 -PappId / -PversionCode / -PversionName 로 덮어쓴다 (.github/workflows/android.yml)
-        applicationId project.findProperty('appId') ?: "com.cheesecat.bakery"
+        applicationId project.findProperty('appId') ?: "com.studioashbell.cheesecatbakery"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((project.findProperty('versionCode') ?: "1") as Integer)
         versionName project.findProperty('versionName') ?: "0.2.0"

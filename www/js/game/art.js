@@ -2,6 +2,7 @@
 import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
+import { RIGS, rigSprite } from './puppet.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
 export const img = {};         // 이름 → Image/Canvas
@@ -31,8 +32,10 @@ export async function loadArt() {
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());
-  HELPERS.forEach((d) => { img['h_' + d.id] = tinted(img[d.base], d.tint); });
-  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = tinted(img[c.base], c.tint); }); // 비밀 고양이
+  HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint), RIGS[d.base]); });
+  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint), RIGS[c.base]); }); // 비밀 고양이
+  // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
+  for (const n of ['milk', 'choco', 'calico']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n]); }
   composeMyCat('none');
 }
 
@@ -240,6 +243,6 @@ export function composeMyCat(accessory) {
   x.translate(0, CAT_PAD);
   x.strokeStyle = LINE; x.lineJoin = x.lineCap = 'round';
   (drawAccessory[accessory] || drawAccessory.none)(x);
-  img.mycat = c;
-  return c;
+  img.mycat = rigSprite(c, RIGS.cheese, CAT_PAD);
+  return img.mycat;
 }
