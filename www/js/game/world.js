@@ -1,7 +1,7 @@
 // 베이커리 시뮬레이션: 반자동 경영. 렌더링은 render.js, 입력은 input.js 가 담당하고 여기는 상태만 바꾼다.
 //   돈: 8초마다 계산대에서 코인이 저절로 들어온다 (core/idle.js). 꾸미기 · 관리(청결) · 직원 · 고양이가 배율을 올린다.
 //   손님: 분위기 연출. 진열대 앞 자리에 잠깐 머물다 간다(주문 말풍선 · 기다림 압박 없음). 자리와 통로가 정해져 있어 겹치지 않는다.
-//   주문 처리는 오븐을 톡하면 여는 선택형 3분 미니게임(ui/ovenrush.js)에만 있다.
+//   주문 처리는 오븐을 톡하면 여는 선택형 1분 미니게임(ui/ovenrush.js)에만 있다.
 import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';

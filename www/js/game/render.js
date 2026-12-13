@@ -361,7 +361,7 @@ function drawOven(x) {
   }
 }
 
-// 오븐 위 작은 팻말: 행동력이 있으면 '오븐 러시'(3분 미니게임)를 할 수 있다는 표시. 튀지 않고 조용히 둔다.
+// 오븐 위 작은 팻말: 행동력이 있으면 '오븐 러시'(1분 미니게임)를 할 수 있다는 표시. 튀지 않고 조용히 둔다.
 function drawRushSign(x) {
   const ready = S.energy >= MINI_COST, cx = ST.oven.x, cy = ST.oven.y - ST.oven.h - 66;
   x.globalAlpha = ready ? 1 : 0.6;
