@@ -28,12 +28,16 @@ export const SLOT_FILES = {
 export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 27개 + 기본 건물)
 /** 마을 슬롯의 권장 삼각형: 바닥 교체 슬롯은 자기 tris(넓은 바닥), 소품은 TOWN_TRIS */
 export const townTris = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.tris ?? TOWN_TRIS;
+/** 마을 바닥 교체 슬롯의 권장 용량(MB). 소품은 null (공통 5 MB 권장만) */
+export const townMB = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.mb ?? null;
 // 마을 소품 슬롯에서 사람이 눈으로 확인할 것
 export const TOWN_VISUAL_CHECKS = [
-  '마을 말투: 둥근 모서리 · 파스텔 · 단순한 덩어리 (사실적 질감 · 글자 · 로고 없음)',
+  '마을 말투: 둥근 모서리 · 단순한 덩어리 · 마을과 같은 따뜻한 색 (파스텔 톤은 아이콘에만, 사실적 질감 · 글자 · 로고 없음)',
   '바닥이 평평하고 원점(바닥 가운데)에 서 있다 · 앞(+Z)이 큰길 쪽',
   '무광 (금속 · 플라스틱 광택 없음), 발광은 등불 · 전구에만',
   '위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)',
+  '매끈한 메시 · 텍스처: 각진 로우폴리 면 · 깨진 곡면 · 얼룩진 텍스처면 탈락',
+  '동물 장식(간판 고양이 등)이 있으면 작은 점눈 · 작은 동공 (큰 눈알 탈락)',
 ];
 // 고양이 모델 슬롯에서 사람이 눈으로 확인할 것 (자동 검사로는 못 본다)
 export const VISUAL_CHECKS = [
@@ -133,6 +137,7 @@ export function inspectGLB(file, { slot } = {}) {
   const town = slot?.startsWith('town_');
   if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
   if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);
+  if (town && townMB(slot) && buf.length > townMB(slot) * MB && buf.length <= BUDGET.hardBytes) warnings.push(`용량 ${info.mb} MB: 이 마을 슬롯은 ${townMB(slot)} MB 이하 권장 (텍스처 1024 + meshopt)`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 
   // 경고 (권장)

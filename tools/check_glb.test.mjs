@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectGLB, SLOT_FILES, townTris, TOWN_TRIS } from './check_glb.mjs';
+import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS } from './check_glb.mjs';
 
 const fixture = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/meshopt_test.glb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
@@ -93,4 +93,16 @@ test('밀밭 플롯(Tripo wheat_farm_plot_low.glb): 바닥 교체 슬롯 town_fa
   const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
   assert.match(doc, /`wheat_farm_plot_low\.glb`[^\n]*7\.1 MB[^\n]*10,322/, '받은 파일 · 용량 · 면 수');
   assert.match(doc, /`town_farm_wheat` → `www\/assets\/models\/town_farm_wheat\.glb`/, '반입 자리');
+});
+
+test('베이커리 건물 외관 · 마을 분수(Tripo 생성 중): 바닥 교체 슬롯 · 면수/용량 권장 · 탈락 눈 검수 · 문서', () => {
+  assert.equal(SLOT_FILES.town_bakery_building, 'town_bakery_building.glb'); assert.equal(SLOT_FILES.town_plaza_fountain, 'town_plaza_fountain.glb');
+  assert.equal(townTris('town_bakery_building'), 20000); assert.equal(townTris('town_plaza_fountain'), 10000);
+  assert.equal(townMB('town_bakery_building'), 3); assert.equal(townMB('town_plaza_fountain'), 2); assert.equal(townMB('town_farm_hay'), null);
+  const heavy = inspectGLB(glb('town_plaza_fountain.glb', { materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }] }, 2.5 * 1024 * 1024), { slot: 'town_plaza_fountain' });
+  assert.deepEqual(heavy.errors, []); assert.ok(heavy.warnings.some((w) => w.includes('2 MB 이하 권장')), '권장 용량을 넘으면 경고');
+  assert.ok(TOWN_VISUAL_CHECKS.some((v) => v.includes('각진')) && TOWN_VISUAL_CHECKS.some((v) => v.includes('큰 눈알')), '각진 메시 · 큰 눈알 탈락 항목');
+  assert.ok(TOWN_VISUAL_CHECKS.some((v) => v.includes('파스텔 톤은 아이콘에만')), '파스텔은 아이콘만');
+  const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
+  for (const id of ['farm_wheat', 'bakery_building', 'plaza_fountain']) assert.match(doc, new RegExp(`\\| \`town_${id}\` → \`town_${id}\\.glb\` \\|`), `바닥 교체 표에 ${id}`);
 });

@@ -169,6 +169,42 @@ try {
     await p.close();
   }
   step('town.json 없음 · 깨짐 → 소품 모두 코드 도형 · 경고 1줄 · 오류 0');
+
+  // 4) 마을 연결 한 곳(game/town_layer.js createTownLayer): 새 게임 상태에서 소품 = 열린 구역 0단계만, 바닥 교체 3곳 —
+  //    밀밭 · 베이커리 건물 = 테스트 GLB → Group(자리에 맞춤, 마을은 코드 도형을 건너뜀), 분수 = 깨진 파일 → null(마을이 코드 분수), 경고 한 줄
+  {
+    const { p, errors, warns } = await open({
+      'town.json': { ready: ['farm_wheat', 'bakery_building', 'plaza_fountain'] },
+      'town_farm_wheat.glb': FIXTURE, 'town_bakery_building.glb': FIXTURE, 'town_plaza_fountain.glb': 'broken',
+    });
+    const r = await p.evaluate(async () => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const C = await import('/js/data/town_content.js');
+      const { createTownLayer } = await import('/js/game/town_layer.js');
+      const S = { goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: { visits: 0, pets: 0 }, stations: { pantry: 1 }, helpers: {}, mini: { plays: 0 } };
+      const before = JSON.stringify(S);
+      const L = await createTownLayer(THREE, S, { base: '/assets/models/' });
+      const box = (o) => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); return { min: b.min.toArray(), max: b.max.toArray(), meshes: (() => { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; })() }; };
+      const out = {
+        props: L.props.children.length, ids: L.ids, src: L.src, loaded: L.loaded.slice().sort(), failed: L.failed.map(([id]) => id),
+        useCode: Object.fromEntries(Object.keys(C.TOWN_BASE).map((id) => [id, L.useCode(id)])),
+        boxes: Object.fromEntries(Object.entries(L.base).filter(([, o]) => o).map(([id, o]) => [id, box(o)])),
+        open: { plaza: L.open('plaza'), farm: L.open('farm') }, info: L.info('farm').name, defs: C.TOWN_BASE, same: JSON.stringify(S) === before,
+      };
+      L.dispose(); L.dispose(); // 두 번 불러도 안전
+      return out;
+    });
+    assert.equal(r.props, 0, '새 게임: 0단계 구역에는 아직 소품이 없다'); assert.deepEqual(r.ids, []);
+    assert.deepEqual(r.loaded, ['bakery_building', 'farm_wheat']); assert.deepEqual(r.failed, ['plaza_fountain']);
+    assert.deepEqual(r.useCode, { farm_wheat: false, bakery_building: false, plaza_fountain: true });
+    assert.deepEqual([r.src.farm_wheat, r.src.bakery_building, r.src.plaza_fountain], ['glb', 'glb', 'code']);
+    for (const id of ['farm_wheat', 'bakery_building']) checkFit(`${id}(glb)`, r.boxes[id], r.defs[id], 0.02);
+    assert.deepEqual(r.open, { plaza: false, farm: true }); assert.equal(r.info, '밀밭'); assert.ok(r.same, '세이브를 바꾸지 않는다');
+    assert.equal(warns.length, 1, '경고 한 줄: ' + warns.join(' / ')); assert.ok(warns[0].includes('plaza_fountain'));
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+  step('마을 연결(createTownLayer): 새 게임 소품 0 · 밀밭 · 베이커리 건물 GLB 는 자리에 맞춰 교체 · 깨진 분수는 코드 분수 그대로 · 경고 1줄 · 세이브 그대로');
   console.log('PASS');
 } catch (e) {
   console.error(e);

@@ -104,7 +104,7 @@ export const TOWN_PROPS = {
   lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
   lot_delivery_bike:  { zone: 'lot',     name: '배달 자전거',    at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
   lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [0.6, -4.6],   rot: 0, mount: 'ground', foot: [3.6, 0.5], h: 0.8 },
-  plaza_flowerbeds:   { zone: 'plaza',   name: '광장 꽃길',      at: [12.5, -1.9],  rot: 0, mount: 'ground', foot: [9.0, 0.8], h: 0.5, gap: 2.6 },
+  plaza_flowerbeds:   { zone: 'plaza',   name: '광장 꽃길',      at: [12.5, -1.9],  rot: 0, mount: 'ground', foot: [9.0, 0.8], h: 0.5, gap: 3.6 },
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
   plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
   shops_fruit_stall:  { zone: 'shops',   name: '과일 노점',      at: [22.4, -3.6],  rot: 0, mount: 'ground', foot: [1.9, 1.0], h: 1.9 },
@@ -128,12 +128,15 @@ export const townPropFile = (id) => `town_${id}.glb`;
 
 /**
  * 구역 바닥 교체 슬롯: 마을(ui/town.js)이 이미 코드 도형으로 그리는 구역 바닥을 GLB 하나로 바꾸는 자리.
- * 27종 소품과 달리 단계가 올라 생기지 않고 구역이 열린 단계(stage)부터 있다. 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>).
- * GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null → 마을이 원래 코드 도형(replaces)을 그대로 그린다.
- * foot · h: 원래 코드 도형이 차지하던 자리. tris: 이 슬롯의 권장 삼각형 상한(소품 8,000 대신, 넓은 바닥이라).
+ * 27종 소품과 달리 단계가 올라 생기지 않는다. stage: 그 구역 단계가 이 값 이상이면 보인다(-1 = 구역이 잠겨 있어도, 마을이 늘 그리는 건물).
+ * 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>). GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null
+ * → 마을이 원래 코드 도형(replaces, 폴백 도형)을 그대로 그린다. foot · h: 원래 코드 도형이 차지하던 자리(앞 = +Z, 큰길 쪽).
+ * tris · mb: 이 슬롯의 권장 삼각형 · 용량 상한(소품 8,000 · 5 MB 대신). 한 파일 10 MB 를 넘으면 CI 가 막는다.
  */
 export const TOWN_BASE = {
-  farm_wheat: { zone: 'farm', stage: 0, name: '밀밭 플롯', at: [-27.5, -9.0], rot: 0, mount: 'ground', foot: [6.2, 7.7], h: 0.9, tris: 12000, replaces: '재료 농장 밀밭 6줄 (ui/town.js 코드 도형)' },
+  farm_wheat:      { zone: 'farm',   stage: 0,  name: '밀밭 플롯',       at: [-27.5, -9.0],  rot: 0, mount: 'ground', foot: [6.2, 7.7], h: 0.9, tris: 12000, mb: 2, replaces: '재료 농장 밀밭 6줄 (ui/town.js 코드 도형)' },
+  bakery_building: { zone: 'bakery', stage: -1, name: '베이커리 건물 외관', at: [-9.5, -8.95], rot: 0, mount: 'ground', foot: [9.8, 7.3], h: 6.6, tris: 20000, mb: 3, replaces: '베이커리 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 (ui/town.js 코드 도형)' },
+  plaza_fountain:  { zone: 'plaza',  stage: -1, name: '마을 분수',       at: [12.5, -7.5],   rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
 };
 /** 지금 보여야 하는 바닥 교체 슬롯 (구역이 열려 있고 그 단계 이상) */
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

@@ -139,26 +139,46 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/data/town_content.js`(구역 열림 · 단계 · 소품 자리) · `www/js/game/town_props.js`(소품 그리기 · GLB 슬롯) · `www/assets/models/town.json` 을
-마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 다섯 군데다(밀밭 바닥 교체까지 여섯). 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음).
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 27종 + 바닥 교체 3곳 + `town.json` GLB 읽기를 한 번에) ·
+`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 아홉 군데다.
+임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
 ```js
 // 1) import
-import { TOWN_ZONE_IDS, zoneOpen, zoneInfo, zoneProps } from '../data/town_content.js';
-import { townPropKit, loadTownGLBs, buildTownProps, disposeTownGLBs } from '../game/town_props.js';
+import { createTownLayer } from '../game/town_layer.js';
+import { zoneOpen } from '../data/town_content.js';
 // 2) 잠금 판정을 한곳으로 (data/town.js ZONES 의 unlock 필드는 지운다)
 export const zoneUnlocked = (z) => zoneOpen(S, z.id);
 // 3) initGL: buildTown(t) 바로 앞
-t.townGLBs = await loadTownGLBs(THREE); t.propKit = townPropKit(THREE, { mat: kit.mat });
-// 4) buildTown 끝, mergeStatic(t) 바로 앞
-scene.add(buildTownProps(THREE, t.propKit, TOWN_ZONE_IDS.flatMap((id) => zoneProps(S, id)), t.townGLBs.glbs).group);
-// 5) 구역 카드(select)에 단계 줄, disposeGL 에 정리
-const i = zoneInfo(S, z.id); // i.name · i.stage/i.max · i.next?.hint · i.next?.have/need
-t.propKit?.dispose(); disposeTownGLBs(t.townGLBs.glbs);
-// 6) 재료 농장 밀밭 6줄: 밀밭 플롯 GLB(town_farm_wheat)가 있으면 그것으로, 없으면 지금 코드 도형 그대로
-const wheat = buildTownBase(THREE, 'farm_wheat', t.townGLBs.glbs); // import 에 buildTownBase 추가
-if (wheat) scene.add(wheat); else for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
+t.layer = await createTownLayer(THREE, S, { mat: kit.mat });
+// 4) 베이커리: 몸 · 받침 · 지붕 · 굴뚝 · 차양 · 문 · 손잡이 · 창 블록을 감싼다 (간판 sign(...) 은 밖에 둔다 — 글자는 마을이 그림)
+if (t.layer.useCode('bakery_building')) { /* 지금 코드 그대로 (t.chimney 포함) */ } else { scene.add(t.layer.base.bakery_building); t.chimney = null; }
+// 5) 분수: 수반 · 물 · 기둥 · 접시 · 물줄기(t.spout)를 감싼다 (광장 바닥판 · 가로등 · 벤치 · 안내판 · 나무는 밖에)
+if (t.layer.useCode('plaza_fountain')) { /* 지금 코드 그대로 */ } else { scene.add(t.layer.base.plaza_fountain); t.spout = null; }
+// 6) 재료 농장 밀밭 6줄
+if (t.layer.useCode('farm_wheat')) for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
+else scene.add(t.layer.base.farm_wheat);
+// 7) buildTown 끝, mergeStatic(t) 바로 앞: 소품 27종 · 움직이는 것 표시 (없는 것은 건너뛰고, 물 높이는 각자 기억)
+scene.add(t.layer.props);
+for (const m of t.water) m.userData.y0 = m.position.y;
+for (const o of [mill, t.spout, ...t.water, ...t.puffs]) if (o) o.userData.dyn = true;
+//    루프: 분수 · 굴뚝이 GLB 면 물줄기 · 연기를 건너뛴다. 물 높이를 인덱스(i ? 0.06 : 0.62)로 정하지 않는다 (분수가 빠지면 연못이 뜬다)
+if (t.spout) t.spout.scale.y = 0.6 + Math.sin(t.time * 6) * 0.08;
+t.water.forEach((m, i) => { m.position.y = m.userData.y0 + Math.sin(t.time * 2 + i) * 0.015; });
+t.puffs.forEach((p, i) => { p.visible = !!t.chimney; if (!t.chimney) return; /* 지금 코드 그대로 */ });
+// 8) 구역 카드(select)에 단계 줄
+((i) => h('p', { class: 'move stage' }, h('b', {}, '단계 '), !i.open ? '잠겨 있어요' : `${i.name} ${i.stage}/${i.max}단계 · ${i.next ? `다음: ${i.next.hint} (${i.next.label} ${i.next.have}/${i.next.need})` : '다 자랐어요'}`))(t.layer.info(z.id))
+// 9) disposeGL: t.kit.dispose() 다음
+t.layer?.dispose();
 ```
+
+바닥 교체 실측 (2026-12-14, 후반 상태, 같은 워크트리 + 위 아홉 군데, 테스트 meshopt GLB 를 `page.route` 로 끼움):
+
+| 경우 | 바닥 교체 | 물줄기 · 연기 | 연못 물 높이 | 오류 · 경고 | 마을 닫기 |
+| --- | --- | --- | --- | --- | --- |
+| `ready` 비어 있음 (지금) | 3곳 모두 코드 도형 | 그대로 | 0.06 | 0 · 0 | 자원 해제 |
+| 밀밭 · 베이커리 · 분수 GLB | 3곳 모두 GLB (코드 도형 안 그림) | 꺼짐 | 0.06 (인덱스 버그 없음) | 0 · 0 | 자원 해제 |
+| 분수만 깨진 파일 | 분수는 코드 분수 | 그대로 | 0.06 | 0 · 경고 1줄 | 자원 해제 |
 
 실측 (데스크톱 1280×720, 후반 상태 = 모든 구역 3단계, 소품 27종):
 

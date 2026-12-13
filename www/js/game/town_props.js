@@ -96,7 +96,8 @@ const RECIPES = {
   },
   lot_planters: (P) => { for (const x of [-1.5, -0.5, 0.5, 1.5]) { P.add(P.kitCyl, POT, [x, 0.22, 0], [0.22, 0.44, 0.22]); P.ball(x, 0.62, 0, 0.3, LEAF); } },
   // 분수 광장
-  plaza_flowerbeds: (P) => { for (const s of [-1, 1]) { const x = s * 2.9; P.block(x, 0, 3.2, 0.8, 0.18, '#e2d2b6'); P.block(x, 0, 3.0, 0.6, 0.22, '#8a5a3a'); P.flowers(x, 0, 2.7, 0.5, 0.25, 8); } },
+  // 가운데 3.6 은 비운다: 광장 길 · 손님이 쉬는 자리 (tools/town_content.test.mjs 동선 겹침 0)
+  plaza_flowerbeds: (P) => { for (const s of [-1, 1]) { const x = s * 3.15; P.block(x, 0, 2.7, 0.8, 0.18, '#e2d2b6'); P.block(x, 0, 2.5, 0.6, 0.22, '#8a5a3a'); P.flowers(x, 0, 2.2, 0.5, 0.25, 7); } },
   plaza_balloon_cart: (P) => {
     P.block(0, 0, 1.1, 0.7, 0.45, '#f59a8a', 0.3); P.block(0, 0, 1.2, 0.8, 0.06, CREAM, 0.75);
     for (const x of [-0.4, 0.4]) P.add(P.kitCyl, '#5d5d6b', [x, 0.18, 0.36], [0.18, 0.05, 0.18], [Math.PI / 2, 0, 0]);

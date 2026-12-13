@@ -131,7 +131,10 @@ try {
     for (const id of ['latte', 'mocha', 'berry', 'mint', 'star']) if (!g.S.helpers[id]) { g.S.helpers[id] = true; g.G.addHelperActor(id); }
     const box = (a, hgt, wd) => ({ l: a.x - wd / 2, r: a.x + wd / 2, t: a.y - hgt, b: a.y });
     const hit = (p, q) => p.l < q.r - 4 && q.l < p.r - 4 && p.t < q.b - 4 && q.t < p.b - 4;
-    let worst = null, frames = 0, maxGuests = 0, maxHelpers = 0, badges = 0;
+    let worst = null, frames = 0, maxGuests = 0, maxHelpers = 0, badges = 0, talk = 0, bubbleHit = null;
+    // 말풍선(render.js speech): 글자 폭 + 28, 머리 위 8~44px. 손님 · 고양이 · 직원 · 알바생 말풍선끼리도 안 겹친다
+    const ctx = document.createElement('canvas').getContext('2d'); ctx.font = '18px sans-serif';
+    const bub = (a, hgt) => { if (!a?.bubble) return null; const wd = ctx.measureText(a.bubble).width + 28, top = a.y - hgt; return { l: a.x - wd / 2, r: a.x + wd / 2, t: top - 44, b: top - 8, s: a.bubble }; };
     const seen = new Set();
     for (let i = 0; i < 4800; i++) {
       g.G.update(0.05); frames++;
@@ -144,18 +147,23 @@ try {
         for (let b = a + 1; b < cs.length; b++) if (hit(cs[a], cs[b])) worst ||= { i, what: 'guest-guest', c: w.customers.map((c) => [c.state, Math.round(c.x), Math.round(c.y)]) };
         for (const o of others) if (hit(cs[a], o)) worst ||= { i, what: 'guest-other', c: [w.customers[a].state, Math.round(w.customers[a].x), Math.round(w.customers[a].y)], o };
       }
+      const bs = [...w.customers.map((c) => bub(c, 138)), bub(w.cat, 190), ...Object.values(w.staff).map((a) => bub(a, 150)), ...Object.values(w.helpers).map((a) => bub(a, 138))].filter(Boolean);
+      if (bs.length) talk++;
+      for (let a = 0; a < bs.length; a++) for (let b = a + 1; b < bs.length; b++) if (bs[a].l < bs[b].r && bs[b].l < bs[a].r && bs[a].t < bs[b].b && bs[b].t < bs[a].b) bubbleHit ||= { i, a: bs[a], b: bs[b] };
     }
     g.S.gold += 1e7; badges = Object.keys(g.S.stations).filter((st) => g.G.upgradeBadge() === st).length; g.S.gold -= 1e7;
     for (let i = 0; i < 6; i++) g.UI.toast('알림 ' + i);
     const toasts = document.querySelectorAll('#toasts .toast').length;
-    return { worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
+    return { worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
   });
   assert.ok(overlap.maxHelpers <= 2 && overlap.shifts >= 3, '알바생은 두 자리에서 교대: ' + JSON.stringify([overlap.maxHelpers, overlap.shifts]));
   assert.equal(overlap.badges, 1, '업그레이드 배지는 하나만');
   assert.ok(overlap.toasts <= 3, '토스트는 최근 3개만: ' + overlap.toasts);
   assert.equal(overlap.worst, null, '겹침: ' + JSON.stringify(overlap.worst));
+  assert.equal(overlap.bubbleHit, null, '말풍선 겹침: ' + JSON.stringify(overlap.bubbleHit));
+  assert.ok(overlap.talk > 100, '말풍선이 실제로 떴다: ' + overlap.talk);
   assert.ok(overlap.maxGuests >= 2, '손님이 여러 마리 와도');
-  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
+  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
 
   // 내 고양이: 쓰다듬기(하트 사용) / 간식 / 꾸미기
   await p.evaluate(() => { __game.S.cat.petEnergy = 10; __game.G.world.customers.length = 0; const c = __game.G.world.cat; c.state = 'idle'; c.sortY = null; c.gift = 0; c.play = 0; c.t = 99; c.x = 300; c.y = 670; });

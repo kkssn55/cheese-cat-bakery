@@ -1,0 +1,36 @@
+// 마을 화면(ui/town.js, 마을 브랜치)에 구역 콘텐츠를 붙이는 한 곳. 통합 때 ui/town.js 는 이 파일만 부른다.
+//   구역 단계 소품 27종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 마을 분수)
+//   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
+// 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
+import { TOWN_ZONE_IDS, TOWN_BASE, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';
+import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, disposeTownGLBs } from './town_props.js';
+
+/**
+ * @param THREE three.js 모듈
+ * @param S 게임 상태 (읽기만)
+ * @param opts.mat 마을 재질 함수(ui/town.js makeKit 의 kit.mat) — 주면 소품이 마을과 재질을 같이 써서 draw call 이 덜 는다
+ * @param opts.base 모델 폴더 (기본 assets/models/)
+ * @returns {Promise<{
+ *   props: import('three').Group, base: Record<string, import('three').Group|null>, useCode: (id: string) => boolean,
+ *   ids: string[], src: Record<string, 'glb'|'code'>, loaded: string[], failed: [string, string][],
+ *   info: (zoneId: string) => object, open: (zoneId: string) => boolean, dispose: () => void }>}
+ *   base[id] 는 GLB 가 있고 지금 보이는 바닥 교체만 Group, 나머지는 null. useCode(id) 가 true 면 마을이 원래 코드 도형을 그린다.
+ */
+export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' } = {}) {
+  const loaded = await loadTownGLBs(THREE, { base });
+  const kit = townPropKit(THREE, mat ? { mat } : {});
+  const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z));
+  const { group, src } = buildTownProps(THREE, kit, ids, loaded.glbs);
+  group.name = 'townProps';
+  const baseObjs = Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [id, null]));
+  for (const z of TOWN_ZONE_IDS) for (const id of zoneBase(S, z)) baseObjs[id] = buildTownBase(THREE, id, loaded.glbs);
+  for (const [id, o] of Object.entries(baseObjs)) src[id] = o ? 'glb' : 'code';
+  let gone = false;
+  return {
+    props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed,
+    useCode: (id) => !baseObjs[id],
+    info: (z) => zoneInfo(S, z),
+    open: (z) => zoneOpen(S, z),
+    dispose() { if (gone) return; gone = true; kit.dispose(); disposeTownGLBs(loaded.glbs); },
+  };
+}

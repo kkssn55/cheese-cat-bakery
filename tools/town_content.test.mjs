@@ -10,7 +10,8 @@ import {
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
-import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris } from './check_glb.mjs';
+import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS } from './check_glb.mjs';
+import { NODES, ROADS, LANE_MAX, REST, BODY_R } from './fixtures/town_walk.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const ROAD_Z = 3, ROAD_X = 3, ROAD_HALF = 2; // data/town.js: 큰길(동서) z = 3 · 남쪽 길 x = 3 · 폭 4
@@ -167,7 +168,7 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
 });
 
 test('구역 바닥 교체: 밀밭 플롯(town_farm_wheat)은 농장 0단계 밀밭 자리 · 길 밖 · 열려 있으면 보인다', () => {
-  assert.deepEqual(Object.keys(TOWN_BASE), ['farm_wheat']);
+  assert.deepEqual(Object.keys(TOWN_BASE), ['farm_wheat', 'bakery_building', 'plaza_fountain']);
   const b = TOWN_BASE.farm_wheat, [x0, z0, x1, z1] = ZONE_RECT.farm;
   assert.equal(ZONE_STAGES.farm.stages[b.stage].name, '밀밭', '농장 0단계 = 밀밭');
   assert.ok(!TOWN_PROPS.farm_wheat, '27종 소품과 이름이 겹치지 않는다');
@@ -184,4 +185,56 @@ test('구역 바닥 교체: 밀밭 플롯(town_farm_wheat)은 농장 0단계 밀
   assert.deepEqual(zoneBase(fresh(), 'park'), []);
   assert.equal(townTris(townPropSlot('farm_wheat')), b.tris);
   assert.equal(SLOT_FILES.town_farm_wheat, 'town_farm_wheat.glb');
+});
+
+test('구역 바닥 교체: 베이커리 건물 외관 · 마을 분수는 잠겨 있어도 보이고, 원래 코드 도형 자리에 맞고, 땅 소품과 안 겹친다', () => {
+  const B = TOWN_BASE.bakery_building, F = TOWN_BASE.plaza_fountain;
+  // ui/town.js: 베이커리 몸 9×6 · 지붕 9.8×6.8 (중심 -9.5, -9.2), 차양 · 간판이 앞으로 z -5.3 까지 / 분수 수반 반지름 2.4 · 물줄기 꼭대기 2.8 (중심 12.5, -7.5)
+  const [b0, bz0, b1, bz1] = footBox(B);
+  assert.ok(b0 <= -14.4 + 0.01 && b1 >= -4.6 - 0.01 && bz0 <= -12.6 + 0.01 && bz1 >= -5.3 - 0.01, '베이커리 지붕 · 차양을 덮는다');
+  assert.ok(bz1 < -4.4 - BODY_R, '문 앞(손님이 서는 곳)은 비운다');
+  const [f0, fz0, f1, fz1] = footBox(F);
+  assert.ok(f0 <= 12.5 - 2.4 && f1 >= 12.5 + 2.4 && fz0 <= -7.5 - 2.4 && fz1 >= -7.5 + 2.4 && F.h >= 2.8, '분수 수반 · 물줄기를 덮는다');
+  for (const [id, d] of Object.entries(TOWN_BASE)) {
+    const [x0, z0, x1, z1] = ZONE_RECT[d.zone], [a0, c0, a1, c1] = footBox(d);
+    assert.ok(a0 >= x0 && a1 <= x1 && c0 >= z0 && c1 <= z1, `${id}: 자기 구역 안`);
+    for (const [pid, p] of Object.entries(TOWN_PROPS).filter(([, p]) => p.zone === d.zone && p.foot && p.mount !== 'wall' && !(p.inField && id === 'farm_wheat')))
+      assert.ok(!overlap(footBox(d), footBox(p)), `${id} 와 ${pid} 가 겹친다`);
+    assert.ok(d.tris >= TOWN_TRIS && d.mb <= 3 && d.replaces, `${id}: 면수 · 용량 상한 · 폴백 도형이 적혀 있다`);
+  }
+  const locked = fresh();
+  assert.equal(zoneStage(locked, 'plaza'), -1, '새 게임: 광장 잠김');
+  assert.deepEqual(zoneBase(locked, 'plaza'), ['plaza_fountain'], '잠겨 있어도 분수는 마을이 늘 그리는 것 → 바닥 교체도 그대로');
+  assert.deepEqual(zoneBase(locked, 'bakery'), ['bakery_building']);
+  for (const id of ['bakery_building', 'plaza_fountain']) assert.equal(SLOT_FILES[townPropSlot(id)], townPropFile(id));
+});
+
+test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 포함)과 쉬는 자리에 소품 · 바닥 교체 건물이 하나도 안 걸린다', () => {
+  // 길: 중심선 ± (차선 0.95 + 몸 0.4), 쉬는 자리: 노드 ± (흩어지는 폭 + 몸 0.4). 마을 브랜치 e8c4f24 의 걷기 규칙 그대로(tools/fixtures/town_walk.mjs)
+  const band = LANE_MAX + BODY_R, deg = (n) => ROADS.filter((r) => r.includes(n)).length;
+  const walk = [
+    ...ROADS.map(([a, b]) => {
+      const [p, q] = [NODES[a], NODES[b]], vertical = p[0] === q[0];
+      const ext = (n) => (deg(n) >= 3 ? band : BODY_R); // 갈림길: 차선이 돌아 나감 · 막다른 끝: 몸만큼
+      const lo = p[vertical ? 1 : 0] <= q[vertical ? 1 : 0] ? a : b, hi = lo === a ? b : a;
+      const along = [NODES[lo][vertical ? 1 : 0] - ext(lo), NODES[hi][vertical ? 1 : 0] + ext(hi)], side = [p[vertical ? 0 : 1] - band, p[vertical ? 0 : 1] + band];
+      return [`길 ${a}-${b}`, vertical ? [side[0], along[0], side[1], along[1]] : [along[0], side[0], along[1], side[1]]];
+    }),
+    ...Object.entries(REST).map(([n, [sx, sz]]) => [`쉬는 곳 ${n}`, [NODES[n][0] - sx - BODY_R, NODES[n][1] - sz - BODY_R, NODES[n][0] + sx + BODY_R, NODES[n][1] + sz + BODY_R]]),
+  ];
+  for (const [a, b] of ROADS) assert.ok(NODES[a][0] === NODES[b][0] || NODES[a][1] === NODES[b][1], `길 ${a}-${b} 는 축에 나란하다 (상자 판정이 정확)`);
+  // 땅에 놓이는 것: 소품(벽 · 공중 · 물 위 · 지나가는 아치 제외), 가운데가 트인 꽃길(gap)은 두 조각으로
+  const solids = [];
+  for (const [id, p] of Object.entries(TOWN_PROPS)) {
+    if (!p.foot || p.mount === 'wall' || p.mount === 'air' || p.walkThrough) continue;
+    if (p.gap) {
+      const half = (p.foot[0] - p.gap) / 2, off = p.gap / 2 + half / 2;
+      for (const s of [-1, 1]) solids.push([id, footBox({ ...p, at: [p.at[0] + s * off, p.at[1]], foot: [half, p.foot[1]] })]);
+    } else solids.push([id, footBox(p)]);
+  }
+  for (const [id, d] of Object.entries(TOWN_BASE)) solids.push([id, footBox(d)]);
+  const hits = [];
+  for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
+  assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
+  assert.equal(solids.length, 22 + 1 + 3, '땅 · 물 위 소품 22(꽃길은 두 조각) + 바닥 교체 3 을 모두 검사했다');
 });

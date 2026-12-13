@@ -1,4 +1,4 @@
-// 손님 파츠 시트(Gemini 27~44) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~44)".
+// 손님 파츠 시트(Gemini 27~47) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~47)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
@@ -25,6 +25,10 @@ export const GUEST_SHEETS = [
   { sheet: 42, id: 'giraffe',  name: '기린',         hint: '가게를 3단계로 넓히면',     cond: (S) => (S.shopLv || 1) >= 3 },
   { sheet: 43, id: 'elephant', name: '코끼리',       hint: '빵을 1,000개 팔면',        cond: (S) => (S.stats.sold || 0) >= 1000 },
   { sheet: 44, id: 'wolf',     name: '아기 늑대',    hint: '오븐 러시를 열 판 하면',   cond: (S) => (S.stats.rush || 0) >= 10 },
+  // 45~47: 33 펭귄 · 34 수달 · 35 사슴의 아기 손님. 어른 손님과 다른 조건으로 따로 찾아온다
+  { sheet: 45, id: 'baby_otter',   name: '아기 수달', hint: '알바생을 두 명 들이면',         cond: (S) => Object.values(S.helpers || {}).filter(Boolean).length >= 2 },
+  { sheet: 46, id: 'baby_deer',    name: '아기 사슴', hint: '포토카드를 다섯 장 모으면',     cond: (S) => Object.keys(S.cards || {}).length >= 5 },
+  { sheet: 47, id: 'baby_penguin', name: '아기 펭귄', hint: '우리 고양이 호감도가 Lv.4 가 되면', cond: (S) => (S.cat?.level || 1) >= 4 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

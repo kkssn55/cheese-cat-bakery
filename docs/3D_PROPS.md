@@ -142,7 +142,9 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
 | 마을 구역 소품 27종 (등불 · 화단 · 노점 · 온실 · 시소 …) | 저장소 밖 | `www/assets/models/town_<소품>.glb` + `town.json` 의 `ready` | `node tools/check_glb.mjs <파일> --slot town_<소품>` | 아래 "마을 구역 소품" |
 | 마을 밀밭 플롯 (Tripo `wheat_farm_plot_low.glb` 7.1 MB) | 저장소 밖 | `www/assets/models/town_farm_wheat.glb` + `town.json` 의 `ready` 에 `farm_wheat` | `node tools/check_glb.mjs town_farm_wheat.glb --slot town_farm_wheat` | 아래 "구역 바닥 교체 — 밀밭 플롯" |
-| 손님 파츠 시트 27~44 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린 · 코끼리 · 아기 늑대) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~44)" |
+| 마을 베이커리 건물 외관 (Tripo 생성 중) | 저장소 밖 | `www/assets/models/town_bakery_building.glb` + `ready` 에 `bakery_building` | `node tools/check_glb.mjs town_bakery_building.glb --slot town_bakery_building` | 아래 "베이커리 건물 외관 · 마을 분수" |
+| 마을 분수 (Tripo 생성 중) | 저장소 밖 | `www/assets/models/town_plaza_fountain.glb` + `ready` 에 `plaza_fountain` | `node tools/check_glb.mjs town_plaza_fountain.glb --slot town_plaza_fountain` | 아래 "베이커리 건물 외관 · 마을 분수" |
+| 손님 파츠 시트 27~47 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린 · 코끼리 · 아기 늑대 · 아기 수달 · 아기 사슴 · 아기 펭귄) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~47)" |
 
 - 아트 에셋은 Antigravity 담당이 기본이다. 반입 전에 이슈로 선점한다 (`area:art`, AGENTS.md 3.1 · 7장).
 - 파일명은 소문자 `snake_case`, 공백 · 한글 금지, `_v2` · `_final` 금지. 한 파일 10 MB 이하.
@@ -211,9 +213,9 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 - `headOffset` / `headScale`: 액세서리(꽃핀 · 안경 · 왕관)가 놓일 머리 중심과 크기 보정.
 - 권장: 머리가 몸보다 큰 아기 비율, **작은 점눈 · 작은 동공**(큰 눈알 금지, 검은 고양이도 눈동자가 보이게), 매끈한 무광 텍스처(금속성 · 번들거림 금지), 5만 삼각형 이하, 텍스처 1024.
 
-## 손님 파츠 시트 (27~44)
+## 손님 파츠 시트 (27~47)
 
-Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격(작은 점눈 · 얼룩 없음), 33~36 은 생성 완료 · 다운로드됨(검수 전), 38~41 은 생성 · 다운로드 · 작은 점눈 합격(2026-12-13 23:18 전달), 43 코끼리 · 44 아기 늑대도 생성 · 다운로드 · 작은 점눈 합격(23:42 · 12-14 00:05 전달, 둘 다 워터마크 크롭 필요), 37 양 · 42 기린은 생성 중이다.
+Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격(작은 점눈 · 얼룩 없음), 33~36 은 생성 완료 · 다운로드됨(검수 전), 38~41 은 생성 · 다운로드 · 작은 점눈 합격(2026-12-13 23:18 전달), 43 코끼리 · 44 아기 늑대 · 45 아기 수달 · 46 아기 사슴 · 47 아기 펭귄도 생성 · 다운로드 · 작은 점눈 합격(23:42 · 12-14 00:05 · 00:18 전달, 모두 워터마크 크롭 필요), 37 양 · 42 기린은 생성 중이다.
 **모든 시트에 우하단 작은 반짝이 워터마크가 있다고 보고 반입할 때 잘라 낸다.** 반입 전제는 네 가지: 작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭 · 한 파일 10 MB 이하(아래 "검수 기준" · "파일명 규칙"). 작은 점눈 합격으로 전달받은 시트도 반입할 때 `check_guest_parts` 와 눈 검수를 똑같이 다시 한다.
 지금 저장소에는 시트도 파츠도 없다(전부 미반입). 파일이 없어도 게임은 지금 손님 그대로 돈다. 실제 그림이 오기 전에는 가짜 그림을 넣지 않는다.
 
@@ -237,8 +239,11 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 42 | 기린 | `giraffe` | `sheet42_giraffe.png` + `.json` | `www/assets/img/guests/giraffe/` | 새 손님 · "가게를 3단계로 넓히면" | 생성 중 |
 | 43 | 코끼리 | `elephant` | `sheet43_elephant.png` + `.json` | `www/assets/img/guests/elephant/` | 새 손님 · "빵을 1,000개 팔면" (누적 판매) | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
 | 44 | 아기 늑대 | `wolf` | `sheet44_wolf.png` + `.json` | `www/assets/img/guests/wolf/` | 새 손님 · "오븐 러시를 열 판 하면" | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
+| 45 | 아기 수달 | `baby_otter` | `sheet45_baby_otter.png` + `.json` | `www/assets/img/guests/baby_otter/` | 새 손님 · "알바생을 두 명 들이면" (34 수달과 따로) | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
+| 46 | 아기 사슴 | `baby_deer` | `sheet46_baby_deer.png` + `.json` | `www/assets/img/guests/baby_deer/` | 새 손님 · "포토카드를 다섯 장 모으면" (35 사슴과 따로) | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
+| 47 | 아기 펭귄 | `baby_penguin` | `sheet47_baby_penguin.png` + `.json` | `www/assets/img/guests/baby_penguin/` | 새 손님 · "우리 고양이 호감도가 Lv.4 가 되면" (33 펭귄과 따로) | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
 
-- 해금은 인게임 진행(방문 수 · 청결 · 밤 · 꾸미기 · 러시 · 직원 · 가게 확장 · 쓰다듬기 · 캣타워 · 출석 · 레시피 · 먼지 치우기 · 누적 골드 · 누적 판매 · 러시 판 수)으로만 한다. 광고 · 결제 · 뽑기와 묶지 않는다.
+- 해금은 인게임 진행(방문 수 · 청결 · 밤 · 꾸미기 · 러시 · 직원 · 가게 확장 · 쓰다듬기 · 캣타워 · 출석 · 레시피 · 먼지 치우기 · 누적 골드 · 누적 판매 · 러시 판 수 · 알바생 수 · 포토카드 수 · 호감도)으로만 한다. 해금 조건은 손님끼리 겹치지 않는다(`check_guest_parts.test`). 광고 · 결제 · 뽑기와 묶지 않는다.
 - 코끼리(43)는 옆으로 넓다: 폭 124 안으로 키를 낮춰 그린다(`guestHeight`, 여우와 같은 규칙). 코 · 귀는 `head` 파츠 안에 그려져 있거나 `trunk` · `ear_l` · `ear_r` 로 따로 떼어도 된다.
 - 기린(42)은 키가 크다: 다른 손님처럼 그림 높이 138 · 폭 124 상자 안으로 줄여 그린다(`guestHeight`). 목이 길어 작아 보이면 `rig.json` 의 `size` 를 세로로 길게 두고 머리 쪽을 크게 그린 원본을 받는다(게임이 상자를 키우지 않는다 — 옆자리와 겹침 0 규칙).
 - 손님은 분위기 연출만 한다: 주문 말풍선 · 시간 압박 없이 빵을 둘러보다 하나 들고 나간다. 메인은 차분한 꾸미기 · 경영(8초에 1코인, 오프라인 8시간)이고 주문을 쳐내는 건 따로 고르는 1분(60초) 오븐 러시뿐이다.
@@ -346,10 +351,12 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 
 ### 소품 검수 (눈으로)
 
-- [ ] 마을 말투: 둥근 모서리 · 파스텔 · 단순한 덩어리 (사실적 질감 · 글자 · 로고 없음)
+- [ ] 마을 말투: 둥근 모서리 · 단순한 덩어리 · 마을과 같은 따뜻한 색 (파스텔 톤은 아이콘에만, 사실적 질감 · 글자 · 로고 없음)
 - [ ] 바닥이 평평하고 원점(바닥 가운데)에 서 있다 · 앞(+Z)이 큰길 쪽
 - [ ] 무광 (금속 · 플라스틱 광택 없음), 발광은 등불 · 전구에만
 - [ ] 위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)
+- [ ] 매끈한 메시 · 텍스처: 각진 로우폴리 면 · 깨진 곡면 · 얼룩진 텍스처면 탈락
+- [ ] 동물 장식(간판 고양이 등)이 있으면 작은 점눈 · 작은 동공 (큰 눈알 탈락)
 
 ### 슬롯 표
 
@@ -384,6 +391,28 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 이웃 마을 | 3 | 빨랫줄 | `town_homes_clothesline` · `town_homes_clothesline.glb` | 땅 | 1.9×0.3 · 1.5 |
 
 - 놓는 곳이 '땅'인 소품은 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품과 안 겹침(`tools/town_content.test.mjs`). 마을 화면에 붙여 본 실측(통합 미리보기): 기본 건물과 겹침 0(벽 · 지붕에 붙는 소품과 밭 속 허수아비 제외), 걷는 캐릭터가 소품 바닥에 들어간 표본 0/669.
+
+### 구역 바닥 교체 슬롯 (`TOWN_BASE`)
+
+27종 소품은 구역 단계가 오르면 '더해지는' 것이고, 바닥 교체 슬롯은 마을 화면(`ui/town.js`)이 **이미 코드 도형으로 그리는 건물 · 바닥을 GLB 하나로 바꾸는** 자리다 (`data/town_content.js` `TOWN_BASE`, `game/town_props.js` `buildTownBase`, 마을 연결은 `game/town_layer.js` `createTownLayer`).
+GLB 가 없거나 · 깨졌거나 · `town.json` 의 `ready` 에 없으면 마을이 원래 코드 도형(아래 '폴백 도형')을 그대로 그린다. 검사 · 눈 검수는 소품과 같다(위 "소품 검수" 6항목).
+
+| 슬롯 → 파일 (`www/assets/models/`) | 무엇 | 받을 모델 | 자리 (중심 · 바닥 · 높이) | 면수 권장 | 용량 권장 / 상한 | 폴백 도형 (지금 마을 코드) | 보이는 때 |
+| --- | --- | --- | --- | ---: | --- | --- | --- |
+| `town_farm_wheat` → `town_farm_wheat.glb` | 밀밭 플롯 | `wheat_farm_plot_low.glb` 7.1 MB · 10,322 면 (다운로드됨) | (-27.5, -9.0) · 6.2×7.7 · 0.9 | 12,000 | 2 MB / 10 MB | 밀밭 6줄 | 농장 0단계부터 |
+| `town_bakery_building` → `town_bakery_building.glb` | 베이커리 건물 외관 | Tripo 생성 중 | (-9.5, -8.95) · 9.8×7.3 · 6.6 | 20,000 | 3 MB / 10 MB | 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 | 늘 (구역 잠금과 무관) |
+| `town_plaza_fountain` → `town_plaza_fountain.glb` | 마을 분수 | Tripo 생성 중 | (12.5, -7.5) · 4.8×4.8 · 2.8 | 10,000 | 2 MB / 10 MB | 수반 · 물 · 기둥 · 접시 · 물줄기 (광장 바닥 · 가로등 · 벤치는 그대로) | 늘 (광장이 잠겨 있어도) |
+
+- 면수 · 용량 권장을 넘으면 `check_glb` 경고, 10 MB · 30만 면을 넘으면 반입 불가. 받은 이름 그대로는 파일명 규칙 위반 → 슬롯 이름으로 바꿔서 넣는다.
+- 세 자리 모두 손님 · 내 고양이 · 수레 동선(길 차선 · 쉬는 자리)과 겹치지 않는다 (`town_content.test` "동선 겹침 0", 마을 브랜치 e8c4f24 걷기 규칙 사본 `tools/fixtures/town_walk.mjs`).
+- 가짜 GLB 는 넣지 않는다. 지금 `town.json` 의 `ready` 는 비어 있어 세 자리 모두 폴백 도형이다.
+
+### 베이커리 건물 외관 · 마을 분수 (Tripo 생성 중)
+
+- **베이커리 건물 외관** `town_bakery_building.glb`: 앞(+Z)이 문 · 큰길 쪽. 문 가운데가 로컬 x 0 에 오고 정면 벽이 바닥 상자 앞쪽 안에 있어야 한다(마을 좌표 z ≈ -6.2, 문 앞에서 손님이 서는 자리 z -4.4 는 비운다). 벽에 붙는 소품(문 옆 등불 · 창가 꽃 상자 · 지붕 빵 간판)은 코드 건물 정면에 맞춰 놓여 있다 → GLB 정면이 다르면 그 소품의 `at` 을 함께 옮긴다. 간판 글자는 마을이 따로 그리므로 모델에 글자 · 로고가 없어야 한다.
+- **마을 분수** `town_plaza_fountain.glb`: 둥근 수반 + 가운데 기둥 · 물줄기. 광장 바닥판 · 가로등 6개 · 벤치 3개는 마을이 계속 그리므로 모델에 넣지 않는다. 물은 무광 하늘색 면으로(투명 · 반사 재질 불가 — 금속 · 광택 경고). 코드 분수의 물결 · 물줄기 움직임은 GLB 에는 붙지 않는다(정지 모델).
+- **탈락 기준 (눈으로, 하나라도면 넣지 않는다):** 각진 로우폴리 면 · 계단처럼 깨진 곡면 · 얼룩지거나 번진 텍스처 / 간판 고양이 등 동물 장식의 큰 눈알 · 반짝이 눈 / 금속 · 플라스틱 광택 / 파스텔 톤으로 씻긴 색(파스텔은 아이콘에만) / 글자 · 로고. 매끈한 메시 · 매끈한 무광 텍스처여야 한다.
+- **넣는 법:** 이름을 슬롯 이름으로 바꾸고 → `npx -y @gltf-transform/cli@4 optimize <받은>.glb town_<슬롯>.glb --texture-size 1024 --compress meshopt` → `node tools/check_glb.mjs town_<슬롯>.glb --slot town_<슬롯>` → `node tools/glb_preview.mjs town_<슬롯>.glb` 로 눈 검수 → `www/assets/models/` 에 복사하고 `town.json` 의 `ready` 에 `bakery_building` / `plaza_fountain` → `node tools/town_props_test.mjs`.
 
 ### 구역 바닥 교체 — 밀밭 플롯 (`town_farm_wheat`)
 
