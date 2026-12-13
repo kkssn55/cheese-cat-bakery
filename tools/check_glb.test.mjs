@@ -52,3 +52,14 @@ test('용량 10 MB 초과 · Draco 는 반입 불가', () => {
   const draco = inspectGLB(glb('pet_cat.glb', { extensionsUsed: ['KHR_draco_mesh_compression'], extensionsRequired: ['KHR_draco_mesh_compression'], materials: [{ pbrMetallicRoughness: { metallicFactor: 0 } }] }));
   assert.ok(draco.errors.some((e) => e.includes('Draco')));
 });
+
+test('리깅 GLB(Tripo 리깅본 형태): 본 · 클립을 찾고 반입 가능, 반입 금지 목록이 문서에 있다', async () => {
+  const { makeRiggedCatGLB } = await import('./fixtures/make_glb.mjs');
+  const f = path.join(tmp, 'pet_cat_choco.glb'); fs.writeFileSync(f, makeRiggedCatGLB());
+  const r = inspectGLB(f, { slot: 'pet_cat_choco' });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.info.bones, { head: 'Head', neck: 'Neck', earL: 'Ear_L', earR: 'Ear_R', tail: 2 }); assert.equal(r.info.joints, 7); assert.deepEqual(r.info.animations, ['Idle', 'Jump']);
+  const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
+  assert.match(doc, /치즈 태비 스마트 메시 4종[^\n]*반입 금지[^\n]*큰 눈알/, '치즈 태비 스마트 메시 4종 = 반입 금지(큰 눈알 지오메트리)');
+  for (const c of ['pet_cat_choco', 'pet_cat_milk', 'pet_cat_calico']) assert.match(doc, new RegExp(`\`${c}\` → \`www/assets/models/${c}\\.glb\``), `${c} 반입 자리`);
+});

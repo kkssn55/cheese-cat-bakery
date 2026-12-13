@@ -214,6 +214,8 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     pet, look, release, cheer, setAccessory,
     isGLB: !!rig.isGLB,
     coat,
+    /** 반입 확인 · 테스트용: GLB 리그에서 찾아 쓰는 본 · 클립 이름 (코드 고양이면 null) */
+    rigInfo: rig.isGLB ? { neck: rig.neck?.name || null, earL: rig.earL?.name || null, earR: rig.earR?.name || null, tail: rig.tail.map((b) => b.name), clips: rig.clips, idle: rig.idleClip, blink: !!rig.hasBlink } : null,
     get purr() { return st.purr; },
     /** 테스트/사진용: dt 초만큼 직접 진행 */
     step(dt = 1 / 60) { frame(dt); },
@@ -444,9 +446,11 @@ async function buildGLBCat(THREE, kit, cfg) {
   const top = 3.3;
   return {
     isGLB: true, root, body, neck, earL, earR, tail, pickables, mixer, play,
+    clips: gltf.animations.map((a) => a.name), idleClip: actions?.idle?.name || null,
     anchors: { head, chest },
     zoneOf: (hit) => (hit.point.y > top * 0.52 ? 'head' : hit.point.y < top * 0.14 ? 'paw' : 'body'),
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
+    hasBlink: blinkTargets.length > 0,
     setEye(c) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); },
   };
 }
