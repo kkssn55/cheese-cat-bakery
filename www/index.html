@@ -2,18 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#fde3c8">
   <title>치즈냥 베이커리</title>
-  <meta name="claude:search" content="치즈냥 베이커리는 가로 화면 고양이 베이커리 타이쿤 게임입니다. 재료를 모아 빵을 굽고 동물 손님에게 팔아 설비를 업그레이드하고 고양이 직원을 고용하며, 내 고양이를 쓰다듬고 간식을 주고 꾸미고 포토카드를 모읍니다. 동글동글한 손그림 파스텔 스타일이며 낮밤 변화와 사진 모드가 있는 방치형 경영 육성 게임입니다.">
   <link rel="icon" href="assets/img/icon.png">
   <link rel="stylesheet" href="css/style.css">
-  <!-- 3D 소품용 three.js (props3d.js 가 필요할 때만 동적 import) -->
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
-  </script>
 </head>
 <body>
+  <div id="backdrop"></div>
   <!-- 1280x720(16:9) 논리 해상도 스테이지. main.js 가 화면에 맞춰 스케일한다. -->
   <div id="stage">
     <canvas id="scene"></canvas>
@@ -33,7 +29,6 @@
     <div id="layer-modal"></div>
     <div id="loading">빵 굽는 중…</div>
   </div>
-  <div id="rotate-hint">화면을 가로로 돌려 주세요</div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

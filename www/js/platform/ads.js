@@ -9,7 +9,7 @@ async function nativeRewarded(placement) {
   return true;
 }
 
-// 웹(개발) 환경: 가짜 광고 화면을 잠깐 보여준다
+// 개발용 브라우저 미리보기: 가짜 광고 화면을 잠깐 보여준다
 function fakeAd() {
   return new Promise((resolve) => {
     const el = document.createElement('div');

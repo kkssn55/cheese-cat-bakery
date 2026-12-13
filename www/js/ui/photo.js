@@ -7,6 +7,7 @@ import { W, H } from '../game/layout.js';
 import { world } from '../game/world.js';
 import { render } from '../game/render.js';
 import { h, $ } from './dom.js';
+import { shareImage, haptic } from '../platform/native.js';
 
 const FILTERS = [['none', '기본'], ['warm', '따뜻'], ['dreamy', '몽글'], ['sepia', '세피아']];
 const FRAMES = [['none', '프레임 없음'], ['polaroid', '폴라로이드'], ['sticker', '스티커']];
@@ -109,6 +110,7 @@ function shoot() {
   S.photos.length = Math.min(S.photos.length, PHOTO_MAX);
   saveState();
   sfx.ding();
+  haptic('MEDIUM');
 
   const flash = h('div', { class: 'flash' });
   $('#stage').append(flash);
@@ -118,19 +120,9 @@ function shoot() {
   const el = h('div', { class: 'modal-wrap' }, h('div', { class: 'modal photo-result' },
     h('h2', {}, '찰칵! 앨범에 담았어요'),
     h('img', { src: full, id: 'photo-img' }),
-    h('p', { class: 'fx-line' }, '사진을 길게 눌러 저장할 수도 있어요'),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', id: 'photo-close', onTap: () => el.remove() }, '계속 찍기'),
-      h('button', { class: 'btn', onTap: () => savePhoto(full, name) }, '저장 · 공유')),
+      h('button', { class: 'btn', onTap: () => shareImage(full, name) }, '저장 · 공유')),
   ));
   $('#layer-modal').append(el);
-}
-
-// 웹: 공유 시트(가능하면) 또는 다운로드. 네이티브 갤러리 저장은 Capacitor Filesystem/Share 플러그인 연동 지점.
-async function savePhoto(dataUrl, name) {
-  try {
-    const file = new File([await (await fetch(dataUrl)).blob()], name, { type: 'image/jpeg' });
-    if (navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], title: '치즈냥 베이커리' }));
-  } catch { /* 공유 취소/미지원 → 다운로드로 */ }
-  h('a', { href: dataUrl, download: name }).click();
 }

@@ -1,6 +1,7 @@
 @font-face { font-family: 'Jua'; src: url('../assets/fonts/Jua-Regular.ttf') format('truetype'); font-display: block; }
 
 :root {
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
   --line: #96644a; --ink: #7a4e36; --cream: #fffaf0; --peach: #fde3c8;
   --pink: #f9b3ad; --rose: #f08a7c; --butter: #ffd45e; --mint: #a9d195;
 }
@@ -15,8 +16,8 @@ body, button, input { font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic'
 #hud > *, #layer-pop > *, #layer-modal > * { pointer-events: auto; }
 #loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; background: var(--peach); }
 
-#rotate-hint { display: none; position: fixed; left: 0; right: 0; bottom: 12%; text-align: center; font-size: 20px; }
-body.portrait #rotate-hint { display: block; }
+/* 16:9 보다 넓은 화면(폰)의 좌우 여백을 채우는 배경 */
+#backdrop { position: fixed; inset: -30px; background: url('../assets/img/keyart.jpg') center 60% / cover; filter: blur(22px) saturate(1.05); opacity: .55; }
 
 /* ── 공통 버튼 ── */
 button { border: 0; background: none; font-size: 20px; cursor: pointer; }

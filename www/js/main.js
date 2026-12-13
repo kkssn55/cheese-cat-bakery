@@ -8,23 +8,24 @@ import { handleTap } from './game/input.js';
 import * as UI from './ui/ui.js';
 import { $ } from './ui/dom.js';
 import { OFFLINE_MIN_SEC } from './core/rules.js';
-import { lockLandscape } from './platform/native.js';
+import { initNative, hideSplash, onLifecycle, safeInsets } from './platform/native.js';
 import { initProps3D, updateProps3D } from './game/props3d.js';
-import { inPhotoMode } from './ui/photo.js';
+import { inPhotoMode, exitPhoto } from './ui/photo.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
 
-// 16:9 스테이지를 화면에 맞춰 레터박스로 축소/확대
+// 16:9 스테이지를 세이프 에어리어(노치·홈 인디케이터 제외) 안에 맞춘다. 남는 여백은 #backdrop 이 채운다.
 function fit() {
-  scale = Math.min(innerWidth / W, innerHeight / H);
-  stage.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${(innerHeight - H * scale) / 2}px) scale(${scale})`;
+  const s = safeInsets(), aw = innerWidth - s.l - s.r, ah = innerHeight - s.t - s.b;
+  scale = Math.min(aw / W, ah / H);
+  stage.style.transform = `translate(${s.l + (aw - W * scale) / 2}px, ${s.t + (ah - H * scale) / 2}px) scale(${scale})`;
   ratio = Math.max(1, Math.min(2, Math.round(scale * (devicePixelRatio || 1) * 4) / 4));
   canvas.width = Math.round(W * ratio);
   canvas.height = Math.round(H * ratio);
-  document.body.classList.toggle('portrait', innerHeight > innerWidth * 1.1);
 }
 addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 200));
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!running || inPhotoMode()) return; // 사진 모드에서는 photo.js 가 제스처를 처리
@@ -60,19 +61,26 @@ function startGame() {
   saveState();
 }
 
-// 백그라운드로 가면 저장, 돌아오면 오프라인 보상 계산
-document.addEventListener('visibilitychange', () => {
-  if (!running) return;
-  if (document.hidden) return saveState();
-  if (Date.now() - S.lastSeen >= OFFLINE_MIN_SEC * 1000) {
-    const off = G.applyOffline();
-    if (off.gold > 0) UI.showOffline(off);
-  }
-  saveState();
+// 앱이 백그라운드로 가면 저장, 돌아오면 오프라인 보상 계산. 안드로이드 뒤로 가기는 열린 창부터 닫는다.
+onLifecycle({
+  onPause: () => { if (running) saveState(); },
+  onResume: () => {
+    if (!running) return;
+    if (Date.now() - S.lastSeen >= OFFLINE_MIN_SEC * 1000) {
+      const off = G.applyOffline();
+      if (off.gold > 0) UI.showOffline(off);
+    }
+    last = performance.now();
+    saveState();
+  },
+  onBack: () => {
+    if (inPhotoMode()) { exitPhoto(); return true; }
+    return UI.closeLive();
+  },
 });
-addEventListener('pagehide', () => running && saveState());
 
 async function boot() {
+  initNative();
   fit();
   loadState();
   await Promise.all([loadArt(), document.fonts.load('20px Jua').catch(() => {})]);
@@ -81,10 +89,10 @@ async function boot() {
   $('#loading').remove();
   const title = $('#title');
   title.hidden = false;
+  hideSplash();
   title.addEventListener('pointerdown', async () => {
     if (title.dataset.busy) return;
     title.dataset.busy = '1';
-    lockLandscape();
     if (!S.cat.name) S.cat.name = await UI.askName();
     title.remove();
     startGame();
@@ -92,5 +100,5 @@ async function boot() {
 }
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
-// 디버그/테스트용 (콘솔에서 __game.S.gold += 1000 등)
+// 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
 window.__game = { get S() { return S; }, G, UI };

@@ -1,0 +1,130 @@
+name: iOS · TestFlight
+
+# 빌드 → App Store Connect 업로드(TestFlight). 스토어 심사 제출은 하지 않는다.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'www/**'
+      - 'ios/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'tools/ci/**'
+      - '.github/workflows/ios-testflight.yml'
+
+concurrency:
+  group: ios-testflight-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 최신 정식 Xcode 선택
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: 의존성 설치 + 웹 자산 동기화
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: App Store Connect 키 확인, 번들 ID · 팀 ID 확정
+        id: asc
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: node tools/ci/asc_resolve.mjs
+
+      - name: 버전 · 번들 ID 적용
+        id: ver
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          BUILD=$(date -u +%Y%m%d%H%M)
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = [^;]*;/PRODUCT_BUNDLE_IDENTIFIER = ${{ steps.asc.outputs.bundle_id }};/" ios/App/App.xcodeproj/project.pbxproj
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+
+      # 서명 없이 아카이브하고, 내보낼 때 App Store Connect API 키로 배포 서명(클라우드 관리 인증서)을 받는다.
+      # 개발용 프로파일이 필요 없어서 등록된 기기가 없어도 된다.
+      - name: 아카이브
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -skipPackagePluginValidation \
+            DEVELOPMENT_TEAM=${{ steps.asc.outputs.team_id }} \
+            MARKETING_VERSION=${{ steps.ver.outputs.version }} \
+            CURRENT_PROJECT_VERSION=${{ steps.ver.outputs.build }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "^(\*\*|error|warning: unable|Archive|▸)|error:" || true
+          test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+
+      - name: 서명 + TestFlight 업로드
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${{ steps.asc.outputs.team_id }}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${{ steps.asc.outputs.key_path }}" \
+            -authenticationKeyID "${{ steps.asc.outputs.key_id }}" \
+            -authenticationKeyIssuerID "${{ steps.asc.outputs.issuer_id }}" \
+            2>&1 | tee "$RUNNER_TEMP/export.log"
+          grep -q "EXPORT SUCCEEDED" "$RUNNER_TEMP/export.log"
+
+      - name: 결과 요약
+        if: success()
+        run: |
+          {
+            echo "### TestFlight 업로드 완료"
+            echo "- 앱: ${{ steps.asc.outputs.app_name }} (\`${{ steps.asc.outputs.bundle_id }}\`)"
+            echo "- 버전 ${{ steps.ver.outputs.version }} (빌드 ${{ steps.ver.outputs.build }})"
+            echo "- App Store Connect 에서 처리(보통 5~20분)가 끝나면 TestFlight 에 나타납니다."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 실패 시 로그 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+            ${{ runner.temp }}/export/*.log
+          if-no-files-found: ignore
+
+      - name: 키 파일 삭제
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

@@ -19,8 +19,8 @@ export async function initProps3D() {
   const entries = Object.entries(manifest.props || {}).filter(([, p]) => p && p.file);
   if (!entries.length) return;
   try {
-    THREE = await import('three');
-    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    THREE = await import('../../vendor/three/three.module.js');
+    const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(SIZE, SIZE, false);
     renderer.setClearColor(0x000000, 0);

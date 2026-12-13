@@ -1,7 +1,8 @@
-// 인앱결제 어댑터 (구조만). 게임 코드는 purchase()/restore() 만 호출한다.
+// 인앱결제 어댑터. 게임 코드는 purchase()/restore() 만 호출한다.
 //
-// 실제 연동 시: RevenueCat(@revenuecat/purchases-capacitor) 같은 플러그인을 설치하고
-// nativePurchase()/nativeRestore() 안만 채우면 된다. 웹(개발) 환경에서는 확인 창으로 대체.
+// 스토어 연동 지점: StoreKit / Play Billing 플러그인(예: @revenuecat/purchases-capacitor)을 설치하고
+// nativePurchase()/nativeRestore() 안만 채우면 된다. 연동 전까지 기기에서는 "준비 중"으로 안내한다.
+// (개발용 브라우저 미리보기에서만 확인 창으로 테스트 지급)
 import { PRODUCTS } from '../data/products.js';
 import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
@@ -12,7 +13,8 @@ const byId = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
 async function nativePurchase(product) {
   // TODO(스토어 연동): 스토어 결제 호출 후 영수증 검증 결과를 반환
   //   const { Purchases } = Capacitor.Plugins; await Purchases.purchaseStoreProduct(...)
-  console.warn('[billing] 네이티브 결제 미연동:', product.storeId);
+  console.warn('[billing] 스토어 결제 미연동:', product.storeId);
+  emit('toast', '스토어 결제는 준비 중이에요');
   return false;
 }
 

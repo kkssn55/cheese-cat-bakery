@@ -382,7 +382,7 @@ export function openSettings() {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
     h('p', { class: 'fx-line' }, `누적 판매 ${fmt(S.stats.sold)}개 · 손님 ${fmt(S.stats.served)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-    h('p', { class: 'fx-line' }, '치즈냥 베이커리 v0.1.0 (MVP)'),
+    h('p', { class: 'fx-line' }, '치즈냥 베이커리 v0.2.0'),
   ), 'narrow');
 }
 
