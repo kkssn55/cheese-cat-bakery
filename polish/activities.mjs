@@ -20,7 +20,7 @@ export function createActivity(options={}) {
     remaining=Math.max(0,remaining-dt)
     if(!remaining)streak=0
   }
-  return {judge,collect,update,frame(anchors){
+  return {judge,collect,update,configure:fx.configure,frame(anchors){
     return {effects:fx.frame(anchors),streak,emphasis:Math.min(1,streak/5)*remaining/.85}
   },reset(){fx.reset();streak=remaining=0}}
 }

@@ -1,6 +1,6 @@
 # 치즈냥 베이커리 · 앱 연출 연동
 
-가로형 iOS/Android 씬의 표현 계층입니다. 신규 4개 모듈은 DOM, Canvas, 타이머, 네트워크 의존성이 없는 ES 모듈입니다. JS 런타임이 있는 앱에서는 직접 import합니다. Swift, Kotlin, C# 등만 사용하는 앱에서는 JS 브리지 또는 같은 수식의 포팅이 필요합니다. 실제 엔진과 에셋은 아직 저장소에 없습니다.
+가로형 iOS/Android Capacitor 앱용 독립 ES 모듈입니다. 현재 main의 www/js/game/puppet.js와 고양이 PNG 4종을 기준으로 검증했습니다. 이 PR은 polish/만 추가합니다. 앱 패키지는 www/만 포함하므로 본체 통합 시 테스트를 제외한 런타임 .mjs를 www/js/polish/에 복사하고 import 경로를 맞추세요. 아래 경로는 호출 파일과 polish/가 같은 디렉터리에 있는 예입니다.
 
 ## 본체와의 경계
 
@@ -83,6 +83,63 @@ const cat = createCatMotion({height:16})
 
 createActivity를 activities.mjs에서 가져와 라운드별로 생성합니다. judge('hit'|'perfect'|'miss', targetKey)는 본체 판정을 표시합니다. 실패 시 화면 흔들림 없이 약하게 강조합니다. frame(anchors)의 effects는 위와 같은 형식입니다. streak와 emphasis는 0.85초 후 초기화되는 시각 효과 전용 값입니다. emphasis는 기존 타깃 테두리 강도에 사용합니다. collect('badge','source','target')는 확정된 이벤트 수집품을 이동시키고 도착하면 해금 효과를 재생합니다. 종료 시 reset()합니다. reduced 옵션을 지원합니다.
 
-## 검증
+## 2.5D 레이어 및 기존 퍼펫 연결
 
-저장소 루트에서 Node 24로 `node --test polish/polish.test.mjs` 실행. 기존 Canvas 호환 경로는 CANVAS.md에 분리했습니다. 앱 빌드에서는 안전 영역, 실제 본 축, 손가락 가림, 연속 주문 프레임 시간과 동작 줄이기를 별도 확인하세요.
+```js
+import {createLayerRig,detailEyes,drawLayerCat} from './polish/layer-rig.mjs'
+import {RIGS,rigSprite,drawPuppet} from './game/puppet.js'
+
+// 이미지 로드 후 개체별 한 번. image는 원본 PNG, key는 choco 등
+function prepare(image,key,options) {
+  const rig=createLayerRig({...options,dark:key==='choco'})
+  const sprite=rigSprite(image,{...RIGS[key],eyeShine:false})
+  detailEyes(sprite,rig.pose().eyes)
+  return {rig,sprite}
+}
+function renderCat(ctx,{rig,sprite},box,dt) {
+  rig.update(dt)
+  drawLayerCat(ctx,drawPuppet,sprite,box,rig.pose())
+}
+```
+
+- box는 {x,y,w,h}이며 원본 비율을 유지합니다. 발 중앙을 기준으로 변형합니다. 기존 drawPuppet 호출을 대체하세요. cat-motion이나 cat25d의 press, sway를 같은 개체에 중복 적용하지 마세요. 좌우 이동 여유로 폭의 23%씩 확보합니다.
+- 유효한 손가락 이동마다 rig.stroke(part, x)를 보냅니다. x는 고양이 기준 왼쪽 -1부터 오른쪽 1입니다. part는 chin, behindEar, head, body, belly입니다. 종료 시 rig.end(). 턱과 귀 뒤에서 mood가 가장 빨리 오릅니다. belly는 앞발, 물러남, 복귀 순이며 1.25초간 반복 입력을 무시합니다. mood(0~1)는 장면 내 표현용입니다. 교감 중에만 작은 게이지를 표시하세요.
+- pose().body.x/y는 폭과 높이에 대한 비율, sx/sy는 배율입니다. ears.left/right와 tail은 뿌리 회전 라디안, eyes.closed는 0~1, paw.side는 좌우 부호, paw.reach/opacity는 0~1입니다. 분리 레이어에서는 꼬리 → 몸 → 귀 → 눈 → 앞발 순으로 그립니다. strips는 사용자 정의 렌더러의 권장 띠 개수입니다. 기존 drawPuppet의 12개 띠는 고정입니다.
+- 현재 PNG에는 귀·앞발 분리 레이어가 없습니다. drawLayerCat의 마지막 선택 인수 overlay(ctx,pose,w,h)는 변형 후 발 중앙 원점에서 호출됩니다. 별도 파츠가 준비되면 이 위치에서 귀·앞발을 연결하세요. 3D 교감에는 pet-rig.mjs의 본 오프셋을 별도로 사용합니다.
+- 검은 고양이는 원본 눈 안에만 얇은 호박색 호와 작은 반사광을 넣습니다. contrast, highlight는 각각 끌 수 있습니다. detailEyes는 캐시 생성용입니다. 옵션 변경 시 원본에서 새로 만들고 기존 eyeShine을 함께 쓰지 마세요.
+
+## 화면 배치와 장면 합성
+
+```js
+import {viewport} from './polish/viewport.mjs'
+import {createScene} from './polish/scene.mjs'
+const scene=createScene({theme:'base',night:false})
+// 화면 크기와 safe-area-inset-*를 같은 단위로 전달합니다.
+function layout(width,height,insets) {
+  const v=viewport(width,height,insets)
+  return v // project(x,y), local(px,py), x, y, scale, background
+}
+function compose(dt,anchors,fx,activity) {
+  // fx, activity는 본체에서 이미 update한 상태
+  scene.update(dt)
+  return scene.frame(anchors,fx.frame(anchors),activity.frame(anchors).effects)
+}
+```
+
+배경은 화면 전체에 그리고 가장자리 장식으로 여백을 연장합니다. 전경에는 translate(v.x,v.y) 후 scale(v.scale,v.scale)을 적용합니다. insets는 {left,right,top,bottom}입니다. 터치는 화면 원점 기준으로 v.local에 전달하고 null이면 무시합니다. 안전 여백을 이미 뺀 뷰에는 이중 적용하지 마세요.
+
+| 호출 | frame 결과와 적용 |
+|---|---|
+| setNight(true/false) | night 0~1로 낮·밤 배경만 혼합합니다. 캐릭터는 원래 색을 유지합니다. |
+| season(key) | season.from과 to를 mix로 혼합합니다. 키는 준비된 배경의 ID입니다. |
+| expand(floorId) | 새 층을 본체에 먼저 추가합니다. expansion.open만큼 아래에서 위로 마스크를 열고 alpha를 적용합니다. furniture, cat은 각각 불투명도이며 furnitureY, catY는 수직 오프셋입니다. null이면 완전히 표시합니다. |
+| react(customerId,1~5) | anchors에 같은 ID로 손님 머리 좌표를 넣습니다. bubble은 144×64 이내로 그리고 stars만큼 별을 채웁니다. 4점 이상은 작은 heart도 표시합니다. |
+| announce(eventId) | event의 중심에 최대 560×76 배너 하나를 alpha로 표시합니다. 3.1초 후 null입니다. |
+
+effects는 합성된 단일 목록입니다. 기존 fx와 activity 목록을 다시 그리지 마세요. 노드 키에 channel까지 포함합니다. zones의 장면 변환은 이 합성 결과의 부모에 한 번만 적용합니다. 전환 완료 후 떠난 씬의 scene.clear(), fx.reset(), activity.reset()을 호출합니다.
+
+## 성능 및 검증
+
+- rig, scene, fx, activity, zones에 configure({reduced,lowPower})로 옵션을 전달합니다. 합성 프레임의 sprite/stack/spark/heart 총 상한은 기본 48, 저사양 12, 동작 줄이기 4입니다. 저사양은 손님 2명, 채널당 트랙 12개로 제한합니다. 동작 줄이기는 이동 대신 페이드 위주로 표시합니다. Canvas 호환용 createParticles는 별도 상한 96/12/0이며 합성 경로와 동시에 쓰지 않습니다.
+- Node 24와 Playwright Chromium 설치 후 루트에서 `node --test polish/*.test.mjs`, `npm test`, `python3 docs/scripts/verify-mobile-setup.py`를 실행하세요. 첫 명령에는 main의 실제 퍼펫과 PNG 4종을 불러오는 픽셀 검사도 포함됩니다.
+- 30/60/120Hz 검사는 동일한 입력 시각에서 모션 수치가 일치하는지 확인합니다. 기기별 GPU 시간, 노치 실측 및 실제 3D 본 축 검증은 앱 연결 후 수행합니다. 기존 Canvas 경로는 CANVAS.md에 있습니다.

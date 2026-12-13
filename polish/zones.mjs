@@ -7,7 +7,7 @@ export function createZones({initial='bakery',reduced=false}={}) {
     if(active!==next) queued=zone===next?null:zone
     else if(zone!==active){next=zone;elapsed=0}
   }
-  const duration=reduced ? .14 : .36
+  let duration=reduced ? .14 : .36
   function update(dt) {
     if(!Number.isFinite(dt)||dt<=0)return
     while(active!==next && dt>=duration-elapsed) {
@@ -27,5 +27,10 @@ export function createZones({initial='bakery',reduced=false}={}) {
       {zone:next,alpha:t,x:dx*(1-t),entryY:reduced?0:16*(1-t)**2}
     ]}
   }
-  return {go,update,frame}
+  return {go,update,frame,configure(opts){
+    const progress=elapsed/duration
+    reduced=opts.reduced??reduced
+    duration=reduced ? .14 : .36
+    elapsed=progress*duration
+  }}
 }

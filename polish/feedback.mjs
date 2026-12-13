@@ -15,10 +15,10 @@ const routes = {
   bond:['touch','cat','heart',.4,32,3],
   prize:['source','target','gold',.46,40,3]
 }
-export function createFeedback({reduced=false}={}) {
+export function createFeedback({reduced=false,lowPower=false}={}) {
   let tracks = [], ovens = new Map(), serial = 0
   function add(track) {
-    if (tracks.length >= 32) tracks.shift()
+    if (tracks.length >= (lowPower ? 12 : 32)) tracks.shift()
     tracks.push({...track,id:++serial,age:-track.delay})
   }
   function play(kind,{from,to,asset,delay=0}={}) {
@@ -32,7 +32,7 @@ export function createFeedback({reduced=false}={}) {
     if (!Object.hasOwn(routes,kind)) throw Error('Unknown cue '+kind)
     const [a,b,sprite,seconds,arc,count=1] = routes[kind]
     const duration = reduced ? .12 : seconds
-    const n = reduced ? 1 : count
+    const n = reduced || lowPower ? 1 : count
     for(let i=0;i<n;i++) {
       add({kind,from:from??a,to:to??b,asset:asset??sprite,
         delay:delay+i*.065,duration,arc:arc+i*14,index:i})
@@ -81,7 +81,7 @@ export function createFeedback({reduced=false}={}) {
         alpha:(1-v)*(quiet ? .35:1),color:quiet?'#96755D':colors[t.kind]??colors.glint})
       if(t.kind==='bond')out.push({...base,type:'stack',asset:'heart',
         x:b.x+(t.index-1)*17,y:b.y-18,alpha:clamp((.48-t.index*.065-t.age+t.duration)/.16),scale:.65,color:colors.heart})
-      if(strong&&!reduced)for(let i=0;i<4;i++) {
+      if(strong&&!reduced)for(let i=0;i<(lowPower?1:4);i++) {
         const angle=-2.8+i*.82, radius=12+34*(1-(1-v)**2)
         out.push({...base,type:'spark',slot:i,x:b.x+radius*Math.cos(angle),
           y:b.y+radius*Math.sin(angle),alpha:1-v,scale:wave,color:colors.glint})
@@ -89,5 +89,9 @@ export function createFeedback({reduced=false}={}) {
     }
     return out
   }
-  return {play,bake,frame,update,reset(){tracks=[];ovens.clear()}}
+  return {play,bake,frame,update,configure(opts){
+    lowPower=opts.lowPower??lowPower
+    reduced=opts.reduced??reduced
+    tracks=tracks.slice(-(lowPower?12:32))
+  },reset(){tracks=[];ovens.clear()}}
 }

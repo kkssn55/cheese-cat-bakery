@@ -1,13 +1,14 @@
-export function createParticles() {
+export function createParticles({lowPower=false,reduced=false}={}) {
+  const limit=()=>reduced?0:lowPower?12:96
   const items = []
   const heart = new Path2D('M0 10 C-22 -4 -7 -15 0 -6 C7 -15 22 -4 0 10Z')
   const coin = new Path2D()
   coin.arc(0, 0, 10, 0, Math.PI * 2)
   const star = new Path2D('M0 -7 L2 -2 6 0 2 2 0 7 -2 2 -6 0 -2 -2Z')
   function emit(gold, x, y, count) {
-    const n = Math.min(96, Math.floor(count))
+    const n = Math.min(limit(), Math.floor(count))
     for (let i = 0; i < n; i++) {
-      if (items.length >= 96) items.shift()
+      if (items.length >= limit()) items.shift()
       const spread = (i + Math.random()) / n * 2 - 1
       items.push({gold, x, y, age: 0, life: .8 + Math.random() * .32,
         vx: spread * (gold ? 165 : 85), vy: -(gold ? 270 : 105) - Math.random() * 80,
@@ -15,6 +16,11 @@ export function createParticles() {
     }
   }
   return {
+    configure(opts) {
+      reduced=opts.reduced??reduced
+      lowPower=opts.lowPower??lowPower
+      if(items.length>limit())items.splice(0,items.length-limit())
+    },
     hearts(x, y, n = 5) { emit(false, x, y, n) },
     coins(x, y, n = 8) { emit(true, x, y, n) },
     get count() { return items.length },
