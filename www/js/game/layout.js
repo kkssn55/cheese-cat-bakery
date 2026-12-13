@@ -3,7 +3,8 @@ export const W = 1280, H = 720;
 // 실제 화면(논리 단위). 16:9 게임 영역은 가운데에 두고, 남는 좌우·위아래는 배경이 끝까지 채운다.
 // ox/oy = 화면 왼쪽 위에서 게임 영역 (0,0) 까지의 거리. main.js fit() 이 갱신한다.
 // sb = 아래쪽 세이프 에어리어(홈 인디케이터) 높이.
-export const VIEW = { ox: 0, oy: 0, w: W, h: H, sb: 0 };
+// sl/sr = 좌우 세이프 에어리어(노치). goal = 왼쪽 아래 '할 일' 바가 차지한 자리(게임 좌표, ui.js 가 갱신) — 이름표가 그 뒤로 숨지 않게 한다.
+export const VIEW = { ox: 0, oy: 0, w: W, h: H, sb: 0, sl: 0, sr: 0, goal: null };
 // 고양이 발밑에는 이름표(이름 Lv · 하트 막대)가 붙는다. 이름표까지 세이프 에어리어 안쪽에 들어오는 가장 아래 y.
 export const CAT_LABEL_H = 48;
 export const safeBottom = () => H + VIEW.oy - VIEW.sb;

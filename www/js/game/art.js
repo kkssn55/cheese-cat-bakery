@@ -196,8 +196,8 @@ const drawAccessory = {
   },
   glasses(x) {
     x.lineWidth = 5; x.fillStyle = 'rgba(255,255,255,0.3)';
-    ell(x, 124, 152, 25, 25); ell(x, 186, 160, 25, 25);
-    x.beginPath(); x.moveTo(149, 153); x.lineTo(161, 157); x.stroke();
+    ell(x, 101, 134, 25, 25); ell(x, 169, 147, 25, 25); // 두 눈(RIGS.cheese.eyes) 위에 얹는다
+    x.beginPath(); x.moveTo(126, 138); x.lineTo(144, 143); x.stroke();
   },
   ribbon(x) {
     x.fillStyle = '#f79aa8'; x.lineWidth = 4;
@@ -237,12 +237,17 @@ const drawAccessory = {
 
 /** 내 고양이 스프라이트(img.mycat)를 현재 액세서리로 다시 합성 */
 export function composeMyCat(accessory) {
-  const base = img.cheese;
-  const [c, x] = canvas(base.width, base.height + CAT_PAD);
-  x.drawImage(base, 0, CAT_PAD);
-  x.translate(0, CAT_PAD);
-  x.strokeStyle = LINE; x.lineJoin = x.lineCap = 'round';
-  (drawAccessory[accessory] || drawAccessory.none)(x);
-  img.mycat = rigSprite(c, RIGS.cheese, CAT_PAD);
+  const src = img.cheese;
+  const [base, bx] = canvas(src.width, src.height + CAT_PAD);
+  bx.drawImage(src, 0, CAT_PAD);
+  // 액세서리는 따로 그려 둔다: 눈을 감을 때 안경이 눈꺼풀 아래로 묻히지 않게 퍼펫이 맨 위에 다시 얹는다
+  const [over, ox] = canvas(base.width, base.height);
+  ox.translate(0, CAT_PAD);
+  ox.strokeStyle = LINE; ox.lineJoin = ox.lineCap = 'round';
+  (drawAccessory[accessory] || drawAccessory.none)(ox);
+  const [c, x] = canvas(base.width, base.height);
+  x.drawImage(base, 0, 0); x.drawImage(over, 0, 0);
+  const has = drawAccessory[accessory] && accessory !== 'none';
+  img.mycat = rigSprite(c, RIGS.cheese, CAT_PAD, has ? { base, over } : {});
   return img.mycat;
 }

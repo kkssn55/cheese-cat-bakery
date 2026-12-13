@@ -44,7 +44,7 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
     x.translate(W / 2 + tremble, H - 18 - hop);
     x.scale(1 + st.press * 0.025, 1 - st.press * 0.035); // 손에 눌려 살짝 납작해진다
     drawPuppet(x, b.im, -b.w / 2, -b.h, b.w, b.h, {
-      t: st.t, sway: st.sway, idle: 1 - st.press, closed: st.closed > 0.08 ? st.closed : undefined, tail: 1 + st.purr * 2.2, breathe: 1.8,
+      t: st.t, sway: st.sway, idle: 1 - st.press, closed: st.closed, smile: 1, tail: 1 + st.purr * 2.2, breathe: 1.8,
     });
     x.restore();
     raf = requestAnimationFrame(frame);

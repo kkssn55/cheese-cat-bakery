@@ -24,7 +24,7 @@ function fit() {
   const s = safeInsets();
   scale = Math.min(innerWidth / W, innerHeight / H);
   VIEW.w = innerWidth / scale; VIEW.h = innerHeight / scale;
-  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale;
+  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale; VIEW.sl = s.l / scale; VIEW.sr = s.r / scale;
   const st = stage.style;
   st.width = VIEW.w + 'px'; st.height = VIEW.h + 'px';
   st.transform = `scale(${scale})`;

@@ -14,7 +14,7 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax } from './layout.js';
+import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -534,7 +534,8 @@ function updateMyCat(a, dt) {
     if (S.tower && !a.gift && Math.random() < 0.25) { a.state = 'toTower'; return; }
     a.state = 'walk';
     a.tx = rand(170, 1080);
-    const yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
+    let yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
+    if (VIEW.goal && a.tx < VIEW.goal.r + 90) yMax = Math.min(yMax, VIEW.goal.t - CAT_LABEL_H - 8); // '할 일' 바 뒤로 숨지 않게
     a.ty = rand(yMax - 35, yMax);
   } else if (a.state === 'walk' && moveTo(a, a.tx, a.ty, mood < 30 ? 50 : 80, dt)) {
     a.state = 'idle';
