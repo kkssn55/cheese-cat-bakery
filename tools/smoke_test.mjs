@@ -84,13 +84,15 @@ try {
   await p.evaluate(() => { __game.S.energy = 30; }); await p.mouse.click(370, 420);
   await p.waitForSelector('#rush-start'); await tap('#rush-start');
   await p.waitForSelector('.rush-grid');
-  for (let i = 0; i < 30; i++) { // 나타난 빵을 몇 개 톡
+  let live;
+  for (let i = 0; i < 120; i++) { // 나타난 빵을 톡 (칸에 무엇이 뜰지는 무작위라 점수가 날 때까지, 최대 약 10초)
     const cell = await p.evaluate(() => [...document.querySelectorAll('.rush-cell.bread')].map((e) => e.dataset.cell)[0]);
     if (cell !== undefined) await tap(`[data-cell="${cell}"]`);
+    live = await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.rushState()));
+    if (live.points > 0 && i >= 5) break;
     await p.waitForTimeout(80);
   }
-  const live = await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.rushState()));
-  assert.ok(live.points > 0 && live.t < 180 && live.t > 170, '빵을 톡하면 점수, 타이머는 3분부터');
+  assert.ok(live.points > 0 && live.t < 180 && live.t > 160, '빵을 톡하면 점수, 타이머는 3분부터: ' + JSON.stringify({ points: live.points, t: live.t }));
   const unit = await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.rushUnit()));
   const goldR = (await S()).gold;
   await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.debugRush(100)));

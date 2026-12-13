@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// GLB 반입 검사: 저장소에 넣기 전에 용량 · 삼각형 수 · 리깅(본) · 클립 · 압축 방식 · 텍스처 크기를 본다.
-//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk] [--json]
+// GLB 반입 검사: 저장소에 넣기 전에 용량 · 삼각형 수 · 리깅(본) · 클립 · 압축 방식 · 텍스처 크기 · 재질(금속 · 광택)을 본다.
+//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro] [--json]
+// 검수 기준 전체(눈으로 보는 항목 포함)는 docs/3D_PROPS.md "검수 기준". 눈으로 볼 그림은 tools/glb_preview.mjs 로 뽑는다.
 // 종료 코드 1 = 반입 불가 (CI 10 MB 제한 초과, GLB 가 아님, 읽을 수 없는 압축 방식, 파일명 규칙 위반)
 // 경고만 있으면 0 (권장 예산 초과 등). 의존성 없이 GLB 의 JSON 청크만 읽는다.
 import fs from 'node:fs';
@@ -14,7 +15,19 @@ export const BUDGET = {
   trisHard: 300000,    // 이보다 많으면 실기기에서 프레임이 무너진다: 감축본을 다시 받는다
   texture: 2048,       // 한 변 (권장 1024)
 };
-const COAT_SLOTS = ['pet_cat', 'pet_cat_milk', 'pet_cat_calico', 'pet_cat_choco'];
+// 슬롯 → 파일명 (www/assets/models/). 교감 탭 털색(data/coats.js) + 인트로(ui/intro.js INTRO_SLOT)
+export const SLOT_FILES = {
+  pet_cat: 'pet_cat.glb', pet_cat_milk: 'pet_cat_milk.glb', pet_cat_calico: 'pet_cat_calico.glb', pet_cat_choco: 'pet_cat_choco.glb',
+  intro: 'intro_cat.glb',
+};
+// 고양이 모델 슬롯에서 사람이 눈으로 확인할 것 (자동 검사로는 못 본다)
+export const VISUAL_CHECKS = [
+  '작은 점눈 · 작은 동공 (큰 눈알 · 반짝이 눈 금지)',
+  '검은 고양이는 털 위에서 동공(눈)이 또렷이 보인다',
+  '얼굴에 얼룩 · 번짐 · 텍스처 이음새가 없다 (입 · 코 · 볼 주변)',
+  '매끈한 무광 텍스처 (금속 · 플라스틱 광택 · AI 특유의 질감 없음)',
+  '머리가 몸보다 큰 아기 비율, 귀 · 꼬리 끝이 뭉개지지 않았다',
+];
 const SUPPORTED_EXT = new Set(['EXT_meshopt_compression', 'KHR_mesh_quantization', 'KHR_materials_unlit', 'KHR_texture_transform', 'KHR_materials_emissive_strength', 'EXT_texture_webp']);
 
 function imageSize(buf) {
@@ -81,15 +94,37 @@ export function inspectGLB(file, { slot } = {}) {
   if (tris > BUDGET.trisHard) errors.push(`삼각형 ${info.tris.toLocaleString()} > ${BUDGET.trisHard.toLocaleString()}: 폰에서 돌릴 수 없다 (Tripo 스마트 메시 · 감축본 필요)`);
   for (const e of info.required) if (!SUPPORTED_EXT.has(e)) errors.push(`읽을 수 없는 필수 확장 ${e}${e === 'KHR_draco_mesh_compression' ? ' (Draco 대신 meshopt 로 압축)' : ''}`);
   for (const e of (g.images || []).filter((i) => i.uri && !i.uri.startsWith('data:'))) errors.push(`외부 텍스처 파일 참조 ${e.uri}: 한 파일(GLB)에 넣어서 내보낸다`);
-  if (slot && !COAT_SLOTS.includes(slot)) errors.push(`알 수 없는 슬롯 ${slot} (${COAT_SLOTS.join(' · ')})`);
-  if (slot && info.file !== `${slot}.glb`) errors.push(`파일명은 ${slot}.glb 여야 한다 (지금 ${info.file})`);
+  if (slot && !SLOT_FILES[slot]) errors.push(`알 수 없는 슬롯 ${slot} (${Object.keys(SLOT_FILES).join(' · ')})`);
+  else if (slot && info.file !== SLOT_FILES[slot]) errors.push(`파일명은 ${SLOT_FILES[slot]} 여야 한다 (지금 ${info.file})`);
+
+  // 재질: 금속 · 광택 (쇠맛 금지, 매끈한 무광). glTF 기본값은 metallic 1 · roughness 1 이다
+  const mats = (g.materials || []).map((m, i) => {
+    const pbr = m.pbrMetallicRoughness || {};
+    return {
+      name: m.name || `#${i}`, metal: pbr.metallicFactor ?? 1, rough: pbr.roughnessFactor ?? 1, mrTex: pbr.metallicRoughnessTexture != null,
+      gloss: Object.keys(m.extensions || {}).filter((e) => /clearcoat|specular|sheen|iridescence|transmission/i.test(e)),
+      emissive: (m.emissiveFactor || [0, 0, 0]).some((v) => v > 0.05),
+    };
+  });
+  info.materials = mats.length;
+  for (const m of mats) {
+    if (!m.mrTex && m.metal >= 0.5) errors.push(`재질 ${m.name}: 금속(metallic ${m.metal}) — 쇠맛 금지, metallic 0 으로 다시 내보낸다`);
+    else if (!m.mrTex && m.metal > 0.15) warnings.push(`재질 ${m.name}: metallic ${m.metal} — 0 권장 (쇠맛)`);
+    else if (m.mrTex && m.metal > 0.15) warnings.push(`재질 ${m.name}: metallicRoughness 텍스처 × metallic ${m.metal} — 미리보기(glb_preview)로 금속 느낌이 없는지 확인`);
+    if (!m.mrTex && m.rough < 0.35) warnings.push(`재질 ${m.name}: roughness ${m.rough} — 번들거림, 0.6 이상 권장 (무광)`);
+    if (m.gloss.length) warnings.push(`재질 ${m.name}: 광택 확장 ${m.gloss.join(', ')} — 무광 톤과 안 맞는다`);
+    if (m.emissive) warnings.push(`재질 ${m.name}: 발광(emissive) — 낮밤 조명과 따로 논다`);
+  }
+  if (slot) info.visualChecks = VISUAL_CHECKS;
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 
   // 경고 (권장)
   if (buf.length <= BUDGET.hardBytes && buf.length > BUDGET.bytes) warnings.push(`용량 ${info.mb} MB: 5 MB 이하 권장`);
   if (tris <= BUDGET.trisHard && tris > BUDGET.tris) warnings.push(`삼각형 ${info.tris.toLocaleString()}: ${BUDGET.tris.toLocaleString()} 이하 권장`);
   for (const t of textures) if (t.size && Math.max(...t.size) > BUDGET.texture) warnings.push(`텍스처 ${t.size.join('×')}: 한 변 ${BUDGET.texture} 이하 (1024 권장)`);
-  if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
+  if (slot === 'intro') { // 인트로는 쓰다듬지 않는다: 클립 하나(손 흔들기 · 대기)면 충분
+    if (!info.animations.length) warnings.push('클립 없음: 고양이는 가만히 있고 카메라만 움직인다 (Wave · Idle 클립 권장, props.json 의 clip 으로 지정)');
+  } else if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
   else {
     if (!bones.head) warnings.push('머리 본을 못 찾음: props.json 의 bones.head 로 이름을 지정');
     if (!bones.earL || !bones.earR) warnings.push('귀 본(L/R)을 못 찾음: 귀 눕힘 반응이 빠진다 (bones.earL / earR 로 지정 가능)');
@@ -103,7 +138,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2), json = args.includes('--json');
   const si = args.indexOf('--slot'), slot = si >= 0 ? args[si + 1] : undefined;
   const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--slot');
-  if (!file) { console.error('사용법: node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk] [--json]'); process.exit(2); }
+  if (!file) { console.error('사용법: node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro] [--json]'); process.exit(2); }
   const r = inspectGLB(file, { slot });
   if (json) console.log(JSON.stringify(r, null, 1));
   else {
@@ -113,6 +148,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (i.textures?.length) console.log(`  텍스처: ${i.textures.map((t) => (t.size ? t.size.join('×') : '?')).join(', ')}${i.extensions?.length ? ` · 확장 ${i.extensions.join(', ')}` : ''}`);
     for (const e of r.errors) console.log('  ✗ ' + e);
     for (const w of r.warnings) console.log('  ! ' + w);
+    if (i.visualChecks) {
+      console.log(`  눈으로 확인 (node tools/glb_preview.mjs ${process.argv[2]} → 앞 · 3/4 · 얼굴 확대 그림):`);
+      for (const v of i.visualChecks) console.log('  □ ' + v);
+    }
     console.log(r.errors.length ? '반입 불가' : r.warnings.length ? '반입 가능 (권장 사항 확인)' : '반입 가능');
   }
   process.exit(r.errors.length ? 1 : 0);

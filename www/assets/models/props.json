@@ -7,6 +7,7 @@
     "pantry | oven | shelf | counter": "설비 본체를 GLB 로 교체 (말풍선·빵·배지는 2D 로 위에 그려짐)",
     "cattower": "캣타워",
     "cat_cheese | cat_milk | cat_choco | cat_calico": "고양이 스프라이트를 GLB 로 교체 (kind: actor)",
-    "pet_cat | pet_cat_milk | pet_cat_calico | pet_cat_choco": "교감 탭 3D 고양이 (털색별: 치즈 · 흰색 · 삼색 · 검은색). 없으면 폴백 (data/coats.js, docs/3D_PROPS.md)"
+    "pet_cat | pet_cat_milk | pet_cat_calico | pet_cat_choco": "교감 탭 3D 고양이 (털색별: 치즈 · 흰색 · 삼색 · 검은색). 없으면 폴백 (data/coats.js, docs/3D_PROPS.md)",
+    "intro": "타이틀 인트로 3D (파일 intro_cat.glb). 없거나 못 읽으면 2.5D 인트로 (ui/intro.js, docs/3D_PROPS.md)"
   }
 }

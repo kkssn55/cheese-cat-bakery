@@ -345,7 +345,9 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .cat-name { min-width: 0; } .cat-name h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cat-name .mini { flex: none; }
 .love b, .love span { flex: none; white-space: nowrap; } .love .bar { min-width: 40px; }
 .next-lv { flex-wrap: wrap; }
-canvas.title-art.intro-stage { width: 480px; height: 640px; background: #ffe9cf; }
+.title-art.intro-stage { width: 480px; height: 640px; overflow: hidden; background: #ffe9cf; }
+.intro-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-stage > .intro-3d { opacity: 0; transition: opacity .6s ease; } .intro-stage > .intro-3d.on { opacity: 1; }
 
 /* ───────── v0.7 반자동 경영 ───────── */
 .pill .rate { font-size: 15px; color: #b0805c; margin-left: 2px; }
