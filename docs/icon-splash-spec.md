@@ -155,8 +155,8 @@ npx capacitor-assets generate \
 | **2** | **3D 리깅 교감/호감도 탭** (쓰다듬기 하트 반응·표정 클로즈업) | 3D 교감으로 쓰다듬는 나만의 치즈냥 | Pet & Bond with Your Cat in 3D |
 | **3** | **캐릭터 수집 & 해금 쇼케이스** (다양한 고양이·베이커리 소품) | 귀여운 아기 비율 고양이 친구들 수집 | Collect Adorable Kitten Bakers |
 | **4** | **방치 운영 (알바생 고용 & 가게 확장)** | 알바생과 함께 느긋하게 키우는 빵집 | Hire Staff & Expand at Your Pace |
-| **5** | **이벤트 & 미니게임** | 매일 소소하게 즐기는 베이커리 미니게임 | Cozy Events & Mini-Games |
-| **6** | **소셜 (친구 베이커리 방문·자랑·경쟁)** | 친구 빵집 구경하고 내 베이커리 자랑하기 | Visit Friends & Show Off Your Bakery |
+| **5** | **이벤트 & 선택형 1분(60초) 오븐 러시 미니게임** | 원할 때만 즐기는 1분 오븐 러시 | Optional 1-Min Oven Rush & Cozy Events |
+| **6** | **탑뷰 마을 드래그 & 소셜 (이웃 베이커리 방문·전시)** | 마을을 산책하며 이웃 빵집 놀러 가기 | Stroll the Village & Visit Friends' Bakeries |
 
 ---
 
