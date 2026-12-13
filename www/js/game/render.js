@@ -380,7 +380,9 @@ function drawBadges(x) {
 }
 
 // ───────── 캐릭터 ─────────
+// a.dir 은 화면에서 바라보는 쪽(1 = 오른쪽, -1 = 왼쪽). 원본 그림이 보는 쪽(rig.face)이 다르면 좌우로 뒤집는다.
 function drawActor(x, im, a, hgt) {
+  const flip = a.dir * (im.rig?.face ?? 1);
   const wd = hgt * im.width / im.height;
   const ph = a.walkT * 9;
   const bob = a.moving ? Math.abs(Math.sin(ph)) * 7 : 0;
@@ -390,7 +392,7 @@ function drawActor(x, im, a, hgt) {
   x.fillStyle = 'rgba(150,100,74,0.16)';
   x.beginPath(); x.ellipse(a.x, a.y - 3, wd * 0.36, 9, 0, 0, 7); x.fill();
   x.save();
-  x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(a.dir * (1 - breathe), 1 + breathe);
+  x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(flip * (1 - breathe), 1 + breathe);
   if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: a.state === 'nap' ? 1 : undefined, breathe: 0 });
   else x.drawImage(im, -wd / 2, -hgt, wd, hgt);
   x.restore();

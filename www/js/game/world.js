@@ -545,7 +545,7 @@ function updateMyCat(a, dt) {
   } else if (a.state === 'toTower' && moveTo(a, ST.tower.x - 100, 672, 95, dt)) {
     const p = perchPos();
     a.state = 'nap'; a.t = rand(14, 22); a.napT = 0;
-    a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = 1;
+    a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = -1; // 캣타워(오른쪽 벽) 위에서는 가게 안쪽을 본다
   } else if (a.state === 'nap') {
     if ((a.napT += dt) >= 2) { a.napT = 0; addMood(1); } // 낮잠은 기분을 회복시킨다
     if (a.t <= 0) wakeCat();
