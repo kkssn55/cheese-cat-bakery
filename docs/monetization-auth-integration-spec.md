@@ -2,7 +2,8 @@
 
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`)
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **기준 코드**: `claude/lucid-hopper-mv01od` (`e466dde`)의 실제 모듈 구조(`www/js/platform/`, `www/js/data/products.js`, `www/js/game/meta.js`, `www/js/game/online.js`, `firebase/`) 기준
+> **기준 코드 대조**: `main @ 429d1ee` (v0.5.0) 및 **PR #11 `v0.6.0` (`88c6edb`) 대조 완료** — PR #11에서 `products.js`, `billing.js`, `ads.js`, `cloud.js`, `meta_ui.js`, `firestore.rules`, `functions/*` 변경 없음(`online.js`는 `APP_VERSION='0.6.0'`만 갱신) 확인. 본 스펙은 v0.6.0 기준 최신 상태입니다.
+> **연계 상세 스펙**: [출시 전 잔여 5건 선행 스펙 (`PrivacyInfo` · 계정 삭제 플로우 · 냥패스 가격 단일화 · iPad 결정 · Adaptive 아이콘)](./release-remediation-specs.md)
 > **보안 원칙**: 본 문서에는 가짜 키/시크릿 값을 넣지 않으며, 실제 콘솔 키가 주입되기 전까지 앱이 깨지지 않는 안전한 폴백(Fallback) 계약과 사람이 제공해야 할 정확한 시크릿 목록을 정의합니다.
 
 ---

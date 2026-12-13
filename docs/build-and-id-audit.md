@@ -1,34 +1,36 @@
 # Capacitor · Android/iOS 빌드 검증 & 앱 식별자 · 코드 감사 보고서 (v0.5.0)
 
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS/Android 가로형 힐링 고양이 타이쿤 앱**
-> **감사 기준 커밋**: `origin/main` @ `429d1ee` (PR #1 병합 · v0.5.0 · 앱 식별자 `com.studioashbell.cheesecatbakery` 통일 완료 · 이슈 #2/#3 종료)
-> **작업 방식**: `AGENTS.md` 규칙 준수 — PR #8 브랜치(`antigravity/mobile-qa-store-prep`)에 `origin/main`을 병합하고, 격리 워크트리(`/tmp/ccb-wt-main`) 및 CI 빌드 아티팩트 바이너리(`app-debug.apk`, `app-release.aab`)에서 실제 검증 수행.
+> **감사 기준 커밋**: `origin/main` @ `429d1ee` (v0.5.0) + **PR #11 `v0.6.0` (`88c6edb`) 대조 완료** (2026-12-13 재검증 완료 · 이슈 #2/#3 종료)
+> **연계 문서**: [열린 PR 병합 충돌 감사 · 순서 체크리스트](./pr-merge-coordination.md) · [출시 전 잔여 5건 선행 스펙](./release-remediation-specs.md)
+> **작업 방식**: `AGENTS.md` 규칙 준수 — PR #8 브랜치(`antigravity/mobile-qa-store-prep`)에 `docs/`만 갱신하며, 격리 워크트리(`origin/main`)와 CI 빌드 아티팩트 바이너리(`app-debug.apk`, `app-release.aab`)에서 실제 검증 수행.
 > **관련 이슈**: `#2`(종료), `#3`(종료), `#4`(IAP), `#5`(AdMob), `#6`(Firebase), `#7`(임시 아트 교체 · 기존 Tripo 고양이 GLB 반려)
 
 ---
 
-## 1. 실제 실행한 빌드 · 테스트 · 바이너리 검증 결과 (`main @ 429d1ee`, v0.5.0)
+## 1. 실제 실행한 빌드 · 테스트 · 바이너리 검증 결과 (`main @ 429d1ee` + PR #11 `88c6edb` 재검증)
 
-### 1.1 로컬 격리 워크트리 실행 결과 (`nvm`으로 **Node `v24.24.0`** 전환 + `/opt/ms-playwright` 연동)
+### 1.1 로컬 격리 워크트리 실행 결과 (`nvm` **Node `v24.24.0`** 전환 + `/opt/ms-playwright` 연동)
 
-| 검증 항목 | 실행 명령 (격리 워크트리 `/tmp/ccb-wt-main`) | 결과 | 상세 내용 |
+| 검증 항목 | 실행 명령 (격리 워크트리 `origin/main`) | 결과 | 상세 내용 |
 | :--- | :--- | :---: | :--- |
-| **패키지 설치 (Node 24)** | `npm ci` (Node `v24.24.0`, npm `11.21.3`) | **PASS** | 223개 패키지 설치(9s), `EBADENGINE` 경고 0건. *(참고: `@capacitor/assets@3.0.5`의 `sharp@0.32.6` 스크립트 차단 경고는 `@capacitor/assets@^4` 업그레이드 시 해소)* |
-| **Capacitor Android 동기화** | `npx cap sync android` (Node 24) | **PASS (0.164s)** | `www/` → `android/app/src/main/assets/public` 복사 완료, 공식 플러그인 6종(`app`, `filesystem`, `haptics`, `share`, `splash-screen`, `status-bar`) 동기화 완료. |
-| **Capacitor Doctor 점검** | `npx cap doctor android` (Node 24) | **PASS** | `@capacitor/{cli,core,android,ios}@9.2.0` 일치, `[success] Android looking great! 👌`. |
+| **패키지 설치 (Node 24)** | `npm ci` (Node `v24.24.0`, npm `11.21.3`) | **PASS** | 223개 패키지 설치, `EBADENGINE` 경고 0건. *(참고: `@capacitor/assets@3.0.5`의 `sharp@0.32.6` 스크립트 차단 경고는 `@capacitor/assets@^4` 업그레이드 시 해소)* |
+| **Capacitor Android 동기화** | `npx cap sync android` (Node 24, 재검증) | **PASS (0.162s)** | `www/` → `android/app/src/main/assets/public` 복사 완료, 공식 플러그인 6종(`app`, `filesystem`, `haptics`, `share`, `splash-screen`, `status-bar`) 동기화 유효 확인. |
+| **Capacitor Doctor 점검** | `npx cap doctor android` (Node 24, 재검증) | **PASS** | `@capacitor/{cli,core,android,ios}@9.2.0` 일치, `[success] Android looking great! 👌`. |
 | **JS/MJS 구문 전수 검사** | `node --check` (`www/js/**`, `firebase/functions/*.js`, `tools/**/*.mjs`) | **PASS (43/43)** | 번들러 없는 ES 모듈 43개 파일 모두 구문 오류 0건. |
-| **서버 이상 감지 단위 테스트** | `node --test firebase/functions/detect.test.js` | **PASS (2/2)** | `정상 플레이는 걸리지 않는다`, `골드 · 젤리 조작을 잡는다` 모두 통과(104ms). |
+| **서버 이상 감지 단위 테스트** | `node --test firebase/functions/detect.test.js` (재검증) | **PASS (2/2)** | `정상 플레이는 걸리지 않는다`, `골드 · 젤리 조작을 잡는다` 모두 통과(110ms). |
 | **온라인 흐름 Playwright 테스트** | `PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright NODE_PATH=/tmp/pw-node/node_modules node tools/online_test.mjs` | **PASS (6/6)** | 게스트 시작, 클라우드 세이브·가게 프로필, 이웃 방문/좋아요, 랭킹, 오류 로그 전송, 콘솔 오류 0건 모두 통과. |
 | **핵심 루프 Playwright 스모크 테스트** | `... node tools/smoke_test.mjs` | **12/13 PASS (Step 13 타이밍 실패)** | 12개 핵심 루프 단계 통과. Step 13(`#ad-skip` 후 300ms 대기 → `s.ovenSlots[0].remain`)에서 `Cannot read properties of null (reading 'remain')` 발생 — 광고 스킵으로 완성된 빵을 알바/직원이 300ms 안에 진열대로 즉시 옮기며 `ovenSlots[0]`이 `null`이 되는 테스트 레이스 현상 확인(메인 코드 미수정, 리포트만 기록). |
 | **모바일 설정·코드 Strict 검증** | `python3 docs/scripts/verify-mobile-setup.py` (**strict**) | **PASS (exit 0)** | 문서·템플릿 8종 + 앱 코드 식별자·가로형·세이프에어리어·풀스크린·아이콘/스플래시·반려 Tripo GLB 미등록 전부 PASS (선결 보완 경고 5건 별도 출력). |
-| **로컬 Gradle 직접 빌드** | `cd android && ./gradlew assembleDebug bundleRelease` | **로컬 제약 → CI 바이너리 검증으로 대체 완료** | 로컬 VM은 Maven Central HTTP 429 레이트 리밋 + `compileSdk 37` 미설치(`api34..36`만 보유) → 아래 §1.2에서 실제 CI 산출물 APK/AAB를 내려받아 바이너리 레벨 검증 완료. |
+| **로컬 Gradle 직접 빌드** | `cd android && ./gradlew assembleDebug bundleRelease` | **로컬 제약 → CI 바이너리 검증으로 대체 완료** | 로컬 VM은 Maven Central HTTP 429 레이트 리밋 + `compileSdk 37` 미설치(`api34..36`만 보유) → 아래 §1.2에서 실제 CI 산출물 APK/AAB(`main` v0.5.0 & PR #11 v0.6.0)를 내려받아 바이너리 레벨 검증 완료. |
 
-### 1.2 GitHub Actions 실빌드 & 다운로드 바이너리 직접 검증 (`main @ 429d1ee`)
+### 1.2 GitHub Actions 실빌드 & 다운로드 바이너리 직접 검증 (`main` v0.5.0 & PR #11 v0.6.0)
 
 | 워크플로우 / 아티팩트 | Run ID | 상태 | 실제 바이너리 / 로그 검증 결과 |
 | :--- | :---: | :---: | :--- |
-| **Android · 빌드 / Play 내부 테스트** | [`49090766973`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49090766973) | **SUCCESS** | `gh run download 49090766973` → `app-debug.apk` (13 MB) · `app-release.aab` (7.7 MB) 실측:<br>• `aapt2 dump badging`: `package='com.studioashbell.cheesecatbakery'`, `versionName='0.5.0'`, `versionCode='952547'`, `minSdkVersion='26'`, `compileSdkVersion='37'`, `targetSdkVersion='37'` ✅<br>• `aapt2 dump xmltree AndroidManifest.xml`: `MainActivity='com.studioashbell.cheesecatbakery.MainActivity'`, `screenOrientation=6 (sensorLandscape)`, `authorities='com.studioashbell.cheesecatbakery.fileprovider'` ✅<br>• 권한: `INTERNET`, `VIBRATE`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 최소 권한만 포함 ✅<br>• ZIP 검사: **네이티브 `.so = 0` (16 KB 페이지 크기 호환 자동 충족)**, `assets/public = 61` 파일 번들 확인 ✅<br>• 서명 상태: **`AAB sigs=[]` (미서명)** — `ANDROID_KEYSTORE_BASE64` 시크릿 미등록 상태 확인. |
-| **iOS · TestFlight (`main` · `5762b21`)** | [`49090767006`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49090767006) / [`49090346937`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49090346937) | **SUCCESS** | Xcode 27.2 (`iOS 27.2 SDK`) 러너에서 `대상 앱: 치즈냥 베이커리 (com.studioashbell.cheesecatbakery)` → `** EXPORT SUCCEEDED **` (v0.5.0 빌드 `202612130902` 및 `main` 머지 빌드 업로드 성공). |
+| **Android (`main` v0.5.0)** | [`49090766973`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49090766973) | **SUCCESS** | `aapt2` + ZIP 재실측: `package='com.studioashbell.cheesecatbakery'`, `versionName='0.5.0'`, `versionCode='952547'`, `minSdk='26'`, `targetSdk='37'`, `screenOrientation=6(sensorLandscape)`, `APK=12,361KB` / `AAB=7,846KB`, **`.so=0`(16KB 자동 충족)**, `assets/public=61`, **`AAB sigs=[]`(미서명)** ✅ |
+| **Android (PR #11 v0.6.0)** | [`49095565799`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49095565799) | **SUCCESS** | `aapt2` + ZIP 실측: `package='com.studioashbell.cheesecatbakery'`, `versionName='0.6.0'`, `versionCode='952598'`, `minSdk='26'`, `targetSdk='37'`, `screenOrientation=6(sensorLandscape)`, `APK=12,374KB` / `AAB=7,857KB`, **`.so=0`(16KB 자동 충족)**, `assets/public=62`(`intro.js` 포함), **`AAB sigs=[]`(미서명)** ✅ |
+| **iOS · TestFlight (`main` v0.5.0 / PR #11 v0.6.0)** | [`49090767006`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49090767006) / [`49095565783`](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49095565783) | **SUCCESS** | Xcode 27.2 (`iOS 27.2 SDK`) 러너에서 `com.studioashbell.cheesecatbakery` v0.5.0 및 PR #11 v0.6.0 (빌드 `202612130958`) 모두 `** EXPORT SUCCEEDED **` 업로드 확인 ✅ |
 
 ---
 

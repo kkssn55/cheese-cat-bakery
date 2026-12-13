@@ -8,19 +8,19 @@
 
 ---
 
-## 1. 사전 요구사항 및 현재 연동 상태 체크 (`main @ 429d1ee`, v0.5.0 기준)
+## 1. 사전 요구사항 및 현재 연동 상태 체크 (`main` v0.5.0 · PR #11 v0.6.0 기준)
 
-> **현재 확인된 상태**: GitHub Actions **iOS · TestFlight (`49090346937` 빌드 `202612130902` / `49090767006` `main` 머지 빌드)** 이 `Xcode 27.2 (iOS 27.2 SDK)` 러너에서 **`com.studioashbell.cheesecatbakery`** (v0.5.0)로 아카이브·서명·TestFlight 업로드까지 성공(`** EXPORT SUCCEEDED **`)했습니다. 아래는 충분한 구현 완료 후 외부 TestFlight 베타 운영 전 남은 준비 항목입니다. *(스토어 심사 제출은 하지 않습니다.)*
+> **현재 확인된 상태**: GitHub Actions **iOS · TestFlight (`49090767006` `main` v0.5.0 / `49095565783` PR #11 v0.6.0 빌드 `202612130958`)** 이 `Xcode 27.2 (iOS 27.2 SDK)` 러너에서 **`com.studioashbell.cheesecatbakery`** 로 아카이브·서명·TestFlight 업로드까지 성공(`** EXPORT SUCCEEDED **`)했습니다. 아래는 충분한 구현 완료 후 외부 TestFlight 베타 운영 전 남은 준비 항목입니다. *(스토어 심사 제출은 하지 않습니다.)*
 
 - [x] **Apple Developer Program** 및 App Store Connect 앱(`com.studioashbell.cheesecatbakery`) 등록 · API Key 시크릿 작동 확인 (`tools/ci/asc_resolve.mjs`)
 - [x] **Xcode 27.2 (iOS 27.2 SDK)** CI 파이프라인 구축 (`.github/workflows/ios-testflight.yml`, Capacitor 9 · Node 24)
 - [x] `ios/App/App.xcodeproj/project.pbxproj`의 `PRODUCT_BUNDLE_IDENTIFIER` 영구 통일 완료 (`com.studioashbell.cheesecatbakery`, 이슈 #3 종료)
 - [x] `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` — **파스텔톤 · 무알파 `1024 × 1024 px` RGB** 반영 완료
 - [x] `ios/App/App/Info.plist` — 가로형 고정(`LandscapeLeft`/`LandscapeRight`), `UIRequiresFullScreen`, `UIStatusBarHidden`, `ITSAppUsesNonExemptEncryption = false`, `NSPhotoLibraryAddUsageDescription` 반영 완료
-- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 파일 추가 및 Xcode 타겟 포함 *(현재 미존재 — [`docs/templates/PrivacyInfo.xcprivacy`](./templates/PrivacyInfo.xcprivacy) 참고)*
-- [ ] `TARGETED_DEVICE_FAMILY = "1,2"` 결정: iPad(`2`) 지원 유지 시 iPad 13인치 가로 스크린샷(`2752×2064`) 필수, iPhone 전용 출시 시 `"1"`로 변경
+- [x] `.github/workflows/ios-testflight.yml` 푸시 트리거 축소(`main` / `workflow_dispatch` / `[testflight]` 커밋 태그) — **PR #11에 반영 완료** (머지 대기)
+- [ ] `ios/App/App/PrivacyInfo.xcprivacy` 파일 추가 및 Xcode 타겟 포함 *(스펙 완성: [release-remediation-specs.md §1](./release-remediation-specs.md), 파일 생성·pbxproj 등록은 Claude 몫)*
+- [ ] `TARGETED_DEVICE_FAMILY = "1,2"` 결정 *(비교 자료 완성: [release-remediation-specs.md §4](./release-remediation-specs.md) — v1.0 iPhone 전용 `"1"` 권장)*
 - [ ] 이슈 #4/#5/#6 연동 시 추가: **Sign in with Apple** · **In-App Purchase** Capability, `GoogleService-Info.plist`(Actions Secret), `NSUserTrackingUsageDescription` / `GADApplicationIdentifier` / `SKAdNetworkItems`
-- [ ] `.github/workflows/ios-testflight.yml` 푸시 트리거를 `main` + `workflow_dispatch` 중심으로 축소 검토 (불필요한 macOS 러너 과금 방지)
 
 ---
 

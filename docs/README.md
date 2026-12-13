@@ -14,14 +14,16 @@
 
 | 순서 | 문서 | 주요 내용 |
 | :---: | :--- | :--- |
-| 1 | [빌드 검증 & 앱 식별자 · 코드 감사 보고서](./build-and-id-audit.md) | `main @ 429d1ee` (v0.5.0) Node 24 `cap sync`/`cap doctor`, Playwright 테스트, CI APK/AAB 바이너리(`aapt2`·`.so=0`·미서명) 실측, 이슈 #3 통일 확인 및 잔여 선결 항목 |
-| 2 | [수익화 · Firebase 로그인 · 관측성 통합 스펙](./monetization-auth-integration-spec.md) | 이슈 #4(확정형 IAP 8종 · 발견 버그 3건) · #5(선택형 보상광고 6곳 · 강제 광고 금지) · #6(Firebase REST/SocialLogin · 계정 삭제 · 이상 감지) 코드 기준 인터페이스·폴백·사람 제공 시크릿 목록 |
-| 3 | [GitHub 이슈 코멘트 초안 (#4~#6)](./issue-comment-drafts.md) | 열린 이슈 #4 · #5 · #6에 검토 후 바로 붙여넣을 수 있는 `main @ 429d1ee` 근거 코멘트 초안 |
-| 4 | [Capacitor Android / iOS 래핑 설정 가이드](./capacitor-setup.md) | Capacitor 8/9 환경, 가로형 고정(`sensorLandscape`/`LandscapeLeft·Right`), 가로형 Safe Area, 2.5D+3D WebGL, 플러그인 스택, 메인 코딩 연동 핸드오프 |
-| 5 | [아이콘 · 스플래시 · 스토어 그래픽 규격](./icon-splash-spec.md) | **아이콘만 파스텔톤** 스타일 정정, `@capacitor/assets` 규격, Android Adaptive Icon & Android 12+ Splash, iOS `1024×1024` 무알파, 가로형 스크린샷 규격 및 임시본 파이프라인 |
-| 6 | [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) | TestFlight v0.5.0(Xcode 27.2) 실업로드 현황, 남은 준비 항목(`PrivacyInfo.xcprivacy`, iPad 대상 여부, Capabilities), Archive/Export, 내부/외부 테스트 및 10개 항목 실기기 QA 시트 |
-| 7 | [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) | 한국어/영어 Play·App Store 메타데이터 초안(글자 수 검증 10/10), 권한·Capabilities 매트릭스(사진 모드 포함), Data Safety & App Privacy 매핑, 개인정보처리방침 전체 초안 |
-| 8 | [스토어 등록 및 출시 체크리스트](./store-release-checklist.md) | 양대 스토어 공통 준비, Google Play(API 36+, 16 KB, 12명·14일 비공개 테스트), TestFlight, App Store(Guideline 4.2/4.8/5.1.1(v)/3.1.1/ATT), 4주 타임라인 |
+| 1 | [빌드 검증 & 앱 식별자 · 코드 감사 보고서](./build-and-id-audit.md) | `main @ 429d1ee` (v0.5.0) 및 PR #11 (v0.6.0) Node 24 `cap sync`/`cap doctor`, Playwright 테스트, CI APK/AAB 바이너리(`aapt2`·`.so=0`·미서명) 실측 및 잔여 선결 항목 |
+| 2 | [열린 PR 병합 대비 충돌 감사 · 순서 체크리스트](./pr-merge-coordination.md) | PR #8 · #10 · #11 · #12 파일 충돌 매트릭스(PR #8 충돌 0건, PR #11↔#12 4개 파일 주의), 권장 병합 순서 및 충돌 해결 체크리스트 |
+| 3 | [출시 전 잔여 5건 선행 스펙](./release-remediation-specs.md) | `PrivacyInfo.xcprivacy` 초안 스펙(생성=Claude), 인앱 계정 삭제 플로우(Apple 5.1.1(v)/Play), 냥패스 가격 단일 출처, `TARGETED_DEVICE_FAMILY` iPad 결정 자료, Adaptive 아이콘 안전원 수정 스펙 |
+| 4 | [수익화 · Firebase 로그인 · 관측성 통합 스펙](./monetization-auth-integration-spec.md) | 이슈 #4(확정형 IAP 8종 · 발견 버그 3건) · #5(선택형 보상광고 6곳 · 강제 광고 금지) · #6(Firebase REST/SocialLogin · 계정 삭제 · 이상 감지) v0.6.0 대조 완료 |
+| 5 | [GitHub 이슈 코멘트 초안 (#4~#6)](./issue-comment-drafts.md) | 열린 이슈 #4 · #5 · #6에 검토 후 바로 붙여넣을 수 있는 코드 근거 코멘트 초안 |
+| 6 | [Capacitor Android / iOS 래핑 설정 가이드](./capacitor-setup.md) | Capacitor 8/9 환경, 가로형 고정(`sensorLandscape`/`LandscapeLeft·Right`), 가로형 Safe Area, 2.5D+3D WebGL, 플러그인 스택, 메인 코딩 연동 핸드오프 |
+| 7 | [아이콘 · 스플래시 · 스토어 그래픽 규격](./icon-splash-spec.md) | **아이콘만 파스텔톤** 스타일 정정, `@capacitor/assets` 규격, Android Adaptive Icon & Android 12+ Splash, iOS `1024×1024` 무알파, 가로형 스크린샷 규격 및 임시본 파이프라인 |
+| 8 | [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) | TestFlight v0.5.0/v0.6.0(Xcode 27.2) 실업로드 현황, 남은 준비 항목(`PrivacyInfo.xcprivacy`, iPad 결정, Capabilities), Archive/Export, 내부/외부 테스트 및 10개 항목 실기기 QA 시트 |
+| 9 | [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) | 한국어/영어 Play·App Store 메타데이터 초안(글자 수 검증 10/10), 권한·Capabilities 매트릭스(사진 모드 포함), Data Safety & App Privacy 매핑, 개인정보처리방침 전체 초안 |
+| 10 | [스토어 등록 및 출시 체크리스트](./store-release-checklist.md) | 양대 스토어 공통 준비, Google Play(API 36+, 16 KB, 12명·14일 비공개 테스트), TestFlight, App Store(Guideline 4.2/4.8/5.1.1(v)/3.1.1/ATT), 4주 타임라인 |
 
 ## 검증 완료 템플릿 · 스크립트 · 스토어 임시본
 
