@@ -1,0 +1,71 @@
+name: CI
+
+# 모든 에이전트의 PR 에서 도는 공통 검사.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: 저장소 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 충돌 표식 · 큰 파일 · 시크릿 파일
+        run: bash .github/scripts/repo-guard.sh
+
+  docs:
+    name: 문서 검증
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: verify-mobile-setup
+        run: |
+          if [ -f docs/scripts/verify-mobile-setup.py ]; then
+            python3 docs/scripts/verify-mobile-setup.py
+          else
+            echo "검증 스크립트 없음 — 건너뜀"
+          fi
+
+  test:
+    name: 테스트 · 웹 번들
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - id: app
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "package.json 없음 — 앱 코드가 main 에 들어오면 자동으로 켜진다"; fi
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.present == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: npm ci
+        if: steps.app.outputs.present == 'true'
+        run: npm ci
+      - name: 테스트용 브라우저 (Playwright Chromium)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: npm test
+        if: steps.app.outputs.present == 'true'
+        run: npm test
+      - name: 웹 번들 아티팩트 (PR 미리보기용)
+        if: steps.app.outputs.present == 'true' && hashFiles('www/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: www-${{ github.sha }}
+          path: www
+          retention-days: 7

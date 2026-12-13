@@ -10,7 +10,7 @@ import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { playMini, MINIGAMES } from './minigames.js';
 import { MINI_COST, SKIP_MIN_SEC, AD_LIMIT } from '../data/meta.js';
-import { FLYER } from '../game/layout.js';
+import { FLYER, VIEW } from '../game/layout.js';
 import { PRODUCTS } from '../data/products.js';
 import { ST, BADGE, W, H } from '../game/layout.js';
 import { img, composeMyCat } from '../game/art.js';
@@ -100,6 +100,10 @@ export function initHud() {
 let lastHud = '';
 export function updateHud() {
   Meta.tickMeta();
+  if ((updateHud.n = (updateHud.n || 0) + 1) % 20 === 1) { // 목표 바가 덮는 자리(게임 좌표)를 알려 둔다
+    const ge = $('#goal'), cr = $('#scene').getBoundingClientRect(), gr = ge?.getBoundingClientRect();
+    VIEW.goal = gr && gr.width && cr.width ? { r: ((gr.right - cr.left) / cr.width) * VIEW.w - VIEW.ox, t: ((gr.top - cr.top) / cr.height) * VIEW.h - VIEW.oy } : null;
+  }
   const claim = S.goal.i >= UNLOCK_AT.events && Meta.hasClaimable();
   const g = Meta.goalState();
   const key = `${Math.floor(S.gold)}|${S.gems}|${claim}|${R.boosted(S)}|${S.goal.i}|${g.now}`;

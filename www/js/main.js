@@ -14,6 +14,7 @@ import { inPhotoMode, exitPhoto } from './ui/photo.js';
 import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
+import { mountIntro } from './ui/intro.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -24,7 +25,7 @@ function fit() {
   const s = safeInsets();
   scale = Math.min(innerWidth / W, innerHeight / H);
   VIEW.w = innerWidth / scale; VIEW.h = innerHeight / scale;
-  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale;
+  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale; VIEW.sl = s.l / scale; VIEW.sr = s.r / scale;
   const st = stage.style;
   st.width = VIEW.w + 'px'; st.height = VIEW.h + 'px';
   st.transform = `scale(${scale})`;
@@ -102,12 +103,15 @@ async function boot() {
   UI.initHud();
   $('#loading').remove();
   const title = $('#title');
+  composeMyCat(S.cat.accessory || 'none');
+  const intro = mountIntro(title.querySelector('.title-art'), 'assets/img/keyart.jpg'); // 인트로 무대(2.5D, 모델이 있으면 3D)
   title.hidden = false;
   hideSplash();
   title.addEventListener('pointerdown', async () => {
     if (title.dataset.busy) return;
     title.dataset.busy = '1';
     if (!S.cat.name) S.cat.name = await UI.askName();
+    intro.then((s) => s.stop());
     title.remove();
     startGame();
   });

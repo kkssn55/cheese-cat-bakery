@@ -15,6 +15,14 @@ const FONT = (px) => `${px}px Jua, sans-serif`;
 let bg = null;
 const LAMPS = [[452, 118], [896, 118]]; // 펜던트 조명 위치
 const WIN = { x: 1030, y: 330, w: 200, h: 235 };
+const CLOCK = { x: 388, y: 146, r: 27 };   // 오븐 위 벽시계 (바늘은 게임 속 시각을 따라 돈다)
+const RUG = { x: 560, y: 626, rx: 275, ry: 60 };
+// 꼬마전구 줄 (조명 ~ 문 위). 밤이면 하나씩 반짝인다
+const BULB_COLS = ['#ffd45e', '#f9b3ad', '#bfe0b0', '#bcdcf5'];
+const BULBS = Array.from({ length: 11 }, (_, i) => {
+  const t = (i + 0.5) / 11, u = 1 - t;
+  return [u * u * 905 + 2 * u * t * 1095 + t * t * 1290, u * u * 8 + 2 * u * t * 78 + t * t * 8 + 9, BULB_COLS[i % 4]];
+});
 
 function rr(x, px, py, w, h, r) {
   x.beginPath();
@@ -65,6 +73,76 @@ function drawSideDecor(x, L, R) {
   pot(R - m + 10, FLOOR_Y + 200, Math.min(1.1, VIEW.ox / 120));
 }
 
+// 가운데 깔린 타원 러그: 크림색 바탕 + 물결 테두리 + 발바닥 무늬
+function drawRug(x) {
+  const { x: cx, y: cy, rx, ry } = RUG;
+  x.fillStyle = 'rgba(150,100,74,0.10)'; x.beginPath(); x.ellipse(cx, cy + 5, rx + 4, ry + 3, 0, 0, 7); x.fill();
+  x.fillStyle = '#f9c9c0'; x.beginPath(); // 물결(스캘럽) 테두리
+  for (let i = 0; i < 44; i++) { const a = (i / 44) * Math.PI * 2, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry; x.moveTo(px + 13, py); x.arc(px, py, 13, 0, 7); }
+  x.fill();
+  x.fillStyle = '#fff6e6'; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill();
+  x.lineWidth = 3; x.strokeStyle = '#f3b3a6'; x.setLineDash([12, 10]);
+  x.beginPath(); x.ellipse(cx, cy, rx - 16, ry - 11, 0, 0, 7); x.stroke(); x.setLineDash([]);
+  x.fillStyle = 'rgba(246,176,160,0.55)'; // 발바닥 무늬
+  [[-150, -6, -0.3], [-40, 16, 0.2], [70, -10, -0.1], [170, 12, 0.35]].forEach(([dx, dy, rot]) => {
+    x.save(); x.translate(cx + dx, cy + dy); x.rotate(rot); x.scale(1, 0.62);
+    x.beginPath(); x.ellipse(0, 6, 11, 9, 0, 0, 7); x.fill();
+    [[-11, -6], [-4, -11], [4, -11], [11, -6]].forEach(([tx, ty]) => { x.beginPath(); x.arc(tx, ty, 3.6, 0, 7); x.fill(); });
+    x.restore();
+  });
+}
+
+// 창문: 커튼 봉 · 묶은 커튼 · 창턱의 작은 화분
+function drawWindowDecor(x, wx, wy, ww, wh) {
+  const l = wx - ww / 2, r = wx + ww / 2, top = wy - wh;
+  for (const s of [-1, 1]) { // 양옆으로 묶은 커튼
+    const e = s < 0 ? l - 12 : r + 12, X = (d) => e - s * d;
+    x.beginPath();
+    x.moveTo(X(0), top - 6); x.lineTo(X(78), top - 6);
+    x.bezierCurveTo(X(74), top + 70, X(46), top + 118, X(20), top + 142);
+    x.bezierCurveTo(X(34), top + 176, X(40), top + 204, X(38), wy - 8);
+    x.lineTo(X(0), wy - 8); x.closePath();
+    x.fillStyle = '#fbd3cd'; x.fill(); x.lineWidth = 4; x.strokeStyle = LINE; x.stroke();
+    x.lineWidth = 2.5; x.strokeStyle = 'rgba(214,130,120,0.55)'; // 주름
+    x.beginPath(); x.moveTo(X(26), top + 2); x.quadraticCurveTo(X(24), top + 80, X(12), top + 138); x.moveTo(X(52), top + 2); x.quadraticCurveTo(X(46), top + 76, X(18), top + 138);
+    x.moveTo(X(14), top + 150); x.lineTo(X(16), wy - 14); x.moveTo(X(26), top + 156); x.lineTo(X(28), wy - 14); x.stroke();
+    box(x, X(s < 0 ? 0 : 26), top + 134, 26, 13, 6, '#ffe08a', 3); // 묶는 끈
+  }
+  box(x, l - 30, top - 16, ww + 60, 12, 6, '#c99670', 4); // 커튼 봉
+  circle(x, l - 30, top - 10, 9, '#ffd45e', 4); circle(x, r + 30, top - 10, 9, '#ffd45e', 4);
+  // 창턱 화분: 작은 다육이와 튤립
+  const pot = (cx, col) => { x.lineWidth = 3.5; x.strokeStyle = LINE; x.fillStyle = col; x.beginPath(); x.moveTo(cx - 15, wy - 26); x.lineTo(cx + 15, wy - 26); x.lineTo(cx + 11, wy - 3); x.lineTo(cx - 11, wy - 3); x.closePath(); x.fill(); x.stroke(); };
+  x.lineWidth = 3.5; x.strokeStyle = LINE; x.fillStyle = '#a9d195';
+  [[-9, -0.5], [9, 0.5], [0, 0]].forEach(([dx, rot]) => { x.beginPath(); x.ellipse(wx + 34 + dx, wy - 38, 7, 15, rot, 0, 7); x.fill(); x.stroke(); });
+  pot(wx + 34, '#f2a98c');
+  x.strokeStyle = '#7fae6c'; x.beginPath(); x.moveTo(wx - 40, wy - 26); x.lineTo(wx - 40, wy - 54); x.moveTo(wx - 28, wy - 26); x.lineTo(wx - 26, wy - 46); x.stroke();
+  x.strokeStyle = LINE;
+  circle(x, wx - 40, wy - 58, 8, '#f79aa8', 3.5); circle(x, wx - 25, wy - 49, 7, '#ffe08a', 3.5);
+  pot(wx - 34, '#bcdcf5');
+}
+
+// 벽 선반: 잼 병 · 요리책 · 작은 화분
+function drawWallShelf(x, cx, y) {
+  box(x, cx - 54, y, 108, 11, 5, '#d79f73', 4);
+  x.lineWidth = 4; x.strokeStyle = LINE;
+  for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 38, y + 11); x.lineTo(cx + s * 38, y + 24); x.lineTo(cx + s * 26, y + 11); x.stroke(); }
+  box(x, cx - 46, y - 30, 24, 30, 7, '#f79aa8', 3.5); box(x, cx - 44, y - 37, 20, 9, 3, '#fff4dc', 3.5); // 딸기잼
+  box(x, cx - 41, y - 21, 14, 11, 3, '#fffaf0', 2);
+  box(x, cx - 16, y - 38, 10, 38, 3, '#bcdcf5', 3.5); box(x, cx - 6, y - 33, 11, 33, 3, '#ffe08a', 3.5); // 요리책
+  x.save(); x.translate(cx + 9, y); x.rotate(0.22); box(x, 0, -35, 10, 35, 3, '#bfe0b0', 3.5); x.restore();
+  x.fillStyle = '#a9d195'; x.lineWidth = 3.5; // 화분
+  [[-7, -0.5], [7, 0.5], [0, 0]].forEach(([dx, rot]) => { x.beginPath(); x.ellipse(cx + 38 + dx, y - 29, 6, 13, rot, 0, 7); x.fill(); x.stroke(); });
+  x.fillStyle = '#f2a98c'; x.beginPath(); x.moveTo(cx + 26, y - 20); x.lineTo(cx + 50, y - 20); x.lineTo(cx + 46, y - 1); x.lineTo(cx + 30, y - 1); x.closePath(); x.fill(); x.stroke();
+}
+
+function drawClockFace(x) {
+  const { x: cx, y: cy, r } = CLOCK;
+  for (const s of [-1, 1]) { x.fillStyle = '#f9b3ad'; x.lineWidth = 4; x.strokeStyle = LINE; x.beginPath(); x.moveTo(cx + s * 24, cy - 12); x.lineTo(cx + s * 21, cy - 35); x.lineTo(cx + s * 6, cy - 25); x.closePath(); x.fill(); x.stroke(); } // 고양이 귀
+  circle(x, cx, cy, r, '#f9b3ad', 4); circle(x, cx, cy, r - 7, '#fffaf0', 3);
+  x.fillStyle = LINE;
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; x.beginPath(); x.arc(cx + Math.sin(a) * (r - 12), cy - Math.cos(a) * (r - 12), i % 3 ? 1.2 : 2.2, 0, 7); x.fill(); }
+}
+
 function buildBackground(ratio) {
   const c = document.createElement('canvas');
   c.width = Math.round(VIEW.w * ratio); c.height = Math.round(VIEW.h * ratio);
@@ -80,7 +158,14 @@ function buildBackground(ratio) {
   x.fillStyle = g; x.fillRect(L, T, FW, FLOOR_Y - T);
   x.fillStyle = 'rgba(255,255,255,0.35)'; // 세로 줄무늬 벽지
   for (let i = -Math.ceil(VIEW.ox / 80) * 80; i < R; i += 80) x.fillRect(i, T, 40, FLOOR_Y - 70 - T);
-  x.fillStyle = '#f7cdb0'; x.fillRect(L, FLOOR_Y - 70, FW, 70); // 허리 몰딩
+  x.fillStyle = 'rgba(244,160,150,0.2)'; // 벽지 무늬: 줄 사이사이 작은 물방울
+  for (let i = -Math.ceil(VIEW.ox / 80) * 80, n = 0; i < R; i += 80, n++) {
+    for (let j = 40 + (n % 2) * 32; j < FLOOR_Y - 96; j += 64) { x.beginPath(); x.arc(i + 60, j, 3.2, 0, 7); x.fill(); }
+  }
+  x.fillStyle = '#f7cdb0'; x.fillRect(L, FLOOR_Y - 70, FW, 70); // 허리 몰딩(징두리 판벽)
+  x.strokeStyle = 'rgba(214,150,112,0.38)'; x.lineWidth = 2;
+  for (let i = -Math.ceil(VIEW.ox / 40) * 40 + 20; i < R; i += 40) { x.beginPath(); x.moveTo(i, FLOOR_Y - 58); x.lineTo(i, FLOOR_Y - 10); x.stroke(); }
+  x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(L, FLOOR_Y - 66, FW, 4);
   x.fillStyle = '#eab894'; x.fillRect(L, FLOOR_Y - 74, FW, 8);
 
   // 바닥: 분홍 깅엄 체크
@@ -89,6 +174,13 @@ function buildBackground(ratio) {
   for (let i = -Math.ceil(VIEW.ox / 90) * 90; i < R; i += 90) x.fillRect(i, FLOOR_Y, 45, B - FLOOR_Y);
   for (let j = FLOOR_Y; j < B; j += 90) x.fillRect(L, j, FW, 45);
   x.fillStyle = '#e3a98b'; x.fillRect(L, FLOOR_Y - 3, FW, 7);
+  const fs = x.createLinearGradient(0, FLOOR_Y + 4, 0, FLOOR_Y + 40); // 벽 아래로 떨어지는 옅은 그늘
+  fs.addColorStop(0, 'rgba(150,100,74,0.14)'); fs.addColorStop(1, 'rgba(150,100,74,0)');
+  x.fillStyle = fs; x.fillRect(L, FLOOR_Y + 4, FW, 36);
+  // 설비가 바닥에 닿는 자리의 그림자
+  x.fillStyle = 'rgba(150,100,74,0.13)';
+  for (const k of ['pantry', 'oven', 'shelf', 'counter']) { x.beginPath(); x.ellipse(ST[k].x, ST[k].y - 1, ST[k].w / 2 + 10, 13, 0, 0, 7); x.fill(); }
+  drawRug(x);
 
   // 아치 창문
   const wx = 1030, wy = 330, ww = 200, wh = 235;
@@ -105,6 +197,17 @@ function buildBackground(ratio) {
   x.moveTo(wx, wy - wh); x.lineTo(wx, wy); x.moveTo(wx - ww / 2, wy - 105); x.lineTo(wx + ww / 2, wy - 105);
   x.stroke();
   box(x, wx - ww / 2 - 16, wy - 4, ww + 32, 18, 8, '#c99670', 4);
+
+  drawWindowDecor(x, wx, wy, ww, wh);
+  drawWallShelf(x, 118, 196);
+  drawClockFace(x);
+  // 꼬마전구 줄
+  x.lineWidth = 2.5; x.strokeStyle = LINE;
+  x.beginPath(); x.moveTo(905, 8); x.quadraticCurveTo(1095, 78, 1290, 8); x.stroke();
+  BULBS.forEach(([bx, by, col]) => {
+    x.fillStyle = LINE; x.fillRect(bx - 2.5, by - 9, 5, 5);
+    x.fillStyle = col; x.lineWidth = 2.5; x.beginPath(); x.ellipse(bx, by, 5.5, 7, 0, 0, 7); x.fill(); x.stroke();
+  });
 
   // 가랜드
   x.lineWidth = 3; x.strokeStyle = LINE;
@@ -376,6 +479,13 @@ function drawCounter(x) {
   box(x, l - 2, t - 46, 62, 48, 10, '#f9b3ad', 4);
   box(x, l + 6, t - 38, 46, 18, 5, '#fffaf0', 3);
   [0, 1, 2].forEach((i) => circle(x, l + 14 + i * 15, t - 10, 4.5, '#fffaf0', 3));
+  // 쿠키 병과 작은 꽃병
+  box(x, l + w - 50, t - 40, 36, 42, 9, 'rgba(255,255,255,0.75)', 3.5);
+  [[-40, -12], [-26, -10], [-33, -22]].forEach(([dx, dy]) => circle(x, l + w + dx, t + dy, 7, '#e9b877', 2.5));
+  box(x, l + w - 54, t - 48, 44, 11, 5, '#f9b3ad', 3.5);
+  x.strokeStyle = '#7fae6c'; x.lineWidth = 3; x.beginPath(); x.moveTo(l + w - 76, t - 14); x.lineTo(l + w - 76, t - 36); x.stroke();
+  circle(x, l + w - 76, t - 40, 7, '#ffe08a', 3);
+  box(x, l + w - 84, t - 18, 16, 20, 5, '#bcdcf5', 3.5);
 }
 
 function drawBoard(x) {
@@ -429,7 +539,7 @@ function drawActor(x, im, a, hgt) {
   x.beginPath(); x.ellipse(a.x, a.y - 3, wd * 0.36, 9, 0, 0, 7); x.fill();
   x.save();
   x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(a.dir * (1 - breathe), 1 + breathe);
-  if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: a.state === 'nap' ? 1 : undefined, breathe: 0 });
+  if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: a.state === 'nap' ? 1 : 0, breathe: 0 });
   else x.drawImage(im, -wd / 2, -hgt, wd, hgt);
   x.restore();
   return a.y - hgt - bob - hop; // 머리 꼭대기 y
@@ -622,7 +732,57 @@ function drawSky(x, dn) {
   // 언덕
   circle(x, WIN.x - 60, WIN.y + 30, 80, mix('#b9dba0', '#3d5a6b', dn.dark * 0.8));
   circle(x, WIN.x + 50, WIN.y + 45, 90, mix('#a5cf8f', '#34506a', dn.dark * 0.8));
+  // 언덕 위 작은 집과 나무
+  const hx = WIN.x + 22, hy = WIN.y - 52;
+  x.fillStyle = mix('#c79a78', '#3a3f63', dn.dark * 0.8); x.fillRect(hx + 30, hy - 26, 5, 26);
+  circle(x, hx + 32, hy - 34, 15, mix('#8fc47c', '#2f4a5e', dn.dark * 0.8));
+  x.fillStyle = mix('#fff4e2', '#59608f', dn.dark * 0.8); x.fillRect(hx - 16, hy - 20, 30, 24);
+  x.fillStyle = mix('#f08a7c', '#6b4d7a', dn.dark * 0.8);
+  x.beginPath(); x.moveTo(hx - 22, hy - 18); x.lineTo(hx - 1, hy - 38); x.lineTo(hx + 20, hy - 18); x.closePath(); x.fill();
+  x.fillStyle = dn.dark > 0.4 ? '#ffe08a' : '#bcdcf5'; x.fillRect(hx - 8, hy - 13, 9, 9);
+  if (dn.dark < 0.4) { // 낮에는 새가 지나간다
+    x.strokeStyle = 'rgba(122,78,54,0.6)'; x.lineWidth = 2.5;
+    for (let i = 0; i < 2; i++) {
+      const bx2 = l + ((world.time * 14 + i * 120) % 330) - 40, by2 = t + 46 + i * 22 + Math.sin(world.time * 1.3 + i) * 5, f = Math.sin(world.time * 9 + i) * 3;
+      x.beginPath(); x.moveTo(bx2 - 7, by2 - f); x.quadraticCurveTo(bx2 - 3, by2 - 5, bx2, by2); x.quadraticCurveTo(bx2 + 3, by2 - 5, bx2 + 7, by2 - f); x.stroke();
+    }
+  }
   x.restore();
+}
+
+// 벽시계 바늘: 게임 속 시각
+function drawClockHands(x, dn) {
+  const { x: cx, y: cy, r } = CLOCK, hand = (a, len, lw) => { x.lineWidth = lw; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); x.stroke(); };
+  x.strokeStyle = LINE;
+  hand((dn.hour % 12) / 12 * Math.PI * 2, r - 17, 4);
+  hand((dn.hour % 1) * Math.PI * 2, r - 11, 3);
+  circle(x, cx, cy, 3, '#f08a7c');
+}
+
+// 창으로 들어온 햇살이 바닥에 떨어진 자리(창살 무늬) — 낮에는 따뜻하게, 밤에는 옅은 달빛
+function drawSunPatch(x, dn) {
+  const day = 1 - dn.dark, a = 0.42 * day + 0.07 * dn.dark;
+  x.fillStyle = dn.dark > 0.5 ? `rgba(190,205,255,${a})` : mix('#fffbe0', '#ffd9a0', dn.warm).replace('rgb', 'rgba').replace(')', `,${a})`);
+  const P = (u, v) => [742 + u * 190 - v * 96, 532 + v * 150]; // u: 가로 0~1, v: 세로 0~1 (비스듬히 눕힌 창 모양)
+  for (const [u0, u1] of [[0, 0.47], [0.53, 1]]) for (const [v0, v1] of [[0, 0.42], [0.48, 1]]) {
+    x.beginPath();
+    [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => { const [px, py] = P(u, v); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    x.closePath(); x.fill();
+  }
+}
+
+// 햇살 속에 떠다니는 먼지
+function drawMotes(x, dn) {
+  const day = 1 - dn.dark;
+  if (day < 0.1) return;
+  x.fillStyle = '#fffdf0';
+  for (let i = 0; i < 14; i++) {
+    const k = (world.time * (0.018 + (i % 4) * 0.006) + i * 0.173) % 1;
+    const px = 1010 - k * 300 + Math.sin(world.time * 0.6 + i * 2.1) * 14 + ((i * 53) % 90), py = 300 + k * 330 + ((i * 37) % 40);
+    x.globalAlpha = day * 0.55 * Math.sin(k * Math.PI) * (0.6 + 0.4 * Math.sin(world.time * 2 + i));
+    x.beginPath(); x.arc(px, py, 1.6 + (i % 3) * 0.7, 0, 7); x.fill();
+  }
+  x.globalAlpha = 1;
 }
 
 // ───────── 낮밤 조명 ─────────
@@ -638,6 +798,7 @@ function drawLighting(x, dn) {
       x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2);
     };
     LAMPS.forEach(([lx, ly]) => { glow(lx, ly + 10, 330, 0.5); glow(lx, ly + 4, 46, 0.9); });
+    BULBS.forEach(([bx, by], i) => glow(bx, by, 26, 0.55 + 0.3 * Math.sin(world.time * 2.2 + i * 1.9))); // 꼬마전구 반짝
     glow(ST.counter.x, ST.counter.y - 120, 200, 0.3);
     if (S.ovenSlots.some((s) => s && s.remain > 0)) glow(ST.oven.x, ST.oven.y - 100, 190, 0.45);
   }
@@ -686,9 +847,14 @@ function drawMyCat(x, cat) {
 // 머리 위에 붙인다: 발밑은 화면 아래 '할 일' 표시에 가려지고, 머리 위가 고양이 것임을 알아보기도 쉽다.
 function drawCatLabel(x, cat, top) {
   const n = S.cat.petEnergy, full = n >= R.PET_ENERGY_MAX;
+  const label = `${S.cat.name} Lv.${S.cat.level}`;
+  x.font = FONT(18);
+  const half = Math.max(x.measureText(label).width / 2 + 5, 56); // 이름 · 하트 막대 중 넓은 쪽의 절반
+  // 좌우는 화면(노치 안쪽) 안으로 민다. 세로는 머리 위라 '할 일' 바 · 세이프 에어리어와 겹치지 않는다
+  const cx = Math.max(-VIEW.ox + VIEW.sl + half + 6, Math.min(W + VIEW.ox - VIEW.sr - half - 6, cat.x));
   const y0 = top - 44;
-  text(x, `${S.cat.name} Lv.${S.cat.level}`, cat.x, y0 + 16, 18, '#e0806c', 'center', 5);
-  const bw = 84, bx = cat.x - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
+  text(x, label, cx, y0 + 16, 18, '#e0806c', 'center', 5);
+  const bw = 84, bx = cx - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
   box(x, bx, byy, bw - 12, 12, 6, '#fffaf0', 3);
   if (n > 0) box(x, bx, byy, Math.max(12, (bw - 12) * n / R.PET_ENERGY_MAX), 12, 6, '#ff9db0', 0);
   const hs = 24 * pulse;
@@ -781,6 +947,8 @@ export function render(x, ratio) {
 
   drawSky(x, dn);
   x.drawImage(bg, -VIEW.ox, -VIEW.oy, VIEW.w, VIEW.h);
+  drawSunPatch(x, dn);
+  drawClockHands(x, dn);
   drawBoard(x);
   drawShopSign(x);
 
@@ -802,6 +970,7 @@ export function render(x, ratio) {
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());
   drawCustomerBubbles(x, custTops); // 말풍선은 모든 캐릭터 위에
 
+  drawMotes(x, dn);
   drawLighting(x, dn);
 
   // 조명 영향을 받지 않는 안내 요소들
