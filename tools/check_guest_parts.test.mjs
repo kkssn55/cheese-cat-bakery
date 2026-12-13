@@ -1,0 +1,127 @@
+// tools/check_guest_parts.mjs 회귀 테스트 + 손님 시트 슬롯(코드 · 매니페스트 · 문서)이 서로 맞는지.
+//   node --test tools/check_guest_parts.test.mjs
+// 파츠 PNG 는 테스트 안에서 임시 폴더에 만들고 지운다 (저장소에 가짜 에셋을 넣지 않는다).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { encodePNG, blob } from './fixtures/make_png.mjs';
+import { inspectPNG, findWatermark, checkGuest, checkAll, GUEST_ROOT, GUEST_VISUAL_CHECKS } from './check_guest_parts.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { GUEST_SHEETS } = await import('../www/js/data/guest_sheets.js');
+const { checkRig } = await import('../www/js/game/guest_art.js');
+
+const RIG = { size: [280, 320], parts: [{ part: 'tail', at: [0.8, 0.6], pivot: [0.2, 0.9] }, { part: 'body', at: [0.5, 0.72] }, { part: 'head', at: [0.5, 0.34] }] };
+
+/** 임시 저장소 흉내: guests/<id>/ + art/sheets/ */
+function sandbox({ ready = ['squirrel'], rig = RIG, files = {}, parts = true, sheet = true } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guest-'));
+  const root = path.join(dir, 'guests'), sheets = path.join(dir, 'sheets');
+  fs.mkdirSync(path.join(root, 'squirrel'), { recursive: true });
+  fs.mkdirSync(sheets, { recursive: true });
+  fs.writeFileSync(path.join(root, 'guests.json'), JSON.stringify({ ready }));
+  const g = path.join(root, 'squirrel');
+  if (rig !== null) fs.writeFileSync(path.join(g, 'rig.json'), typeof rig === 'string' ? rig : JSON.stringify(rig));
+  const all = { 'tail.png': blob(90, 140), 'body.png': blob(200, 170), 'head.png': blob(190, 170), ...files };
+  for (const [f, b] of Object.entries(all)) if (b) fs.writeFileSync(path.join(g, f), b);
+  if (parts) fs.writeFileSync(path.join(g, 'parts.json'), JSON.stringify(parts === true
+    ? { sheet: 'sheet27_squirrel.png', sheet_size: [1024, 1024], scale: 1, parts: { tail: { x: 700, y: 80, w: 90, h: 140 }, body: { x: 80, y: 500, w: 200, h: 170 }, head: { x: 80, y: 80, w: 190, h: 170 } } }
+    : parts));
+  if (sheet) { fs.writeFileSync(path.join(sheets, 'sheet27_squirrel.png'), blob(64, 64)); fs.writeFileSync(path.join(sheets, 'sheet27_squirrel.json'), JSON.stringify({ cat: 'squirrel', parts: ['head', 'tail', 'body'], skip: [3] })); }
+  return { root, sheets, g, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우', () => {
+  assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우']]);
+  assert.equal(GUEST_SHEETS.find((g) => g.id === 'rabbit').replaces, 'bunny');
+  for (const g of GUEST_SHEETS) if (!g.replaces) assert.ok(g.hint && typeof g.cond === 'function', `${g.id} 는 도감 귀띔 · 조건이 있다`);
+  // 조건은 차분한 경영 지표에서만 (방문 수 · 청결 · 밤 · 꾸미기). 결제 · 광고 · 뽑기와 무관
+  const S = (o = {}) => ({ stats: { visits: 0 }, care: { clean: 100 }, decor: {}, ...o });
+  const by = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
+  assert.equal(by.squirrel.cond(S({ stats: { visits: 49 } }), {}), false); assert.equal(by.squirrel.cond(S({ stats: { visits: 50 } }), {}), true);
+  assert.equal(by.hedgehog.cond(S({ care: { clean: 89 } }), {}), false); assert.equal(by.hedgehog.cond(S({ care: { clean: 90 } }), {}), true);
+  assert.equal(by.owl.cond(S(), { night: false }), false); assert.equal(by.owl.cond(S(), { night: true }), true);
+  assert.equal(by.fox.cond(S({ decor: { rug1: true, plant1: true } }), {}), false); assert.equal(by.fox.cond(S({ decor: { rug1: true, plant1: true, lamp1: true } }), {}), true);
+});
+
+test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스트 · 문서가 슬롯 표와 같다', () => {
+  const r = checkAll();
+  assert.deepEqual(r.ready, []); assert.deepEqual(r.errors, []); assert.deepEqual(r.warnings, []);
+  const m = JSON.parse(fs.readFileSync(path.join(GUEST_ROOT, 'guests.json'), 'utf8'));
+  assert.deepEqual(Object.keys(m._slots), GUEST_SHEETS.map((g) => g.id));
+  const doc = fs.readFileSync(path.join(ROOT, 'docs/3D_PROPS.md'), 'utf8');
+  for (const g of GUEST_SHEETS) {
+    assert.ok(doc.includes(`sheet${g.sheet}_${g.id}.png`), `문서에 원본 파일명 sheet${g.sheet}_${g.id}.png`);
+    assert.ok(doc.includes(`guests/${g.id}/`) || doc.includes(`\`${g.id}\``), `문서에 ${g.id} 폴더`);
+  }
+  for (const c of GUEST_VISUAL_CHECKS) assert.ok(doc.includes(c.split(':')[0]), `문서에 검수 항목 "${c.split(':')[0]}"`);
+  for (const k of ['작은 점눈', '얼룩', 'AI티', '워터마크', '파츠 분리 전제', 'rig.json', 'check_guest_parts']) assert.ok(doc.includes(k), k);
+});
+
+test('inspectPNG: 크기 · 알파 · 깨진 파일', () => {
+  assert.deepEqual(inspectPNG(blob(30, 20)), { w: 30, h: 20, colorType: 6, alpha: true });
+  assert.equal(inspectPNG(encodePNG(8, 8, () => [255, 0, 0], { alpha: false })).alpha, false);
+  assert.equal(inspectPNG(Buffer.from('not a png at all, sorry......................')), null);
+});
+
+test('checkRig: 필수 파츠 · 좌표 범위 · 이름 규칙 (게임 로더와 같은 함수)', () => {
+  assert.deepEqual(checkRig(RIG), ['tail', 'body', 'head']);
+  assert.throws(() => checkRig({ ...RIG, parts: RIG.parts.filter((p) => p.part !== 'head') }), /필수 파츠 없음: head/);
+  assert.throws(() => checkRig({ ...RIG, size: [2000, 320] }), /size/);
+  assert.throws(() => checkRig({ ...RIG, parts: [...RIG.parts, { part: 'EarL', at: [0.3, 0.1] }] }), /snake_case/);
+  assert.throws(() => checkRig({ ...RIG, parts: [...RIG.parts, { part: 'ear_l', at: [1.3, 0.1] }] }), /ear_l\.at/);
+  assert.throws(() => checkRig({ ...RIG, parts: [...RIG.parts, { part: 'ear_l', at: [0.3, 0.1], flip: 'yes' }] }), /flip/);
+  assert.throws(() => checkRig([]), /객체/);
+});
+
+test('정상 반입: 오류 · 경고 없음', () => {
+  const s = sandbox();
+  try {
+    const r = checkAll({ root: s.root, sheets: s.sheets });
+    assert.deepEqual(r.errors, []); assert.deepEqual(r.warnings, []);
+    assert.deepEqual(r.guests[0].errors, []); assert.deepEqual(r.guests[0].warnings, []);
+    assert.deepEqual(Object.keys(r.guests[0].parts), ['tail', 'body', 'head']);
+  } finally { s.done(); }
+});
+
+test('우하단 반짝이 워터마크가 파츠로 들어오면 반입 불가', () => {
+  const wm = { sheet: 'sheet27_squirrel.png', sheet_size: [1024, 1024], parts: { head: { x: 80, y: 80, w: 190, h: 170 }, sparkle: { x: 960, y: 970, w: 40, h: 36 } } };
+  assert.deepEqual(findWatermark(wm), ['sparkle']);
+  assert.deepEqual(findWatermark({ ...wm, parts: { body: { x: 700, y: 700, w: 300, h: 300 } } }), [], '우하단의 큰 파츠(몸통)는 워터마크가 아니다');
+  const s = sandbox({ parts: wm });
+  try { assert.match(checkGuest('squirrel', { root: s.root, sheets: s.sheets }).errors.join('\n'), /워터마크 조각.*sparkle/); } finally { s.done(); }
+});
+
+test('반입 불가 사례: 알파 없음 · 너무 큼 · 없는 파츠 · 깨진 PNG · 파일명 규칙 · 깨진 rig', () => {
+  const cases = [
+    [{ files: { 'head.png': encodePNG(40, 40, () => [255, 255, 255], { alpha: false }) } }, /head\.png 에 알파/],
+    [{ files: { 'body.png': blob(1100, 300) } }, /body\.png 긴 변 1100px/],
+    [{ files: { 'tail.png': null } }, /tail\.png 없음/],
+    [{ files: { 'head.png': Buffer.from('garbage') } }, /head\.png 가 PNG 가 아니거나 깨짐/],
+    [{ files: { 'Head Copy.png': blob(10, 10) } }, /파일명 규칙 위반: Head Copy\.png/],
+    [{ files: { 'head_final.png': blob(10, 10) } }, /_final/],
+    [{ rig: '{ broken' }, /rig\.json JSON 이 깨짐/],
+    [{ rig: null }, /rig\.json 없음/],
+  ];
+  for (const [opt, re] of cases) {
+    const s = sandbox(opt);
+    try { assert.match(checkGuest('squirrel', { root: s.root, sheets: s.sheets }).errors.join('\n'), re); } finally { s.done(); }
+  }
+});
+
+test('경고: 안 쓰는 PNG · parts.json 없음 · 원본 시트 없음 · ready 에 없는 폴더, 오류: 슬롯에 없는 이름 · ready 형식', () => {
+  let s = sandbox({ files: { 'spare.png': blob(10, 10) }, parts: false, sheet: false });
+  try {
+    const w = checkGuest('squirrel', { root: s.root, sheets: s.sheets }).warnings.join('\n');
+    assert.match(w, /spare\.png 는 rig\.json 이 쓰지 않는다/); assert.match(w, /parts\.json 없음/); assert.match(w, /원본 시트 없음: art\/sheets\/sheet27_squirrel\.png/);
+  } finally { s.done(); }
+  s = sandbox({ ready: [] });
+  try { assert.match(checkAll({ root: s.root, sheets: s.sheets }).warnings.join('\n'), /squirrel\/ 폴더가 있지만 ready 목록에 없어/); } finally { s.done(); }
+  s = sandbox({ ready: ['squirrel', 'dragon'] });
+  try { assert.match(checkAll({ root: s.root, sheets: s.sheets }).guests[1].errors.join('\n'), /"dragon" 는 손님 시트 슬롯이 아니다/); } finally { s.done(); }
+  s = sandbox({ ready: 'squirrel' });
+  try { assert.match(checkAll({ root: s.root, sheets: s.sheets }).errors.join('\n'), /ready 가 배열이 아님/); } finally { s.done(); }
+});

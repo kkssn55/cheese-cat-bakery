@@ -3,6 +3,7 @@ import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { RIGS, rigSprite } from './puppet.js';
+import { loadGuestArt } from './guest_art.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
 export const img = {};         // 이름 → Image/Canvas
@@ -29,6 +30,7 @@ export async function loadArt() {
   ]);
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
   CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = makeCritter(c); });
+  await loadGuestArt(img); // 손님 파츠 시트(27~31): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());

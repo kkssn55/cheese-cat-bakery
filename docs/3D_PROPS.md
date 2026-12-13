@@ -94,6 +94,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 교감 탭 털색 GLB (흰 · 삼색 · 검은) | 저장소 밖 (대용량) | `www/assets/models/pet_cat_{milk,calico,choco}.glb` + `props.json` 슬롯 | `node tools/check_glb.mjs <파일> --slot <슬롯>` | 이 문서 |
 | 고양이 분리 파츠 Sheet 13~16 (메인쿤 · 회색 줄무늬 · 치즈 태비 · 샴) | `art/sheets/sheet<번호>_<cat>.png` (+ 같은 이름 `.json`) | `www/assets/img/cats/<cat>/<part>.png` + `parts.json` | `tools/split_parts_sheet.py --list`, `polish/validate_sheets.py --ready polish/sheets/<번호>_<cat>.json` | `art/sheets/README.md`, `polish/README.md` "Sheet 13–16 반입과 검증" (PR #10 · #16 머지 후 `main` 에 생긴다) |
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
+| 손님 파츠 시트 27~31 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~31)" |
 
 - 아트 에셋은 Antigravity 담당이 기본이다. 반입 전에 이슈로 선점한다 (`area:art`, AGENTS.md 3.1 · 7장).
 - 파일명은 소문자 `snake_case`, 공백 · 한글 금지, `_v2` · `_final` 금지. 한 파일 10 MB 이하.
@@ -160,3 +161,105 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 - `blink`: 눈 감는 모프 타깃 이름. 없으면 눈은 그대로다.
 - `headOffset` / `headScale`: 액세서리(꽃핀 · 안경 · 왕관)가 놓일 머리 중심과 크기 보정.
 - 권장: 머리가 몸보다 큰 아기 비율, **작은 점눈 · 작은 동공**(큰 눈알 금지, 검은 고양이도 눈동자가 보이게), 매끈한 무광 텍스처(금속성 · 번들거림 금지), 5만 삼각형 이하, 텍스처 1024.
+
+## 손님 파츠 시트 (27~31)
+
+Gemini 로 만든 동물 손님 파츠 시트 다섯 장. 다섯 장 모두 검토 합격(작은 점눈 · 얼룩 없음)이고, **우하단의 작은 반짝이 워터마크는 반입할 때 잘라 낸다.**
+지금 저장소에는 시트도 파츠도 없다(전부 미반입). 파일이 없어도 게임은 지금 손님 그대로 돈다. 실제 그림이 오기 전에는 가짜 그림을 넣지 않는다.
+
+| 시트 | 동물 | id | 받은 원본 (`art/sheets/`) | 게임이 읽는 최종본 | 게임에서 | 상태 |
+| :---: | --- | --- | --- | --- | --- | --- |
+| 27 | 다람쥐 | `squirrel` | `sheet27_squirrel.png` + `.json` | `www/assets/img/guests/squirrel/` | 새 손님 · 도감 귀띔 "손님 50마리를 맞이하면" | 미반입 |
+| 28 | 아기 고슴도치 | `hedgehog` | `sheet28_hedgehog.png` + `.json` | `www/assets/img/guests/hedgehog/` | 새 손님 · "가게가 반짝반짝 깨끗하면" (청결 90 이상) | 미반입 |
+| 29 | 부엉이 | `owl` | `sheet29_owl.png` + `.json` | `www/assets/img/guests/owl/` | 새 손님 · "밤이 되면" | 미반입 |
+| 30 | 토끼 | `rabbit` | `sheet30_rabbit.png` + `.json` | `www/assets/img/guests/rabbit/` | 기존 손님 토끼(`bunny`)의 **그림만** 바꾼다. 도감 기록 · 방문 횟수 그대로 | 미반입 |
+| 31 | 여우 | `fox` | `sheet31_fox.png` + `.json` | `www/assets/img/guests/fox/` | 새 손님 · "가구를 세 개 꾸미면" | 미반입 |
+
+- 손님은 분위기 연출만 한다: 주문 말풍선 · 시간 압박 없이 빵을 둘러보다 하나 들고 나간다. 메인은 차분한 꾸미기 · 경영(8초에 1코인, 오프라인 8시간)이고 주문을 쳐내는 건 따로 고르는 3분 주문 러시뿐이다.
+- 새 손님도 도감 첫 등록 젤리는 기존 손님과 같다(2개). 통로는 한 번에 한 마리, 자리 3곳 규칙(겹침 0) 그대로.
+- 슬롯 · 조건: `www/js/data/guest_sheets.js`. 로더 · 조립: `www/js/game/guest_art.js`.
+
+### 파일명 규칙
+
+- 원본 시트: `art/sheets/sheet<번호>_<id>.png` + 같은 이름 `.json`(분할 매니페스트). 소문자 `snake_case`, 공백 · 한글 금지. 다시 받으면 **같은 파일명으로 덮어쓴다**(`_v2` · `_final` 금지). 한 파일 10 MB 이하(CI).
+- 최종본: `www/assets/img/guests/<id>/<파츠>.png` + `rig.json`(조립 위치) + `parts.json`(분할 도구 출력, 시트 안 위치). 파츠 이름 = 파일 이름, 소문자 `snake_case`: `body` · `head` · `ear_l` · `ear_r` · `tail` · `arm_l` · `arm_r` · `wing_l` …
+- 파츠 PNG: 투명 배경(알파) 필수, 긴 변 1024 px 이하(512 권장), 한 장 1 MB 이하 권장.
+- 반입 목록: `www/assets/img/guests/guests.json` 의 `ready` 에 id 를 넣어야 게임이 읽는다. 원본 · 파츠 · `rig.json` · `ready` 는 **같은 PR** 에서(AGENTS.md 7장).
+- 아트 에셋 기본 담당은 Antigravity. 반입 전에 이슈로 선점한다(`area:art`).
+
+### 파츠 분리 전제
+
+- 시트는 파츠를 **떨어뜨려** 그린 그림이다. 최소한 `body`(몸통)와 `head`(머리)는 서로 떨어져 있어야 한다. 붙어 있으면 분할 도구가 한 조각으로 잡으므로 원본을 다시 받는다(도구가 임의로 자르지 않는다).
+- 귀 · 꼬리 · 팔 · 날개(부엉이) · 가시(고슴도치)는 손님마다 자유. 한쪽만 그려진 귀 · 팔은 `flip` 으로 좌우에 같이 쓴다.
+- 눈 · 코 · 입은 머리 파츠 안에 그려져 있으면 된다(따로 떼지 않는다).
+- 조립 위치는 시트에서 알 수 없으므로 `rig.json` 을 사람이 쓴다. 게임은 조립한 한 장을 걷기 흔들림(통통 · 기울임)으로 움직인다. 귀 · 꼬리를 따로 흔드는 파츠 애니메이션은 시트를 받아 구성을 확인한 뒤의 일이다.
+
+### 반입 절차
+
+1. 원본을 `art/sheets/sheet27_squirrel.png` 로 넣고 조각을 본다: `python3 tools/split_parts_sheet.py art/sheets/sheet27_squirrel.png --list` (분할 도구와 `art/sheets/README.md` 는 PR #16 머지 후 `main` 에 생긴다).
+2. **워터마크 크롭**: 우하단 반짝이가 따로 떨어진 조각으로 잡히면 그 번호를 매니페스트 `skip` 에 넣는다(아주 작으면 `min_area` 로 저절로 빠진다). 파츠에 붙어 있으면 원본 시트에서 우하단 반짝이만 지운 뒤(같은 파일명) 다시 `--list` 한다.
+3. 매니페스트 `art/sheets/sheet27_squirrel.json`: `{"cat": "squirrel", "parts": ["head", "body", "tail"], "skip": [<워터마크 번호>], "max_side": 512}`. 키 이름은 고양이 시트와 같은 `cat` 이고 값은 손님 id.
+4. 분할: `python3 tools/split_parts_sheet.py art/sheets/sheet27_squirrel.png --out www/assets/img/guests` → `www/assets/img/guests/squirrel/<파츠>.png` + `parts.json`.
+5. `www/assets/img/guests/squirrel/rig.json` 을 쓴다(아래 형식).
+6. `guests.json` 의 `ready` 에 `"squirrel"` 을 넣는다.
+7. 검사: `node tools/check_guest_parts.mjs` (✗ 가 하나라도 있으면 넣지 않는다) → `npm run preview` 로 가게 · 도감 · 주문 러시 화면에서 눈으로 확인.
+
+### `rig.json` 형식
+
+```json
+{
+  "size": [280, 320],
+  "parts": [
+    { "part": "tail", "at": [0.80, 0.60], "pivot": [0.20, 0.90], "rot": -10 },
+    { "part": "body", "at": [0.50, 0.72] },
+    { "part": "ear",  "at": [0.30, 0.10], "flip": true },
+    { "part": "ear",  "at": [0.70, 0.10] },
+    { "part": "head", "at": [0.50, 0.34] }
+  ]
+}
+```
+
+| 키 | 뜻 |
+| --- | --- |
+| `size` | 조립 캔버스 [가로, 세로] px (1~1024). 아래 끝이 발바닥(바닥선). 기존 손님처럼 세로로 조금 긴 비율(7:8)을 권장. 가로가 넓으면 게임이 폭 124 px 에 맞춰 낮춰 그린다(옆자리와 안 겹치게) |
+| `parts` | 그리는 순서(뒤 → 앞). 같은 파츠를 두 번 써도 된다 |
+| `part` | 파츠 이름 = `<part>.png` |
+| `at` | 캔버스 안 위치 (0~1 비율) |
+| `pivot` | 파츠 그림 안에서 `at` 에 맞출 점 (0~1, 기본 가운데 `[0.5, 0.5]`). 회전 중심이기도 하다 |
+| `scale` | 크기 배율 (0~4, 기본 1) |
+| `rot` | 회전 (도) |
+| `flip` | 좌우 반전 (`true` / `false`) |
+
+### 없을 때 · 깨졌을 때 (폴백)
+
+| 상황 | 게임 | 콘솔 |
+| --- | --- | --- |
+| `ready` 가 비어 있음 (지금 저장소) | 파츠 파일을 하나도 요청하지 않는다. 동물 손님 5종 + 비밀 고양이 3종 그대로 | 없음 |
+| 목록에 있는 손님의 `rig.json` 없음 · JSON 깨짐 · 필수 파츠 없음 · 좌표 범위 밖 | 그 손님만 빠진다 (새 손님은 오지 않고, 토끼는 기존 그림) | `[손님 파츠] 기본 손님 그림으로 표시합니다 — <id>: <이유> · …` **한 줄** |
+| 파츠 PNG 없음 · 깨짐 · 긴 변 1024 px 초과 · 조립 결과가 거의 빈 그림 | 같음 | 같은 한 줄 (파일이 없으면 브라우저가 404 를 따로 한 번 찍는다) |
+| `guests.json` 자체가 없음 · 깨짐 | 모든 손님 기본 그림 | 한 줄 |
+
+- 여러 손님이 한꺼번에 실패해도 경고는 한 줄로 모은다. 게임 시작은 막지 않는다. 읽은 결과는 `window.__guests` (`ready` · `loaded` · `failed`).
+- 테스트: `tools/guest_test.mjs`(브라우저: 지금 상태 · 정상 반입 · 깨진 파일 · 매니페스트 깨짐), `tools/check_guest_parts.test.mjs`(검사 도구 · 슬롯 표와 이 문서가 맞는지). 테스트용 파츠 PNG 는 테스트 안에서 메모리로 만든다.
+
+### 검수 기준 (손님 파츠)
+
+자동 (`node tools/check_guest_parts.mjs`, 게임 로더와 같은 `rig.json` 검사. 고양이 시트 13~16 용 `polish/validate_sheets.py` 는 고양이 파츠 8개로 고정된 스키마라 손님 시트에는 쓰지 않는다):
+
+| 항목 | 기준 | 판정 |
+| --- | --- | --- |
+| 파일명 | 소문자 `snake_case`, 공백 · 한글 · `_v2` · `_final` 금지 | 다르면 불가 |
+| `rig.json` | 위 형식, `body` · `head` 필수, 좌표 0~1 | 틀리면 불가 |
+| 파츠 PNG | PNG, 알파(투명) 채널, 긴 변 1024 px 이하 | 다르면 불가 |
+| 용량 | 한 파일 10 MB 이하(CI), 파츠 한 장 1 MB 이하 권장 | 10 MB 초과 = 불가, 1 MB 초과 = 경고 |
+| 워터마크 | `parts.json` 에 시트 우하단(가로 · 세로 80% 바깥)에서 시작하는 작은 조각이 없다 | 있으면 불가 |
+| 원본 | `art/sheets/sheet<번호>_<id>.png` + `.json` 이 같은 PR 에 있다 | 없으면 경고 |
+| 목록 | `ready` 에 없는 폴더 · `rig.json` 이 안 쓰는 PNG | 경고 |
+
+눈으로 (게임 화면 · 도감에서. 하나라도 아니면 넣지 않는다):
+
+- [ ] 작은 점눈: 눈은 작은 점(동공 하나). 큰 눈알 · 반사광 여러 개 · 속눈썹 그림이면 불합격
+- [ ] 얼굴 얼룩 금지: 볼 · 이마 · 주둥이에 번진 자국 · 얼룩 · 지저분한 음영이 없다
+- [ ] AI티 금지: 쇠맛 광택 · 과한 털 디테일 · 손가락/발가락 개수 이상 · 녹은 윤곽 · 글자 같은 무늬가 없다
+- [ ] 워터마크 제거: 우하단 작은 반짝이 워터마크가 어느 파츠에도 남아 있지 않다
+- [ ] 가게와 어울림: 크레용 외곽선 · 둥근 몸, 기존 손님(곰 · 강아지 · 병아리)과 나란히 놓아도 튀지 않는다

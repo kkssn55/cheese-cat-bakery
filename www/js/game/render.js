@@ -13,6 +13,7 @@ import { drawPuppet } from './puppet.js';
 import { world, towerSpot, upgradeBadge } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
+import { guestHeight } from './guest_art.js';
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
 let bg = null;
@@ -500,7 +501,7 @@ function speech(x, a, top) {
 
 // 손님: 주문 말풍선 없이 빵을 둘러보다가 하나 골라 들고 나간다
 function drawCustomer(x, c) {
-  const top = drawActor(x, img[c.kind], c, 138);
+  const im = img[c.kind], top = drawActor(x, im, c, guestHeight(im)); // 옆으로 넓은 그림(파츠 시트 손님)은 낮춰서 옆자리와 안 겹치게
   if (c.has) {
     const bim = img[c.want], bw = 44, bh = bw * bim.height / bim.width;
     x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
