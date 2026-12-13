@@ -1,0 +1,248 @@
+// 이미지 로딩 + 캔버스로 만드는 임시 아트(동물 손님, 코인, 액세서리).
+import { HELPERS } from '../data/meta.js';
+import { BREADS } from '../data/breads.js';
+import { CUSTOMERS } from '../data/customers.js';
+import { RIGS, rigSprite } from './puppet.js';
+
+export const LINE = '#96644a'; // 크레용 외곽선 색
+export const img = {};         // 이름 → Image/Canvas
+
+function load(name, src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => { img[name] = im; resolve(); };
+    im.onerror = () => reject(new Error('이미지 로드 실패: ' + src));
+    im.src = src;
+  });
+}
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+export async function loadArt() {
+  await Promise.all([
+    ...['cheese', 'choco', 'milk', 'calico'].map((n) => load(n, `assets/img/cats/${n}.png`)),
+    ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
+  ]);
+  BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
+  CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = makeCritter(c); });
+  img.coin = makeCoin();
+  img.gem = makeGem();
+  Object.assign(img, makeIcons());
+  HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint), RIGS[d.base]); });
+  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint), RIGS[c.base]); }); // 비밀 고양이
+  // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
+  for (const n of ['milk', 'choco', 'calico']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n]); }
+  composeMyCat('none');
+}
+
+function silhouette(src) {
+  const [c, x] = canvas(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = '#d9b99a';
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+// 재료 3종과 하트 아이콘 (64px)
+function makeIcons() {
+  const mk = (draw) => { const [c, x] = canvas(64, 64); x.lineWidth = 4; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE; draw(x); return c; };
+  const rrect = (x, l, t, w, h, r) => { x.beginPath(); x.roundRect(l, t, w, h, r); x.fill(); x.stroke(); };
+  return {
+    ing_flour: mk((x) => { // 밀가루 포대
+      x.fillStyle = '#fff4dc'; rrect(x, 10, 14, 44, 44, 12);
+      x.fillStyle = '#f3dcb0'; rrect(x, 16, 6, 32, 12, 5);
+      x.fillStyle = '#e8b25a'; x.beginPath(); x.ellipse(32, 38, 5, 11, 0, 0, 7); x.fill();
+      x.beginPath(); x.ellipse(24, 40, 4, 8, -0.5, 0, 7); x.fill(); x.beginPath(); x.ellipse(40, 40, 4, 8, 0.5, 0, 7); x.fill();
+    }),
+    ing_milk: mk((x) => { // 우유병
+      x.fillStyle = '#ffffff'; rrect(x, 18, 20, 28, 38, 9);
+      x.fillStyle = '#bcdcf5'; rrect(x, 23, 6, 18, 16, 5);
+      x.fillStyle = '#d6ebfb'; x.beginPath(); x.roundRect(22, 34, 20, 14, 4); x.fill();
+    }),
+    ing_egg: mk((x) => { // 달걀
+      x.fillStyle = '#fff7ea'; x.beginPath(); x.ellipse(32, 35, 19, 23, 0, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = '#ffe9c4'; x.beginPath(); x.ellipse(26, 27, 5, 7, -0.4, 0, 7); x.fill();
+    }),
+    heart: mk((x) => {
+      x.fillStyle = '#ff8fa0'; x.strokeStyle = '#c0607c';
+      x.beginPath(); x.moveTo(32, 54); x.bezierCurveTo(2, 34, 10, 8, 32, 22); x.bezierCurveTo(54, 8, 62, 34, 32, 54); x.fill(); x.stroke();
+      x.fillStyle = '#ffd3db'; x.beginPath(); x.ellipse(22, 24, 5, 4, -0.6, 0, 7); x.fill();
+    }),
+  };
+}
+
+function makeGem() {
+  const [c, x] = canvas(48, 48);
+  x.lineWidth = 4; x.strokeStyle = '#c0607c'; x.fillStyle = '#ff9db5'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(24, 6); x.bezierCurveTo(44, 6, 44, 30, 38, 40); x.lineTo(10, 40); x.bezierCurveTo(4, 30, 4, 6, 24, 6); x.fill(); x.stroke();
+  x.fillStyle = '#ffe3ea';
+  x.beginPath(); x.ellipse(17, 18, 5, 7, 0.5, 0, 7); x.fill();
+  return c;
+}
+
+// 색조/채도/명도를 돌려 다른 털색의 고양이를 만든다 (ctx.filter 는 구형 iOS 에서 못 써서 직접 계산)
+function tinted(src, { h = 0, s = 0, l = 0 }) {
+  const [c, x] = canvas(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+    let L = (mx + mn) / 2, H = 0, Sa = 0;
+    if (df > 0.03 && L < 0.93) { // 흰 부분과 무채색은 그대로
+      Sa = df / (1 - Math.abs(2 * L - 1));
+      H = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
+      H = ((H * 60 + h) % 360 + 360) % 360;
+      Sa = Math.max(0, Math.min(1, Sa * (1 + s)));
+      L = Math.max(0, Math.min(1, L + l));
+      const C = (1 - Math.abs(2 * L - 1)) * Sa, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m = L - C / 2;
+      const [R, G, B] = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+      p[i] = (R + m) * 255; p[i + 1] = (G + m) * 255; p[i + 2] = (B + m) * 255;
+    }
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+
+function makeCoin() {
+  const [c, x] = canvas(48, 48);
+  x.lineWidth = 4; x.strokeStyle = '#c98a2b'; x.fillStyle = '#ffd45e';
+  x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); x.stroke();
+  x.fillStyle = '#fff3b8';
+  x.beginPath(); x.arc(18, 17, 6, 0, 7); x.fill();
+  return c;
+}
+
+const ell = (x, cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); x.stroke(); };
+
+// 동글동글한 동물 손님 (140 x 160). 정식 아트가 나오면 이미지로 교체.
+function makeCritter({ id, body, accent }) {
+  const [c, x] = canvas(140, 160);
+  x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE;
+  // 귀 (몸통 뒤)
+  x.fillStyle = body;
+  if (id === 'bunny') {
+    ell(x, 48, 34, 13, 30, -0.15); ell(x, 92, 34, 13, 30, 0.15);
+    x.fillStyle = accent; x.strokeStyle = 'transparent';
+    ell(x, 48, 36, 6, 19, -0.15); ell(x, 92, 36, 6, 19, 0.15);
+    x.strokeStyle = LINE;
+  } else if (id === 'bear') {
+    ell(x, 34, 58, 16, 16); ell(x, 106, 58, 16, 16);
+  } else if (id === 'pig') {
+    x.fillStyle = accent;
+    x.beginPath(); x.moveTo(26, 70); x.lineTo(30, 42); x.lineTo(54, 56); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(114, 70); x.lineTo(110, 42); x.lineTo(86, 56); x.closePath(); x.fill(); x.stroke();
+  }
+  // 발
+  x.fillStyle = id === 'chick' ? accent : body;
+  ell(x, 50, 149, 16, 8); ell(x, 90, 149, 16, 8);
+  // 몸통
+  x.fillStyle = body;
+  ell(x, 70, 100, 56, 50);
+  if (id === 'puppy') { // 늘어진 귀
+    x.fillStyle = accent;
+    ell(x, 22, 92, 13, 26, 0.25); ell(x, 118, 92, 13, 26, -0.25);
+  }
+  if (id === 'chick') { // 머리 깃
+    x.beginPath(); x.moveTo(70, 50); x.quadraticCurveTo(58, 34, 66, 30); x.moveTo(70, 50); x.quadraticCurveTo(80, 32, 76, 28); x.stroke();
+  }
+  if (id === 'bear') { // 주둥이
+    x.fillStyle = accent; x.strokeStyle = 'transparent';
+    ell(x, 70, 104, 20, 15);
+    x.strokeStyle = LINE;
+  }
+  // 얼굴
+  x.fillStyle = '#f7a8a0'; x.strokeStyle = 'transparent';
+  ell(x, 34, 106, 11, 7); ell(x, 106, 106, 11, 7);
+  x.fillStyle = '#6b4433';
+  ell(x, 49, 92, 5.5, 5.5); ell(x, 91, 92, 5.5, 5.5);
+  x.strokeStyle = LINE; x.lineWidth = 4;
+  if (id === 'chick') {
+    x.fillStyle = accent;
+    x.beginPath(); x.moveTo(60, 98); x.lineTo(80, 98); x.lineTo(70, 110); x.closePath(); x.fill(); x.stroke();
+  } else if (id === 'pig') {
+    x.fillStyle = accent; ell(x, 70, 104, 14, 10);
+    x.fillStyle = '#b86a75'; x.strokeStyle = 'transparent'; ell(x, 65, 104, 2.5, 3.5); ell(x, 75, 104, 2.5, 3.5);
+    x.strokeStyle = LINE;
+  } else {
+    x.beginPath(); x.arc(64, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+    x.beginPath(); x.arc(76, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+  }
+  // 손
+  x.lineWidth = 5; x.fillStyle = id === 'chick' ? body : '#fffaf3';
+  if (id === 'bear' || id === 'pig' || id === 'puppy') x.fillStyle = body;
+  ell(x, 38, 128, 11, 10); ell(x, 102, 128, 11, 10);
+  return c;
+}
+
+// ───────── 내 고양이 꾸미기 ─────────
+// 좌표는 cheese.png(290x320) 기준. 위쪽 여백 PAD 를 두고 합성한다.
+export const CAT_PAD = 30;
+const drawAccessory = {
+  none() {},
+  flower(x) {
+    x.fillStyle = '#fff'; x.lineWidth = 4;
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 - 1.57;
+      ell(x, 78 + Math.cos(a) * 15, 92 + Math.sin(a) * 15, 11, 11);
+    }
+    x.fillStyle = '#ffd45e'; ell(x, 78, 92, 9, 9);
+  },
+  glasses(x) {
+    x.lineWidth = 5; x.fillStyle = 'rgba(255,255,255,0.3)';
+    ell(x, 124, 152, 25, 25); ell(x, 186, 160, 25, 25);
+    x.beginPath(); x.moveTo(149, 153); x.lineTo(161, 157); x.stroke();
+  },
+  ribbon(x) {
+    x.fillStyle = '#f79aa8'; x.lineWidth = 4;
+    x.save(); x.translate(76, 94); x.rotate(-0.5);
+    for (const s of [-1, 1]) {
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 34, -20); x.quadraticCurveTo(s * 40, 0, s * 34, 20); x.closePath(); x.fill(); x.stroke();
+    }
+    ell(x, 0, 0, 9, 9);
+    x.restore();
+  },
+  star(x) {
+    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 - 1.57, r = i % 2 ? 9 : 20;
+      x.lineTo(196 + Math.cos(a) * r, 70 + Math.sin(a) * r);
+    }
+    x.closePath(); x.fill(); x.stroke();
+  },
+  beret(x) { // 딸기 베레모 (의상)
+    x.lineWidth = 4;
+    x.save(); x.translate(150, 22); x.rotate(-0.1);
+    x.fillStyle = '#f2707f'; ell(x, 0, 0, 62, 26);
+    x.fillStyle = '#fff'; for (const [sx, sy] of [[-30, -4], [-8, 6], [14, -6], [34, 4], [2, -12]]) { x.beginPath(); x.ellipse(sx, sy, 2.5, 4, 0.3, 0, 7); x.fill(); }
+    x.fillStyle = '#8fc97a'; ell(x, 4, -24, 12, 7);
+    x.restore();
+  },
+  crown(x) {
+    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
+    x.save(); x.translate(168, 8); x.rotate(0.12);
+    x.beginPath(); x.moveTo(-32, 12); x.lineTo(-36, -22); x.lineTo(-17, -6); x.lineTo(0, -30); x.lineTo(17, -6); x.lineTo(36, -22); x.lineTo(32, 12); x.closePath();
+    x.fill(); x.stroke();
+    x.fillStyle = '#f79aa8'; ell(x, 0, 0, 5, 5);
+    x.restore();
+  },
+};
+
+/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리로 다시 합성 */
+export function composeMyCat(accessory) {
+  const base = img.cheese;
+  const [c, x] = canvas(base.width, base.height + CAT_PAD);
+  x.drawImage(base, 0, CAT_PAD);
+  x.translate(0, CAT_PAD);
+  x.strokeStyle = LINE; x.lineJoin = x.lineCap = 'round';
+  (drawAccessory[accessory] || drawAccessory.none)(x);
+  img.mycat = rigSprite(c, RIGS.cheese, CAT_PAD);
+  return img.mycat;
+}

@@ -1,0 +1,5 @@
+{
+  "_doc": "Firebase 웹 앱 설정. 비워 두면 온라인 기능이 꺼지고 샘플 이웃으로 동작한다. docs/FIREBASE.md 참고.",
+  "apiKey": "",
+  "projectId": ""
+}

@@ -1,0 +1,103 @@
+// 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
+import { BREADS } from '../data/breads.js';
+
+const KEY = 'cheesecat.save.v1';
+export const SAVE_VERSION = 1;
+export let S = null;
+
+export function defaultState() {
+  const now = Date.now();
+  return {
+    v: SAVE_VERSION,
+    createdAt: now,
+    lastSeen: now,
+    gold: 0,
+    gems: 0,            // 유료 재화(젤리)
+    energy: 30, energyAt: now, // 행동력 (미니게임)
+    shopLv: 1,          // 가게 확장 단계
+    helpers: {},        // 아르바이트생 { id: true }
+    themes: { classic: true }, theme: 'classic',
+    pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
+    daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+    account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
+    social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
+    boostUntil: 0,      // 광고 부스트 종료 시각
+    mini: { best: {}, plays: 0 },
+    ing: { flour: 0, milk: 0, egg: 0 }, // 재료 3종
+    goal: { i: 0, base: 0 },            // 현재 목표 번호 (data/goals.js)
+    dayT: 90,           // 게임 속 하루 진행(초). daynight.js
+    stats: { sold: 0, served: 0, earned: 0, lost: 0, baked: 0, shelved: 0, pets: 0 },
+    stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
+    breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
+    ovenSlots: [], // [{ breadId, count, remain, total } | null]
+    staff: { milk: false, calico: false, choco: false },
+    staffLv: { milk: 1, calico: 1, choco: 1 },
+    tower: false,       // 캣타워 보유
+    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
+    cards: {}, // { cardId: 획득 시각 }
+    dex: {},   // 손님 도감 { customerId: 맞이한 횟수 }
+    photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]
+    iap: { removeAds: false, starterPack: false, themePack: false },
+    settings: { sound: true, clock: 'game' }, // clock: 'game' | 'real'
+    tutorial: 0,
+  };
+}
+
+// 저장본에 없는 필드는 기본값으로 채운다 (버전 업 시 필드 추가 대응)
+function merge(base, saved) {
+  for (const k of Object.keys(saved)) {
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (isObj(base[k]) && isObj(saved[k])) merge(base[k], saved[k]);
+    else base[k] = saved[k];
+  }
+  return base;
+}
+
+export function loadState() {
+  S = defaultState();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) merge(S, JSON.parse(raw));
+  } catch (e) {
+    console.warn('세이브 로드 실패, 새 게임으로 시작', e);
+    S = defaultState();
+  }
+  migrate(S);
+  S.v = SAVE_VERSION;
+  return S;
+}
+
+// 예전 세이브 보정
+function migrate(s) {
+  s.dex ||= {};
+  if (typeof s.ingredients === 'number') { // 재료가 한 종류였던 버전
+    const each = Math.floor(s.ingredients / 3);
+    s.ing = { flour: each, milk: each, egg: each };
+    delete s.ingredients;
+    if (s.stats.served > 0) { s.goal.i = 3; s.stats.baked ||= 1; s.stats.shelved ||= 1; }
+  }
+}
+
+export function saveState() {
+  if (!S) return;
+  S.lastSeen = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
+}
+
+/** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다) */
+export const exportSave = () => JSON.stringify({ ...S, photos: [] });
+/** 클라우드에서 받은 세이브로 교체 */
+export function importSave(json) {
+  const photos = S?.photos || [];
+  S = merge(defaultState(), JSON.parse(json));
+  migrate(S);
+  S.photos = photos;
+  S.v = SAVE_VERSION;
+  saveState();
+  return S;
+}
+
+export function resetState() {
+  try { localStorage.removeItem(KEY); } catch { /* 저장소를 못 쓰는 환경 */ }
+  S = null; // 리로드 직전 pagehide 저장으로 되살아나지 않게
+}

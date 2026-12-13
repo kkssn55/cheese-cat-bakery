@@ -1,0 +1,164 @@
+// 상점(BM) · 가게 확장 · 아르바이트생 · 선물(출석/미션/냥패스/이벤트) · 놀이(미니게임) 화면.
+import { S } from '../core/state.js';
+import { sfx } from '../core/sfx.js';
+import * as R from '../core/rules.js';
+import * as M from '../data/meta.js';
+import * as Meta from '../game/meta.js';
+import { PRODUCTS } from '../data/products.js';
+import { img } from '../game/art.js';
+import { fmt } from '../game/render.js';
+import { purchase, restore, owns } from '../platform/billing.js';
+import { h, coin } from './dom.js';
+import { panel, toast, confirmDialog } from './ui.js';
+import { playMini, MINIGAMES } from './minigames.js';
+
+const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
+const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
+  h('button', { class: 'chip' + (cur === id ? ' on' : ''), 'data-tab': id, onTap: () => open(id) }, label, dot && h('i', { class: 'dot' }))));
+const rewardEl = (r) => h('span', { class: 'reward' },
+  r.gold && coin(fmt(r.gold)), r.gems && gem(r.gems), r.energy && h('span', { class: 'cost' }, h('i', { class: 'bolt' }), r.energy),
+  r.theme && h('span', { class: 'cost' }, `테마 ${M.THEME_BY_ID[r.theme].name}`));
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+// ───────── 상점 ─────────
+export function openShop(tab = 'pack') {
+  const tabs = () => tabsEl([['pack', '추천'], ['gems', '젤리'], ['theme', '테마'], ['free', '무료']], tab, openShop);
+  const product = (p) => h('div', { class: 'shop-card' + (owns(p.id) ? ' owned' : '') },
+    p.badge && h('span', { class: 'ribbon' }, p.badge),
+    h('img', { src: p.tab === 'gems' ? img.gem.toDataURL() : p.id === 'starterPack' ? 'assets/img/icon.png' : p.id === 'nyanPass' ? img.cheese.src : p.id === 'themePack' ? img.calico.src : img.coin.toDataURL() }),
+    h('b', {}, p.name), h('p', {}, p.desc),
+    owns(p.id) ? h('div', { class: 'tag' }, p.type === 'season' ? '이용 중' : '보유 중')
+      : h('button', { class: 'btn', 'data-buy': p.id, onTap: () => purchase(p.id, confirmDialog) }, p.priceLabel));
+  const themeCard = (t) => {
+    const own = Meta.themeOwned(t.id), on = S.theme === t.id;
+    return h('div', { class: 'shop-card' + (on ? ' owned' : '') },
+      h('div', { class: 'swatch', style: { background: t.tint || '#ffe2c4' } }),
+      h('b', {}, t.name),
+      on ? h('div', { class: 'tag' }, '사용 중')
+        : own ? h('button', { class: 'btn ghost', 'data-theme': t.id, onTap: () => Meta.setTheme(t.id) }, '적용하기')
+          : t.via === 'gems' ? h('button', { class: 'btn', 'data-theme': t.id, onTap: () => Meta.buyTheme(t.id) }, gem(t.gems))
+            : t.via === 'pack' ? h('button', { class: 'btn ghost', onTap: () => openShop('pack') }, '테마 팩')
+              : h('button', { class: 'btn ghost', onTap: () => openEvents('pass') }, '냥패스 보상'));
+  };
+  const adRow = (kind, title, desc) => {
+    const left = Meta.adLeft(kind);
+    return h('div', { class: 'list-row' },
+      h('div', {}, h('b', {}, title), h('p', {}, desc)),
+      h('button', { class: 'btn', disabled: left <= 0, 'data-ad': kind, onTap: () => Meta.adReward(kind) },
+        owns('removeAds') ? '바로 받기' : '광고 보기', h('small', {}, ` ${left}/${M.AD_LIMIT[kind]}`)));
+  };
+  panel('상점', () => h('div', {}, tabs(),
+    tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
+      : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
+        h('p', { class: 'fx-line center' }, '젤리는 출석 · 미션 · 냥패스 · 미니게임으로도 모을 수 있어요'))
+        : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
+          : h('div', { class: 'list' },
+            adRow('gems', `젤리 ${M.AD_GEMS}개`, '하루 세 번 무료 젤리'),
+            adRow('energy', `행동력 +${M.AD_ENERGY}`, '미니게임을 더 즐겨요'),
+            adRow('boost', `판매 수익 ${M.BOOST_MULT}배 · ${M.BOOST_SEC / 60}분`, R.boosted(S) ? `남은 시간 ${mmss((S.boostUntil - Date.now()) / 1000)}` : '손님이 낸 돈이 두 배!')),
+    h('div', { class: 'shop-foot' },
+      h('button', { class: 'mini', onTap: async () => toast(`복원된 구매 ${await restore()}건`) }, '구매 복원'),
+      h('span', {}, '뽑기 없음 · 전면 광고 없음')),
+  ));
+}
+
+// ───────── 가게 확장 ─────────
+export function openExpand() {
+  panel('가게 확장', () => {
+    const cur = R.shopDef(S), next = R.nextShop(S);
+    return h('div', { class: 'expand' },
+      h('div', { class: 'steps' }, M.SHOP_LEVELS.map((l) =>
+        h('div', { class: 'step' + (l.lv <= S.shopLv ? ' on' : '') + (l.lv === S.shopLv ? ' cur' : '') }, h('i', {}, l.lv), h('span', {}, l.name)))),
+      h('h3', {}, `지금: ${cur.name}`),
+      next ? h('div', { class: 'center' },
+        h('p', { class: 'fx-line' }, `설비 최고 레벨 ${cur.stationCap} → ${next.stationCap}`),
+        h('p', { class: 'fx-line' }, `손님 자리 +1 · 모든 판매가 +5%`),
+        h('p', { class: 'fx-line' }, M.HELPERS.filter((d) => d.needShop === next.lv).map((d) => d.name).join(', ') + ' 알바생을 만날 수 있어요'),
+        h('button', { class: 'btn', id: 'expand-go', disabled: S.gold < next.cost, onTap: () => Meta.expandShop() }, `'${next.name}'(으)로 확장 `, coin(fmt(next.cost))))
+        : h('p', { class: 'modal-msg' }, '가게가 가장 큰 단계예요. 멋져요!'));
+  }, 'narrow');
+}
+
+// ───────── 아르바이트생 (수집) ─────────
+export function openHelpers(tabs) {
+  panel('고양이 직원 모집', () => h('div', {}, tabs,
+    h('div', { class: 'shop-grid five' }, M.HELPERS.map((d) => {
+      const own = S.helpers[d.id], locked = Meta.helperLocked(d);
+      return h('div', { class: 'shop-card' + (own ? ' owned' : '') + (locked ? ' locked' : '') },
+        h('img', { src: (img['h_' + d.id].rig?.src || img['h_' + d.id]).toDataURL() }),
+        h('b', {}, d.name), h('span', { class: 'role' }, d.role), h('p', {}, d.desc),
+        own ? h('div', { class: 'tag' }, '근무 중')
+          : locked ? h('button', { class: 'btn ghost', onTap: () => openExpand() }, `가게 ${d.needShop}단계`)
+            : h('div', { class: 'col' },
+              d.gold > 0 && h('button', { class: 'btn', disabled: S.gold < d.gold, 'data-helper': d.id, onTap: () => Meta.hireHelper(d.id, 'gold') }, coin(fmt(d.gold))),
+              h('button', { class: 'btn pinkbtn', 'data-helper-gem': d.id, onTap: () => Meta.hireHelper(d.id, 'gems') }, gem(d.gems))));
+    })),
+    h('p', { class: 'fx-line center' }, `모은 알바생 ${Object.keys(S.helpers).length}/${M.HELPERS.length}`)));
+}
+
+// ───────── 선물: 출석 · 미션 · 냥패스 · 이벤트 ─────────
+export function openEvents(tab = 'daily') {
+  const tabs = () => tabsEl([
+    ['daily', '출석 · 미션', !S.daily.attended || M.MISSIONS.some((m) => { const s = Meta.missionState(m); return s.done && !s.claimed; })],
+    ['pass', '냥패스', Meta.passClaimable()], ['event', '이벤트']], tab, openEvents);
+  const daily = () => h('div', {},
+    h('div', { class: 'attend' }, M.ATTEND.map((r, i) => {
+      const idx = Meta.attendIndex(), done = S.daily.attended ? i < (idx || M.ATTEND.length) : i < idx, today = !S.daily.attended && i === idx;
+      return h('div', { class: 'day' + (done ? ' done' : '') + (today ? ' today' : '') },
+        h('small', {}, `${i + 1}일`), rewardEl(r), done && h('i', { class: 'check' }, '✓'));
+    })),
+    h('div', { class: 'center' }, h('button', { class: 'btn', id: 'attend-claim', disabled: S.daily.attended, onTap: () => { const r = Meta.claimAttend(); if (r) toast(`출석 선물: ${M.rewardText(r)}`); } },
+      S.daily.attended ? '내일 또 만나요' : '오늘의 출석 선물 받기')),
+    h('div', { class: 'list' }, M.MISSIONS.map((m) => {
+      const st = Meta.missionState(m);
+      return h('div', { class: 'list-row' },
+        h('div', {}, h('b', {}, m.name), h('div', { class: 'bar' }, h('i', { style: { width: (st.now / m.goal) * 100 + '%' } })), h('small', {}, `${st.now}/${m.goal}`)),
+        st.claimed ? h('div', { class: 'tag' }, '완료')
+          : h('button', { class: 'btn', disabled: !st.done, 'data-mission': m.id, onTap: () => Meta.claimMission(m.id) }, gem(m.gems)));
+    })));
+  const pass = () => {
+    const lv = Meta.passLevel(), prem = S.pass.premium;
+    return h('div', {},
+      h('div', { class: 'pass-head' },
+        h('div', {}, h('b', {}, `시즌 ${S.pass.season} · Lv.${lv}/${M.PASS.length}`),
+          h('div', { class: 'bar' }, h('i', { style: { width: (lv >= M.PASS.length ? 100 : S.pass.xp % M.PASS_XP) + '%' } })),
+          h('small', {}, `빵 판매 · 미션 · 미니게임으로 경험치가 쌓여요 · ${Meta.seasonDaysLeft()}일 남음`)),
+        prem ? h('div', { class: 'tag' }, '냥패스 이용 중') : h('button', { class: 'btn pinkbtn', 'data-buy': 'nyanPass', onTap: () => purchase('nyanPass', confirmDialog) }, '냥패스 열기 ₩9,900')),
+      h('div', { class: 'pass-track' }, M.PASS.map((row, i) => {
+        const open = i < lv;
+        const cell = (track) => {
+          const got = S.pass[track][i], can = open && !got && (track === 'free' || prem);
+          return h('button', { class: `pass-cell ${track}` + (got ? ' got' : '') + (can ? ' can' : ''), disabled: !can, 'data-pass': `${track}-${i}`, onTap: () => Meta.claimPass(i, track) },
+            rewardEl(row[track]), got && h('i', { class: 'check' }, '✓'), track === 'paid' && !prem && h('i', { class: 'lock' }, '잠김'));
+        };
+        return h('div', { class: 'pass-col' + (open ? ' open' : '') }, h('small', {}, `Lv.${i + 1}`), cell('free'), cell('paid'));
+      })));
+  };
+  const event = () => h('div', { class: 'list' }, M.EVENTS.map((e) => {
+    const onNow = e.active(new Date());
+    return h('div', { class: 'list-row' + (onNow ? ' live' : '') },
+      h('div', {}, h('b', {}, e.name), h('p', {}, e.desc)),
+      h('div', { class: onNow ? 'tag' : 'tag off' }, onNow ? '진행 중' : '예정'));
+  }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요'));
+  panel('선물', () => h('div', {}, tabs(), tab === 'daily' ? daily() : tab === 'pass' ? pass() : event()));
+}
+
+// ───────── 놀이: 미니게임 ─────────
+export function openMini() {
+  panel('놀이', () => {
+    const wait = Meta.energyWait();
+    return h('div', {},
+      h('div', { class: 'energy-head' },
+        h('span', { class: 'cost big' }, h('i', { class: 'bolt' }), `${S.energy}/${M.ENERGY_MAX}`),
+        h('small', {}, wait ? `다음 회복까지 ${mmss(wait)}` : '행동력이 가득 찼어요'),
+        h('button', { class: 'mini', disabled: Meta.adLeft('energy') <= 0, onTap: () => Meta.adReward('energy') }, owns('removeAds') ? `무료 충전 +${M.AD_ENERGY}` : `광고 보고 +${M.AD_ENERGY}`),
+        h('button', { class: 'mini', disabled: S.energy >= M.ENERGY_MAX, onTap: () => Meta.refillEnergyWithGems() }, '가득 채우기 ', gem(M.ENERGY_GEM_COST))),
+      h('div', { class: 'shop-grid' }, MINIGAMES.map((g) =>
+        h('div', { class: 'shop-card' },
+          h('img', { src: img[g.icon].src || img[g.icon].toDataURL() }),
+          h('b', {}, g.name), h('p', {}, g.desc),
+          h('small', {}, `최고 기록 ${S.mini.best[g.id] || 0}${g.unit}`),
+          h('button', { class: 'btn', disabled: S.energy < M.MINI_COST, 'data-mini': g.id, onTap: () => { if (Meta.useEnergy(M.MINI_COST)) { sfx.pop(); playMini(g.id); } } },
+            '시작 ', h('span', { class: 'cost' }, h('i', { class: 'bolt' }), M.MINI_COST)))))); 
+  });
+}

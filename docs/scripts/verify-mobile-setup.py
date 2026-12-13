@@ -21,13 +21,31 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-EXPECTED_BUNDLE_ID = "com.studioashbell.cheesecatbakery"
+DOC_BUNDLE_ID = "com.studioashbell.cheesecatbakery"
 FORBIDDEN_OLD_IDS = ["com.cheesecatbakery.app", "com.cheesecatbakery"]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCS_DIR = REPO_ROOT / "docs"
 TEMPLATES_DIR = DOCS_DIR / "templates"
+
+# 코드가 기준이다: 실제 capacitor.config.json 의 appId 를 읽어 문서 · 네이티브 프로젝트와 비교한다 (이슈 #3)
+_CODE_CFG = REPO_ROOT / "capacitor.config.json"
+EXPECTED_BUNDLE_ID = json.loads(_CODE_CFG.read_text(encoding="utf-8"))["appId"] if _CODE_CFG.exists() else DOC_BUNDLE_ID
+
+
+def check_code_identifiers():
+    """코드 쪽 식별자(Capacitor · Android · iOS)가 문서의 확정 값과 모두 같은지 확인."""
+    assert EXPECTED_BUNDLE_ID == DOC_BUNDLE_ID, f"capacitor.config.json appId {EXPECTED_BUNDLE_ID} != docs {DOC_BUNDLE_ID}"
+    gradle = REPO_ROOT / "android/app/build.gradle"
+    if gradle.exists():
+        g = gradle.read_text(encoding="utf-8")
+        assert f'namespace = "{EXPECTED_BUNDLE_ID}"' in g and f'"{EXPECTED_BUNDLE_ID}"' in g.split("applicationId", 1)[1].splitlines()[0], "android applicationId/namespace mismatch"
+        assert (REPO_ROOT / "android/app/src/main/java" / EXPECTED_BUNDLE_ID.replace(".", "/") / "MainActivity.java").exists(), "android package path mismatch"
+    pbx = REPO_ROOT / "ios/App/App.xcodeproj/project.pbxproj"
+    if pbx.exists():
+        ids = set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", pbx.read_text(encoding="utf-8")))
+        assert ids == {EXPECTED_BUNDLE_ID}, f"iOS PRODUCT_BUNDLE_IDENTIFIER mismatch: {ids}"
 
 
 class VerificationFailure(AssertionError):
@@ -178,7 +196,7 @@ def check_cross_doc_consistency() -> None:
     assert len(md_files) >= 5, "Expected at least 5 markdown docs in docs/"
 
     for path in list(DOCS_DIR.rglob("*")):
-        if not path.is_file() or path.name == Path(__file__).name:
+        if not path.is_file() or path.name == Path(__file__).name or path.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
             continue
         txt = path.read_text(encoding="utf-8")
         for old_id in FORBIDDEN_OLD_IDS:
@@ -188,6 +206,8 @@ def check_cross_doc_consistency() -> None:
 
     for md in md_files:
         txt = md.read_text(encoding="utf-8")
+        if md.name in ("3D_PROPS.md", "DESIGN.md", "FIREBASE.md"):  # 게임 설계 문서는 패키징 문서가 아니다
+            continue
         assert EXPECTED_BUNDLE_ID in txt, f"Expected bundle ID missing in {md}"
         for m in re.finditer(r"\]\((\./[^)#]+)\)", txt):
             target = (md.parent / m.group(1)).resolve()
@@ -246,6 +266,7 @@ def main() -> int:
     check_ios_plists()
     check_keystore_properties()
     check_cross_doc_consistency()
+    check_code_identifiers()
     check_metadata_limits()
     report_environment_readiness()
     print("=== ALL AUTOMATED CHECKS PASSED ===")

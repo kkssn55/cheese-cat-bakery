@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fde3c8">
+  <title>치즈냥 베이커리</title>
+  <link rel="icon" href="assets/img/icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="backdrop"></div>
+  <!-- 1280x720(16:9) 논리 해상도 스테이지. main.js 가 화면에 맞춰 스케일한다. -->
+  <div id="stage">
+    <canvas id="scene"></canvas>
+    <div id="hud" hidden></div>
+    <div id="layer-pop"></div>
+    <div id="toasts"></div>
+    <div id="title" hidden>
+      <div class="title-bg"></div>
+      <img class="title-art" src="assets/img/keyart.jpg" alt="">
+      <div class="title-text">
+        <img class="title-icon" src="assets/img/icon.png" alt="">
+        <h1>치즈냥<br>베이커리</h1>
+        <p class="title-sub">고양이들과 함께하는 말랑말랑 빵집</p>
+        <p class="title-start">화면을 터치해서 시작</p>
+      </div>
+    </div>
+    <div id="layer-modal"></div>
+    <div id="loading">빵 굽는 중…</div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
