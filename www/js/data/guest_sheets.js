@@ -1,9 +1,10 @@
-// 손님 파츠 시트(Gemini 27~37) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~37)".
+// 손님 파츠 시트(Gemini 27~42) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~42)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
-// 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양은 생성 중이라 슬롯만 먼저 둔다.
+// 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
 // 손님은 분위기 연출만 한다: 주문 · 말풍선 압박 없이 둘러보다 빵 하나 들고 나간다(world.js). 도감 첫 등록 젤리는 기존 손님과 같다.
 const decorCount = (S) => Object.values(S.decor || {}).filter(Boolean).length;
+const breadCount = (S) => Object.values(S.breads || {}).filter((b) => b && b.unlocked).length;
 
 /** sheet: 시트 번호 · id: 시트/폴더 이름(소문자 snake_case) · replaces: 이미 있는 손님의 그림만 바꿀 때 그 손님 id */
 export const GUEST_SHEETS = [
@@ -17,6 +18,11 @@ export const GUEST_SHEETS = [
   { sheet: 35, id: 'deer',     name: '사슴',         hint: '가게를 넓히면',           cond: (S) => (S.shopLv || 1) >= 2 },
   { sheet: 36, id: 'alpaca',   name: '알파카',       hint: '우리 고양이를 30번 쓰다듬으면', cond: (S) => (S.stats.pets || 0) >= 30 },
   { sheet: 37, id: 'sheep',    name: '양',           hint: '캣타워를 놓으면',          cond: (S) => !!S.tower },
+  { sheet: 38, id: 'koala',    name: '코알라',       hint: '사흘 연달아 출석하면',      cond: (S) => (S.daily?.streak || 0) >= 3 },
+  { sheet: 39, id: 'panda',    name: '판다',         hint: '빵을 네 가지 구울 수 있게 되면', cond: (S) => breadCount(S) >= 4 },
+  { sheet: 40, id: 'raccoon',  name: '너구리',       hint: '먼지를 스무 번 치우면',     cond: (S) => (S.stats.cleans || 0) >= 20 },
+  { sheet: 41, id: 'hamster',  name: '햄스터',       hint: '골드를 모두 1만 벌면',      cond: (S) => (S.stats.earned || 0) >= 10000 },
+  { sheet: 42, id: 'giraffe',  name: '기린',         hint: '가게를 3단계로 넓히면',     cond: (S) => (S.shopLv || 1) >= 3 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

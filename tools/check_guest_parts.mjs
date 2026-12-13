@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// 손님 파츠 시트(27~37) 반입 검사: 게임이 읽는 www/assets/img/guests/ 를 본다.
+// 손님 파츠 시트(27~42) 반입 검사: 게임이 읽는 www/assets/img/guests/ 를 본다.
 //   node tools/check_guest_parts.mjs            반입 목록(guests.json 의 ready) 전부 + 목록에 없는 폴더는 경고
 //   node tools/check_guest_parts.mjs squirrel   한 손님 폴더만 (ready 에 올리기 전에)
 //   --json                                      결과를 JSON 으로
-// 규칙 · 검수 기준: docs/3D_PROPS.md "손님 파츠 시트 (27~37)". rig.json 검사는 게임 로더(www/js/game/guest_art.js)와 같은 함수.
+// 규칙 · 검수 기준: docs/3D_PROPS.md "손님 파츠 시트 (27~42)". rig.json 검사는 게임 로더(www/js/game/guest_art.js)와 같은 함수.
 // 종료 코드 1 = 반입 불가 (rig.json 오류, 파츠 PNG 없음 · 깨짐 · 알파 없음 · 너무 큼, 파일명 규칙, 워터마크 조각, 10 MB 초과).
 // 눈으로 볼 항목(작은 점눈 · 얼룩 · AI티 · 워터마크)은 끝에 목록으로 출력한다. 의존성 없음.
 import fs from 'node:fs';
