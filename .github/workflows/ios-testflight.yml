@@ -3,8 +3,10 @@ name: iOS · TestFlight
 # 빌드 → App Store Connect 업로드(TestFlight). 스토어 심사 제출은 하지 않는다.
 on:
   workflow_dispatch:
+  # 반복 업로드를 줄인다: main 푸시와 수동 실행에서만 돈다.
+  # 작업 브랜치에서 빌드가 필요하면 커밋 메시지에 [testflight] (또는 [build]) 를 넣는다. PR 검사는 ci.yml 이 맡는다.
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', 'gpt/**', 'codex/**', 'antigravity/**']
     paths:
       - 'www/**'
       - 'ios/**'
@@ -23,6 +25,7 @@ permissions:
 
 jobs:
   testflight:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[testflight]') || contains(github.event.head_commit.message, '[build]')
     # Xcode 27(iOS 27 SDK) 이미지. App Store Connect 의 SDK 요구(ITMS-90725)를 맞춘다.
     runs-on: xcode-27
     timeout-minutes: 45
