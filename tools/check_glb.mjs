@@ -25,7 +25,7 @@ export const SLOT_FILES = {
   // 마을 구역 바닥 교체(TOWN_BASE, 예: town_farm_wheat 밀밭 플롯)
   ...Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
-export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 27개 + 기본 건물)
+export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 30개 + 기본 건물)
 /** 마을 슬롯의 권장 삼각형: 바닥 교체 슬롯은 자기 tris(넓은 바닥), 소품은 TOWN_TRIS */
 export const townTris = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.tris ?? TOWN_TRIS;
 /** 마을 바닥 교체 슬롯의 권장 용량(MB). 소품은 null (공통 5 MB 권장만) */
@@ -38,7 +38,55 @@ export const TOWN_VISUAL_CHECKS = [
   '위에서 55° 로 내려다봤을 때 무엇인지 알아볼 수 있다 (glb_preview 3/4 그림)',
   '매끈한 메시 · 텍스처: 각진 로우폴리 면 · 깨진 곡면 · 얼룩진 텍스처면 탈락',
   '동물 장식(간판 고양이 등)이 있으면 작은 점눈 · 작은 동공 (큰 눈알 탈락)',
+  '조각이 몸통에 붙어 있다: 떠 있거나 따로 떨어진 조각(발바닥 · 손잡이 · 장식) 없음 (check_glb 가 떨어진 작은 조각 수를 센다)',
 ];
+const TOWN_MANIFEST_FILE = new URL('../www/assets/models/town.json', import.meta.url);
+/** town.json 의 rejected: 검수에서 탈락한 모델의 슬롯 id → 이유. 그 슬롯은 반입하지 않는다 */
+export function townRejected() {
+  try { return JSON.parse(fs.readFileSync(TOWN_MANIFEST_FILE, 'utf8')).rejected || {}; } catch { return {}; }
+}
+
+/**
+ * 떨어진 작은 조각: 위치가 같은 꼭짓점을 이어 삼각형 덩어리를 센다(프리미티브마다). 전체 삼각형의 2% 미만인 덩어리를 "작은 조각"으로 본다.
+ * meshopt 로 압축된 버퍼는 풀지 않는다(검사 안 함 → checked false). 받은 원본(압축 전)에 돌린다.
+ */
+export function meshIslands(g, bin) {
+  const out = { checked: false, pieces: 0, small: 0, smallTris: 0, tris: 0 };
+  if ((g.bufferViews || []).some((bv) => bv.extensions?.EXT_meshopt_compression)) return { ...out, skipped: 'meshopt 압축' };
+  const SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }, N = { SCALAR: 1, VEC3: 3 };
+  const reader = (acc) => {
+    const bv = g.bufferViews?.[acc.bufferView];
+    if (!bv || acc.sparse || (bv.buffer || 0) !== 0) return null;
+    const cs = SIZE[acc.componentType], nc = N[acc.type], stride = bv.byteStride || cs * nc, off = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    if (!cs || !nc || off + stride * (acc.count - 1) + cs * nc > bin.length) return null;
+    const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+    const get = { 5120: (o) => dv.getInt8(o), 5121: (o) => dv.getUint8(o), 5122: (o) => dv.getInt16(o, true), 5123: (o) => dv.getUint16(o, true), 5125: (o) => dv.getUint32(o, true), 5126: (o) => dv.getFloat32(o, true) }[acc.componentType];
+    return (i, c = 0) => get(off + i * stride + c * cs);
+  };
+  const groups = [];
+  for (const m of g.meshes || []) for (const p of m.primitives || []) {
+    if ((p.mode ?? 4) !== 4) continue;
+    const pa = g.accessors?.[p.attributes?.POSITION]; if (!pa) continue;
+    const pos = reader(pa), idx = p.indices != null ? reader(g.accessors[p.indices]) : null;
+    if (!pos || (p.indices != null && !idx)) return { ...out, skipped: '읽을 수 없는 버퍼' };
+    const n = p.indices != null ? g.accessors[p.indices].count : pa.count;
+    const weld = new Map(), id = new Int32Array(pa.count);
+    for (let i = 0; i < pa.count; i++) {
+      const k = `${pos(i, 0).toFixed(5)},${pos(i, 1).toFixed(5)},${pos(i, 2).toFixed(5)}`;
+      if (!weld.has(k)) weld.set(k, weld.size);
+      id[i] = weld.get(k);
+    }
+    const parent = Int32Array.from({ length: weld.size }, (_, i) => i);
+    const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+    const tri = (t, c) => id[idx ? idx(t * 3 + c) : t * 3 + c];
+    for (let t = 0; t < n / 3; t++) { const a = find(tri(t, 0)); parent[find(tri(t, 1))] = a; parent[find(tri(t, 2))] = a; }
+    const count = new Map();
+    for (let t = 0; t < n / 3; t++) { const r = find(tri(t, 0)); count.set(r, (count.get(r) || 0) + 1); }
+    groups.push(...count.values());
+  }
+  const tris = groups.reduce((a, b) => a + b, 0), small = groups.filter((c) => c < tris * 0.02);
+  return { checked: true, pieces: groups.length, small: small.length, smallTris: small.reduce((a, b) => a + b, 0), tris };
+}
 // 고양이 모델 슬롯에서 사람이 눈으로 확인할 것 (자동 검사로는 못 본다)
 export const VISUAL_CHECKS = [
   '작은 점눈 · 작은 동공 (큰 눈알 · 반짝이 눈 금지)',
@@ -136,6 +184,9 @@ export function inspectGLB(file, { slot } = {}) {
   }
   const town = slot?.startsWith('town_');
   if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
+  if (town && townRejected()[slot.replace(/^town_/, '')]) errors.push(`탈락한 슬롯 ${slot}: ${townRejected()[slot.replace(/^town_/, '')]} — 새로 만든 모델이 눈 검수를 통과하면 www/assets/models/town.json 의 rejected 에서 지운 뒤 반입`);
+  info.islands = meshIslands(g, bin);
+  if (town && info.islands.small) warnings.push(`떨어진 작은 조각 ${info.islands.small}개 (삼각형 ${info.islands.smallTris.toLocaleString()} / ${info.islands.tris.toLocaleString()}): 몸통에 붙었는지 눈으로 확인 — 떠 있거나 빠진 조각(예: 벤치 발바닥)은 붙이거나 지우고 다시 받는다`);
   if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);
   if (town && townMB(slot) && buf.length > townMB(slot) * MB && buf.length <= BUDGET.hardBytes) warnings.push(`용량 ${info.mb} MB: 이 마을 슬롯은 ${townMB(slot)} MB 이하 권장 (텍스처 1024 + meshopt)`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
@@ -146,7 +197,7 @@ export function inspectGLB(file, { slot } = {}) {
   for (const t of textures) if (t.size && Math.max(...t.size) > BUDGET.texture) warnings.push(`텍스처 ${t.size.join('×')}: 한 변 ${BUDGET.texture} 이하 (1024 권장)`);
   if (slot === 'intro') { // 인트로는 쓰다듬지 않는다: 클립 하나(손 흔들기 · 대기)면 충분
     if (!info.animations.length) warnings.push('클립 없음: 고양이는 가만히 있고 카메라만 움직인다 (Wave · Idle 클립 권장, props.json 의 clip 으로 지정)');
-  } else if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
+  } else if (town) { /* 마을 소품 · 바닥은 리깅이 필요 없다 */ } else if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
   else {
     if (!bones.head) warnings.push('머리 본을 못 찾음: props.json 의 bones.head 로 이름을 지정');
     if (!bones.earL || !bones.earR) warnings.push('귀 본(L/R)을 못 찾음: 귀 눕힘 반응이 빠진다 (bones.earL / earR 로 지정 가능)');

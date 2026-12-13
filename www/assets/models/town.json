@@ -1,4 +1,15 @@
 {
-  "_doc": "마을 구역 소품 3D 슬롯 반입 목록. ready 에 적은 소품만 town_<id>.glb 를 읽는다. 비어 있으면 모든 소품을 코드 도형으로 그린다. 소품 목록 · 자리는 www/js/data/town_content.js, 규칙은 docs/3D_PROPS.md \"마을 구역 소품\".",
-  "ready": []
+  "_doc": "마을 구역 소품 3D 슬롯 반입 목록. ready 에 적은 소품만 town_<id>.glb 를 읽는다. 비어 있으면 모든 소품을 코드 도형으로 그린다. 소품 목록 · 자리는 www/js/data/town_content.js, 규칙은 docs/3D_PROPS.md \"마을 구역 소품\". rejected 에 적은 소품은 검수에서 탈락한 모델이라 ready 에 있어도 읽지 않는다(check_glb 도 막는다). 새로 만든 모델이 눈 검수를 통과하면 rejected 에서 지우고 반입한다.",
+  "ready": [],
+  "rejected": {
+    "shops_flower_cart": "Tripo 꽃수레: 큰 타원 눈 → 탈락 (2026-12-14)"
+  },
+  "_intake": {
+    "homes_mailboxes": "Tripo 우체통: 합격 · 다운로드 완료, 저장소 반입 전",
+    "front_streetlamp": "Tripo 가로등: 합격 · 다운로드 완료, 저장소 반입 전",
+    "front_bench": "Tripo 나무 벤치: 리토폴로지 10,255면 · 2.4 MB 다운로드 완료, 결함 = 분리된 발바닥 조각(붙이거나 지운 뒤 반입), 면수 권장 8,000 초과",
+    "shops_bread_stand": "Tripo 빵 가판대: 생성 중",
+    "homes_cat_well": "Tripo 고양이 우물: 생성 중",
+    "shops_flower_cart": "Tripo 꽃수레: 큰 타원 눈으로 탈락, 반입 금지 (rejected)"
+  }
 }

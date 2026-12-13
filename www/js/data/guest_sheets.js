@@ -1,4 +1,4 @@
-// 손님 파츠 시트(Gemini 27~47) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~47)".
+// 손님 파츠 시트(Gemini 27~52) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~52)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
@@ -29,6 +29,12 @@ export const GUEST_SHEETS = [
   { sheet: 45, id: 'baby_otter',   name: '아기 수달', hint: '알바생을 두 명 들이면',         cond: (S) => Object.values(S.helpers || {}).filter(Boolean).length >= 2 },
   { sheet: 46, id: 'baby_deer',    name: '아기 사슴', hint: '포토카드를 다섯 장 모으면',     cond: (S) => Object.keys(S.cards || {}).length >= 5 },
   { sheet: 47, id: 'baby_penguin', name: '아기 펭귄', hint: '우리 고양이 호감도가 Lv.4 가 되면', cond: (S) => (S.cat?.level || 1) >= 4 },
+  // 48~52: 새 동물. 49 알파카 · 51 고슴도치는 36 알파카 · 28 아기 고슴도치와 다른 손님(아기 알파카 · 엄마 고슴도치)으로 따로 찾아온다
+  { sheet: 48, id: 'sloth',        name: '나무늘보',   hint: '가게를 세 시간 열어 두면',       cond: (S) => (S.stats?.ticks || 0) >= 1350 }, // 수익 틱 8초 × 1,350 = 3시간 (켜 둔 시간만)
+  { sheet: 49, id: 'baby_alpaca',  name: '아기 알파카', hint: '놀이를 다섯 번 하면',           cond: (S) => (S.mini?.plays || 0) >= 5 },
+  { sheet: 50, id: 'red_panda',    name: '레서판다',   hint: '우리 고양이에게 옷을 입혀 주면', cond: (S) => !!S.cat?.accessory && S.cat.accessory !== 'none' },
+  { sheet: 51, id: 'hedgehog_mom', name: '엄마 고슴도치', hint: '사진을 세 장 찍으면',         cond: (S) => (S.photos?.length || 0) >= 3 },
+  { sheet: 52, id: 'meerkat',      name: '미어캣',     hint: '손님을 열 종류 맞이하면',        cond: (S) => Object.keys(S.dex || {}).length >= 10 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

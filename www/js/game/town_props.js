@@ -82,6 +82,10 @@ const RECIPES = {
   // 문 앞 마당
   front_flowerbed: (P) => { P.block(0, 0, 2.6, 0.9, 0.22, '#c99a6b'); P.block(0, 0, 2.4, 0.7, 0.26, '#8a5a3a'); P.flowers(0, 0, 2.2, 0.6, 0.3, 9); },
   front_bench: (P) => { P.block(0, 0, 1.8, 0.55, 0.1, WOOD, 0.42); P.block(0, -0.25, 1.8, 0.1, 0.45, WOOD, 0.5); for (const x of [-0.75, 0.75]) P.block(x, 0, 0.1, 0.5, 0.42, WOOD_D); },
+  front_streetlamp: (P) => {
+    P.block(0, 0, 0.36, 0.36, 0.14, WOOD_D); P.post(0, 0, 2.3, '#5d5d6b', 0.06, 0.14);
+    P.ball(0, 2.34, 0, 0.2, '#fff1b8', { emissive: 0x6b5a20 }); P.block(0, 0, 0.36, 0.36, 0.06, '#5d5d6b', 2.5); // 둥근 등 + 작은 갓
+  },
   front_arch: (P) => {
     for (const s of [-1, 1]) { P.post(s * 1.4, 0, 2.2, CREAM, 0.08); P.block(s * 1.4, 0, 0.35, 0.35, 0.18, '#e2a46c'); }
     P.add(P.kitTorus, CREAM, [0, 2.2, 0], [1.4, 1.4, 1.4]);
@@ -115,6 +119,11 @@ const RECIPES = {
     for (let k = 0; k < 4; k++) P.block(-0.68 + k * 0.45, -0.05, 0.45, 1.05, 0.08, k % 2 ? CREAM : '#8fbf5a', 1.75, [0.25, 0, 0]);
     for (let i = 0; i < 6; i++) P.ball(-0.6 + i * 0.24, 0.78, 0.1, 0.11, ['#f2735c', '#ffb07a', '#ffd36a'][i % 3]);
   },
+  shops_bread_stand: (P) => {
+    P.block(0, 0, 1.3, 0.7, 0.75, WOOD); for (const x of [-0.6, 0.6]) P.post(x, -0.3, 1.7, WOOD_D, 0.05);
+    for (let k = 0; k < 3; k++) P.block(-0.43 + k * 0.43, 0, 0.43, 0.75, 0.08, k % 2 ? CREAM : '#f2b84b', 1.6, [0.25, 0, 0]); // 줄무늬 차양
+    for (let i = 0; i < 5; i++) P.ball(-0.48 + i * 0.24, 0.82, 0.08, 0.12, ['#e8b46a', '#c98a54', '#f2d08a'][i % 3]); // 빵 (둥근 덩어리)
+  },
   shops_flower_cart: (P) => {
     P.block(0, 0, 1.4, 0.7, 0.4, '#8fd4f2', 0.35); for (const x of [-0.45, 0.45]) P.add(P.kitCyl, '#5d5d6b', [x, 0.2, 0.36], [0.2, 0.05, 0.2], [Math.PI / 2, 0, 0]);
     P.block(0.8, 0, 0.4, 0.06, 0.06, WOOD_D, 0.65); P.flowers(0, 0, 1.2, 0.5, 0.75, 8); P.flowers(0, 0, 0.9, 0.3, 0.95, 5);
@@ -143,6 +152,12 @@ const RECIPES = {
   // 이웃 마을
   homes_mailboxes: (P) => { for (const [x, c] of [[-0.6, '#f2735c'], [0, '#6fa7d9'], [0.6, '#8fbf5a']]) { P.post(x, 0, 0.75, WOOD_D, 0.04); P.block(x, 0, 0.42, 0.4, 0.3, c, 0.72); } },
   homes_garden: (P) => { P.block(0, 0, 2.4, 1.2, 0.16, WOOD); P.block(0, 0, 2.2, 1.0, 0.2, '#8a5a3a'); for (let i = 0; i < 8; i++) P.ball(-0.9 + (i % 4) * 0.6, 0.32, (i < 4 ? -0.25 : 0.25), 0.15, i % 3 ? LEAF : '#f2735c'); },
+  homes_cat_well: (P) => {
+    P.add(P.kitCyl, '#e2d2b6', [0, 0.3, 0], [0.55, 0.6, 0.55]); P.add(P.kitCyl, '#8fd4f2', [0, 0.61, 0], [0.45, 0.02, 0.45]);
+    for (const x of [-0.5, 0.5]) P.post(x, 0, 1.25, WOOD_D, 0.05);
+    P.block(0, 0, 1.2, 0.9, 0.12, '#e8885a', 1.2, [0, 0, 0]); P.block(0, 0, 0.12, 0.9, 0.2, '#e8885a', 1.3);
+    for (const s of [-1, 1]) P.block(s * 0.2, 0.42, 0.12, 0.06, 0.16, '#e8885a', 1.44); // 지붕 위 고양이 귀 두 개
+  },
   homes_clothesline: (P) => { for (const x of [-0.9, 0.9]) P.post(x, 0, 1.4, WOOD_D, 0.04); P.block(0, 0, 1.8, 0.02, 0.02, CREAM, 1.35); [['#ffd36a', -0.45], ['#f59a8a', 0.05], ['#8fd4f2', 0.5]].forEach(([c, x]) => P.block(x, 0, 0.36, 0.03, 0.42, c, 0.92)); },
 };
 export const TOWN_RECIPES = Object.keys(RECIPES);
@@ -208,18 +223,25 @@ export function buildTownProps(THREE, kit, ids, glbs) {
  */
 export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [] };
-  let list;
+  let list, rejected;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
     if (!r.ok) throw new Error(`${TOWN_MANIFEST} 없음 (${r.status})`);
-    list = (await r.json()).ready;
+    const m = await r.json();
+    list = m.ready; rejected = m.rejected && typeof m.rejected === 'object' ? m.rejected : {};
     if (!Array.isArray(list)) throw new Error(`${TOWN_MANIFEST} 의 ready 가 목록이 아님`);
   } catch (e) {
     console.warn(`${TOWN_WARN} ${e.message || e} → 소품은 모두 코드 도형`);
     return out;
   }
   out.ready = list.slice();
-  if (!list.length) return out;
+  // 검수에서 탈락한 모델(rejected: 예 큰 눈알 꽃수레)은 ready 에 잘못 들어가도 파일을 읽지 않는다 → 코드 도형
+  for (const id of list.filter((k) => rejected[k])) out.failed.push([id, `탈락 · 반입 금지 (${String(rejected[id]).slice(0, 40)})`]);
+  list = list.filter((k) => !rejected[k]);
+  if (!list.length) {
+    if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
+    return out;
+  }
   let loader;
   try {
     const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');

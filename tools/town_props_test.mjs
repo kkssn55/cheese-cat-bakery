@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 27종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 30종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
@@ -115,13 +115,13 @@ function checkFit(id, box, def, tol = 0.25) {
 try {
   console.log('마을 구역 소품');
 
-  // 1) 지금 저장소: town.json ready 비어 있음 → GLB 요청 0, 소품 27종 모두 코드 도형, 자리 · 크기 안, 경고 0
+  // 1) 지금 저장소: town.json ready 비어 있음 → GLB 요청 0, 소품 30종 모두 코드 도형, 자리 · 크기 안, 경고 0
   {
     const { p, errors, warns } = await open(null);
     const asked = [];
     p.on('request', (r) => { if (/assets\/models\/town_/.test(r.url())) asked.push(r.url()); });
     const r = await build(p, SHOT);
-    assert.equal(r.ids.length, 27);
+    assert.equal(r.ids.length, 30);
     assert.deepEqual(r.loaded, { ready: [], loaded: [], failed: [] });
     assert.deepEqual(asked, [], 'GLB 를 하나도 요청하지 않는다');
     assert.deepEqual(r.base, { farm_wheat: null }, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
@@ -135,30 +135,35 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('반입 없음(지금) → GLB 요청 0 · 소품 27종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안 · 경고 0 · 오류 0');
+  step('반입 없음(지금) → GLB 요청 0 · 소품 30종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
     const { p, errors, warns } = await open({
-      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost', 'farm_wheat'] },
+      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost', 'farm_wheat', 'shops_flower_cart'], rejected: { shops_flower_cart: '큰 타원 눈' } },
       'town_plaza_balloon_cart.glb': FIXTURE, 'town_farm_wheat.glb': FIXTURE, 'town_farm_hay.glb': 'not a glb', 'town_park_seesaw.glb': null,
+      'town_shops_flower_cart.glb': FIXTURE, // 멀쩡한 파일이어도 탈락(rejected)이면 읽지 않는다
     });
+    const asked = [];
+    p.on('request', (q) => { if (/town_shops_flower_cart/.test(q.url())) asked.push(q.url()); });
     const r = await build(p);
+    assert.deepEqual(asked, [], '탈락한 꽃수레 GLB 는 요청하지 않는다');
+    assert.equal(r.src.shops_flower_cart, 'code', '탈락 → 코드 도형');
     assert.deepEqual(r.loaded.loaded.sort(), ['farm_wheat', 'plaza_balloon_cart']);
     assert.ok(r.base.farm_wheat?.meshes > 0, '밀밭 GLB → 바닥 교체');
     checkFit('farm_wheat(glb)', r.base.farm_wheat, r.baseDefs.farm_wheat, 0.02);
-    assert.deepEqual(r.loaded.failed.map(([id]) => id).sort(), ['farm_hay', 'ghost', 'park_seesaw']);
+    assert.deepEqual(r.loaded.failed.map(([id]) => id).sort(), ['farm_hay', 'ghost', 'park_seesaw', 'shops_flower_cart']);
     assert.equal(r.src.plaza_balloon_cart, 'glb'); assert.equal(r.src.farm_hay, 'code'); assert.equal(r.src.park_seesaw, 'code');
     checkFit('plaza_balloon_cart(glb)', r.boxes.plaza_balloon_cart, r.props.plaza_balloon_cart, 0.02);
     const b = r.boxes.plaza_balloon_cart;
     assert.ok(Math.abs(b.min[1]) < 0.01, 'GLB 바닥이 땅에 닿는다');
     assert.equal(warns.length, 1, '경고 한 줄: ' + warns.join(' / '));
-    for (const id of ['farm_hay', 'park_seesaw', 'ghost']) assert.ok(warns[0].includes(id), `경고에 ${id}`);
-    assert.ok(warns[0].includes('슬롯에 없는 이름'));
+    for (const id of ['farm_hay', 'park_seesaw', 'ghost', 'shops_flower_cart']) assert.ok(warns[0].includes(id), `경고에 ${id}`);
+    assert.ok(warns[0].includes('슬롯에 없는 이름') && warns[0].includes('탈락 · 반입 금지'));
     assert.deepEqual(errors, []);
     await p.close();
   }
-  step('GLB 반입(테스트 meshopt GLB) → 그 소품 · 밀밭 바닥만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름은 코드 도형 · 경고 1줄');
+  step('GLB 반입(테스트 meshopt GLB) → 그 소품 · 밀밭 바닥만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름 · 탈락(꽃수레)은 코드 도형 · 탈락 파일은 요청도 안 함 · 경고 1줄');
 
   // 3) town.json 없음 · 깨짐 → 모두 코드 도형, 경고 한 줄
   for (const [label, body] of [['없음', null], ['깨짐', '{ broken']]) {

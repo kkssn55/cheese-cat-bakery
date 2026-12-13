@@ -50,7 +50,7 @@ export const ZONE_STAGES = {
   front:   { metric: 'decor', stages: [
     { need: 0, name: '테라스 자리' },
     { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 화단이 생겨요' },
-    { need: 6, name: '쉬어 가는 마당', props: ['front_bench'],      hint: '가구를 6개 꾸미면 마당에 벤치가 놓여요' },
+    { need: 6, name: '쉬어 가는 마당', props: ['front_bench', 'front_streetlamp'], hint: '가구를 6개 꾸미면 마당에 벤치와 가로등이 놓여요' },
     { need: 9, name: '꽃 아치 마당',  props: ['front_arch'],        hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서요' }] },
   lot:     { metric: 'shopLv', stages: [
     { need: 1, name: '빈터' },
@@ -64,7 +64,7 @@ export const ZONE_STAGES = {
     { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock'], hint: '포토카드를 8장 모으면 꽃시계가 피어요' }] },
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
-    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall'], hint: '손님 150마리를 맞이하면 과일 노점이 서요' },
+    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서요' },
     { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart'], hint: '손님 600마리를 맞이하면 꽃수레가 와요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
   farm:    { metric: 'pantry', stages: [
@@ -85,7 +85,7 @@ export const ZONE_STAGES = {
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes'],   hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생겨요' },
-    { need: 50,  name: '텃밭 골목',    props: ['homes_garden'],      hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭이 생겨요' },
+    { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 고양이 우물이 생겨요' },
     { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸려요' }] },
 };
 
@@ -100,6 +100,7 @@ export const TOWN_PROPS = {
   bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   h: 1.6 },
   front_flowerbed:    { zone: 'front',   name: '화단',           at: [-13.3, 0.2],  rot: 0, mount: 'ground', foot: [2.6, 0.9], h: 0.6 },
   front_bench:        { zone: 'front',   name: '벤치',           at: [-6.2, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
+  front_streetlamp:   { zone: 'front',   name: '가로등',         at: [-4.6, 0.2],   rot: 0, mount: 'ground', foot: [0.5, 0.5], h: 2.6 },
   front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [3.0, 0.5], h: 2.8, walkThrough: true },
   lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
   lot_delivery_bike:  { zone: 'lot',     name: '배달 자전거',    at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
@@ -108,6 +109,7 @@ export const TOWN_PROPS = {
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
   plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
   shops_fruit_stall:  { zone: 'shops',   name: '과일 노점',      at: [22.4, -3.6],  rot: 0, mount: 'ground', foot: [1.9, 1.0], h: 1.9 },
+  shops_bread_stand:  { zone: 'shops',   name: '빵 가판대',      at: [23.1, -5.4],  rot: 0, mount: 'ground', foot: [1.4, 0.8], h: 1.8 },
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    h: 0.4 },
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
@@ -121,6 +123,7 @@ export const TOWN_PROPS = {
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   homes_mailboxes:    { zone: 'homes',   name: '이웃 우체통',    at: [14.1, 13.9],  rot: 0, mount: 'ground', foot: [1.7, 0.5], h: 1.1 },
   homes_garden:       { zone: 'homes',   name: '이웃 텃밭',      at: [22.0, 14.0],  rot: 0, mount: 'ground', foot: [2.4, 1.2], h: 0.6 },
+  homes_cat_well:     { zone: 'homes',   name: '고양이 우물',    at: [17.6, 13.6],  rot: 0, mount: 'ground', foot: [1.2, 1.2], h: 1.6 },
   homes_clothesline:  { zone: 'homes',   name: '빨랫줄',         at: [29.4, 13.6],  rot: 0, mount: 'ground', foot: [1.9, 0.3], h: 1.5 },
 };
 export const townPropSlot = (id) => `town_${id}`;
@@ -128,7 +131,7 @@ export const townPropFile = (id) => `town_${id}.glb`;
 
 /**
  * 구역 바닥 교체 슬롯: 마을(ui/town.js)이 이미 코드 도형으로 그리는 구역 바닥을 GLB 하나로 바꾸는 자리.
- * 27종 소품과 달리 단계가 올라 생기지 않는다. stage: 그 구역 단계가 이 값 이상이면 보인다(-1 = 구역이 잠겨 있어도, 마을이 늘 그리는 건물).
+ * 구역 소품(TOWN_PROPS)과 달리 단계가 올라 생기지 않는다. stage: 그 구역 단계가 이 값 이상이면 보인다(-1 = 구역이 잠겨 있어도, 마을이 늘 그리는 건물).
  * 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>). GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null
  * → 마을이 원래 코드 도형(replaces, 폴백 도형)을 그대로 그린다. foot · h: 원래 코드 도형이 차지하던 자리(앞 = +Z, 큰길 쪽).
  * tris · mb: 이 슬롯의 권장 삼각형 · 용량 상한(소품 8,000 · 5 MB 대신). 한 파일 10 MB 를 넘으면 CI 가 막는다.

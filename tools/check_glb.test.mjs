@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS } from './check_glb.mjs';
+import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS, townRejected } from './check_glb.mjs';
 
 const fixture = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/meshopt_test.glb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
@@ -105,4 +105,46 @@ test('베이커리 건물 외관 · 마을 분수(Tripo 생성 중): 바닥 교�
   assert.ok(TOWN_VISUAL_CHECKS.some((v) => v.includes('파스텔 톤은 아이콘에만')), '파스텔은 아이콘만');
   const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
   for (const id of ['farm_wheat', 'bakery_building', 'plaza_fountain']) assert.match(doc, new RegExp(`\\| \`town_${id}\` → \`town_${id}\\.glb\` \\|`), `바닥 교체 표에 ${id}`);
+});
+
+// 실제 삼각형이 든 GLB: tris = [[x,y,z] × 3] 목록 (인덱스 없이 꼭짓점 그대로)
+function meshGLB(name, tris) {
+  const pos = Buffer.alloc(tris.length * 36);
+  tris.flat(2).forEach((v, i) => pos.writeFloatLE(v, i * 4));
+  const doc = { asset: { version: '2.0' }, buffers: [{ byteLength: pos.length }], bufferViews: [{ buffer: 0, byteLength: pos.length }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: tris.length * 3, type: 'VEC3' }], meshes: [{ primitives: [{ attributes: { POSITION: 0 }, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }] };
+  let j = Buffer.from(JSON.stringify(doc)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 0x20)]);
+  const head = Buffer.alloc(12); head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4);
+  const jh = Buffer.alloc(8); jh.writeUInt32LE(j.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8); bh.writeUInt32LE(pos.length, 0); bh.writeUInt32LE(0x004e4942, 4);
+  const all = Buffer.concat([head, jh, j, bh, pos]); all.writeUInt32LE(all.length, 8);
+  const f = path.join(tmp, name); fs.writeFileSync(f, all); return f;
+}
+// 10×10 칸 판(삼각형 200개, 모두 이어짐)
+const plate = () => { const t = []; for (let i = 0; i < 10; i++) for (let k = 0; k < 10; k++) { t.push([[i, 0, k], [i + 1, 0, k], [i, 0, k + 1]], [[i + 1, 0, k], [i + 1, 0, k + 1], [i, 0, k + 1]]); } return t; };
+
+test('떨어진 작은 조각: 벤치 발바닥처럼 몸통과 안 붙은 조각을 세어 경고 (붙어 있으면 조용)', () => {
+  const whole = inspectGLB(meshGLB('town_front_bench.glb', plate()), { slot: 'town_front_bench' });
+  assert.deepEqual(whole.errors, []);
+  assert.deepEqual(whole.info.islands, { checked: true, pieces: 1, small: 0, smallTris: 0, tris: 200 });
+  assert.ok(!whole.warnings.some((w) => w.includes('떨어진')), '붙어 있으면 경고 없음');
+  assert.ok(!whole.warnings.some((w) => w.includes('리깅')), '마을 소품은 리깅 경고 없음');
+  const paws = [...plate(), [[3, -0.3, 3], [3.2, -0.3, 3], [3, -0.3, 3.2]], [[6, -0.3, 6], [6.2, -0.3, 6], [6, -0.3, 6.2]]]; // 몸통 아래 떠 있는 발바닥 두 조각
+  const r = inspectGLB(meshGLB('town_front_bench.glb', paws), { slot: 'town_front_bench' });
+  assert.equal(r.info.islands.small, 2); assert.equal(r.info.islands.smallTris, 2);
+  assert.ok(r.warnings.some((w) => w.includes('떨어진 작은 조각 2개') && w.includes('발바닥')), r.warnings.join(' / '));
+  assert.ok(TOWN_VISUAL_CHECKS.some((c) => c.includes('떨어진 조각')), '눈 검수에도 있다');
+  assert.equal(inspectGLB(fixture).info.islands.checked, false, 'meshopt 압축본은 풀지 않는다(받은 원본에 돌린다)');
+  // 나무 벤치 실측(리토폴로지 10,255면)은 소품 권장 8,000 을 넘는다 → 경고(막지는 않음)
+  assert.equal(townTris('town_front_bench'), TOWN_TRIS);
+});
+
+test('탈락한 모델은 반입 금지: town.json rejected 의 꽃수레(큰 타원 눈)는 check_glb 가 막는다', () => {
+  assert.ok(townRejected().shops_flower_cart?.includes('눈'), 'rejected 에 꽃수레 · 이유');
+  const r = inspectGLB(meshGLB('town_shops_flower_cart.glb', plate()), { slot: 'town_shops_flower_cart' });
+  assert.ok(r.errors.some((e) => e.includes('탈락한 슬롯 town_shops_flower_cart')), r.errors.join(' / '));
+  const ok = inspectGLB(meshGLB('town_front_streetlamp.glb', plate()), { slot: 'town_front_streetlamp' });
+  assert.deepEqual(ok.errors, [], '가로등 · 빵 가판대 · 고양이 우물 슬롯은 열려 있다');
+  for (const id of ['front_streetlamp', 'shops_bread_stand', 'homes_cat_well', 'homes_mailboxes', 'front_bench']) assert.equal(SLOT_FILES[`town_${id}`], `town_${id}.glb`);
 });

@@ -139,7 +139,7 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 27종 + 바닥 교체 3곳 + `town.json` GLB 읽기를 한 번에) ·
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 30종 + 바닥 교체 3곳 + `town.json` GLB 읽기를 한 번에) ·
 `www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 아홉 군데다.
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
@@ -158,7 +158,7 @@ if (t.layer.useCode('plaza_fountain')) { /* 지금 코드 그대로 */ } else { 
 // 6) 재료 농장 밀밭 6줄
 if (t.layer.useCode('farm_wheat')) for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
 else scene.add(t.layer.base.farm_wheat);
-// 7) buildTown 끝, mergeStatic(t) 바로 앞: 소품 27종 · 움직이는 것 표시 (없는 것은 건너뛰고, 물 높이는 각자 기억)
+// 7) buildTown 끝, mergeStatic(t) 바로 앞: 구역 소품 · 움직이는 것 표시 (없는 것은 건너뛰고, 물 높이는 각자 기억)
 scene.add(t.layer.props);
 for (const m of t.water) m.userData.y0 = m.position.y;
 for (const o of [mill, t.spout, ...t.water, ...t.puffs]) if (o) o.userData.dyn = true;
