@@ -11,6 +11,8 @@ import { OFFLINE_MIN_SEC } from './core/rules.js';
 import { initNative, hideSplash, onLifecycle, safeInsets } from './platform/native.js';
 import { initProps3D, updateProps3D } from './game/props3d.js';
 import { inPhotoMode, exitPhoto } from './ui/photo.js';
+import * as Meta from './game/meta.js';
+const { tickMeta } = Meta;
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -33,7 +35,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = canvas.getBoundingClientRect();
   handleTap(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H, {
     upgrade: UI.openUpgrade, bakeMenu: UI.openBakeMenu, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
-    staff: UI.openStaff, tower: UI.openTower,
+    staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand,
   });
 });
 
@@ -51,6 +53,7 @@ function frame(now) {
 
 function startGame() {
   G.initWorld();
+  tickMeta();
   composeMyCat(S.cat.accessory);
   const off = G.applyOffline();
   running = true;
@@ -101,4 +104,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI };
+window.__game = { get S() { return S; }, G, UI, Meta };

@@ -85,6 +85,36 @@ try {
   await p.waitForTimeout(300); await tap('.x');
   assert.ok((await S()).iap.removeAds); step('인앱결제 자리(테스트 지급)');
 
+  // 수집/성장 · BM: 가게 확장 → 알바생(골드/젤리) → 테마 → 출석/미션/냥패스 → 미니게임
+  await p.evaluate(() => { __game.S.gold += 40000; __game.S.gems += 500; });
+  await p.evaluate(() => __game.UI.openExpand()); await tap('#expand-go'); await p.waitForTimeout(200);
+  await p.evaluate(() => __game.UI.openHire('helpers'));
+  await tap('[data-helper=latte]'); await tap('[data-helper-gem=mocha]'); await p.waitForTimeout(200);
+  s = await S();
+  assert.equal(s.shopLv, 2); assert.ok(s.helpers.latte && s.helpers.mocha); assert.equal(s.gems, 300);
+  assert.ok(!s.helpers.berry, '3단계 알바생은 아직 잠김'); step('가게 확장 + 알바생 해금(골드 · 젤리)');
+
+  await p.evaluate(() => __game.UI.openShop('theme')); await tap('[data-theme=mintchoco]'); await p.waitForTimeout(200);
+  await tap('[data-tab=pack]'); await tap('[data-buy=nyanPass]'); await tap('.modal .btn:not(.ghost)'); await p.waitForTimeout(200);
+  await tap('[data-tab=free]'); await tap('[data-ad=gems]'); await p.waitForTimeout(300);
+  s = await S();
+  assert.equal(s.theme, 'mintchoco'); assert.ok(s.pass.premium); assert.equal(s.gems, 10); step('테마 구매 · 냥패스 · 보상형 광고(젤리)');
+
+  await p.evaluate(() => { __game.S.pass.xp = 250; __game.S.daily.prog.sell = 30; __game.UI.openEvents(); });
+  await tap('#attend-claim'); await tap('[data-mission=sell]'); await tap('[data-tab=pass]');
+  await tap('[data-pass=free-0]'); await tap('[data-pass=paid-0]'); await p.waitForTimeout(200);
+  s = await S();
+  assert.ok(s.daily.attended && s.daily.claimed.sell && s.pass.free[0] && s.pass.paid[0]); assert.equal(s.gems, 70); step('출석 · 일일 미션 · 냥패스 보상');
+
+  const e0 = s.energy, gold0 = s.gold;
+  for (const g of ['catch', 'match', 'timing']) {
+    await p.evaluate(() => __game.UI.openMini()); await tap(`[data-mini=${g}]`); await p.waitForTimeout(300);
+    await p.evaluate(() => import('./js/ui/minigames.js').then((m) => m.debugFinish(0.9, 12))); await tap('#mini-done');
+  }
+  s = await S();
+  assert.equal(s.energy, e0 - 15); assert.ok(s.gold > gold0); assert.equal(s.mini.plays, 3); step('미니게임 3종 (행동력 소모 · 보상)');
+  await p.evaluate(() => __game.UI.closeLive());
+
   // 저장 → 2시간 뒤 재접속 → 오프라인 보상
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 2 * 3600 * 1000; return JSON.stringify(d); });
   await p.goto('about:blank'); await p.goto(url);
@@ -95,6 +125,7 @@ try {
   await tap('#offline-double'); await p.waitForTimeout(400);
   s = await S();
   assert.ok(s.gold > g0); assert.equal(s.cat.name, '모찌'); assert.equal(s.photos.length, 1);
+  assert.ok(s.helpers.latte && s.shopLv === 2 && s.theme === 'mintchoco');
   step(`세이브 유지 + 오프라인 보상 (+${Math.round(s.gold - g0)}골드 / 2시간, 광고 제거로 2배)`);
 
   assert.deepEqual(errors, [], '콘솔 오류 없음'); step('콘솔 오류 없음');

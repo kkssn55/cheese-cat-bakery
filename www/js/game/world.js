@@ -8,6 +8,7 @@ import { BREADS, BREAD_BY_ID } from '../data/breads.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { CARDS, ACCESSORIES } from '../data/cat.js';
+import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
 import { ST, slotPos, ovenSlotPos, queuePos, DOOR_X, HUD_GOLD } from './layout.js';
@@ -20,6 +21,7 @@ export const world = {
   customers: [],
   queue: [],      // 계산 줄 (customers 의 부분집합)
   staff: {},      // id → actor
+  helpers: {},    // 아르바이트생 id → actor
   cat: null,      // 내 고양이 actor
   fx: [],
   pulse: { pantry: 0, oven: 0, shelf: 0, counter: 0, board: 0 }, // 탭 시 통통 튀는 연출 타이머
@@ -40,6 +42,8 @@ export function initWorld() {
   world.fx.length = 0;
   world.staff = {};
   STAFF.forEach((s) => { if (S.staff[s.id]) addStaffActor(s.id); });
+  world.helpers = {};
+  HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
   world.cat = actor(520, 665, { state: 'idle', t: 1, tx: 520, ty: 665 });
   const n = R.ovenSlots(S.stations.oven);
   while (S.ovenSlots.length < n) S.ovenSlots.push(null);
@@ -48,6 +52,12 @@ export function initWorld() {
 function addStaffActor(id) {
   const home = { milk: [150, 545], calico: [1062, 492], choco: [455, 550] }[id];
   world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: 0, carry: null, home });
+}
+
+export function addHelperActor(id) {
+  const d = HELPER_BY_ID[id];
+  world.helpers[id] = actor(d.pos[0], d.pos[1], { id, helper: true, dir: d.pos[0] > 640 ? -1 : 1 });
+  return world.helpers[id];
 }
 
 // ───────── 연출(fx) ─────────
@@ -101,6 +111,7 @@ export function startBake(breadId) {
   S.ingredients -= R.bakeCost(S, bread);
   S.ovenSlots[i] = { breadId, count: R.ovenBatch(S.stations.oven), remain: total, total };
   world.pulse.oven = 0.25;
+  emit('progress', 'bake', 1);
   sfx.pop();
   return true;
 }
@@ -149,6 +160,7 @@ function doCheckout(c) {
   S.stats.earned += pay;
   S.stats.sold += c.has;
   S.stats.served++;
+  emit('progress', 'sell', c.has);
   world.queue.shift();
   c.state = 'leave';
   c.mood = 'happy';
@@ -163,7 +175,7 @@ function doCheckout(c) {
 
 export function upgradeStation(st) {
   const cost = R.upgradeCost(S, st);
-  if (S.stations[st] >= R.STATION_MAX_LV || S.gold < cost) { sfx.no(); return false; }
+  if (S.stations[st] >= R.stationCap(S) || S.gold < cost) { sfx.no(); return false; }
   S.gold -= cost;
   S.stations[st]++;
   while (S.ovenSlots.length < R.ovenSlots(S.stations.oven)) S.ovenSlots.push(null);
@@ -306,6 +318,7 @@ export function petCat() {
   if (S.cat.petEnergy <= 0) return false;
   if (S.cat.petEnergy >= R.PET_ENERGY_MAX) S.cat.petEnergyAt = Date.now();
   S.cat.petEnergy--;
+  emit('progress', 'pet', 1);
   addMood(2);
   addLove(R.PET_LOVE);
   return true;
@@ -535,7 +548,7 @@ export function update(dt) {
   if (world.staff.choco) updateChoco(world.staff.choco, dt);
   if (world.staff.milk) updateMilk(world.staff.milk, dt);
   updateMyCat(world.cat, dt);
-  for (const a of [...world.customers, ...Object.values(world.staff), world.cat]) {
+  for (const a of [...world.customers, ...Object.values(world.staff), ...Object.values(world.helpers), world.cat]) {
     a.hop = Math.max(0, a.hop - dt);
     if (a.bubbleT > 0 && (a.bubbleT -= dt) <= 0) a.bubble = null;
     if (!a.moving) a.walkT += dt * 0.4;

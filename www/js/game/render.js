@@ -1,4 +1,5 @@
 // 베이커리 씬 렌더링 (Canvas 2D). 배경은 한 번만 그려 캐시하고, 나머지는 매 프레임 그린다.
+import { THEME_BY_ID } from '../data/meta.js';
 import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS } from '../data/breads.js';
@@ -123,6 +124,25 @@ function buildBackground(ratio) {
     x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
   }
 
+  return c;
+}
+
+// 테마: 배경에만 색을 입힌다 (창문 구멍은 그대로 투명)
+let bgTheme = null;
+function applyTheme(c) {
+  const t = THEME_BY_ID[S.theme];
+  if (!t?.tint) return c;
+  const layer = document.createElement('canvas');
+  layer.width = c.width; layer.height = c.height;
+  const lx = layer.getContext('2d');
+  lx.fillStyle = t.tint; lx.fillRect(0, 0, c.width, c.height);
+  lx.globalCompositeOperation = 'destination-in';
+  lx.drawImage(c, 0, 0);
+  const x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalCompositeOperation = 'color'; x.globalAlpha = t.alpha;
+  x.drawImage(layer, 0, 0);
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
   return c;
 }
 
@@ -566,7 +586,7 @@ function drawPhotoFrame(x, frame) {
 }
 
 export function render(x, ratio) {
-  if (!bg || bg.width !== Math.round(W * ratio)) bg = buildBackground(ratio);
+  if (!bg || bg.width !== Math.round(W * ratio) || bgTheme !== S.theme) { bg = applyTheme(buildBackground(ratio)); bgTheme = S.theme; }
   const photo = world.photo, dn = dayState();
   const z = photo ? photo.zoom : 1, camX = photo ? photo.x : 0, camY = photo ? photo.y : 0;
   x.setTransform(ratio * z, 0, 0, ratio * z, -camX * ratio * z, -camY * ratio * z);
@@ -588,6 +608,7 @@ export function render(x, ratio) {
   const tops = [];
   world.customers.forEach((c) => items.push({ y: c.y, draw: () => drawCustomer(x, c) }));
   Object.values(world.staff).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawStaff(x, a)]) }));
+  Object.values(world.helpers).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawActor(x, img['h_' + a.id], a, 118)]) }));
   const cat = world.cat;
   items.push({ y: cat.sortY ?? cat.y, draw: () => tops.push([cat, drawMyCat(x, cat)]) });
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());

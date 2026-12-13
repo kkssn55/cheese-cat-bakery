@@ -17,6 +17,10 @@ import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { createCat3D } from './cat3d.js';
+import * as Meta from '../game/meta.js';
+import { ENERGY_MAX } from '../data/meta.js';
+import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
+export { openShop, openExpand, openEvents, openMini };
 import { dayState } from '../game/daynight.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
@@ -34,15 +38,22 @@ export function initHud() {
     h('div', { class: 'hud-left' },
       h('div', { class: 'pill' }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0')),
       h('div', { class: 'pill' }, h('i', { class: 'sack' }), h('b', { id: 'hud-ing' }, '0')),
+      h('button', { class: 'pill tap', id: 'hud-gems-pill', onTap: () => openShop('gems') }, h('i', { class: 'gem' }), h('b', { id: 'hud-gems' }, '0'), h('em', {}, '+')),
+      h('button', { class: 'pill tap', id: 'hud-energy-pill', onTap: () => openMini() }, h('i', { class: 'bolt' }), h('b', { id: 'hud-energy' }, '0')),
       h('div', { class: 'pill small', id: 'hud-time' }),
     ),
     // 오른쪽 위: 사진 모드 + 접히는 메뉴 하나만 둔다
     h('div', { class: 'hud-right' },
+      h('button', { class: 'hud-round label', id: 'btn-events', onTap: () => openEvents() }, '선물', h('i', { class: 'dot', id: 'dot-events', hidden: true })),
+      h('button', { class: 'hud-round label', id: 'btn-mini', onTap: () => openMini() }, '놀이'),
+      h('button', { class: 'hud-round label', id: 'btn-shop2', onTap: () => openShop() }, '상점'),
       h('button', { class: 'hud-round', id: 'btn-photo', onTap: startPhoto }, h('i', { class: 'cam' })),
       h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' })),
       h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
         h('button', { class: 'hud-btn', id: 'btn-cards', onTap: () => openCards() }, '앨범'),
-        h('button', { class: 'hud-btn', id: 'btn-shop', onTap: openShop }, '상점'),
+        h('button', { class: 'hud-btn', id: 'btn-expand', onTap: () => openExpand() }, '가게 확장'),
+        h('button', { class: 'hud-btn', id: 'btn-helpers', onTap: () => openHire('helpers') }, '알바생'),
+        h('button', { class: 'hud-btn', id: 'btn-shop', onTap: () => openShop() }, '상점'),
         h('button', { class: 'hud-btn', id: 'btn-settings', onTap: openSettings }, '설정')),
     ),
   );
@@ -54,17 +65,24 @@ export function initHud() {
   on('toast', toast);
   on('card', showCardGet);
   on('catLevel', (lv, acc) => toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 보너스 UP'}`));
-  on('purchased', (p) => { toast(`${p.name} 구매 완료!`); });
+  on('purchased', (p) => { toast(`${p.name} 구매 완료!`); live?.update?.(); });
+  on('needGems', (n) => { toast(`젤리가 ${n}개 부족해요`); openShop('gems'); });
   setInterval(() => live?.update?.(), 300);
 }
 
 let lastHud = '';
 export function updateHud() {
   const dn = dayState();
-  const key = `${Math.floor(S.gold)}|${Math.floor(S.ingredients)}|${S.stations.pantry}|${Math.floor(dn.hour)}`;
+  Meta.tickMeta();
+  const claim = Meta.hasClaimable();
+  const key = `${Math.floor(S.gold)}|${Math.floor(S.ingredients)}|${S.stations.pantry}|${Math.floor(dn.hour)}|${S.gems}|${S.energy}|${claim}|${R.boosted(S)}`;
   if (key === lastHud) return;
   lastHud = key;
   $('#hud-gold').textContent = fmt(S.gold);
+  $('#hud-gems').textContent = fmt(S.gems);
+  $('#hud-energy').textContent = `${S.energy}/${ENERGY_MAX}`;
+  $('#dot-events').hidden = !claim;
+  $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
   $('#hud-ing').textContent = `${Math.floor(S.ingredients)}/${R.pantryCap(S.stations.pantry)}`;
   const el = $('#hud-time');
   el.classList.toggle('night', dn.isNight);
@@ -101,7 +119,7 @@ function popover(x, y, build) {
   live = { el, update };
 }
 
-function panel(title, build, cls = '') {
+export function panel(title, build, cls = '') {
   closeLive();
   const body = h('div', { class: 'panel-body' });
   const el = h('div', { class: 'panel-wrap', onTap: closeLive },
@@ -115,7 +133,7 @@ function panel(title, build, cls = '') {
   return live;
 }
 
-function modal(...children) {
+export function modal(...children) {
   const el = h('div', { class: 'modal-wrap' }, h('div', { class: 'modal' }, ...children));
   $('#layer-modal').append(el);
   return el;
@@ -137,7 +155,7 @@ export function confirmDialog(msg) {
 export function openUpgrade(st) {
   const p = BADGE[st];
   popover(p.x, p.y + 30, () => {
-    const lv = S.stations[st], cost = R.upgradeCost(S, st), max = lv >= R.STATION_MAX_LV;
+    const lv = S.stations[st], cost = R.upgradeCost(S, st), max = lv >= R.STATION_MAX_LV, capped = !max && lv >= R.stationCap(S);
     const fx = {
       pantry: () => [`탭당 재료 ${R.tapGain(lv)} → ${R.tapGain(lv + 1)}`, `저장량 ${R.pantryCap(lv)} → ${R.pantryCap(lv + 1)}`],
       oven: () => [`한 번에 ${R.ovenBatch(lv)}개 → ${R.ovenBatch(lv + 1)}개`, `굽기 슬롯 ${R.ovenSlots(lv)} → ${R.ovenSlots(lv + 1)}`, '굽는 속도 UP'],
@@ -147,7 +165,8 @@ export function openUpgrade(st) {
     return h('div', {},
       h('h3', {}, `${R.STATION_NAMES[st]} Lv.${lv}`),
       max ? h('p', {}, '최고 레벨이에요!') : fx.map((t) => h('p', { class: 'fx-line' }, t)),
-      !max && h('button', { class: 'btn', disabled: S.gold < cost, onTap: () => G.upgradeStation(st) }, '업그레이드 ', coin(fmt(cost))),
+      capped ? h('button', { class: 'btn', onTap: () => openExpand() }, '가게를 넓혀야 해요')
+        : !max && h('button', { class: 'btn', disabled: S.gold < cost, onTap: () => G.upgradeStation(st) }, '업그레이드 ', coin(fmt(cost))),
     );
   });
 }
@@ -211,8 +230,12 @@ export function openTower() {
 }
 
 // ───────── 직원 모집 ─────────
-export function openHire() {
-  panel('고양이 직원 모집', () => h('div', { class: 'hire-list' }, STAFF.map((s) =>
+export function openHire(tab = 'staff') {
+  const tabs = h('div', { class: 'tabs' },
+    h('button', { class: 'chip' + (tab === 'staff' ? ' on' : ''), onTap: () => openHire('staff') }, '정직원'),
+    h('button', { class: 'chip' + (tab === 'helpers' ? ' on' : ''), id: 'tab-helpers', onTap: () => openHire('helpers') }, '아르바이트생'));
+  if (tab === 'helpers') return openHelpers(tabs);
+  panel('고양이 직원 모집', () => h('div', {}, tabs, h('div', { class: 'hire-list' }, STAFF.map((s) =>
     h('div', { class: 'hire-card' + (S.staff[s.id] ? ' owned' : '') },
       h('img', { src: img[s.sprite].src }),
       h('b', {}, s.name), h('span', { class: 'role' }, s.role), h('p', {}, s.desc),
@@ -222,7 +245,7 @@ export function openHire() {
         : S.staffLv[s.id] >= R.STAFF_MAX_LV ? h('div', { class: 'tag' }, 'Lv.MAX')
           : h('button', { class: 'btn', disabled: S.gold < R.staffLvCost(S, s), 'data-stafflv': s.id, onTap: () => G.levelUpStaff(s.id) },
             `Lv.${S.staffLv[s.id]} → ${S.staffLv[s.id] + 1} `, coin(fmt(R.staffLvCost(S, s)))),
-    ))), 'narrow');
+    )))), 'narrow');
 }
 
 // ───────── 내 고양이 (육성) ─────────
@@ -395,20 +418,6 @@ function showCardGet(card) {
 }
 
 // ───────── 상점 (인앱결제 자리) / 설정 ─────────
-export function openShop() {
-  panel('상점', () => h('div', {},
-    h('div', { class: 'hire-list' }, PRODUCTS.map((p) =>
-      h('div', { class: 'hire-card' + (owns(p.id) ? ' owned' : '') },
-        h('img', { src: p.id === 'starterPack' ? 'assets/img/icon.png' : img.coin.toDataURL() }),
-        h('b', {}, p.name), h('p', {}, p.desc),
-        owns(p.id)
-          ? h('div', { class: 'tag' }, '보유 중')
-          : h('button', { class: 'btn', 'data-buy': p.id, onTap: () => purchase(p.id, confirmDialog) }, p.priceLabel),
-      ))),
-    h('button', { class: 'mini', onTap: async () => toast(`복원된 구매 ${await restore()}건`) }, '구매 복원'),
-  ), 'narrow');
-}
-
 export function openSettings() {
   panel('설정', () => h('div', { class: 'settings' },
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),

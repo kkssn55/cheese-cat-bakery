@@ -1,4 +1,5 @@
 // 이미지 로딩 + 캔버스로 만드는 임시 아트(동물 손님, 코인, 액세서리).
+import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 
@@ -28,6 +29,8 @@ export async function loadArt() {
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
   CUSTOMERS.forEach((c) => { img[c.id] = makeCritter(c); });
   img.coin = makeCoin();
+  img.gem = makeGem();
+  HELPERS.forEach((d) => { img['h_' + d.id] = tinted(img[d.base], d.tint); });
   composeMyCat('none');
 }
 
@@ -37,6 +40,40 @@ function silhouette(src) {
   x.globalCompositeOperation = 'source-in';
   x.fillStyle = '#d9b99a';
   x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+function makeGem() {
+  const [c, x] = canvas(48, 48);
+  x.lineWidth = 4; x.strokeStyle = '#c0607c'; x.fillStyle = '#ff9db5'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(24, 6); x.bezierCurveTo(44, 6, 44, 30, 38, 40); x.lineTo(10, 40); x.bezierCurveTo(4, 30, 4, 6, 24, 6); x.fill(); x.stroke();
+  x.fillStyle = '#ffe3ea';
+  x.beginPath(); x.ellipse(17, 18, 5, 7, 0.5, 0, 7); x.fill();
+  return c;
+}
+
+// 색조/채도/명도를 돌려 다른 털색의 고양이를 만든다 (ctx.filter 는 구형 iOS 에서 못 써서 직접 계산)
+function tinted(src, { h = 0, s = 0, l = 0 }) {
+  const [c, x] = canvas(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+    let L = (mx + mn) / 2, H = 0, Sa = 0;
+    if (df > 0.03 && L < 0.93) { // 흰 부분과 무채색은 그대로
+      Sa = df / (1 - Math.abs(2 * L - 1));
+      H = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
+      H = ((H * 60 + h) % 360 + 360) % 360;
+      Sa = Math.max(0, Math.min(1, Sa * (1 + s)));
+      L = Math.max(0, Math.min(1, L + l));
+      const C = (1 - Math.abs(2 * L - 1)) * Sa, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m = L - C / 2;
+      const [R, G, B] = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+      p[i] = (R + m) * 255; p[i + 1] = (G + m) * 255; p[i + 2] = (B + m) * 255;
+    }
+  }
+  x.putImageData(d, 0, 0);
   return c;
 }
 

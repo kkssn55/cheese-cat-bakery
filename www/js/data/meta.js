@@ -1,0 +1,81 @@
+// 수집/성장 · 방치 · BM 데이터: 아르바이트생, 가게 확장, 테마, 냥패스, 출석, 미션, 이벤트.
+// 숫자 조정은 여기서만 한다. 뽑기(가챠)와 전면 광고는 두지 않는다.
+
+// 아르바이트생: 처음엔 모두 잠겨 있고, 골드 또는 젤리로 데려온다. needShop = 필요한 가게 단계.
+// tint = 기본 고양이 그림의 색을 돌려 만든 임시 스프라이트 (정식 아트가 오면 img 로 교체).
+export const HELPERS = [
+  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '손님이 20% 더 자주 와요',   base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  gold: 5000,   gems: 120, needShop: 2, pos: [258, 548] },
+  { id: 'mocha', name: '모카', role: '포장 알바', desc: '빵 판매가 +10%',            base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   gold: 20000,  gems: 200, needShop: 2, pos: [888, 556] },
+  { id: 'berry', name: '베리', role: '청소 알바', desc: '팁 받을 확률 +10%',         base: 'milk',   tint: { h: -35, s: 0.7, l: -0.04 }, gold: 60000,  gems: 300, needShop: 3, pos: [70, 700] },
+  { id: 'mint',  name: '민트', role: '야간 알바', desc: '오프라인 수익 효율 +15%',   base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 150000, gems: 450, needShop: 4, pos: [330, 704] },
+  { id: 'star',  name: '별이', role: '인기 알바', desc: '모든 판매 수익 +15%',       base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [790, 706] },
+];
+export const HELPER_BY_ID = Object.fromEntries(HELPERS.map((h) => [h.id, h]));
+
+// 가게 확장: cost = 이 단계로 올라가는 비용, stationCap = 설비 최고 레벨
+export const SHOP_LEVELS = [
+  { lv: 1, name: '동네 빵집',       cost: 0,      stationCap: 6 },
+  { lv: 2, name: '골목 맛집',       cost: 3000,   stationCap: 9 },
+  { lv: 3, name: '인기 베이커리',   cost: 25000,  stationCap: 12 },
+  { lv: 4, name: '유명 베이커리',   cost: 120000, stationCap: 14 },
+  { lv: 5, name: '치즈냥 본점',     cost: 500000, stationCap: 15 },
+];
+
+// 테마: tint = 배경에 입히는 색. via: 'gems' | 'pack'(테마팩) | 'pass'(냥패스 보상)
+export const THEMES = [
+  { id: 'classic',    name: '버터 크림', tint: null,      alpha: 0,    via: 'free' },
+  { id: 'strawberry', name: '딸기 우유', tint: '#ff8fb0', alpha: 0.5,  via: 'gems', gems: 300, pack: true },
+  { id: 'mintchoco',  name: '민트 초코', tint: '#6fd0b4', alpha: 0.5,  via: 'gems', gems: 300, pack: true },
+  { id: 'sakura',     name: '벚꽃 봄날', tint: '#f7a8d8', alpha: 0.62, via: 'pack', pack: true },
+  { id: 'starnight',  name: '별밤 라벤더', tint: '#9a8cf0', alpha: 0.55, via: 'pass' },
+];
+export const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+
+// 행동력: 미니게임에 쓴다
+export const ENERGY_MAX = 30;
+export const ENERGY_REGEN_SEC = 180;
+export const MINI_COST = 5;
+export const AD_LIMIT = { energy: 3, gems: 3, boost: 5 }; // 하루 보상형 광고 횟수
+export const AD_ENERGY = 10, AD_GEMS = 10, BOOST_SEC = 600, BOOST_MULT = 2;
+export const ENERGY_GEM_COST = 30; // 젤리로 행동력 가득 채우기
+
+// 7일 출석 (끝나면 처음부터)
+export const ATTEND = [
+  { gold: 300 }, { gems: 10 }, { energy: 15 }, { gold: 1500 }, { gems: 20 }, { energy: 30 }, { gems: 50 },
+];
+
+// 일일 미션
+export const MISSIONS = [
+  { id: 'sell', name: '빵 30개 판매하기',      goal: 30, gems: 10, xp: 40 },
+  { id: 'pet',  name: '고양이 10번 쓰다듬기',  goal: 10, gems: 5,  xp: 30 },
+  { id: 'mini', name: '미니게임 1번 하기',     goal: 1,  gems: 5,  xp: 30 },
+  { id: 'bake', name: '빵 5번 굽기',           goal: 5,  gems: 5,  xp: 30 },
+];
+
+// 냥패스: 한 달 시즌, 레벨당 100 XP. free = 누구나, paid = 냥패스 구매자
+export const PASS_XP = 100;
+export const PASS = [
+  { free: { gold: 500 },   paid: { gems: 50 } },
+  { free: { energy: 10 },  paid: { gold: 3000 } },
+  { free: { gems: 5 },     paid: { gems: 50 } },
+  { free: { gold: 1500 },  paid: { energy: 30 } },
+  { free: { gems: 10 },    paid: { gems: 80 } },
+  { free: { gold: 4000 },  paid: { gold: 15000 } },
+  { free: { energy: 20 },  paid: { gems: 80 } },
+  { free: { gems: 10 },    paid: { gold: 40000 } },
+  { free: { gold: 10000 }, paid: { gems: 120 } },
+  { free: { gems: 20 },    paid: { theme: 'starnight', gems: 150 } },
+];
+
+// 상시 이벤트 (기기 시각 기준). active(Date) 가 true 인 동안 효과 적용.
+export const EVENTS = [
+  { id: 'weekend', name: '주말 빵 축제', desc: '토·일 판매가 +30%', price: 1.3, active: (d) => d.getDay() === 0 || d.getDay() === 6 },
+  { id: 'happy',   name: '저녁 해피아워', desc: '19~21시 손님 1.5배', visit: 1.5, active: (d) => d.getHours() >= 19 && d.getHours() < 21 },
+  { id: 'brunch',  name: '브런치 타임',   desc: '11~13시 팁 확률 +15%', tip: 0.15, active: (d) => d.getHours() >= 11 && d.getHours() < 13 },
+];
+export const activeEvents = (d = new Date()) => EVENTS.filter((e) => e.active(d));
+
+export const rewardText = (r) => [
+  r.gold && `골드 ${r.gold.toLocaleString('ko-KR')}`, r.gems && `젤리 ${r.gems}`, r.energy && `행동력 ${r.energy}`,
+  r.theme && `테마 '${THEME_BY_ID[r.theme].name}'`,
+].filter(Boolean).join(' + ');

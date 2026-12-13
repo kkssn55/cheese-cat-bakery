@@ -1,6 +1,7 @@
 // 밸런스 공식 모음. 숫자 조정은 여기와 data/ 만 건드리면 된다.
 import { BREADS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
+import { SHOP_LEVELS, activeEvents, BOOST_MULT } from '../data/meta.js';
 
 export const OFFLINE_MAX_SEC = 4 * 60 * 60;
 export const OFFLINE_MIN_SEC = 60;
@@ -23,6 +24,16 @@ const UPGRADE = {
 };
 export const STATION_NAMES = { pantry: '재료 창고', oven: '오븐', shelf: '진열대', counter: '계산대' };
 
+// 가게 확장 · 알바생 · 이벤트 · 부스트
+export const shopDef = (S) => SHOP_LEVELS[S.shopLv - 1];
+export const stationCap = (S) => Math.min(STATION_MAX_LV, shopDef(S).stationCap);
+export const nextShop = (S) => SHOP_LEVELS[S.shopLv] || null;
+const ev = (key, base) => activeEvents().reduce((a, e) => (e[key] ? (base === 1 ? a * e[key] : a + e[key]) : a), base);
+export const boosted = (S) => S.boostUntil > Date.now();
+export const incomeMult = (S) => (1 + 0.05 * (S.shopLv - 1)) * (S.helpers.mocha ? 1.1 : 1) * (S.helpers.star ? 1.15 : 1)
+  * ev('price', 1) * (boosted(S) ? BOOST_MULT : 1);
+export const passActive = (S) => S.pass.premium;
+
 export const upgradeCost = (S, st) => Math.round(UPGRADE[st].base * UPGRADE[st].growth ** (S.stations[st] - 1));
 
 // 재료 창고
@@ -40,10 +51,10 @@ export const bakeCost = (S, bread) => bread.cost * ovenBatch(S.stations.oven);
 export const shelfCap = (lv) => 6 + 3 * (lv - 1);
 
 // 판매가: 계산대 레벨 +5%/Lv, 내 고양이 호감도 +3%/Lv
-export const priceBonus = (S) => 1 + 0.05 * (S.stations.counter - 1) + 0.03 * (S.cat.level - 1);
+export const priceBonus = (S) => (1 + 0.05 * (S.stations.counter - 1) + 0.03 * (S.cat.level - 1)) * incomeMult(S);
 export const priceOf = (S, bread) => Math.round(bread.price * priceBonus(S));
 export const cashierTime = (S) => 1.6 / (1 + 0.1 * (S.stations.counter - 1)) / (1 + 0.15 * (S.staffLv.calico - 1));
-export const tipChance = (S) => 0.15 + (S.staff.calico ? 0.03 * (S.staffLv.calico - 1) : 0);
+export const tipChance = (S) => 0.15 + (S.staff.calico ? 0.03 * (S.staffLv.calico - 1) : 0) + (S.helpers.berry ? 0.1 : 0) + ev('tip', 0);
 
 // 직원 레벨
 export const staffLvCost = (S, def) => Math.round(def.cost * 0.6 * 1.6 ** (S.staffLv[def.id] - 1));
@@ -57,18 +68,20 @@ export const staffEffect = (S, id, lv = S.staffLv[id]) => ({
 
 // 손님
 export const unlockedBreads = (S) => BREADS.filter((b) => S.breads[b.id].unlocked);
-export const spawnInterval = (S) => 5.5 / (1 + 0.18 * (unlockedBreads(S).length - 1) + 0.04 * (S.stations.shelf - 1));
-export const maxCustomers = (S) => 3 + unlockedBreads(S).length;
+export const baseSpawn = (S) => 5.5 / (1 + 0.18 * (unlockedBreads(S).length - 1) + 0.04 * (S.stations.shelf - 1)) / (S.helpers.latte ? 1.2 : 1);
+export const spawnInterval = (S) => baseSpawn(S) / ev('visit', 1);
+export const maxCustomers = (S) => 2 + S.shopLv + unlockedBreads(S).length;
 
 // 오프라인 수익(골드/초): 직원이 많을수록 효율 증가
 export const staffCount = (S) => STAFF.filter((s) => S.staff[s.id]).length;
-export const offlineEff = (S) => 0.1 + 0.15 * staffCount(S); // 직원 0마리 10% → 3마리 55%
+export const offlineEff = (S) => 0.1 + 0.15 * staffCount(S) + (S.helpers.mint ? 0.15 : 0) + (passActive(S) ? 0.2 : 0); // 직원 0마리 10% → 3마리 55%
 export function offlineRate(S) {
   const un = unlockedBreads(S);
   const avg = (f) => un.reduce((a, b) => a + f(b), 0) / un.length;
-  const demand = avg((b) => priceOf(S, b)) * 1.35 / spawnInterval(S); // 손님 수요 기준
+  const steady = (1 + 0.05 * (S.shopLv - 1)) * (S.helpers.mocha ? 1.1 : 1) * (S.helpers.star ? 1.15 : 1) / incomeMult(S); // 이벤트·부스트 제외
+  const demand = avg((b) => priceOf(S, b)) * 1.35 / baseSpawn(S);     // 손님 수요 기준
   const supply = autoRate(S) * avg((b) => priceOf(S, b) / b.cost);    // 재료 공급 기준
-  return Math.min(demand, supply) * offlineEff(S);
+  return Math.min(demand, supply) * steady * offlineEff(S);
 }
 
 // 기분: 70 이상이면 호감도 획득 1.5배, 선물도 커진다

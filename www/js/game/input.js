@@ -44,6 +44,9 @@ export function handleTap(px, py, ui) {
       return ui.staff(a.id);
     }
   }
+  for (const a of Object.values(world.helpers)) {
+    if (onActor(px, py, a, 118, 48)) { G.tapActor(a); G.say(a, '오늘도 화이팅!'); G.fxHearts(a.x, a.y - 120, 1); return; }
+  }
   for (const c of [...world.customers].sort((a, b) => b.y - a.y)) {
     if (onActor(px, py, c, 118, 48)) { G.tapActor(c); G.fxHearts(c.x, c.y - 120, 1); return; }
   }
@@ -62,6 +65,7 @@ export function handleTap(px, py, ui) {
     world.pulse.shelf = 0.2;
     return;
   }
+  if (inRect(px, py, ST.door)) { sfx.tap(); return ui.expand(); }
   const b = ST.board;
   if (Math.abs(px - b.x) < b.w / 2 + 8 && Math.abs(py - b.y) < b.h / 2 + 8) { world.pulse.board = 0.25; sfx.tap(); return ui.hire(); }
 }

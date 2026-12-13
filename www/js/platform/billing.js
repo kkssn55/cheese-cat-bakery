@@ -24,14 +24,20 @@ async function nativeRestore() {
 }
 
 function grant(product) {
-  if (S.iap[product.id]) return;
-  S.iap[product.id] = true;
-  if (product.grant?.gold) S.gold += product.grant.gold;
+  if (product.type === 'non_consumable') {
+    if (S.iap[product.id]) return;
+    S.iap[product.id] = true;
+  }
+  if (product.type === 'season') S.pass.premium = true; // 냥패스: 이번 시즌만
+  const g = product.grant || {};
+  if (g.gold) S.gold += g.gold;
+  if (g.gems) S.gems += g.gems;
+  if (g.themes) g.themes.forEach((t) => { S.themes[t] = true; });
   saveState();
   emit('purchased', product);
 }
 
-export const owns = (id) => !!S.iap[id];
+export const owns = (id) => (id === 'nyanPass' ? !!S.pass.premium : !!S.iap[id]);
 
 export async function purchase(id, confirmFn) {
   const product = byId[id];
@@ -46,6 +52,6 @@ export async function purchase(id, confirmFn) {
 export async function restore() {
   if (!isNative()) return 0;
   const ids = await nativeRestore();
-  PRODUCTS.filter((p) => ids.includes(p.storeId)).forEach(grant);
+  PRODUCTS.filter((p) => p.type === 'non_consumable' && ids.includes(p.storeId)).forEach(grant);
   return ids.length;
 }

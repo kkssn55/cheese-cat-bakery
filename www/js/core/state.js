@@ -12,6 +12,15 @@ export function defaultState() {
     createdAt: now,
     lastSeen: now,
     gold: 0,
+    gems: 0,            // 유료 재화(젤리)
+    energy: 30, energyAt: now, // 행동력 (미니게임)
+    shopLv: 1,          // 가게 확장 단계
+    helpers: {},        // 아르바이트생 { id: true }
+    themes: { classic: true }, theme: 'classic',
+    pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
+    daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+    boostUntil: 0,      // 광고 부스트 종료 시각
+    mini: { best: {}, plays: 0 },
     ingredients: 6,
     dayT: 90,           // 게임 속 하루 진행(초). daynight.js
     stats: { sold: 0, served: 0, earned: 0, lost: 0 },
@@ -24,7 +33,7 @@ export function defaultState() {
     cat: { name: '', level: 1, love: 0, petEnergy: 15, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
     cards: {}, // { cardId: 획득 시각 }
     photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]
-    iap: { removeAds: false, starterPack: false },
+    iap: { removeAds: false, starterPack: false, themePack: false },
     settings: { sound: true, clock: 'game' }, // clock: 'game' | 'real'
     tutorial: 0,
   };
