@@ -131,7 +131,7 @@ try {
     for (const id of ['latte', 'mocha', 'berry', 'mint', 'star']) if (!g.S.helpers[id]) { g.S.helpers[id] = true; g.G.addHelperActor(id); }
     const box = (a, hgt, wd) => ({ l: a.x - wd / 2, r: a.x + wd / 2, t: a.y - hgt, b: a.y });
     const hit = (p, q) => p.l < q.r - 4 && q.l < p.r - 4 && p.t < q.b - 4 && q.t < p.b - 4;
-    let worst = null, frames = 0, maxGuests = 0, maxHelpers = 0, badges = 0, talk = 0, bubbleHit = null, wideHit = 0, hidden = 0, drawn = 0;
+    let worst = null, frames = 0, maxGuests = 0, maxHelpers = 0, badges = 0, talk = 0, bubbleHit = null, wideHit = 0, hidden = 0, drawn = 0, blocked = 0;
     // 말풍선: 실제 그리기(render.js)에서 보인 말풍선끼리 한 프레임도 안 겹친다. 글꼴이 넓은 기기(글자마다 18px)라고 쳐도
     // world.js 가 미리 비켜 줘서 겹칠 뻔한 프레임이 드물어야 한다 (숨겨지는 말풍선이 적다)
     const B = await import('./js/game/bubbles.js'), Rd = await import('./js/game/render.js'), L = await import('./js/game/layout.js');
@@ -139,6 +139,7 @@ try {
     const wide = (a, hgt) => (a?.bubble ? B.bubbleRect(a.x, a.y - hgt, B.wideWidth(a.bubble), L.W) : null);
     const seen = new Set();
     for (let i = 0; i < 4800; i++) {
+      if (i === 1200) { w.cat.gift = 40; w.flyer = 30; } // 탭하는 말풍선(선물 · 전단지)이 떠 있는 동안에도 말 말풍선이 덮지 않는지 본다
       g.G.update(0.05); frames++;
       maxHelpers = Math.max(maxHelpers, Object.keys(w.helpers).length); Object.keys(w.helpers).forEach((id) => seen.add(id));
       const cs = w.customers.map((c) => box(c, 138, bodyW(c.kind, 138)));
@@ -156,7 +157,9 @@ try {
       if (ws.some((p, a) => ws.some((q, b) => b > a && B.rectsHit(p, q)))) wideHit++;
       if (i % 3) continue; // 실제 그리기는 세 프레임마다
       Rd.render(ctx, 1);
-      const sh = Rd.shownBubbles; drawn++;
+      const sh = Rd.shownBubbles, fx = Rd.bubbleBlockers; drawn++;
+      if (fx.length) blocked++;
+      for (const s of sh) for (const q of fx) if (B.rectsHit(s.rect, q)) bubbleHit ||= { i, a: [s.a.bubble, s.rect], b: ['탭하는 말풍선', q] };
       const want = talkers.filter((a) => !(a === w.cat && (w.cat.gift > 0 || w.cat.play > 0))).length;
       if (sh.length < want) hidden++;
       for (let a = 0; a < sh.length; a++) for (let b = a + 1; b < sh.length; b++) if (B.rectsHit(sh[a].rect, sh[b].rect)) bubbleHit ||= { i, a: [sh[a].a.bubble, sh[a].rect], b: [sh[b].a.bubble, sh[b].rect] };
@@ -164,18 +167,19 @@ try {
     g.S.gold += 1e7; badges = Object.keys(g.S.stations).filter((st) => g.G.upgradeBadge() === st).length; g.S.gold -= 1e7;
     for (let i = 0; i < 6; i++) g.UI.toast('알림 ' + i);
     const toasts = document.querySelectorAll('#toasts .toast').length;
-    return { worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, wideHit, hidden, drawn, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
+    return { worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, wideHit, hidden, drawn, blocked, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
   });
   assert.ok(overlap.maxHelpers <= 2 && overlap.shifts >= 3, '알바생은 두 자리에서 교대: ' + JSON.stringify([overlap.maxHelpers, overlap.shifts]));
   assert.equal(overlap.badges, 1, '업그레이드 배지는 하나만');
   assert.ok(overlap.toasts <= 3, '토스트는 최근 3개만: ' + overlap.toasts);
   assert.equal(overlap.worst, null, '겹침: ' + JSON.stringify(overlap.worst));
   assert.equal(overlap.bubbleHit, null, '말풍선 겹침: ' + JSON.stringify(overlap.bubbleHit));
+  assert.ok(overlap.blocked > 50, '선물 · 전단지 말풍선이 떠 있는 프레임을 실제로 그려 봤다: ' + overlap.blocked);
   assert.ok(overlap.talk > 100 && overlap.drawn > 30, '말풍선이 실제로 떴다: ' + JSON.stringify([overlap.talk, overlap.drawn]));
   // 넓은 글꼴로 쳐도 겹칠 뻔한 프레임 · 숨겨진 말풍선이 1% 이하 (중요한 말끼리 동시에 뜨는 드문 경우만 허용)
   assert.ok(overlap.wideHit <= overlap.talk * 0.01 && overlap.hidden <= overlap.drawn * 0.01, '넓은 글꼴 말풍선 비켜 주기: ' + JSON.stringify([overlap.wideHit, overlap.talk, overlap.hidden, overlap.drawn]));
   assert.ok(overlap.maxGuests >= 2, '손님이 여러 마리 와도');
-  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임 · 실제 그리기 ${overlap.drawn}번 · 넓은 글꼴 겹칠 뻔 ${overlap.wideHit} · 숨김 ${overlap.hidden}) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
+  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임 · 실제 그리기 ${overlap.drawn}번 · 넓은 글꼴 겹칠 뻔 ${overlap.wideHit} · 숨김 ${overlap.hidden} · 선물/전단지 말풍선과도 겹침 0 (${overlap.blocked}번)) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
 
   // 내 고양이: 쓰다듬기(하트 사용) / 간식 / 꾸미기
   await p.evaluate(() => { __game.S.cat.petEnergy = 10; __game.G.world.customers.length = 0; const c = __game.G.world.cat; c.state = 'idle'; c.sortY = null; c.gift = 0; c.play = 0; c.t = 99; c.x = 300; c.y = 670; });

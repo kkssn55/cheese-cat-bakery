@@ -493,10 +493,11 @@ function bubble(x, px, py, w, h, fill = '#fffaf0') {
 
 // 말풍선: 실제 글자 폭으로 자리를 잡고(bubbles.js), 겹치면 중요한 말 → 먼저 뜬 말만 그 프레임에 보인다
 export let shownBubbles = []; // 마지막 프레임에 보인 말풍선 (스모크 테스트가 겹침을 본다)
-function speeches(x, list) {
+export let bubbleBlockers = []; // 마지막 프레임의 탭하는 말풍선 상자 (선물 · 놀자 · 전단지)
+function speeches(x, list, fixed = []) {
   x.font = FONT(18);
   const items = list.filter(([a]) => a.bubble).map(([a, top]) => ({ a, p: a.bubbleP ?? 1, at: a.bubbleAt ?? 0, rect: bubbleRect(a.x, top, x.measureText(a.bubble).width + 28, W) }));
-  const shown = placeBubbles(items);
+  const shown = placeBubbles(items, fixed);
   shown.forEach(({ a, rect }) => { bubble(x, rect.px, rect.b, rect.r - rect.l, 36); text(x, a.bubble, rect.px, rect.b - 17, 18); });
   return shown;
 }
@@ -981,7 +982,11 @@ export function render(x, ratio) {
     if (cat.gift > 0) drawGift(x, cat, catTop + 20);
     else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
   }
-  shownBubbles = speeches(x, tops.filter(([a]) => !(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)).map(([a, top]) => [a, a === cat ? catTop + 20 : top]));
+  // 탭하는 말풍선(선물 · 놀자: drawGift/drawPlay, 전단지: drawFlyer)은 출렁이는 범위까지 비워 둔다 → 말 말풍선이 덮지 않는다
+  bubbleBlockers = [];
+  if (!photo && (cat.gift > 0 || cat.play > 0)) { const gy = catTop + 20 - 14; bubbleBlockers.push({ l: cat.x - 31, r: cat.x + 31, t: gy - 7 - 54, b: gy + 10 }); }
+  if (!photo && world.flyer > 0) bubbleBlockers.push({ l: FLYER.x - 52, r: FLYER.x + 52, t: FLYER.y - 3 - 58, b: FLYER.y + 3 + 10 });
+  shownBubbles = speeches(x, tops.filter(([a]) => !(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)).map(([a, top]) => [a, a === cat ? catTop + 20 : top]), bubbleBlockers);
   drawFx(x);
   if (!photo) drawHint(x);
 

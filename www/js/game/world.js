@@ -16,7 +16,7 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { DECOR_BY_ID } from '../data/decor.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { W, ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
+import { W, FLYER, ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
 import { bubbleRect, wideWidth, rectsHit } from './bubbles.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -114,8 +114,16 @@ function wideRect(a, s) {
   const r = bubbleRect(a.x, a.y - headH(a), wideWidth(s), W);
   return { ...r, t: r.t - 24, b: r.b + 24 }; // 위아래는 키 차이(파츠 시트 손님은 더 낮다) · 깡충만큼 넉넉하게
 }
+// 탭하는 말풍선(고양이 선물 · 놀자, 희귀 손님 전단지) 자리: 잡담은 여기를 덮지 않는다 (render.js bubbleBlockers 와 같은 자리 + 여유)
+function fixedRects() {
+  const c = world.cat, out = [];
+  if (c.gift > 0 || c.play > 0) { const gy = c.y - headH(c) - 14; out.push({ l: c.x - 40, r: c.x + 40, t: gy - 61 - 24, b: gy + 10 + 24 }); }
+  if (world.flyer > 0) out.push({ l: FLYER.x - 60, r: FLYER.x + 60, t: FLYER.y - 61 - 24, b: FLYER.y + 13 + 24 });
+  return out;
+}
 function say(a, text, sec = 1.6, p = 1) {
   const r = wideRect(a, text);
+  if (!p && fixedRects().some((q) => rectsHit(r, q))) return false;
   for (const b of talkers()) {
     if (b === a || !b.bubble || !rectsHit(r, wideRect(b, b.bubble))) continue;
     if (p > (b.bubbleP || 0)) { b.bubble = null; b.bubbleT = 0; } else if (!p) return false;

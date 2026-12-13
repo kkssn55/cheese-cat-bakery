@@ -20,11 +20,12 @@ export const rectsHit = (p, q) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p
 /**
  * 보일 말풍선만 고른다. items: [{ rect, p (1 중요한 말 · 0 잡담), at (뜬 시각) }]
  * 중요한 말 먼저, 같으면 먼저 뜬 말이 자리를 지킨다 → 새로 뜬 말풍선 때문에 보이던 말풍선이 깜빡이지 않는다.
+ * fixed: 늘 그 자리에 있는 말풍선 상자(고양이 선물 · 놀자 · 희귀 손님 전단지 = 탭하는 말풍선). 말 말풍선이 이것을 덮지 않는다.
  */
-export function placeBubbles(items) {
+export function placeBubbles(items, fixed = []) {
   const shown = [];
   [...items]
     .sort((a, b) => (b.p || 0) - (a.p || 0) || (a.at || 0) - (b.at || 0))
-    .forEach((it) => { if (!shown.some((s) => rectsHit(s.rect, it.rect))) shown.push(it); });
+    .forEach((it) => { if (!fixed.some((r) => rectsHit(r, it.rect)) && !shown.some((s) => rectsHit(s.rect, it.rect))) shown.push(it); });
   return shown;
 }
