@@ -1,0 +1,63 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+/**
+ * 치즈냥 베이커리 (Cheese Cat Bakery) Capacitor 설정 템플릿
+ * 사용 방법: 메인 게임 프로젝트가 준비된 뒤 프로젝트 루트에 `capacitor.config.ts`로 복사해 사용하세요.
+ */
+const isDev = process.env.CAP_DEV === 'true';
+
+const config: CapacitorConfig = {
+  appId: 'com.studioashbell.cheesecatbakery',
+  appName: '치즈냥 베이커리',
+  webDir: 'dist',
+
+  ...(isDev
+    ? {
+        server: {
+          url: process.env.CAP_SERVER_URL || 'http://192.168.0.10:5173',
+          cleartext: true,
+        },
+      }
+    : {
+        server: {
+          androidScheme: 'https',
+        },
+      }),
+
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 2000,
+      launchAutoHide: false,
+      launchFadeOutDuration: 300,
+      backgroundColor: '#FFF6E5',
+      androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER_CROP',
+      showSpinner: false,
+      splashFullScreen: true,
+      splashImmersive: true,
+    },
+    StatusBar: {
+      overlaysWebView: true,
+      style: 'DARK',
+      backgroundColor: '#FFF6E5',
+    },
+  },
+
+  android: {
+    backgroundColor: '#FFF6E5',
+    allowMixedContent: false,
+    captureInput: true,
+    webContentsDebuggingEnabled: isDev,
+  },
+
+  ios: {
+    backgroundColor: '#FFF6E5',
+    contentInset: 'never',
+    scrollEnabled: false,
+    allowsLinkPreview: false,
+    preferredContentMode: 'mobile',
+    limitsNavigationsToAppBoundDomains: false,
+  },
+};
+
+export default config;

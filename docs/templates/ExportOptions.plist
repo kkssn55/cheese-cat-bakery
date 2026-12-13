@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  치즈냥 베이커리 (com.studioashbell.cheesecatbakery) TestFlight / App Store export 옵션 템플릿
+  사용 전 YOUR_APPLE_TEAM_ID를 Apple Developer Membership의 10자리 Team ID로 교체하세요.
+  로컬 IPA 추출만 하려면 destination을 export로, 바로 업로드하려면 upload로 설정합니다.
+-->
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>app-store-connect</string>
+    <key>destination</key>
+    <string>export</string>
+    <key>teamID</key>
+    <string>YOUR_APPLE_TEAM_ID</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>stripSwiftSymbols</key>
+    <true/>
+    <key>uploadSymbols</key>
+    <true/>
+    <key>manageAppVersionAndBuildNumber</key>
+    <true/>
+</dict>
+</plist>
