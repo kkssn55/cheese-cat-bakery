@@ -1,20 +1,22 @@
-// 베이커리 시뮬레이션: 손님/직원/내 고양이의 움직임과 코어 루프(재료→굽기→판매) 로직.
-// 렌더링은 render.js, 입력은 input.js 가 담당하고 여기는 상태만 바꾼다.
+// 베이커리 시뮬레이션: 반자동 경영. 렌더링은 render.js, 입력은 input.js 가 담당하고 여기는 상태만 바꾼다.
+//   돈: 8초마다 계산대에서 코인이 저절로 들어온다 (core/idle.js). 꾸미기 · 관리(청결) · 직원 · 고양이가 배율을 올린다.
+//   손님: 분위기 연출. 진열대 앞 자리에 잠깐 머물다 간다(주문 말풍선 · 기다림 압박 없음). 자리와 통로가 정해져 있어 겹치지 않는다.
+//   주문 처리는 오븐을 톡하면 여는 선택형 3분 미니게임(ui/ovenrush.js)에만 있다.
 import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import * as R from '../core/rules.js';
-import { BREADS, BREAD_BY_ID, INGREDIENTS } from '../data/breads.js';
-import { currentGoal } from '../data/goals.js';
+import * as I from '../core/idle.js';
+import { BREADS, BREAD_BY_ID } from '../data/breads.js';
+import { currentGoal, UNLOCK_AT } from '../data/goals.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { CUSTOMERS, CUSTOMER_BY_ID, DEX_GEMS, SECRET_CHANCE } from '../data/customers.js';
-import { UNLOCK_AT } from '../data/goals.js';
-import { MINI_COST, AD_LIMIT, FLYER_GOAL, FLYER_SHOW_SEC } from '../data/meta.js';
+import { MINI_COST, AD_LIMIT, FLYER_GOAL, FLYER_SHOW_SEC, HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { CARDS, ACCESSORIES } from '../data/cat.js';
-import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
+import { DECOR_BY_ID } from '../data/decor.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H } from './layout.js';
+import { ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -22,17 +24,17 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const world = {
   time: 0,
   customers: [],
-  queue: [],      // 계산 줄 (customers 의 부분집합)
   staff: {},      // id → actor
   helpers: {},    // 아르바이트생 id → actor
   cat: null,      // 내 고양이 actor
   fx: [],
-  pulse: { pantry: 0, oven: 0, shelf: 0, counter: 0, board: 0, flour: 0, milk: 0, egg: 0 }, // 탭 시 통통 튀는 연출 타이머
-  need: {},       // 모자란 재료 { flour: 남은 표시 시간 } (재료 창고 칸이 깜빡인다)
-  spawnT: 2,
+  dust: [],       // 바닥 먼지 [{ x, y, t }] (탭해서 치우면 청결도 UP)
+  pulse: { pantry: 0, oven: 0, shelf: 0, counter: 0, board: 0 }, // 탭 시 통통 튀는 연출 타이머
+  guestT: 1.5,    // 다음 손님까지
   giftT: 45,
   flyer: 0, flyerT: 150, // 희귀 손님 초대 전단지(선택형 보상 광고): 남은 표시 시간 / 다음 등장까지
-  playT: 70,      // 내 고양이가 다음에 놀자고 조를 때까지      // 내 고양이가 다음 선물을 가져올 때까지
+  playT: 70,      // 내 고양이가 다음에 놀자고 조를 때까지
+  lastTick: 0,    // 마지막 수익 틱 코인 (HUD 표시용)
   paused: false,  // 사진 모드의 '멈춤'
   photo: null,    // 사진 모드 상태 (ui/photo.js)
   hint: null,     // 튜토리얼 안내 { x, y, text }
@@ -44,27 +46,45 @@ function actor(x, y, extra = {}) {
 
 export function initWorld() {
   world.customers.length = 0;
-  world.queue.length = 0;
   world.fx.length = 0;
+  world.dust.length = 0;
   world.staff = {};
   STAFF.forEach((s) => { if (S.staff[s.id]) addStaffActor(s.id); });
   world.helpers = {};
-  HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
+  HELPERS.filter((d) => S.helpers[d.id]).sort(() => Math.random() - 0.5).slice(0, HELPER_SLOTS.length).forEach((d) => addHelperActor(d.id));
+  world.shiftT = rand(60, 90);
   const cy = Math.min(665, catFloorMax());
-  world.cat = actor(520, cy, { state: 'idle', t: 1, tx: 520, ty: cy });
-  const n = R.ovenSlots(S.stations.oven);
-  while (S.ovenSlots.length < n) S.ovenSlots.push(null);
+  world.cat = actor(300, cy, { state: 'idle', t: 1, tx: 300, ty: cy });
+  syncDust();
 }
 
 function addStaffActor(id) {
   const home = { milk: [150, 545], calico: [1062, 492], choco: [455, 550] }[id];
-  world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: 0, carry: null, home });
+  world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: rand(1, 3), home });
 }
 
+// 알바생은 두 자리에서 교대로 일한다: 다섯 마리가 한 화면에 서 있으면 직원 · 손님 · 내 고양이와 겹쳐 붐빈다.
+// 화면에 없는 알바생도 수익 보너스는 그대로다 (core/idle.js 는 S.helpers 만 본다).
+export const HELPER_SLOTS = [[70, 705], [460, 705]]; // 손님 자리 590 · 통로와 고양이 구역 사이
 export function addHelperActor(id) {
-  const d = HELPER_BY_ID[id];
-  world.helpers[id] = actor(d.pos[0], d.pos[1], { id, helper: true, dir: d.pos[0] > 640 ? -1 : 1 });
+  if (world.helpers[id]) return world.helpers[id];
+  const on = Object.values(world.helpers);
+  let slot = HELPER_SLOTS.findIndex((_, i) => !on.some((a) => a.slot === i));
+  if (slot < 0) { // 자리가 다 찼으면 가장 오래 일한 알바생과 교대
+    const old = on.reduce((a, b) => (a.since <= b.since ? a : b));
+    slot = old.slot; delete world.helpers[old.id];
+  }
+  const [x, y] = HELPER_SLOTS[slot];
+  world.helpers[id] = actor(x, y, { id, helper: true, slot, since: world.time, dir: 1 });
   return world.helpers[id];
+}
+
+function rotateHelpers() {
+  const off = HELPERS.filter((d) => S.helpers[d.id] && !world.helpers[d.id]);
+  if (!off.length) return;
+  const a = addHelperActor(pick(off).id);
+  fxSparkle(a.x, a.y - 60, 6);
+  say(a, pick(['교대할게요~', '제 차례예요!', '다녀왔어요~']), 1.8);
 }
 
 // ───────── 연출(fx) ─────────
@@ -87,137 +107,88 @@ function fxFly(img, from, to, size, delay = 0, onDone) {
 }
 function say(a, text, sec = 1.6) { a.bubble = text; a.bubbleT = sec; }
 
-// ───────── 플레이어 액션 ─────────
-/** 재료 창고의 한 칸을 탭: 그 재료를 모은다 */
-export function tapPantry(kind = 'flour') {
-  const cap = R.pantryCap(S.stations.pantry), p = binPos(INGREDIENTS.findIndex((g) => g.id === kind));
-  world.pulse[kind] = 0.25;
-  if (S.ing[kind] >= cap) { fxText(p.x + 40, p.y - 50, '가득!', '#d9776a', 20); return; }
-  const gain = Math.min(R.tapGain(S.stations.pantry), cap - S.ing[kind]);
-  S.ing[kind] += gain;
-  delete world.need[kind];
-  fxText(p.x + 56 + rand(-8, 8), p.y - 50, `+${gain}`, '#c98a3c', 22);
-  sfx.tap();
-}
-
-/** 굽기 시작 가능 여부. 불가하면 사유 문자열, 가능하면 null */
-export function bakeBlock(bread) {
-  if (S.ovenSlots.every((s) => s)) return '오븐이 꽉 찼어요';
-  if (R.lacking(S, bread).length) return '재료가 부족해요';
-  const pending = S.ovenSlots.reduce((a, s) => a + (s && s.breadId === bread.id ? s.count : 0), 0);
-  if (S.breads[bread.id].stock + pending >= R.shelfCap(S.stations.shelf)) return '진열대가 가득해요';
-  return null;
-}
-
-/** 모자란 재료 칸을 잠깐 깜빡여 알려 준다 */
-export function flagLacking(bread) {
-  R.lacking(S, bread).forEach((k) => { world.need[k] = 3; world.pulse[k] = 0.25; });
-  sfx.no();
-}
-
-export function startBake(breadId) {
-  const bread = BREAD_BY_ID[breadId];
-  if (bakeBlock(bread)) return false;
-  const i = S.ovenSlots.findIndex((s) => !s);
-  const total = R.bakeTime(S, bread);
-  // 재료가 창고에서 오븐으로 날아 들어간다
-  let k = 0;
-  for (const [kind, n] of Object.entries(R.bakeNeeds(S, bread))) {
-    S.ing[kind] -= n;
-    const from = binPos(INGREDIENTS.findIndex((g) => g.id === kind));
-    for (let j = 0; j < Math.min(n, 3); j++) fxFly('ing_' + kind, { x: from.x, y: from.y - 28 }, OVEN_DOOR, 46, 0.09 * k++);
-  }
-  S.ovenSlots[i] = { breadId, count: R.ovenBatch(S.stations.oven), remain: total, total };
-  S.stats.baked++;
-  world.pulse.oven = 0.25;
-  emit('progress', 'bake', 1);
-  sfx.pop();
-  return true;
-}
-
-export const ovenHasDone = () => S.ovenSlots.some((s) => s && s.remain <= 0);
-
-function takeDoneSlots() {
-  const done = [];
-  S.ovenSlots.forEach((s, i) => {
-    if (s && s.remain <= 0) { done.push({ ...s, i }); S.ovenSlots[i] = null; }
-  });
-  return done;
-}
-
-/** 다 구워진 빵을 진열대로 (플레이어가 오븐을 탭) */
-export function collectOven() {
-  const done = takeDoneSlots();
-  if (!done.length) return false;
-  const n = S.ovenSlots.length;
-  done.forEach((d) => {
-    const from = ovenSlotPos(d.i, n);
-    const idx = BREADS.findIndex((b) => b.id === d.breadId);
-    const to = slotPos(idx);
-    for (let k = 0; k < d.count; k++) {
-      fxFly(d.breadId, from, { x: to.x, y: to.y - 30 }, 60, k * 0.07, () => { S.breads[d.breadId].stock++; if (!S.stats.shelved++) world.spawnT = 0.6; world.pulse.shelf = 0.15; }); // 첫 진열 직후 첫 손님이 온다
-    }
-  });
-  world.pulse.oven = 0.25;
-  sfx.ding();
-  return true;
-}
-
-export function checkoutFront() {
-  const c = world.queue[0];
-  if (!c || !c.ready) return false;
-  doCheckout(c);
-  return true;
-}
-
-function doCheckout(c) {
-  const bread = BREAD_BY_ID[c.want];
-  let pay = R.priceOf(S, bread) * c.has;
-  const who = CUSTOMER_BY_ID[c.kind];
-  const tip = !who.pay && Math.random() < R.tipChance(S);
-  if (tip) pay = Math.round(pay * 1.2);
-  if (who.pay) pay *= who.pay; // 비밀 고양이는 통 크게 낸다
-  if (!S.dex[c.kind]) { // 도감 첫 등록
-    const gems = who.secret ? DEX_GEMS.secret : DEX_GEMS.normal;
-    S.gems += gems;
-    emit('dex', who, gems);
-    fxSparkle(c.x, c.y - 90, 12);
-  }
-  S.dex[c.kind] = (S.dex[c.kind] || 0) + 1;
+// ───────── 반자동 수익 ─────────
+/** 수익 틱 하나: 계산대에서 코인이 튀어나와 HUD 로 날아간다 */
+function payTick() {
+  S.idle.acc += I.coinsPerTick(S);
+  const pay = Math.floor(S.idle.acc);
+  S.stats.ticks++;
+  if (pay <= 0) return 0;
+  S.idle.acc -= pay;
   S.gold += pay;
   S.stats.earned += pay;
-  S.stats.sold += c.has;
-  S.stats.served++;
-  emit('progress', 'sell', c.has);
-  world.queue.shift();
-  c.state = 'leave';
-  c.mood = 'happy';
-  world.pulse.counter = 0.25;
-  fxText(c.x, c.y - 160, `+${pay}${who.pay ? ` ×${who.pay}!` : tip ? ' 팁!' : ''}`, '#e09a1f', 34);
-  giveHeart(c);
-  for (let k = 0; k < Math.min(5, 1 + Math.floor(pay / 25)); k++) {
-    fxFly('coin', { x: c.x + rand(-20, 20), y: c.y - 110 }, HUD_GOLD, 30, k * 0.06);
-  }
-  fxHearts(c.x, c.y - 130, 1);
+  world.lastTick = pay;
+  world.pulse.counter = 0.2;
+  fxText(COIN_FROM.x, COIN_FROM.y - 20, `+${pay}`, '#e09a1f', 26);
+  for (let k = 0; k < Math.min(4, 1 + Math.floor(Math.log10(pay + 1))); k++) fxFly('coin', COIN_FROM, HUD_GOLD, 28, k * 0.08);
   sfx.coin();
+  return pay;
 }
 
-/** 손님이 행복해하면 하트 하나가 내 고양이에게 날아가 쌓인다 (쓰다듬기에 쓴다) */
-function giveHeart(c) {
-  const cat = world.cat;
-  fxFly('heart', { x: c.x, y: c.y - 130 }, { x: cat.x, y: cat.y - 110 }, 46, 0.25, () => {
-    if (S.cat.petEnergy < R.PET_ENERGY_MAX) S.cat.petEnergy++;
-    cat.hop = 0.3;
-    if (S.cat.petEnergy >= R.PET_ENERGY_MAX && cat.state !== 'nap') say(cat, '쓰다듬어 줘 ♥', 3);
-  });
+// ───────── 관리: 먼지 ─────────
+function syncDust() {
+  const want = I.dustCount(S.care.clean);
+  while (world.dust.length > want) world.dust.pop();
+  while (world.dust.length < want) {
+    const free = DUST_SPOTS.filter(([x, y]) => !world.dust.some((d) => d.x === x && d.y === y));
+    if (!free.length) break;
+    const [x, y] = pick(free);
+    world.dust.push({ x, y, t: 0 });
+  }
+}
+/** 먼지 하나 치우기 → 청결도 +15 */
+// 업그레이드(⬆) 배지는 한 번에 하나만: 지금 살 수 있는 것 중 가장 싼 관리 업그레이드 (배지가 여럿 떠 있으면 재촉하는 화면이 된다)
+export function upgradeBadge() {
+  let best = null, cost = Infinity;
+  for (const st of Object.keys(BADGE)) {
+    const c = R.upgradeCost(S, st);
+    if (S.stations[st] < R.stationCap(S) && S.gold >= c && c < cost) { best = st; cost = c; }
+  }
+  return best;
 }
 
+export function cleanDust(d) {
+  const i = world.dust.indexOf(d);
+  if (i < 0) return false;
+  world.dust.splice(i, 1);
+  S.care.clean = Math.min(100, S.care.clean + I.CLEAN_PER_DUST);
+  S.stats.cleans++;
+  emit('progress', 'clean', 1);
+  fxSparkle(d.x, d.y - 10, 7);
+  fxText(d.x, d.y - 40, '반짝!', '#6fa7d9', 20);
+  sfx.pop();
+  syncDust();
+  return true;
+}
+
+// ───────── 꾸미기 ─────────
+export const decorOwned = (id) => !!S.decor[id];
+/** 같은 자리의 아래 단계를 먼저 사야 위 단계를 살 수 있다 */
+export function decorLocked(d) {
+  return d.tier > 1 && !Object.values(DECOR_BY_ID).some((o) => o.slot === d.slot && o.tier === d.tier - 1 && S.decor[o.id]);
+}
+export function buyDecor(id, spendGems) {
+  const d = DECOR_BY_ID[id];
+  if (!d || S.decor[id] || decorLocked(d)) { sfx.no(); return false; }
+  if (d.gems) { if (!spendGems || !spendGems(d.gems, 'decor:' + id)) return false; }
+  else if (S.gold < d.cost) { sfx.no(); return false; }
+  else S.gold -= d.cost;
+  S.decor[id] = true;
+  const p = DECOR_POS[d.slot];
+  fxSparkle(p.x, p.y - 30, 14);
+  fxText(p.x, p.y - 70, `수익 +${Math.round(d.bonus * 100)}%`, '#e0803c', 24);
+  emit('progress', 'decor', 1);
+  sfx.ding();
+  saveState();
+  return true;
+}
+
+// ───────── 성장 ─────────
 export function upgradeStation(st) {
   const cost = R.upgradeCost(S, st);
   if (S.stations[st] >= R.stationCap(S) || S.gold < cost) { sfx.no(); return false; }
   S.gold -= cost;
   S.stations[st]++;
-  while (S.ovenSlots.length < R.ovenSlots(S.stations.oven)) S.ovenSlots.push(null);
   world.pulse[st] = 0.4;
   const p = ST[st];
   fxSparkle(p.x, p.y - p.h / 2, 10);
@@ -234,6 +205,7 @@ export function unlockBread(id) {
   S.breads[id].unlocked = true;
   const p = slotPos(BREADS.indexOf(bread));
   fxSparkle(p.x, p.y - 30, 10);
+  fxText(p.x, p.y - 60, '새 메뉴! 수익 UP', '#e0803c', 22);
   sfx.ding();
   saveState();
   return true;
@@ -295,7 +267,7 @@ export function tapTower() {
 function wakeCat() {
   const c = world.cat;
   c.state = 'idle'; c.t = 0.6; c.sortY = null; c.hop = 0.3;
-  c.x = ST.tower.x - 100; c.y = 672;
+  c.x = CAT_ZONE.r; c.y = Math.min(665, catFloorMax());
 }
 
 // ───────── 내 고양이 육성 ─────────
@@ -376,7 +348,7 @@ function checkCards() {
   }
 }
 
-// ───────── 업데이트 ─────────
+// ───────── 손님 (분위기 연출) ─────────
 function moveTo(a, tx, ty, speed, dt) {
   const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
   if (d < 2) { a.x = tx; a.y = ty; a.moving = false; return true; }
@@ -398,127 +370,110 @@ function pickCustomer() {
   return pick(ok.filter((c) => !c.secret)).id;
 }
 
-export function spawnCustomer(forceKind) { // forceKind: 테스트용
+const LANE_STATES = ['in', 'up', 'down', 'out'];
+/** 통로를 쓰는 손님이 있으면 다른 손님은 기다린다 (드나드는 손님끼리 겹치지 않게) */
+export const laneBusy = (except) => world.customers.some((c) => c !== except && LANE_STATES.includes(c.state));
+const freeSpots = () => GUEST_SPOTS.map((p, i) => i).filter((i) => !world.customers.some((c) => c.spot === i));
+
+/** 손님 입장. 자리가 없거나 통로가 바쁘면 null. forceKind: 희귀 손님 초대 · 테스트용 */
+export function spawnCustomer(forceKind) {
+  const free = freeSpots();
+  if (!free.length || laneBusy() || world.cat?.state === 'toTower') return null;
+  const spot = pick(free);
   const un = R.unlockedBreads(S);
-  const stocked = un.filter((b) => S.breads[b.id].stock > 0);
-  const want = (stocked.length && Math.random() < 0.7 ? pick(stocked) : pick(un)).id;
-  const idx = BREADS.findIndex((b) => b.id === want);
-  const p = slotPos(idx);
-  world.customers.push(actor(doorX(), rand(590, 615), {
-    kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
-    patience: rand(14, 20), tx: p.x + rand(-34, 34), ty: rand(578, 600), dir: -1, mood: null, ready: false, payT: 0, t: 0,
-  }));
+  const c = actor(doorX(), LANE_Y, { kind: forceKind || pickCustomer(), state: 'in', spot, want: pick(un).id, has: false, t: 0, dir: -1, greeted: false });
+  world.customers.push(c);
+  return c;
 }
 
+/** 손님이 빵을 하나 골라 들고 나간다: 하트 하나가 내 고양이에게, 첫 방문이면 도감 등록 */
+function guestLeaves(c) {
+  const who = CUSTOMER_BY_ID[c.kind];
+  const sp = slotPos(BREADS.findIndex((b) => b.id === c.want));
+  fxFly(c.want, { x: sp.x, y: sp.y - 30 }, { x: c.x, y: c.y - 50 }, 48);
+  c.has = true;
+  if (!S.dex[c.kind]) { // 도감 첫 등록
+    const gems = who.secret ? DEX_GEMS.secret : DEX_GEMS.normal;
+    S.gems += gems;
+    emit('dex', who, gems);
+    fxSparkle(c.x, c.y - 90, 12);
+  }
+  S.dex[c.kind] = (S.dex[c.kind] || 0) + 1;
+  S.stats.visits++; S.stats.served++; S.stats.sold++; // 손님 한 마리 = 빵 하나 (도감 · 포토카드 · 주간 랭킹 기준)
+  emit('progress', 'visit', 1);
+  emit('progress', 'sell', 1);
+  if (who.pay) { // 비밀 고양이는 선물을 두고 간다
+    const gift = Math.max(10, Math.round(I.coinsPerTick(S) * 15 * who.pay));
+    S.gold += gift; S.stats.earned += gift;
+    fxText(c.x, c.y - 170, `+${gift} 선물!`, '#e09a1f', 30);
+    for (let k = 0; k < 4; k++) fxFly('coin', { x: c.x, y: c.y - 110 }, HUD_GOLD, 30, k * 0.07);
+    sfx.coin();
+  }
+  giveHeart(c);
+}
+
+/** 손님이 행복해하면 하트 하나가 내 고양이에게 날아가 쌓인다 (쓰다듬기에 쓴다) */
+function giveHeart(c) {
+  const cat = world.cat;
+  fxFly('heart', { x: c.x, y: c.y - 130 }, { x: cat.x, y: cat.y - 110 }, 46, 0.25, () => {
+    if (S.cat.petEnergy < R.PET_ENERGY_MAX) S.cat.petEnergy++;
+    cat.hop = 0.3;
+    if (S.cat.petEnergy >= R.PET_ENERGY_MAX && cat.state !== 'nap') say(cat, '쓰다듬어 줘 ♥', 3);
+  });
+}
+
+const CHAT = ['음~ 좋은 냄새', '오늘은 뭘 먹지?', '가게 예쁘다!', '♪', '냥!', '여기 단골이에요'];
 function updateCustomer(c, dt) {
+  const spot = GUEST_SPOTS[c.spot];
   switch (c.state) {
-    case 'toShelf':
-      if (moveTo(c, c.tx, c.ty, 120, dt)) { c.state = 'browse'; c.t = 0.5; }
+    case 'in':   // 통로로 걸어 들어와 자리 아래까지
+      if (moveTo(c, spot.x, LANE_Y, 125, dt)) c.state = 'up';
       break;
-    case 'browse': {
+    case 'up':   // 자리로 올라선다
+      if (moveTo(c, spot.x, spot.y, 110, dt)) { c.state = 'browse'; c.t = rand(7, 12); c.dir = Math.random() < 0.5 ? -1 : 1; }
+      break;
+    case 'browse':
       c.t -= dt;
-      if (c.t > 0) break;
-      const b = S.breads[c.want];
-      if (!c.has && b.stock > 0) {
-        c.has = Math.min(c.qty, b.stock);
-        b.stock -= c.has;
-        const sp = slotPos(BREADS.findIndex((x) => x.id === c.want));
-        fxFly(c.want, { x: sp.x, y: sp.y - 30 }, { x: c.x, y: c.y - 50 }, 52);
-        c.hop = 0.3;
-        sfx.pop();
-      }
-      if (c.has) {
-        if (world.queue.length < R.QUEUE_MAX) { world.queue.push(c); c.state = 'queue'; }
-      } else {
-        c.patience -= dt;
-        if (c.patience <= 0) { c.state = 'leave'; c.mood = 'sad'; S.stats.lost++; }
-      }
+      if (Math.random() < dt * 0.12 && !c.bubble) say(c, pick(CHAT), 1.8);
+      if (Math.random() < dt * 0.25) c.dir = -c.dir; // 빵을 이것저것 둘러본다
+      if (c.t <= 0) { guestLeaves(c); c.state = 'wait'; c.t = 0.6; }
       break;
-    }
-    case 'queue': {
-      const i = world.queue.indexOf(c), p = queuePos(i);
-      const arrived = moveTo(c, p.x, p.y, 130, dt);
-      c.ready = arrived && i === 0;
-      if (arrived) c.dir = 1;
-      if (c.ready && S.staff.calico) {
-        c.payT += dt;
-        if (c.payT >= R.cashierTime(S)) doCheckout(c);
-      }
+    case 'wait': // 통로가 비면 내려간다
+      c.t -= dt;
+      if (c.t <= 0 && !laneBusy(c)) c.state = 'down';
       break;
-    }
-    case 'leave':
-      if (moveTo(c, doorX() + 20, c.y < 600 ? 600 : c.y, 150, dt)) c.gone = true;
+    case 'down':
+      if (moveTo(c, spot.x, LANE_Y, 110, dt)) c.state = 'out';
+      break;
+    case 'out':
+      if (moveTo(c, doorX() + 20, LANE_Y, 140, dt)) c.gone = true;
       break;
   }
 }
 
-// 초코: 다 구워진 빵을 진열대로 나르고, 빈 오븐에 부족한 빵을 굽는다
-function updateChoco(a, dt) {
-  const ovenAt = { x: ST.oven.x + 40, y: 550 };
-  switch (a.state) {
-    case 'idle': {
-      a.t -= dt;
-      if (ovenHasDone()) { a.state = 'toOvenCollect'; break; }
-      if (a.t <= 0 && pickBakeTarget()) { a.state = 'toOvenBake'; break; }
-      moveTo(a, a.home[0], a.home[1], 110, dt);
-      break;
-    }
-    case 'toOvenCollect':
-      if (moveTo(a, ovenAt.x, ovenAt.y, R.chocoSpeed(S), dt)) {
-        const done = takeDoneSlots();
-        if (!done.length) { a.state = 'idle'; break; }
-        a.carry = done;
-        world.pulse.oven = 0.2;
-        a.state = 'toShelf';
-      }
-      break;
-    case 'toShelf': {
-      const d = a.carry[0];
-      const p = slotPos(BREADS.findIndex((b) => b.id === d.breadId));
-      if (moveTo(a, p.x, 548, R.chocoSpeed(S), dt)) {
-        if (Math.random() < R.chocoBonus(S)) { d.count++; say(a, '덤이야!', 1.2); }
-        S.breads[d.breadId].stock += d.count;
-        world.pulse.shelf = 0.15;
-        fxText(p.x, p.y - 70, `+${d.count}`, '#c98a3c');
-        a.carry.shift();
-        if (!a.carry.length) { a.carry = null; a.state = 'idle'; a.t = 0.3; }
-      }
-      break;
-    }
-    case 'toOvenBake':
-      if (moveTo(a, ovenAt.x, ovenAt.y, R.chocoSpeed(S), dt)) {
-        const b = pickBakeTarget();
-        if (b) startBake(b.id);
-        a.state = 'idle';
-        a.t = 0.8;
-      }
-      break;
-  }
+/** 손님을 톡: 인사 (손님마다 한 번 하트 +1) */
+export function greetCustomer(c) {
+  c.hop = 0.3;
+  fxHearts(c.x, c.y - 120, 1);
+  if (!c.greeted) { c.greeted = true; say(c, pick(['안녕하세요!', '냥냥~', '또 올게요!']), 1.5); giveHeart(c); }
+  sfx.tap();
 }
 
-// 진열대가 가장 비어 있는 빵부터
-function pickBakeTarget() {
-  const cap = R.shelfCap(S.stations.shelf);
-  const cands = R.unlockedBreads(S).filter((b) => !bakeBlock(b));
-  if (!cands.length) return null;
-  const fill = (b) => (S.breads[b.id].stock + S.ovenSlots.reduce((n, s) => n + (s && s.breadId === b.id ? s.count : 0), 0)) / cap;
-  return cands.sort((x, y) => fill(x) - fill(y) || y.price - x.price)[0];
-}
-
-function updateMilk(a, dt) {
+// ───────── 직원 / 내 고양이 ─────────
+// 직원은 자기 자리 근처에서 일하는 시늉만 한다 (수익은 배율로 들어온다)
+function updateStaff(a, dt) {
   a.t -= dt;
-  if (a.state === 'idle' && a.t <= 0) { a.state = 'walk'; a.tx = rand(70, 240); }
-  if (a.state === 'walk' && moveTo(a, a.tx, a.home[1], 70, dt)) {
-    a.state = 'idle';
-    a.t = rand(1.5, 3);
-    if (INGREDIENTS.some((g) => S.ing[g.id] < R.pantryCap(S.stations.pantry))) { a.hop = 0.3; world.pulse.pantry = 0.2; }
+  if (a.state === 'idle' && a.t <= 0) { a.state = 'walk'; a.tx = a.home[0] + rand(-24, 6); } // 손님 자리 쪽(오른쪽)으로는 거의 가지 않는다
+  if (a.state === 'walk' && moveTo(a, a.tx, a.home[1], 60, dt)) {
+    a.state = 'idle'; a.t = rand(2.5, 5); a.hop = 0.25;
+    if (a.id === 'choco') world.pulse.oven = 0.15;
+    if (a.id === 'milk') world.pulse.pantry = 0.15;
   }
 }
 
 function updateMyCat(a, dt) {
   a.t -= dt;
   const mood = S.cat.mood;
-  // 선물: 기분이 괜찮으면 가끔 골드를 물어 온다 (탭해서 받기)
   if (a.gift > 0) a.gift = Math.max(0, a.gift - dt);
   // 말풍선 미니게임: 놀이가 열린 뒤, 행동력이 있으면 가끔 "놀자!" 말풍선을 띄운다
   if (a.play > 0) a.play = Math.max(0, a.play - dt);
@@ -533,7 +488,7 @@ function updateMyCat(a, dt) {
   if (a.state === 'idle' && a.t <= 0) {
     if (S.tower && !a.gift && Math.random() < 0.25) { a.state = 'toTower'; return; }
     a.state = 'walk';
-    a.tx = rand(170, 1080);
+    a.tx = rand(CAT_ZONE.l, CAT_ZONE.r); // 고양이 구역 안에서만 (손님 자리 · 통로와 겹치지 않게)
     let yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
     if (VIEW.goal && a.tx < VIEW.goal.r + 90) yMax = Math.min(yMax, VIEW.goal.t - CAT_LABEL_H - 8); // '할 일' 바 뒤로 숨지 않게
     a.ty = rand(yMax - 35, yMax);
@@ -543,62 +498,56 @@ function updateMyCat(a, dt) {
     if (Math.random() < 0.4) {
       say(a, mood < 30 ? pick(['심심해…', '놀아줘…']) : pick(['야옹~', '빵 냄새 좋아!', '쓰담쓰담 해줘', '오늘도 화이팅!']), 2);
     }
-  } else if (a.state === 'toTower' && moveTo(a, ST.tower.x - 100, 672, 95, dt)) {
-    const p = perchPos();
-    a.state = 'nap'; a.t = rand(14, 22); a.napT = 0;
-    a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = 1;
+  } else if (a.state === 'toTower') {
+    // 캣타워까지는 손님 자리 앞을 지나간다: 손님이 없을 때만 건너간다 (그동안 손님은 들어오지 않는다)
+    if (world.customers.length) { // 손님이 나갈 때까지 제자리에서 기다린다 (새 손님은 그동안 들어오지 않는다)
+      a.moving = false;
+      if (!a.waitSaid) { a.waitSaid = true; say(a, '손님 가면 올라갈래~', 2); }
+      return;
+    }
+    a.waitSaid = false;
+    if (moveTo(a, ST.tower.x - 100, 672, 95, dt)) {
+      const p = perchPos();
+      a.state = 'nap'; a.t = rand(14, 22); a.napT = 0;
+      a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = 1;
+    }
   } else if (a.state === 'nap') {
     if ((a.napT += dt) >= 2) { a.napT = 0; addMood(1); } // 낮잠은 기분을 회복시킨다
     if (a.t <= 0) wakeCat();
   }
 }
 
-// 안내: 지금 목표에 맞춰 "여기를 톡" 한 곳만 가리킨다. 루프를 익힌 뒤(목표 6개 이후)에는 띄우지 않는다.
+// 안내: 처음 몇 개 목표에만 "여기를 톡" 한 곳을 가리킨다.
 function updateHint() {
   world.hint = null;
   if (S.goal.i >= 6) return;
   const g = currentGoal(S);
-  const at = (st, text) => ({ x: ST[st].x, y: ST[st].y - ST[st].h - 50, text, tx: ST[st].x, ty: ST[st].y - ST[st].h / 2 });
-  const bin = (kind) => { const i = INGREDIENTS.findIndex((x) => x.id === kind), p = binPos(i); return { x: p.x - 30, y: p.y - 62, text: `${INGREDIENTS[i].name} 톡톡!`, tx: p.x - 20, ty: p.y - 28 }; };
-  const front = world.queue[0];
-  const sell = () => {
-    if (front?.ready && !S.staff.calico) return { x: front.x, y: front.y - 215, text: '손님을 톡! 계산해요', tx: front.x, ty: front.y - 60 };
-    if (ovenHasDone()) return at('oven', '다 구워졌어요! 톡');
-    const cheese = BREADS[0];
-    if (S.ovenSlots.some((s) => s) || S.breads[cheese.id].stock > 0) return null; // 굽는 중이거나 팔 빵이 있다 → 기다림
-    const lack = R.lacking(S, cheese);
-    return lack.length ? bin(lack[0]) : at('oven', '오븐을 톡! 빵을 구워요');
-  };
-  if (g.id === 'gather') world.hint = bin(S.ing.flour < 2 ? 'flour' : 'milk');
-  else if (g.id === 'bake' || g.id === 'shelf' || g.id === 'sell3') world.hint = sell();
-  else if (g.id === 'pet') world.hint = S.cat.petEnergy > 0 && world.cat.state !== 'nap' ? { x: world.cat.x, y: world.cat.y - 190, text: `${S.cat.name}를 톡! 쓰다듬어요`, tx: world.cat.x, ty: world.cat.y - 60 } : sell();
-  else if (g.id === 'oven2') world.hint = S.gold >= R.upgradeCost(S, 'oven') ? { x: BADGE.oven.x, y: BADGE.oven.y - 40, text: '업그레이드!', tx: BADGE.oven.x, ty: BADGE.oven.y } : sell();
+  if (g.now(S) >= g.goal) return; // 이미 끝낸 목표는 '할 일' 바에서 보상만 받으면 된다
+  const at = (st, text) => ({ x: ST[st].x, y: ST[st].y - ST[st].h - 50, text });
+  if (g.id === 'decor1' && S.gold >= 40) world.hint = { x: DECOR_POS.plant.x, y: DECOR_POS.plant.y - 120, text: '꾸미기 자리를 톡!' };
+  if (g.id === 'clean' && !world.dust.length) { S.care.clean = Math.min(S.care.clean, 84); syncDust(); } // 처음 배우는 때: 먼지 하나가 바로 보이게
+  if (world.hint) return;
+  if (g.id === 'clean' && world.dust[0]) world.hint = { x: world.dust[0].x, y: world.dust[0].y - 40, text: '먼지를 톡! 치워요' };
+  else if (g.id === 'pet' && S.cat.petEnergy > 0 && world.cat.state !== 'nap') world.hint = { x: world.cat.x, y: world.cat.y - 190, text: `${S.cat.name}를 톡! 쓰다듬어요` };
+  else if (g.id === 'upgrade' && S.gold >= R.upgradeCost(S, 'counter')) world.hint = { x: BADGE.counter.x, y: BADGE.counter.y - 40, text: '업그레이드!' };
+  else if (g.id === 'rush') world.hint = at('oven', '오븐을 톡! 미니게임');
 }
 
-let cardT = 0;
-/** 굽는 중인 빵을 모두 바로 완성 (보상 광고: 시간 단축) */
-export function finishBaking() {
-  let n = 0;
-  S.ovenSlots.forEach((s) => { if (s && s.remain > 0) { s.remain = 0; n++; } });
-  if (n) { fxSparkle(ST.oven.x, ST.oven.y - 120, 12); sfx.ding(); }
-  return n;
-}
-export const bakingLeft = () => Math.max(0, ...S.ovenSlots.map((s) => (s ? s.remain : 0)));
-
-/** 희귀 손님 초대 (보상 광고): 아직 못 만난 비밀 고양이부터 부른다 */
+/** 희귀 손님 초대 (보상 광고): 아직 못 만난 비밀 고양이부터 부른다. 자리가 없으면 다음 빈자리에 온다 */
 export function inviteSecret() {
   const secrets = CUSTOMERS.filter((c) => c.secret);
   const who = pick(secrets.filter((c) => !S.dex[c.id]).length ? secrets.filter((c) => !S.dex[c.id]) : secrets);
   world.flyer = 0;
-  spawnCustomer(who.id);
+  world.invite = who.id;
+  world.guestT = Math.min(world.guestT, 0.5); // 광고를 본 보람이 바로 보이게: 빈자리가 나면 곧장 들어온다
   return who;
 }
 function updateFlyer(dt) {
   if (world.flyer > 0) { world.flyer = Math.max(0, world.flyer - dt); return; }
   if ((world.flyerT -= dt) > 0) return;
   world.flyerT = rand(210, 330);
-  // 가게가 한가할 때만, 하루 횟수가 남았을 때만 조용히 띄운다
-  if (S.goal.i >= FLYER_GOAL && (S.daily.ads.guest || 0) < AD_LIMIT.guest && world.customers.length <= 3) world.flyer = FLYER_SHOW_SEC;
+  // 하루 횟수가 남았을 때만 조용히 띄운다
+  if (S.goal.i >= FLYER_GOAL && (S.daily.ads.guest || 0) < AD_LIMIT.guest) world.flyer = FLYER_SHOW_SEC;
 }
 
 /** 놀자 말풍선을 탭했으면 true (UI 가 미니게임을 연다) */
@@ -609,40 +558,37 @@ export function takePlay() {
   return true;
 }
 
-/** 캣타워 자리는 살 만해졌을 때(또는 지금 목표일 때)만 보여 준다: 손님 동선을 가리지 않게 */
+/** 캣타워 자리는 살 만해졌을 때(또는 지금 목표일 때)만 보여 준다 */
 export const towerSpot = () => S.tower || S.gold >= R.TOWER_COST * 0.6 || currentGoal(S).id === 'tower';
 
+let cardT = 0;
 export function update(dt) {
   world.time += dt;
   advanceDay(dt);
   updateFlyer(dt);
   for (const k in world.pulse) world.pulse[k] = Math.max(0, world.pulse[k] - dt);
 
-  // 재료 자동 생산
-  const used = R.usedIngredients(S), cap = R.pantryCap(S.stations.pantry), each = R.autoRate(S) * dt / used.length;
-  for (const k of used) if (S.ing[k] < cap) S.ing[k] = Math.min(cap, S.ing[k] + each);
-  for (const k in world.need) if ((world.need[k] -= dt) <= 0) delete world.need[k];
+  // 반자동 수익 틱
+  S.idle.t += dt;
+  while (S.idle.t >= I.TICK_SEC) { S.idle.t -= I.TICK_SEC; payTick(); }
 
-  // 오븐
-  for (const s of S.ovenSlots) {
-    if (s && s.remain > 0) {
-      s.remain -= dt;
-      if (s.remain <= 0) { s.remain = 0; sfx.ding(); }
-    }
-  }
+  // 관리: 청결도가 서서히 떨어지고 먼지가 보인다
+  S.care.clean = Math.max(0, S.care.clean - I.cleanDecayPerSec(S) * dt);
+  syncDust();
+  for (const d of world.dust) d.t += dt;
 
-  // 손님
-  world.spawnT -= dt;
-  if (world.spawnT <= 0) {
-    if (S.stats.shelved > 0 && world.customers.length < R.maxCustomers(S)) spawnCustomer(); // 첫 빵을 진열하기 전에는 손님이 오지 않는다
-    world.spawnT = R.spawnInterval(S) * rand(0.7, 1.3);
+  // 손님 (분위기): 빈자리가 있고 통로가 비었을 때만 들어온다
+  if ((world.guestT -= dt) <= 0) {
+    const c = spawnCustomer(world.invite);
+    if (c && world.invite) world.invite = null;
+    world.guestT = c ? rand(5, 9) / (S.helpers.latte ? 1.25 : 1) : 1;
   }
   world.customers.forEach((c) => updateCustomer(c, dt));
   world.customers = world.customers.filter((c) => !c.gone);
 
   // 직원 / 내 고양이
-  if (world.staff.choco) updateChoco(world.staff.choco, dt);
-  if (world.staff.milk) updateMilk(world.staff.milk, dt);
+  Object.values(world.staff).forEach((a) => updateStaff(a, dt));
+  if ((world.shiftT -= dt) <= 0) { world.shiftT = rand(60, 90); rotateHelpers(); }
   updateMyCat(world.cat, dt);
   for (const a of [...world.customers, ...Object.values(world.staff), ...Object.values(world.helpers), world.cat]) {
     a.hop = Math.max(0, a.hop - dt);
@@ -658,30 +604,27 @@ export function update(dt) {
   world.fx = world.fx.filter((f) => f.t < f.life);
 
   updateHint();
-  if ((cardT -= dt) <= 0) { cardT = 1; regenPetEnergy(); regenMood(); checkCards(); }
+  if ((cardT -= dt) <= 0) { cardT = 1; regenMood(); checkCards(); }
 }
 
-/** 오프라인 진행 처리. 받을 골드(0 이면 팝업 없음)와 경과 초를 반환 */
+/** 오프라인 정산(최대 8시간). 받을 골드(0 이면 팝업 없음)와 경과 초를 반환. 골드는 팝업에서 받는다. */
 export function applyOffline() {
-  const sec = Math.min(R.OFFLINE_MAX_SEC, Math.max(0, (Date.now() - S.lastSeen) / 1000));
-  // 자리를 비운 동안 오븐은 다 구워지고 재료는 찬다
-  S.ovenSlots.forEach((s) => { if (s) s.remain = Math.max(0, s.remain - sec); });
-  for (const k of R.usedIngredients(S)) S.ing[k] = Math.min(R.pantryCap(S.stations.pantry), S.ing[k] + R.autoRate(S) * sec / R.usedIngredients(S).length);
+  const away = Math.max(0, (Date.now() - S.lastSeen) / 1000);
+  const r = I.offlineIncome(S, away);
   regenMood();
-  if (sec < R.OFFLINE_MIN_SEC || !S.cat.name) return { gold: 0, sec };
-  const gold = Math.floor(R.offlineRate(S) * sec);
-  const un = R.unlockedBreads(S);
-  const avg = un.reduce((a, b) => a + R.priceOf(S, b), 0) / un.length;
-  const sold = Math.floor(gold / avg);
-  S.stats.sold += sold;
+  if (r.endClean !== undefined) S.care.clean = r.endClean;
+  syncDust();
+  if (!r.coins || !S.cat.name) return { gold: 0, sec: r.sec };
   // 캣타워가 있으면 낮잠 자며 기분을 유지하고 호감도도 조금 오른다
   let love = 0;
   if (S.tower) {
-    love = Math.min(60, Math.floor(sec / 600) * 2);
+    love = Math.min(60, Math.floor(r.sec / 600) * 2);
     S.cat.mood = Math.max(S.cat.mood, 50);
     if (love) addLove(love);
   }
-  return { gold, sec, sold, love, staff: R.staffCount(S) };
+  const visits = Math.floor(r.sec / 40);
+  S.stats.visits += visits; S.stats.served += visits; S.stats.sold += visits;
+  return { gold: r.coins, sec: r.sec, visits, love, clean: Math.round(r.clean), staff: R.staffCount(S) };
 }
 
 export function tapActor(a) {

@@ -11,7 +11,7 @@ import * as C from '../platform/cloud.js';
 import { isNative, platform } from '../platform/native.js';
 import { grant } from './meta.js';
 
-export const APP_VERSION = '0.6.0';
+export const APP_VERSION = '0.7.0';
 export const LINK_REWARD = { gems: 50 };
 export const LIKE_DAILY = 5, LIKE_GOLD_SEC = 60;
 export let remote = { minVersion: '0', notice: '', maintenance: false };
@@ -189,7 +189,7 @@ export const likedToday = (id) => { roll(); return S.social.liked.ids.includes(i
 export async function likeShop(shop) {
   if (likedToday(shop.id) || likesLeft() <= 0) return 0;
   S.social.liked.ids.push(shop.id);
-  const gold = Math.max(30, Math.round(R.offlineRate(S) / Math.max(0.1, R.offlineEff(S)) * LIKE_GOLD_SEC));
+  const gold = Math.max(30, Math.round(R.offlineRate(S) * LIKE_GOLD_SEC));
   grant({ gold }, 'like');
   if (C.enabled() && !shop.id.startsWith('npc')) {
     C.fs.set(`shops/${shop.id}/likes/${C.uid()}_${today()}`, { from: C.uid(), day: today(), t: Date.now() }, false).catch(() => {});
