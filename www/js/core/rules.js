@@ -10,6 +10,10 @@ export const PET_ENERGY_MAX = 15;
 export const PET_ENERGY_REGEN_SEC = 20;
 export const PET_LOVE = 2;
 export const QUEUE_MAX = 4;
+export const STAFF_MAX_LV = 10;
+export const TOWER_COST = 500;
+export const MOOD_DECAY_SEC = 60;   // 기분 1 감소에 걸리는 시간
+export const PHOTO_MAX = 12;
 
 const UPGRADE = {
   pantry:  { base: 40,  growth: 1.6 },
@@ -24,7 +28,7 @@ export const upgradeCost = (S, st) => Math.round(UPGRADE[st].base * UPGRADE[st].
 // 재료 창고
 export const pantryCap = (lv) => 20 + 15 * (lv - 1);
 export const tapGain = (lv) => lv;
-export const autoRate = (S) => (0.3 + 0.2 * S.stations.pantry) * (S.staff.milk ? 4 : 1); // 재료/초
+export const autoRate = (S) => (0.3 + 0.2 * S.stations.pantry) * (S.staff.milk ? 3.4 + 0.6 * S.staffLv.milk : 1); // 재료/초
 
 // 오븐
 export const ovenSlots = (lv) => 1 + (lv >= 3 ? 1 : 0) + (lv >= 6 ? 1 : 0);
@@ -38,7 +42,18 @@ export const shelfCap = (lv) => 6 + 3 * (lv - 1);
 // 판매가: 계산대 레벨 +5%/Lv, 내 고양이 호감도 +3%/Lv
 export const priceBonus = (S) => 1 + 0.05 * (S.stations.counter - 1) + 0.03 * (S.cat.level - 1);
 export const priceOf = (S, bread) => Math.round(bread.price * priceBonus(S));
-export const cashierTime = (S) => 1.6 / (1 + 0.1 * (S.stations.counter - 1));
+export const cashierTime = (S) => 1.6 / (1 + 0.1 * (S.stations.counter - 1)) / (1 + 0.15 * (S.staffLv.calico - 1));
+export const tipChance = (S) => 0.15 + (S.staff.calico ? 0.03 * (S.staffLv.calico - 1) : 0);
+
+// 직원 레벨
+export const staffLvCost = (S, def) => Math.round(def.cost * 0.6 * 1.6 ** (S.staffLv[def.id] - 1));
+export const chocoSpeed = (S) => 130 * (1 + 0.08 * (S.staffLv.choco - 1));
+export const chocoBonus = (S) => 0.06 * (S.staffLv.choco - 1); // 진열할 때 빵 +1 확률
+export const staffEffect = (S, id, lv = S.staffLv[id]) => ({
+  milk: `재료 생산 ${(3.4 + 0.6 * lv).toFixed(1)}배`,
+  calico: `계산 속도 +${15 * (lv - 1)}% · 팁 확률 ${15 + 3 * (lv - 1)}%`,
+  choco: `이동 속도 +${8 * (lv - 1)}% · 덤 확률 ${6 * (lv - 1)}%`,
+}[id]);
 
 // 손님
 export const unlockedBreads = (S) => BREADS.filter((b) => S.breads[b.id].unlocked);
@@ -55,6 +70,11 @@ export function offlineRate(S) {
   const eff = 0.2 + 0.2 * staffCount(S);
   return Math.min(demand, supply) * eff;
 }
+
+// 기분: 70 이상이면 호감도 획득 1.5배, 선물도 커진다
+export const moodLoveMult = (S) => (S.cat.mood >= 70 ? 1.5 : 1);
+export const moodLabel = (m) => (m >= 70 ? '행복해요' : m >= 40 ? '보통이에요' : '심심해요');
+export const giftGold = (S) => Math.max(20, Math.round(offlineRate(S) * 45 * (0.6 + S.cat.mood / 100)));
 
 // 호감도
 export const loveNeed = (lv) => Math.round(40 + 30 * (lv - 1) ** 1.5);

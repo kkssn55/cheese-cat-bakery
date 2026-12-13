@@ -9,7 +9,7 @@ const inRect = (px, py, st, pad = 0) =>
   px > st.x - st.w / 2 - pad && px < st.x + st.w / 2 + pad && py > st.y - st.h - pad && py < st.y + pad;
 const onActor = (px, py, a, hgt, half) => Math.abs(px - a.x) < half && py > a.y - hgt && py < a.y + 8;
 
-/** ui: { upgrade(st), bakeMenu(), unlock(bread), hire(), catRoom() } */
+/** ui: { upgrade(st), bakeMenu(), unlock(bread), hire(), catRoom(), staff(id), tower() } */
 export function handleTap(px, py, ui) {
   const { world } = G;
 
@@ -23,7 +23,11 @@ export function handleTap(px, py, ui) {
   if (front?.ready && onActor(px, py, front, 190, 60)) return void G.checkoutFront();
 
   // 3) 내 고양이 → 육성 화면
-  if (onActor(px, py, world.cat, 165, 62)) { G.tapActor(world.cat); sfx.meow(); return ui.catRoom(); }
+  if (onActor(px, py, world.cat, world.cat.state === 'nap' ? 112 : world.cat.gift > 0 ? 240 : 165, 62)) {
+    if (G.collectGift()) return;
+    G.tapActor(world.cat); sfx.meow();
+    return ui.catRoom();
+  }
 
   // 4) 오븐 위 말풍선
   const n = S.ovenSlots.length;
@@ -37,7 +41,7 @@ export function handleTap(px, py, ui) {
     if (onActor(px, py, a, 132, 52)) {
       G.tapActor(a);
       G.say(a, { milk: '재료는 맡겨줘!', calico: '어서 오세요~', choco: '갓 구운 빵이야!' }[a.id]);
-      return;
+      return ui.staff(a.id);
     }
   }
   for (const c of [...world.customers].sort((a, b) => b.y - a.y)) {
@@ -45,6 +49,7 @@ export function handleTap(px, py, ui) {
   }
 
   // 6) 설비
+  if (inRect(px, py, ST.tower)) return S.tower ? G.tapTower() : (sfx.tap(), ui.tower());
   if (inRect(px, py, ST.counter, 10)) { if (!G.checkoutFront()) { world.pulse.counter = 0.25; sfx.tap(); } return; }
   if (inRect(px, py, ST.pantry)) return G.tapPantry();
   if (inRect(px, py, ST.oven)) return tapOven(ui);

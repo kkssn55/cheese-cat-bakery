@@ -5,7 +5,7 @@ import { on } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import * as R from '../core/rules.js';
 import { BREADS } from '../data/breads.js';
-import { STAFF } from '../data/staff.js';
+import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
 import { PRODUCTS } from '../data/products.js';
 import { ST, BADGE, W, H } from '../game/layout.js';
@@ -15,6 +15,8 @@ import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
+import { enterPhoto } from './photo.js';
+import { dayState } from '../game/daynight.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
@@ -31,14 +33,23 @@ export function initHud() {
     h('div', { class: 'hud-left' },
       h('div', { class: 'pill' }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0')),
       h('div', { class: 'pill' }, h('i', { class: 'sack' }), h('b', { id: 'hud-ing' }, '0')),
-      h('div', { class: 'pill small', id: 'hud-bonus' }),
+      h('div', { class: 'pill small', id: 'hud-time' }),
     ),
+    // 오른쪽 위: 사진 모드 + 접히는 메뉴 하나만 둔다
     h('div', { class: 'hud-right' },
-      h('button', { class: 'hud-btn', id: 'btn-cards', onTap: openCards }, '앨범'),
-      h('button', { class: 'hud-btn', id: 'btn-shop', onTap: openShop }, '상점'),
-      h('button', { class: 'hud-btn', id: 'btn-settings', onTap: openSettings }, '설정'),
+      h('button', { class: 'hud-round', id: 'btn-photo', onTap: startPhoto }, h('i', { class: 'cam' })),
+      h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' })),
+      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
+        h('button', { class: 'hud-btn', id: 'btn-cards', onTap: () => openCards() }, '앨범'),
+        h('button', { class: 'hud-btn', id: 'btn-shop', onTap: openShop }, '상점'),
+        h('button', { class: 'hud-btn', id: 'btn-settings', onTap: openSettings }, '설정')),
     ),
   );
+  // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
+  let idle;
+  const wake = () => { $('#hud').classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => $('#hud').classList.add('idle'), 6000); };
+  addEventListener('pointerdown', wake, true);
+  wake();
   on('toast', toast);
   on('card', showCardGet);
   on('catLevel', (lv, acc) => toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 보너스 UP'}`));
@@ -48,18 +59,26 @@ export function initHud() {
 
 let lastHud = '';
 export function updateHud() {
-  const key = `${Math.floor(S.gold)}|${Math.floor(S.ingredients)}|${S.stations.pantry}|${S.stations.counter}|${S.cat.level}`;
+  const dn = dayState();
+  const key = `${Math.floor(S.gold)}|${Math.floor(S.ingredients)}|${S.stations.pantry}|${Math.floor(dn.hour)}`;
   if (key === lastHud) return;
   lastHud = key;
   $('#hud-gold').textContent = fmt(S.gold);
   $('#hud-ing').textContent = `${Math.floor(S.ingredients)}/${R.pantryCap(S.stations.pantry)}`;
-  const bonus = Math.round((R.priceBonus(S) - 1) * 100);
-  $('#hud-bonus').hidden = !bonus;
-  $('#hud-bonus').textContent = `판매가 +${bonus}%`;
+  const el = $('#hud-time');
+  el.classList.toggle('night', dn.isNight);
+  el.replaceChildren(h('i', { class: 'orb' }), `${Math.floor(dn.hour)}시`);
 }
 
 // ───────── 공통: 닫기 / 팝오버 / 패널 ─────────
+export function startPhoto() {
+  closeLive();
+  $('#hud-menu').hidden = true;
+  enterPhoto();
+}
+
 export function closeLive() {
+  $('#hud-menu').hidden = true;
   if (!live) return false;
   live.el.remove();
   live = null;
@@ -162,15 +181,45 @@ export function openUnlock(bread) {
   });
 }
 
+/** 씬의 직원을 탭 → 레벨업 말풍선 */
+export function openStaff(id) {
+  const def = STAFF_BY_ID[id], a = G.world.staff[id];
+  popover(a.x, a.y - 330, () => {
+    const lv = S.staffLv[id], max = lv >= R.STAFF_MAX_LV, cost = R.staffLvCost(S, def);
+    return h('div', {},
+      h('h3', {}, `${def.name} Lv.${lv}`, h('small', { class: 'role' }, def.role)),
+      h('p', { class: 'fx-line' }, R.staffEffect(S, id)),
+      !max && h('p', { class: 'fx-line next' }, '다음: ' + R.staffEffect(S, id, lv + 1)),
+      max ? h('p', {}, '최고 레벨이에요!')
+        : h('button', { class: 'btn', disabled: S.gold < cost, 'data-stafflv': id, onTap: () => G.levelUpStaff(id) }, '레벨업 ', coin(fmt(cost))),
+    );
+  });
+}
+
+export function openTower() {
+  popover(ST.tower.x, ST.tower.y - 330, () => {
+    if (S.tower) { queueMicrotask(closeLive); return h('div'); }
+    return h('div', {},
+      h('h3', {}, '캣타워'),
+      h('p', { class: 'fx-line' }, `${S.cat.name}가 올라가 낮잠을 자요`),
+      h('p', { class: 'fx-line' }, '기분 회복 · 자리 비운 동안 호감도 UP'),
+      h('button', { class: 'btn', disabled: S.gold < R.TOWER_COST, id: 'buy-tower', onTap: () => G.buyTower() }, '설치 ', coin(fmt(R.TOWER_COST))),
+    );
+  });
+}
+
 // ───────── 직원 모집 ─────────
 export function openHire() {
   panel('고양이 직원 모집', () => h('div', { class: 'hire-list' }, STAFF.map((s) =>
     h('div', { class: 'hire-card' + (S.staff[s.id] ? ' owned' : '') },
       h('img', { src: img[s.sprite].src }),
       h('b', {}, s.name), h('span', { class: 'role' }, s.role), h('p', {}, s.desc),
-      S.staff[s.id]
-        ? h('div', { class: 'tag' }, '근무 중')
-        : h('button', { class: 'btn', disabled: S.gold < s.cost, 'data-hire': s.id, onTap: () => G.hireStaff(s.id) }, '고용 ', coin(fmt(s.cost))),
+      S.staff[s.id] && h('p', { class: 'fx-line' }, R.staffEffect(S, s.id)),
+      !S.staff[s.id]
+        ? h('button', { class: 'btn', disabled: S.gold < s.cost, 'data-hire': s.id, onTap: () => G.hireStaff(s.id) }, '고용 ', coin(fmt(s.cost)))
+        : S.staffLv[s.id] >= R.STAFF_MAX_LV ? h('div', { class: 'tag' }, 'Lv.MAX')
+          : h('button', { class: 'btn', disabled: S.gold < R.staffLvCost(S, s), 'data-stafflv': s.id, onTap: () => G.levelUpStaff(s.id) },
+            `Lv.${S.staffLv[s.id]} → ${S.staffLv[s.id] + 1} `, coin(fmt(R.staffLvCost(S, s)))),
     ))), 'narrow');
 }
 
@@ -205,7 +254,7 @@ export function openCatRoom() {
 
   const side = h('div', { class: 'cat-side' });
   const update = () => {
-    G.regenPetEnergy();
+    G.regenPetEnergy(); G.regenMood();
     const c = S.cat, need = R.loveNeed(c.level), max = c.level >= R.CAT_MAX_LV;
     side.replaceChildren(
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
@@ -214,6 +263,10 @@ export function openCatRoom() {
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
         h('span', {}, max ? 'MAX' : `${c.love}/${need}`)),
+      h('div', { class: 'love mood' },
+        h('b', {}, '기분'),
+        h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
+        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 호감도 1.5배' : ''))),
       h('p', { class: 'fx-line' }, `우리 가게 판매가 +${(c.level - 1) * 3}% · 쓰다듬기 ${c.petEnergy}/${R.PET_ENERGY_MAX}`),
       h('h3', {}, '간식 주기'),
       h('div', { class: 'row' }, TREATS.map((t) =>
@@ -227,7 +280,9 @@ export function openCatRoom() {
           onTap: () => { c.accessory = a.id; composeMyCat(a.id); drawCat(); saveState(); update(); },
         }, a.name, !ok && h('small', {}, a.iap ? '스타터 팩' : `Lv.${a.needLv}`));
       })),
-      h('button', { class: 'btn ghost', onTap: openCards }, '포토카드 앨범'),
+      h('div', { class: 'row left' },
+        h('button', { class: 'btn ghost', onTap: () => openCards() }, '포토카드 앨범'),
+        h('button', { class: 'btn ghost', onTap: startPhoto }, '사진 찍기')),
     );
   };
   const burst = () => {
@@ -277,9 +332,20 @@ function cardEl(card, got) {
     h('span', {}, `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`));
 }
 
-export function openCards() {
+export function openCards(tab = 'cards') {
   const n = CARDS.filter((c) => S.cards[c.id]).length;
-  panel(`포토카드 앨범 ${n}/${CARDS.length}`, () => h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id]))));
+  const tabs = () => h('div', { class: 'tabs' },
+    h('button', { class: 'chip' + (tab === 'cards' ? ' on' : ''), onTap: () => openCards('cards') }, `포토카드 ${n}/${CARDS.length}`),
+    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`));
+  panel('앨범', () => h('div', {}, tabs(),
+    tab === 'cards'
+      ? h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id])))
+      : S.photos.length
+        ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
+          h('img', { src: ph.d }),
+          h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
+        : h('div', { class: 'center' }, h('p', { class: 'modal-msg' }, '아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!'),
+          h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
 }
 
 function showCardGet(card) {
@@ -310,6 +376,8 @@ export function openShop() {
 export function openSettings() {
   panel('설정', () => h('div', { class: 'settings' },
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
+    h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
+      `낮밤: ${S.settings.clock === 'real' ? '실제 시간' : '게임 시간 (하루 10분)'}`),
     h('button', { class: 'btn ghost', onTap: async () => {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
@@ -319,7 +387,7 @@ export function openSettings() {
 }
 
 // ───────── 오프라인 보상 ─────────
-export function showOffline({ gold, sec }) {
+export function showOffline({ gold, sec, sold = 0, love = 0, staff = 0 }) {
   const hrs = Math.floor(sec / 3600), min = Math.floor((sec % 3600) / 60);
   const give = (mult) => {
     S.gold += gold * mult; S.stats.earned += gold * mult;
@@ -329,7 +397,12 @@ export function showOffline({ gold, sec }) {
   const el = modal(
     h('img', { class: 'name-cat', src: img.cheese.src }),
     h('h2', {}, '다녀오셨어요!'),
-    h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요\n(최대 4시간)`),
+    h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
+    h('div', { class: 'offline-lines' },
+      h('span', {}, `빵 ${fmt(sold)}개 판매`),
+      h('span', {}, `직원 ${staff}마리 근무 · 효율 ${20 + staff * 20}%`),
+      love ? h('span', {}, `캣타워 낮잠 ♥+${love}`) : (!S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
+      sec >= R.OFFLINE_MAX_SEC && h('span', { class: 'dim' }, '최대 4시간까지 쌓여요')),
     h('div', { class: 'offline-gold' }, coin(fmt(gold))),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', id: 'offline-claim', onTap: () => give(1) }, '받기'),

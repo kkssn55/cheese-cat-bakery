@@ -6,9 +6,13 @@ import { STAFF } from '../data/staff.js';
 import { W, H, FLOOR_Y, ST, BADGE, slotPos, ovenSlotPos } from './layout.js';
 import { img, LINE } from './art.js';
 import { world } from './world.js';
+import { dayState, mix } from './daynight.js';
+import { drawProp } from './props3d.js';
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
 let bg = null;
+const LAMPS = [[452, 118], [896, 118]]; // 펜던트 조명 위치
+const WIN = { x: 1030, y: 330, w: 200, h: 235 };
 
 function rr(x, px, py, w, h, r) {
   x.beginPath();
@@ -56,16 +60,12 @@ function buildBackground(ratio) {
 
   // 아치 창문
   const wx = 1030, wy = 330, ww = 200, wh = 235;
-  x.save();
+  x.globalCompositeOperation = 'destination-out'; // 하늘은 매 프레임 그리므로 구멍을 뚫어 둔다
   x.beginPath();
   x.moveTo(wx - ww / 2, wy); x.lineTo(wx - ww / 2, wy - wh + ww / 2);
   x.arc(wx, wy - wh + ww / 2, ww / 2, Math.PI, 0); x.lineTo(wx + ww / 2, wy); x.closePath();
-  x.fillStyle = '#cfe8f7'; x.fill();
-  x.clip();
-  circle(x, wx - 40, wy - 150, 22, '#fff'); circle(x, wx - 15, wy - 158, 28, '#fff'); circle(x, wx + 15, wy - 148, 20, '#fff');
-  circle(x, wx + 60, wy - 80, 16, '#fff'); circle(x, wx + 80, wy - 84, 20, '#fff');
-  circle(x, wx - 60, wy + 30, 80, '#b9dba0'); circle(x, wx + 50, wy + 45, 90, '#a5cf8f');
-  x.restore();
+  x.fill();
+  x.globalCompositeOperation = 'source-over';
   x.lineWidth = 12; x.strokeStyle = '#c08a62';
   x.beginPath();
   x.moveTo(wx - ww / 2, wy); x.lineTo(wx - ww / 2, wy - wh + ww / 2);
@@ -98,18 +98,31 @@ function buildBackground(ratio) {
   const d = ST.door;
   box(x, d.x - d.w / 2 - 10, d.y - d.h - 10, d.w + 20, d.h + 10, 18, '#c99670', 5);
   box(x, d.x - d.w / 2, d.y - d.h, d.w, d.h, 12, '#fbd7b5', 4);
-  circle(x, d.x, d.y - d.h + 70, 30, '#cfe8f7', 5);
+  x.globalCompositeOperation = 'destination-out';
+  circle(x, d.x, d.y - d.h + 70, 30, '#000');
+  x.globalCompositeOperation = 'source-over';
+  circle(x, d.x, d.y - d.h + 70, 30, null, 5);
   circle(x, d.x - d.w / 2 + 18, d.y - 105, 7, '#ffd45e', 4);
   box(x, d.x - 42, d.y - d.h + 122, 84, 34, 8, '#fffaf0', 3);
   text(x, 'OPEN', d.x, d.y - d.h + 140, 20, '#e0806c');
   x.fillStyle = '#f6b9a8'; x.strokeStyle = LINE; x.lineWidth = 4; // 발매트
   x.beginPath(); x.ellipse(d.x - 25, 500, 80, 26, 0, 0, 7); x.fill(); x.stroke();
 
+  // 펜던트 조명 (밤에 render 에서 불빛을 켠다)
+  LAMPS.forEach(([lx, ly]) => {
+    x.lineWidth = 4; x.strokeStyle = LINE;
+    x.beginPath(); x.moveTo(lx, 0); x.lineTo(lx, ly - 30); x.stroke();
+    x.beginPath(); x.moveTo(lx - 34, ly); x.quadraticCurveTo(lx - 30, ly - 36, lx, ly - 36); x.quadraticCurveTo(lx + 30, ly - 36, lx + 34, ly); x.closePath();
+    x.fillStyle = '#fff4dc'; x.fill(); x.stroke();
+    circle(x, lx, ly + 3, 9, '#ffe9a8', 4);
+  });
+
   // 종이 질감
   for (let i = 0; i < 5000; i++) {
     x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(150,100,74,0.035)';
     x.fillRect(Math.random() * W, Math.random() * H, 2, 2);
   }
+
   return c;
 }
 
@@ -213,6 +226,7 @@ function drawOvenSlots(x) {
 
 function drawShelf(x) {
   const { x: cx, y: by, w, h } = ST.shelf, l = cx - w / 2, t = by - h;
+  if (!drawProp(x, 'shelf', cx, by)) {
   box(x, l, t + 20, w, h - 20, 14, '#e7b98f');
   box(x, l + 12, t + 34, w - 24, h - 48, 10, '#fbe6cc', 4);
   // 차양
@@ -223,8 +237,9 @@ function drawShelf(x) {
     x.arc(l - 10 + (i + 0.5) * sw, t + 30, sw / 2, 0, Math.PI); x.closePath();
     x.fillStyle = i % 2 ? '#fffaf0' : '#f9b3ad'; x.fill(); x.lineWidth = 4; x.strokeStyle = LINE; x.stroke();
   }
-  const cap = R.shelfCap(S.stations.shelf);
   [322, 448].forEach((sy) => box(x, l + 6, sy, w - 12, 12, 5, '#d79f73', 4));
+  }
+  const cap = R.shelfCap(S.stations.shelf);
   BREADS.forEach((b, i) => {
     const p = slotPos(i), st = S.breads[b.id];
     if (!st.unlocked) {
@@ -417,37 +432,183 @@ function drawHint(x) {
 
 export const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : Math.floor(n).toLocaleString('ko-KR'));
 
+// ───────── 하늘 (창밖) ─────────
+function drawSky(x, dn) {
+  const l = WIN.x - WIN.w / 2 - 4, t = WIN.y - WIN.h - 4;
+  x.save();
+  x.beginPath(); x.rect(l, t, WIN.w + 8, WIN.h + 8); x.rect(ST.door.x - 34, ST.door.y - ST.door.h + 36, 68, 68); x.clip();
+  const g = x.createLinearGradient(0, t, 0, WIN.y);
+  g.addColorStop(0, dn.skyTop); g.addColorStop(1, dn.skyBot);
+  x.fillStyle = g; x.fillRect(l, t, 400, WIN.h + 60);
+  // 별
+  if (dn.dark > 0.3) {
+    x.fillStyle = '#fff8d8';
+    for (let i = 0; i < 14; i++) {
+      x.globalAlpha = (dn.dark - 0.3) * (0.6 + 0.4 * Math.sin(world.time * 2 + i * 1.7));
+      x.beginPath(); x.arc(l + ((i * 53) % 200) + 6, t + ((i * 37) % 130) + 8, i % 3 ? 2 : 3, 0, 7); x.fill();
+    }
+    x.globalAlpha = 1;
+  }
+  // 해와 달: 하늘을 가로지른다
+  const arc = (h0, h1) => { const k = (((dn.hour - h0) + 24) % 24) / (h1 - h0); return k > 1 ? null : { x: l + 20 + k * (WIN.w - 30), y: WIN.y - 40 - Math.sin(k * Math.PI) * 170 }; };
+  const sun = arc(6, 12.5 + 6), moon = arc(18.5, 12 + 18.5);
+  if (sun) { circle(x, sun.x, sun.y, 30, 'rgba(255,236,170,0.45)'); circle(x, sun.x, sun.y, 20, '#ffe08a'); }
+  if (moon) { circle(x, moon.x, moon.y, 17, '#fff6cf'); circle(x, moon.x + 8, moon.y - 5, 14, dn.skyTop); }
+  // 구름 (천천히 흘러감)
+  x.fillStyle = mix('#ffffff', '#8f9bd0', dn.dark * 0.7);
+  for (let i = 0; i < 2; i++) {
+    const cx = l - 40 + ((world.time * (6 + i * 3) + i * 150) % 300), cy = t + 60 + i * 70;
+    x.beginPath(); x.arc(cx, cy, 18, 0, 7); x.arc(cx + 22, cy - 8, 24, 0, 7); x.arc(cx + 46, cy, 17, 0, 7); x.fill();
+  }
+  // 언덕
+  circle(x, WIN.x - 60, WIN.y + 30, 80, mix('#b9dba0', '#3d5a6b', dn.dark * 0.8));
+  circle(x, WIN.x + 50, WIN.y + 45, 90, mix('#a5cf8f', '#34506a', dn.dark * 0.8));
+  x.restore();
+}
+
+// ───────── 낮밤 조명 ─────────
+function drawLighting(x, dn) {
+  if (dn.dark < 0.02 && dn.warm < 0.02) return;
+  x.globalCompositeOperation = 'multiply';
+  x.fillStyle = dn.tint; x.fillRect(0, 0, W, H);
+  if (dn.dark > 0.05) { // 밤: 조명과 오븐이 따뜻하게 빛난다
+    x.globalCompositeOperation = 'screen';
+    const glow = (gx, gy, r, a) => {
+      const g = x.createRadialGradient(gx, gy, 4, gx, gy, r);
+      g.addColorStop(0, `rgba(255,214,150,${a * dn.dark})`); g.addColorStop(1, 'rgba(255,190,120,0)');
+      x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2);
+    };
+    LAMPS.forEach(([lx, ly]) => { glow(lx, ly + 10, 330, 0.5); glow(lx, ly + 4, 46, 0.9); });
+    glow(ST.counter.x, ST.counter.y - 120, 200, 0.3);
+    if (S.ovenSlots.some((s) => s && s.remain > 0)) glow(ST.oven.x, ST.oven.y - 100, 190, 0.45);
+  }
+  x.globalCompositeOperation = 'source-over';
+}
+
+// ───────── 캣타워 ─────────
+function drawTower(x) {
+  const { x: cx, y: by, w, h } = ST.tower;
+  if (!S.tower) { // 아직 없음: 점선 자리 + 가격표
+    x.setLineDash([10, 10]); box(x, cx - w / 2 + 10, by - 150, w - 20, 140, 20, 'rgba(255,250,240,0.55)', 4); x.setLineDash([]);
+    text(x, '캣타워', cx, by - 100, 22, '#b08a70');
+    const can = S.gold >= R.TOWER_COST;
+    box(x, cx - 48, by - 70, 96, 30, 12, can ? '#ffe08a' : '#fffaf0', 4);
+    x.drawImage(img.coin, cx - 44, by - 67, 24, 24);
+    text(x, fmt(R.TOWER_COST), cx + 10, by - 54, 18);
+    return;
+  }
+  x.fillStyle = 'rgba(150,100,74,0.16)';
+  x.beginPath(); x.ellipse(cx, by - 8, 78, 14, 0, 0, 7); x.fill();
+  if (!drawProp(x, 'cattower', cx, by)) { // 3D 를 못 쓰는 환경의 2D 폴백
+    box(x, cx - 70, by - 18, 140, 18, 9, '#f9b3ad');
+    box(x, cx - 34, by - 190, 20, 174, 8, '#e2b98c');
+    box(x, cx + 22, by - 100, 20, 84, 8, '#e2b98c');
+    box(x, cx - 10, by - 110, 84, 16, 8, '#fff1dc');
+    box(x, cx - 78, by - 204, 110, 18, 9, '#f9b3ad');
+  }
+}
+
+function drawMyCat(x, cat) {
+  const nap = cat.state === 'nap';
+  const top = drawActor(x, img.mycat, cat, nap ? 112 : 165);
+  if (nap) {
+    for (let i = 0; i < 3; i++) {
+      const k = (world.time * 0.5 + i / 3) % 1;
+      x.globalAlpha = 1 - k;
+      text(x, 'z', cat.x + 44 + k * 26, top + 20 - k * 50, 16 + k * 14, '#8fa9c9', 'center', 4);
+    }
+    x.globalAlpha = 1;
+  }
+  return top;
+}
+
+function drawGift(x, cat, top) {
+  const b = Math.abs(Math.sin(world.time * 5)) * 7, gx = cat.x, gy = top - 14 - b;
+  bubble(x, gx, gy, 62, 54, '#ffe9a8');
+  box(x, gx - 16, gy - 36, 32, 26, 5, '#f9b3ad', 3);
+  box(x, gx - 19, gy - 42, 38, 10, 4, '#ffd45e', 3);
+  x.fillStyle = '#ffd45e'; x.fillRect(gx - 4, gy - 34, 8, 22);
+}
+
+// ───────── 사진 모드: 필터 / 프레임 ─────────
+function drawPhotoFilter(x, filter) {
+  if (filter === 'warm') {
+    x.globalCompositeOperation = 'soft-light'; x.fillStyle = 'rgba(255,170,110,0.55)'; x.fillRect(0, 0, W, H);
+  } else if (filter === 'dreamy') {
+    x.globalCompositeOperation = 'screen';
+    const g = x.createRadialGradient(W / 2, H / 2, 160, W / 2, H / 2, 760);
+    g.addColorStop(0, 'rgba(255,220,235,0.08)'); g.addColorStop(1, 'rgba(255,190,220,0.6)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  } else if (filter === 'sepia') {
+    x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'soft-light'; x.fillStyle = 'rgba(232,180,130,0.75)'; x.fillRect(0, 0, W, H);
+  }
+  x.globalCompositeOperation = 'source-over';
+}
+
+function drawPhotoFrame(x, frame) {
+  const d = new Date(), stamp = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+  if (frame === 'polaroid') {
+    x.fillStyle = '#fffaf0';
+    x.fillRect(0, 0, W, 30); x.fillRect(0, 0, 30, H); x.fillRect(W - 30, 0, 30, H); x.fillRect(0, H - 96, W, 96);
+    x.lineWidth = 4; x.strokeStyle = LINE; x.strokeRect(30, 30, W - 60, H - 126);
+    text(x, `${S.cat.name}의 하루`, 60, H - 48, 40, '#7a4e36', 'left');
+    text(x, `${stamp} · 치즈냥 베이커리`, W - 60, H - 46, 26, '#b08a70', 'right');
+  } else if (frame === 'sticker') {
+    x.lineWidth = 22; x.strokeStyle = '#f9b3ad'; rr(x, 11, 11, W - 22, H - 22, 44); x.stroke();
+    x.lineWidth = 5; x.strokeStyle = '#fffaf0'; x.setLineDash([16, 14]); rr(x, 11, 11, W - 22, H - 22, 44); x.stroke(); x.setLineDash([]);
+    [['croissant', 80, 86, -0.3], ['strawberry_cake', W - 90, 92, 0.25], ['choco_donut', 84, H - 80, 0.2], ['melon_pan', W - 92, H - 84, -0.2]].forEach(([id, px, py, rot]) => {
+      const im = img[id];
+      x.save(); x.translate(px, py); x.rotate(rot); x.drawImage(im, -55, -55 * im.height / im.width, 110, 110 * im.height / im.width); x.restore();
+    });
+    text(x, `${S.cat.name} ♥ ${stamp}`, W / 2, H - 46, 30, '#e0806c', 'center', 8);
+  }
+}
+
 export function render(x, ratio) {
   if (!bg || bg.width !== Math.round(W * ratio)) bg = buildBackground(ratio);
-  x.setTransform(1, 0, 0, 1, 0, 0);
-  x.drawImage(bg, 0, 0);
-  x.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const photo = world.photo, dn = dayState();
+  const z = photo ? photo.zoom : 1, camX = photo ? photo.x : 0, camY = photo ? photo.y : 0;
+  x.setTransform(ratio * z, 0, 0, ratio * z, -camX * ratio * z, -camY * ratio * z);
   x.lineJoin = x.lineCap = 'round';
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
 
+  drawSky(x, dn);
+  x.drawImage(bg, 0, 0, W, H);
   drawBoard(x);
 
   // y 좌표 순으로 정렬해 앞뒤 관계를 맞춘다
   const items = [
-    { y: ST.pantry.y, draw: () => withPulse(x, 'pantry', () => drawPantry(x)) },
-    { y: ST.oven.y, draw: () => withPulse(x, 'oven', () => drawOven(x)) },
+    { y: ST.pantry.y, draw: () => withPulse(x, 'pantry', () => drawProp(x, 'pantry', ST.pantry.x, ST.pantry.y) || drawPantry(x)) },
+    { y: ST.oven.y, draw: () => withPulse(x, 'oven', () => drawProp(x, 'oven', ST.oven.x, ST.oven.y) || drawOven(x)) },
     { y: ST.shelf.y, draw: () => withPulse(x, 'shelf', () => drawShelf(x)) },
-    { y: ST.counter.y, draw: () => withPulse(x, 'counter', () => drawCounter(x)) },
+    { y: ST.counter.y, draw: () => withPulse(x, 'counter', () => drawProp(x, 'counter', ST.counter.x, ST.counter.y) || drawCounter(x)) },
+    { y: ST.tower.y, draw: () => drawTower(x) },
   ];
   const tops = [];
   world.customers.forEach((c) => items.push({ y: c.y, draw: () => drawCustomer(x, c) }));
   Object.values(world.staff).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawStaff(x, a)]) }));
   const cat = world.cat;
-  items.push({ y: cat.y, draw: () => tops.push([cat, drawActor(x, img.mycat, cat, 165)]) });
+  items.push({ y: cat.sortY ?? cat.y, draw: () => tops.push([cat, drawMyCat(x, cat)]) });
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());
 
-  drawOvenSlots(x);
-  drawBadges(x);
+  drawLighting(x, dn);
 
-  // 내 고양이 이름표 + 말풍선
+  // 조명 영향을 받지 않는 안내 요소들
   const catTop = tops.find((t) => t[0] === cat)[1];
-  text(x, `${S.cat.name} ♥${S.cat.level}`, cat.x, cat.y + 16, 18, '#e0806c', 'center', 5);
-  tops.forEach(([a, top]) => speech(x, a, a === cat ? catTop + 20 : top));
-
+  if (!photo) {
+    drawOvenSlots(x);
+    drawBadges(x);
+    if (cat.state !== 'nap') text(x, `${S.cat.name} ♥${S.cat.level}`, cat.x, cat.y + 16, 18, '#e0806c', 'center', 5);
+    if (cat.gift > 0) drawGift(x, cat, catTop + 20);
+  }
+  tops.forEach(([a, top]) => { if (!(a === cat && cat.gift > 0 && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
   drawFx(x);
-  drawHint(x);
+  if (!photo) drawHint(x);
+
+  if (photo) {
+    x.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawPhotoFilter(x, photo.filter);
+    drawPhotoFrame(x, photo.frame);
+  }
 }

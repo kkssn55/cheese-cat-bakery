@@ -1,8 +1,8 @@
 // 내 고양이 육성 데이터: 간식, 꾸미기(액세서리), 포토카드
 export const TREATS = [
-  { id: 'churu', name: '츄르',       cost: 50,   love: 12 },
-  { id: 'tuna',  name: '참치캔',     cost: 300,  love: 45 },
-  { id: 'cake',  name: '고양이 케이크', cost: 1500, love: 160 },
+  { id: 'churu', name: '츄르',       cost: 50,   love: 12,  mood: 10 },
+  { id: 'tuna',  name: '참치캔',     cost: 300,  love: 45,  mood: 25 },
+  { id: 'cake',  name: '고양이 케이크', cost: 1500, love: 160, mood: 50 },
 ];
 
 // needLv: 해금되는 호감도 레벨. iap: 해당 상품 보유 시에만 해금.
@@ -26,5 +26,7 @@ export const CARDS = [
   { id: 'calico',   title: '삼색이 입사',   hint: '삼색이 고용',         cat: 'calico', bread: 'croissant',       bg: ['#ffe6bf', '#f4d9c4'], cond: (S) => S.staff.calico },
   { id: 'choco',    title: '초코 입사',     hint: '초코 고용',           cat: 'choco',  bread: 'choco_donut',     bg: ['#ffd6dc', '#f1d6c2'], cond: (S) => S.staff.choco },
   { id: 'allbread', title: '빵 박사',       hint: '빵 6종 모두 해금',    cat: 'cheese', bread: 'strawberry_cake', bg: ['#fff1b8', '#ffd3b0'], cond: (S) => Object.values(S.breads).every((b) => b.unlocked) },
+  { id: 'photo',    title: '첫 사진',       hint: '사진 모드로 촬영',    cat: 'cheese', bread: 'melon_pan',       bg: ['#d9ecfb', '#ffe0ea'], cond: (S) => S.photos.length > 0 },
+  { id: 'tower',    title: '캣타워 낮잠',   hint: '캣타워 설치',         cat: 'cheese', bread: 'baguette',        bg: ['#e9d9ff', '#ffe9c9'], cond: (S) => S.tower },
   { id: 'starter',  title: '스타터 한정',   hint: '스타터 팩 구매',      cat: 'cheese', bread: 'cheese_bread',    bg: ['#ffe27a', '#ffb7a8'], cond: (S) => S.iap.starterPack },
 ];

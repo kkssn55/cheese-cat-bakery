@@ -20,16 +20,21 @@ www/                    ← Capacitor webDir (이 폴더가 그대로 앱이 됨
   css/style.css         HUD/팝오버/패널 스타일
   assets/img/           cats/ breads/ icon.png keyart.jpg (레퍼런스에서 잘라낸 스프라이트)
   assets/fonts/         Jua (OFL)
+  assets/models/        3D 소품 GLB + props.json 매니페스트
+  vendor/three/         three.js 0.187 (3D 소품이 있을 때만 로드)
   js/
     main.js             진입점: 화면 흐름, 스케일링, 게임 루프
     data/               빵·직원·손님·고양이(간식/꾸미기/포토카드)·인앱 상품 테이블
     core/               state(세이브) · rules(밸런스 공식) · bus · sfx
     game/               layout(좌표) · world(시뮬레이션) · render(캔버스) · input(탭) · art(스프라이트)
-    ui/                 HUD · 말풍선 팝오버 · 패널
+                        daynight(낮밤) · props3d(GLB → 2.5D 스프라이트)
+    ui/                 HUD · 말풍선 팝오버 · 패널 · photo(사진 모드)
     platform/           billing(인앱결제) · ads(광고) · native(Capacitor 브리지) — 구조만
 art/reference/          원본 레퍼런스 이미지 (앱에 포함되지 않음)
 tools/slice_assets.py   스티커 시트 → 투명 스프라이트 변환
+tools/make_placeholder_glb.mjs  파이프라인 확인용 임시 GLB 생성
 docs/DESIGN.md          화면 흐름 · 데이터 설계 · 밸런스 · 다음 단계
+docs/3D_PROPS.md        트리포 GLB 를 씬에 얹는 방법
 ```
 
 ## 모바일 빌드 (Capacitor)

@@ -7,6 +7,10 @@
   <title>치즈냥 베이커리</title>
   <link rel="icon" href="assets/img/icon.png">
   <link rel="stylesheet" href="css/style.css">
+  <!-- 3D 소품용 three.js (props3d.js 가 필요할 때만 동적 import) -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
 </head>
 <body>
   <!-- 1280x720(16:9) 논리 해상도 스테이지. main.js 가 화면에 맞춰 스케일한다. -->
