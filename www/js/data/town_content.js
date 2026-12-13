@@ -164,10 +164,16 @@ export const TOWN_PROPS = {
  * - noText: 글자 오류로 탈락한 판이 있는 간판 — 글자 있는 판은 반입 금지(town.json recheck 의 검수 통과 기록 전엔 로더 · check_glb 가 막는다).
  * 반입 = 파일을 바이트 그대로 www/assets/models/town_<id>.glb 로 → 이 항목을 TOWN_PROPS 로 옮기고 단계 props · 힌트 · 코드 도형을 넣고 → town.json ready.
  * (12-14 05:15 예약한 버스정류장 · 크로와상 그네 · 우유병 우체통, 12-14 정기 체크에 예약한 5종도 같은 날 Drive 업로드 → 반입해 TOWN_PROPS 로 옮겼다.)
+ * 지금 예약: 크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리(12-14 정기 체크 후속, Tripo 생성 중).
  */
 export const TOWN_PROP_RESERVED = {
-  // 비어 있음: 12-14 정기 체크에 예약한 5종(고양이 귀 우체국 간판 재생성본 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 마을 게시판)은
-  //   같은 날 Drive 'cheese-cat tripo' 업로드(20:49 UTC) → 반입해 TOWN_PROPS 로 옮겼다. 다음 Tripo 소품은 여기에 { zone, name, quads?, noText? } 로 예약한다.
+  // 12-14 정기 체크에 예약한 5종(고양이 귀 우체국 간판 재생성본 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 마을 게시판)은
+  //   같은 날 Drive 'cheese-cat tripo' 업로드(20:49 UTC) → 반입해 TOWN_PROPS 로 옮겼다.
+  // 12-14 정기 체크 후속 — Tripo 신규 3종 생성 중(면 수 · 파일 전달 전, Drive 에 없음). 구역은 잠정: 실물 비율을 보고 반입 때 자리 · 단계를 정하고,
+  //   구역이 바뀌면 슬롯 이름도 같이 바꾼다. 빵 · 치즈 모양이라 별관(빵집 별관 입구) · 재료 농장(밀밭 · 온실 옆 화단 · 울타리)에 둔다.
+  lot_croissant_arch:  { zone: 'lot',  name: '크루아상 아치' },
+  farm_cheese_bed:     { zone: 'farm', name: '치즈 조각 화단' },
+  farm_pretzel_fence:  { zone: 'farm', name: '프레첼 울타리' },
 };
 export const townPropSlot = (id) => `town_${id}`;
 export const townPropFile = (id) => `town_${id}.glb`;

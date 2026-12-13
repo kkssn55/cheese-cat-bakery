@@ -398,12 +398,82 @@ export function townIntakeBlock(manifest, id) {
 }
 
 /**
+ * 받은 텍스처 색 보정 (town.json grade[id]). GLB 파일은 받은 그대로(바이트 일치) 두고, 읽을 때 색 텍스처(baseColor)만 고친다.
+ * 예: Tripo 우유병 분수는 텍스처가 거의 회색(채도 평균 0.16)이라 마을에서 옅게 보임 → 채도 · 대비를 조금 올림.
+ * 순서는 sRGB 0~1 에서 채도(밝기 기준) → 감마 → 대비(pivot 기준) → 색 곱(tint). 범위를 벗어난 값 · 모르는 키는 보정 안 함(경고 한 줄).
+ * 같은 판이 새로 오거나 감축본으로 덮어쓰면 grade 를 다시 본다(필요 없으면 지운다).
+ */
+export const TOWN_GRADE_LIMITS = { saturation: [0.5, 2.5], gamma: [0.5, 2], contrast: [0.5, 2], pivot: [0.2, 0.9], tint: [0.7, 1.3] };
+export function townGradeCheck(g) {
+  if (!g || typeof g !== 'object' || Array.isArray(g)) return '보정 값이 객체가 아님';
+  for (const [k, v] of Object.entries(g)) {
+    if (k.startsWith('_')) continue; // _note 같은 기록
+    const lim = TOWN_GRADE_LIMITS[k];
+    if (!lim) return `모르는 보정 키 ${k}`;
+    const vals = k === 'tint' ? (Array.isArray(v) && v.length === 3 ? v : null) : [v];
+    if (!vals) return 'tint 는 [r, g, b] 세 값';
+    for (const x of vals) if (typeof x !== 'number' || !Number.isFinite(x) || x < lim[0] || x > lim[1]) return `${k} ${JSON.stringify(v)} 가 범위(${lim[0]}~${lim[1]}) 밖`;
+  }
+  return null;
+}
+/** RGBA 바이트 배열(sRGB)을 그 자리에서 보정한다. 알파는 그대로. */
+export function townGradePixels(px, g) {
+  const s = g.saturation ?? 1, gm = g.gamma ?? 1, c = g.contrast ?? 1, pv = g.pivot ?? 0.5;
+  const [tr, tg, tb] = g.tint ?? [1, 1, 1];
+  const lut = new Float32Array(256);
+  for (let i = 0; i < 256; i++) lut[i] = i / 255;
+  const tone = (v) => { v = v < 0 ? 0 : v > 1 ? 1 : v; return (Math.pow(v, gm) - pv) * c + pv; };
+  const out = (v) => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255));
+  for (let i = 0; i < px.length; i += 4) {
+    const r = lut[px[i]], gg = lut[px[i + 1]], b = lut[px[i + 2]];
+    const l = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+    px[i] = out(tone(l + (r - l) * s) * tr);
+    px[i + 1] = out(tone(l + (gg - l) * s) * tg);
+    px[i + 2] = out(tone(l + (b - l) * s) * tb);
+  }
+  return px;
+}
+/**
+ * 장면의 색 텍스처(material.map)를 캔버스로 옮겨 보정하고 바꿔 끼운다. 같은 텍스처는 한 번만.
+ * 반환: 보정한 텍스처 수. 캔버스가 없는 곳(노드 테스트)은 0 — 원본 그대로 그린다.
+ */
+export function townGradeScene(scene, g, doc = globalThis.document) {
+  const make = (w, h) => {
+    if (doc?.createElement) { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; }
+    return typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : null;
+  };
+  const seen = new Set();
+  let n = 0;
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material || [])) {
+      const tex = m?.map;
+      if (!tex || seen.has(tex)) continue;
+      seen.add(tex);
+      const img = tex.image, w = img?.width, h = img?.height;
+      if (!w || !h) continue;
+      const cv = make(w, h), ctx = cv?.getContext('2d', { willReadFrequently: true });
+      if (!ctx) continue;
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, w, h);
+      townGradePixels(data.data, g);
+      ctx.putImageData(data, 0, 0);
+      if (typeof img.close === 'function') img.close(); // ImageBitmap 은 메모리를 바로 푼다
+      tex.image = cv; tex.needsUpdate = true; tex.userData.townGrade = { ...g };
+      n++;
+    }
+  });
+  return n;
+}
+
+/**
  * 3D 슬롯 읽기. town.json 의 ready 에 적은 소품만 GLB 를 받는다(meshopt 압축 포함).
- * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]], lods: { id: [단계 0 삼각형, 1, 2] } }. 실패는 모아서 경고 한 줄.
+ * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]], lods: { id: [단계 0 삼각형, 1, 2] }, graded: { id: 보정한 텍스처 수 } }. 실패는 모아서 경고 한 줄.
+ * town.json grade[id] 가 있으면 읽은 뒤 색 텍스처를 보정한다(townGradeScene, 파일은 그대로).
  * 받은 GLB 마다 화면 예산용 단순한 판(LOD, town_lod.js)을 한 번 만든다 — 못 만들면 단계 0 만(그래도 뷰 컬링 · 먼 것 숨기기로 예산을 지킨다).
  */
 export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
-  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {} };
+  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {}, graded: {} };
   let list, m;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
@@ -440,6 +510,12 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
       gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
       if (!meshes) throw new Error('메시가 없음');
       out.glbs.set(id, gltf.scene); out.loaded.push(id);
+      const g = m.grade?.[id];
+      if (g) {
+        const why = townGradeCheck(g);
+        if (why) console.warn(`${TOWN_WARN} ${id}: 색 보정 안 함 (${why}) → 받은 색 그대로`);
+        else try { out.graded[id] = townGradeScene(gltf.scene, g); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 색 보정 실패 → 받은 색 그대로`, e); }
+      }
       try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
     } catch (e) {
       out.failed.push([id, String(e?.message || e).slice(0, 80)]);

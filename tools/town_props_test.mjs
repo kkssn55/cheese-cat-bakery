@@ -25,6 +25,7 @@ const server = http.createServer((req, res) => {
 const URL0 = `http://localhost:${server.address().port}/town_props_test.html`;
 const si = process.argv.indexOf('--shot'), SHOT = si > 0 ? process.argv[si + 1] : null;
 const li = process.argv.indexOf('--lod-shot'), LOD_SHOT = li > 0 ? process.argv[li + 1] : null;
+const gi = process.argv.indexOf('--grade-shot'), GRADE_SHOT = gi > 0 ? process.argv[gi + 1] : null;
 const browser = await chromium.launch();
 const step = (s) => console.log(`  ✓ ${s}`);
 
@@ -444,6 +445,64 @@ try {
     if (LOD_SHOT && r.shots) for (const [k, v] of Object.entries(r.shots)) fs.writeFileSync(path.join(LOD_SHOT, `town_lod_${k}.png`), Buffer.from(v.split(',')[1], 'base64'));
     for (const x of r.rows) console.log(`    ${x.name.padEnd(6)} 줌 ${x.zoom}: 화면 ${x.views} · 다 원본이면 ${x.all.toLocaleString()} · 가장 무거운 화면(${x.cam.map((v) => v.toFixed(1))}) 원본 ${x.before.toLocaleString()} → LOD ${x.after.toLocaleString()} (단계 ${x.byLevel.join('/')}) · 훑은 화면 최대 ${x.worst.toLocaleString()}`);
     step(`화면 삼각형 예산: 실제 반입본 GLB 19개(단계 0/1/2) · 화면비 4 × 줌 2 를 마을 끝까지 훑어 이 층 최대 ${Math.max(...r.rows.map((x) => x.worst)).toLocaleString()} ≤ ${r.budget.toLocaleString()}(+ 마을 코드 도형 몫 ${r.reserve.toLocaleString()} = 화면 12만 안) · 원본 그대로면 최대 ${Math.max(...r.rows.map((x) => x.before)).toLocaleString()} · 숨긴 것 0`);
+  }
+  // 10) 색 보정(town.json grade): 우유병 분수 텍스처가 거의 회색이라 읽을 때만 크림빛으로 보정 — 파일은 바이트 그대로, 다른 GLB 는 손대지 않음,
+  //     값이 잘못되면 보정 안 함(경고 한 줄 · 받은 색 그대로 · 오류 0), grade 가 없으면 원본 그대로
+  {
+    const man = JSON.parse(fs.readFileSync(path.join(www, 'assets/models/town.json'), 'utf8'));
+    const shoot = (p, withShot) => p.evaluate(async (withShot) => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const C = await import('/js/data/town_content.js'); const T = await import('/js/game/town_props.js');
+      const loaded = await T.loadTownGLBs(THREE, { base: '/assets/models/' });
+      const texOf = (id) => { let t = null; loaded.glbs.get(id)?.traverse((o) => { if (o.isMesh && o.material?.map && !t) t = o.material.map; }); return t; };
+      // 텍스처 평균 채도 · 밝기(캔버스로 읽음)
+      const stat = (tex) => {
+        const img = tex.image, cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+        const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, 128, 128);
+        const d = ctx.getImageData(0, 0, 128, 128).data; let S = 0, V = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx < 12) continue; S += (mx - mn) / mx; V += mx / 255; n++; }
+        return { s: S / n, v: V / n, canvas: img instanceof HTMLCanvasElement, w: img.width, h: img.height };
+      };
+      const out = { graded: loaded.graded, fountain: stat(texOf('park_milk_fountain')), bench: stat(texOf('front_bread_bench')), grade: texOf('park_milk_fountain').userData.townGrade || null };
+      if (withShot) { // 마을 카메라(55°)로 분수만 가까이
+        const { group } = T.buildTownProps(THREE, T.townPropKit(THREE), ['park_milk_fountain', 'park_croissant_swing'], loaded.glbs);
+        const scene = new THREE.Scene(); scene.add(group);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); scene.add(sun);
+        const [x0, z0, x1, z1] = C.ZONE_RECT.park, gm = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.06, z1 - z0), new THREE.MeshLambertMaterial({ color: 0xbfe3a1 })); gm.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2); scene.add(gm);
+        const cv = document.createElement('canvas'); cv.width = 640; cv.height = 480;
+        const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setClearColor(0xbfe09a);
+        const [cx, cz] = C.TOWN_PROPS.park_milk_fountain.at, hw = 2.2, hh = hw * 480 / 640, pitch = 55 * Math.PI / 180;
+        const cam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, -100, 200); cam.position.set(cx, Math.sin(pitch) * 60, cz + Math.cos(pitch) * 60); cam.lookAt(cx, 0, cz);
+        r.render(scene, cam); out.shot = cv.toDataURL('image/png'); r.dispose();
+      }
+      T.disposeTownGLBs(loaded.glbs);
+      return out;
+    }, withShot);
+    // 저장소 그대로(grade 있음)
+    const a = await open(null), ra = await shoot(a.p, !!GRADE_SHOT);
+    assert.deepEqual(ra.graded, { park_milk_fountain: 1 }, '우유병 분수 텍스처 1장만 보정');
+    assert.deepEqual(a.warns, []); assert.deepEqual(a.errors, []);
+    assert.ok(ra.fountain.canvas && ra.fountain.w === 1024 && ra.fountain.h === 1024, '보정한 텍스처는 같은 크기 캔버스로 바꿔 끼움');
+    assert.ok(!ra.bench.canvas, '보정 안 한 GLB(빵 모양 벤치)는 받은 텍스처 그대로');
+    assert.deepEqual({ ...ra.grade }, Object.fromEntries(Object.entries(man.grade.park_milk_fountain)), '텍스처에 쓴 보정 값 = town.json grade');
+    await a.p.close();
+    // grade 를 지우면 원본 · 잘못된 값이면 보정 안 함(경고 한 줄)
+    const plain = { ...man }; delete plain.grade;
+    const b = await open({ 'town.json': plain }), rb = await shoot(b.p, !!GRADE_SHOT);
+    assert.deepEqual(rb.graded, {}); assert.ok(!rb.fountain.canvas); assert.deepEqual(b.warns, []);
+    assert.ok(ra.fountain.s > rb.fountain.s * 1.5 && ra.fountain.v > rb.fountain.v, `분수 텍스처: 채도 ${rb.fountain.s.toFixed(3)} → ${ra.fountain.s.toFixed(3)} · 밝기 ${rb.fountain.v.toFixed(3)} → ${ra.fountain.v.toFixed(3)} (크림빛)`);
+    assert.ok(Math.abs(ra.bench.s - rb.bench.s) < 1e-6, '다른 GLB 색은 그대로');
+    await b.p.close();
+    const c = await open({ 'town.json': { ...man, grade: { park_milk_fountain: { saturation: 9 }, front_bread_bench: { gama: 1 } } } }), rc = await shoot(c.p, false);
+    assert.deepEqual(rc.graded, {}); assert.ok(!rc.fountain.canvas);
+    assert.equal(c.warns.filter((w) => w.includes('색 보정 안 함')).length, 2, c.warns.join(' / ')); assert.deepEqual(c.errors, []);
+    await c.p.close();
+    if (GRADE_SHOT) {
+      const p2 = await browser.newPage({ viewport: { width: 1300, height: 520 } });
+      await p2.setContent(`<body style="margin:0;display:flex;gap:12px;padding:8px;background:#fff;font:18px sans-serif;color:#7a4a3a">${[[rb.shot, '받은 그대로 (채도 ' + rb.fountain.s.toFixed(2) + ')'], [ra.shot, '색 보정 grade (채도 ' + ra.fountain.s.toFixed(2) + ') — 파일은 그대로']].map(([u, t]) => `<figure style="margin:0"><img src="${u}"><figcaption>${t}</figcaption></figure>`).join('')}</body>`);
+      await p2.screenshot({ path: GRADE_SHOT, fullPage: true }); await p2.close();
+    }
+    step(`색 보정(grade): 우유병 분수 텍스처만 읽을 때 크림빛으로(채도 ${rb.fountain.s.toFixed(2)} → ${ra.fountain.s.toFixed(2)} · 밝기 ${rb.fountain.v.toFixed(2)} → ${ra.fountain.v.toFixed(2)}) · 파일 · 다른 GLB 그대로 · grade 없으면 원본 · 잘못된 값은 보정 안 함 + 경고 1줄 · 오류 0`);
   }
   console.log('PASS');
 } catch (e) {

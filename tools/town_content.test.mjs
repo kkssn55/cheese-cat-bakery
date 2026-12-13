@@ -8,9 +8,9 @@ import {
   TOWN_ZONE_IDS, ZONE_RECT, ZONE_UNLOCK, ZONE_METRICS, ZONE_STAGES, TOWN_PROPS, townPropSlot, townPropFile,
   zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES, TOWN_PROP_RESERVED,
 } from '../www/js/data/town_content.js';
-import { TOWN_RECIPES } from '../www/js/game/town_props.js';
+import { TOWN_RECIPES, townGradeCheck, townGradePixels } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
-import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS } from './check_glb.mjs';
+import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS, inspectGLB } from './check_glb.mjs';
 import { NODES, ROADS, LANE_MAX, REST, BODY_R, CART, CAT, HELPER, route, makeWalkers, stepWalkers, seeded, bodyHits, ZONE_TAGS, project, LABEL_Y, CAT_LABEL_Y } from './fixtures/town_walk.mjs';
 import { placeBubbles, rectsHit } from '../www/js/game/bubbles.js';
 import { planTownLOD, townView, townBoxVisible, TOWN_LAYER_BUDGET, TOWN_CODE_RESERVE, TOWN_SCREEN_BUDGET, TOWN_LOD_LEVELS, TOWN_PITCH, TOWN_VIEW_UNITS } from '../www/js/game/town_lod.js';
@@ -483,7 +483,7 @@ test('Tripo 12-14 05:15 반입: 고양이 귀 버스정류장(정류장 1단계)
 test('Tripo 12-14 정기 체크 반입: 빵 모양 벤치(마당 3단계) · 우유병 분수(공원 2단계) · 딸기잼 병 화분(상점가 2단계) · 고양이 귀 우체국 간판 글자 없는 재생성본(이웃 1단계) · 고양이 귀 마을 게시판(광장 2단계) — 성장 연동 · 실물 비율 · 예약 슬롯 비움', () => {
   const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
   const IDS = ['front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'homes_post_sign', 'plaza_notice_board'];
-  assert.deepEqual(TOWN_PROP_RESERVED, {}, '예약한 5종을 모두 반입해 예약 슬롯이 비었다');
+  for (const id of IDS) assert.ok(!TOWN_PROP_RESERVED[id], `${id}: 예약 슬롯에서 옮겼다`);
   const stageOf = (id) => ZONE_STAGES[TOWN_PROPS[id].zone].stages.findIndex((st) => st.props?.includes(id));
   // 같은 단계 소품과 짝 · 힌트가 약속한다
   assert.equal(stageOf('front_bread_bench'), 3); assert.equal(stageOf('front_bread_bench'), stageOf('front_arch'), '빵 모양 벤치 = 꽃 아치와 같은 단계(가구 9개)');
@@ -520,6 +520,63 @@ test('Tripo 12-14 정기 체크 반입: 빵 모양 벤치(마당 3단계) · 우
     assert.ok(fill.filter((f) => f >= 0.95).length >= 2, `${id}: 상자를 채움 ${fill.map((f) => f.toFixed(2))}`);
     assert.ok(Math.abs(a.min[1]) < 1e-3 && Math.abs(a.min[0] + a.max[0]) < 0.01 && Math.abs(a.min[2] + a.max[2]) < 0.01, `${id}: 바닥 가운데가 원점`);
   }
+});
+
+test('12-14 정기 체크 후속: Drive 파일명 그대로 반입 기록 · 우유병 분수 색 보정(grade, 파일은 그대로) · Tripo 신규 3종 예약(크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리)', () => {
+  const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  // 사람이 Drive 'cheese-cat tripo' 에 올린 파일명(브라우저 다운로드 이름) 그대로 _intake 에 — 어느 파일을 받았는지 거꾸로 찾을 수 있게
+  const DRIVE = {
+    park_milk_fountain: ['browser-download-20261213T204407.963821303Z-6-milk_bottle_fountain_3d_model.glb', 5734],
+    front_bread_bench: ['browser-download-20261213T204459.982974358Z-7-bread_loaf_bench_prop.glb', 5660],
+    homes_post_sign: ['browser-download-20261213T204222.075732304Z-4-cute_cat-ear_post_office_sign_3d_model.glb', 3743],
+    shops_jam_planter: ['browser-download-20261213T204120.870348433Z-3-strawberry_jam_jar_planter_3d_model.glb', 4064],
+    plaza_notice_board: ['browser-download-20261213T204317.696479250Z-5-cat-ear_village_bulletin_board_3d_model.glb', 4465],
+  };
+  for (const [id, [file, faces]] of Object.entries(DRIVE)) {
+    assert.ok(M._intake[id].includes(file), `${id}: Drive 파일명 ${file}`);
+    assert.ok(M._intake[id].includes(`Tripo 표시 ${faces.toLocaleString('en-US')}면`), `${id}: Tripo 면 수 ${faces}`);
+    assert.ok(TOWN_PROPS[id] && M.ready.includes(id), `${id}: 이미 반입(다시 받지 않음)`);
+    // Tripo 표시 면(쿼드 섞임) × 2 안 = 전달받은 그 판
+    const tris = inspectGLB(path.join(ROOT, 'www/assets/models', townPropFile(id)), { slot: `town_${id}` }).info.tris;
+    assert.ok(tris > faces && tris <= faces * 2, `${id}: 삼각형 ${tris} ≤ 면 ${faces} × 2`);
+  }
+  assert.match(M._upload, /다시 올림/);
+  // 색 보정: 우유병 분수만 · 값은 범위 안 · 보정 기록
+  assert.deepEqual(Object.keys(M.grade), ['park_milk_fountain']);
+  for (const [id, g] of Object.entries(M.grade)) {
+    assert.ok(M.ready.includes(id), `${id}: 반입한 GLB 만 보정`);
+    assert.equal(townGradeCheck(g), null, `${id}: 보정 값이 범위 안`);
+  }
+  assert.match(M._intake.park_milk_fountain, /색 보정.*채도 평균 0\.16.*grade.*바이트 그대로/);
+  // 보정 계산: 거의 회색인 분수 돌(실제 텍스처 대표색)은 크림빛으로 밝아지고 · 주황 크로와상 · 검정은 색 계열이 그대로 · 옅은 하늘색 물방울은 우유빛 흰색
+  const g = M.grade.park_milk_fountain;
+  const hsv = ([r, gg, b]) => { const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn; const h = d === 0 ? 0 : mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return [h * 60, mx ? d / mx : 0, mx / 255]; };
+  const px = new Uint8ClampedArray([182, 176, 170, 255, 228, 140, 52, 255, 20, 20, 24, 255, 190, 225, 240, 255]);
+  const before = [0, 1, 2, 3].map((i) => hsv(px.slice(i * 4, i * 4 + 3)));
+  townGradePixels(px, g);
+  const after = [0, 1, 2, 3].map((i) => hsv(px.slice(i * 4, i * 4 + 3)));
+  assert.ok(after[0][1] > before[0][1] * 1.5 && after[0][2] > before[0][2], `돌 회색 → 크림빛(채도 ${before[0][1].toFixed(2)} → ${after[0][1].toFixed(2)} · 밝기 ${before[0][2].toFixed(2)} → ${after[0][2].toFixed(2)})`);
+  assert.ok(after[0][0] >= 25 && after[0][0] <= 50, `돌은 크림 · 버터 색 계열(색상 ${after[0][0].toFixed(0)}°)`);
+  assert.ok(Math.abs(after[1][0] - before[1][0]) < 10, '크로와상 주황은 같은 색 계열');
+  assert.ok(after[2][2] < 0.15, '검정은 검정으로');
+  assert.ok(after[3][1] <= 0.2 && after[3][2] >= 0.9, `아주 옅은 하늘색 물방울은 밝은 우유빛 흰색으로(채도 ${after[3][1].toFixed(2)} · 밝기 ${after[3][2].toFixed(2)})`);
+  assert.ok(after[1][1] < 0.95, `크로와상 주황은 채도 1 로 뭉개지지 않는다(${after[1][1].toFixed(2)})`);
+  assert.equal(px[3], 255, '알파는 그대로');
+  // 잘못된 값은 보정 안 함(로더가 경고 한 줄 후 받은 색 그대로)
+  for (const bad of [{ saturation: 3 }, { tint: [1, 1] }, { gama: 1 }, [], null]) assert.ok(townGradeCheck(bad), `${JSON.stringify(bad)} → 보정 안 함`);
+  // Tripo 신규 3종: 생성 중이라 파일 없음 → 예약 슬롯만(그리지 않음 · 단계 · 힌트 · 코드 도형 없음, 가짜 에셋 없음)
+  assert.deepEqual(TOWN_PROP_RESERVED, {
+    lot_croissant_arch: { zone: 'lot', name: '크루아상 아치' },
+    farm_cheese_bed: { zone: 'farm', name: '치즈 조각 화단' },
+    farm_pretzel_fence: { zone: 'farm', name: '프레첼 울타리' },
+  });
+  for (const id of Object.keys(TOWN_PROP_RESERVED)) {
+    assert.ok(!TOWN_PROPS[id] && !TOWN_RECIPES.includes(id) && !M.ready.includes(id), `${id}: 아직 그리지 않는다`);
+    assert.ok(!Object.values(ZONE_STAGES).some((z) => z.stages.some((st) => st.props?.includes(id))), `${id}: 단계 props 에 없다`);
+    assert.ok(!fs.existsSync(path.join(ROOT, 'www/assets/models', townPropFile(id))), `${id}: 파일 없음(가짜 에셋 없음)`);
+    assert.ok(SLOT_FILES[`town_${id}`] === townPropFile(id), `${id}: check_glb 가 슬롯으로 안다(파일이 오면 바로 검사)`);
+  }
+  assert.match(M._pending.tripo_texture, /^12-14 정기 체크 후속: Tripo 신규 3종\(크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리\) 생성 중\(크레딧 12,801\).*예약 슬롯/);
 });
 
 // ───────── 마을 실물(e8c4f24 + merge-checklist 6.4) × 성장 ─────────

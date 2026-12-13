@@ -435,7 +435,7 @@ test('Tripo 12-14 05:15 반입 3종(고양이 귀 버스정류장 · 크로와�
 
 test('Tripo 12-14 정기 체크 반입 5종(빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 글자 없는 재생성본 · 고양이 귀 마을 게시판): 받은 크기 그대로 · 반입 가능 · 금속 아님 · 조각 붙음 기록 · ready · 글자 있는 간판 반입 금지', () => {
   const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
-  assert.deepEqual(TOWN_PROP_RESERVED, {}, '예약한 5종을 모두 반입 → 예약 슬롯 비움');
+  for (const id of ['front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'homes_post_sign', 'plaza_notice_board']) assert.ok(!TOWN_PROP_RESERVED[id], `${id}: 예약 슬롯에서 옮김`);
   // 바이트 · 삼각형 · 텍스처 수 · 떨어진 작은 조각(화분 새싹 위 흰 꽃 둘 — 줄기와 0.0002) · 예산 경고(소품 8,000)
   const GOT = {
     town_front_bread_bench: [412196, 10420, 1, 0, true], town_park_milk_fountain: [423520, 10491, 1, 0, true], town_shops_jam_planter: [1730392, 7425, 3, 2, false],
@@ -465,6 +465,24 @@ test('Tripo 12-14 정기 체크 반입 5종(빵 모양 벤치 · 우유병 분�
   const sign = inspectGLB(path.join(ROOT, 'www/assets/models/town_homes_post_sign.glb'), { slot: 'town_homes_post_sign', manifest: blank });
   assert.ok(sign.errors.some((e) => e.includes('재생성본 검수 전 town_homes_post_sign')), '검수 통과 기록이 없으면 같은 파일도 반입 불가: ' + sign.errors.join(' / '));
   assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 5종"), 'Drive 업로드 기록');
-  assert.match(town._pending.tripo_texture, /^12-14 정기 체크: 우유병 분수 · 빵 모양 벤치.*Drive 업로드 확인\(20:49 UTC\).*반입.*예약 슬롯.*비움/);
+  assert.match(town._pending.tripo_texture, /12-14 정기 체크: 우유병 분수 · 빵 모양 벤치.*Drive 업로드 확인\(20:49 UTC\).*반입.*예약 슬롯.*비움/);
   assert.match(town._pending.tripo_quad4000, /^12-14 정기 체크 반입: 빵 모양 벤치 10,420\(쿼드 5,660 판.*우유병 분수 10,491\(쿼드 5,734 판.*LOD.*ONE PI9E.*rev 2/);
+});
+
+test('예약 슬롯(12-14 정기 체크 후속): Tripo 신규 3종(크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리)은 생성 중 — 파일 없음 · 아직 그리지 않음, 파일이 오면 check_glb 가 그 슬롯으로 검사하고 반입 절차를 안내', () => {
+  const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  assert.deepEqual(Object.keys(TOWN_PROP_RESERVED), ['lot_croissant_arch', 'farm_cheese_bed', 'farm_pretzel_fence']);
+  for (const [id, r] of Object.entries(TOWN_PROP_RESERVED)) {
+    const slot = `town_${id}`, file = `town_${id}.glb`;
+    assert.equal(SLOT_FILES[slot], file, `${id}: check_glb 슬롯`); assert.equal(slotOfFile(file), slot, `${id}: 파일 이름 → 슬롯`);
+    assert.ok(!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id], `${id}: 아직 그리지 않는다`);
+    assert.ok(!fs.existsSync(path.join(ROOT, 'www/assets/models', file)), `${file}: 받지 못한 파일을 만들지 않는다`);
+    assert.ok(!town.ready.includes(id), `${id}: ready 에 없다`);
+    assert.equal(slotBudget(slot).tris, TOWN_TRIS, `${id}: 마을 소품 예산`);
+    assert.ok(r.quads == null && r.at == null && !r.noText, `${id}: 면 수 · 자리는 전달받거나 실물을 보고 정한다(글자 간판 아님)`);
+    // 파일이 오면: 예산 안 → 반입 가능 + 예약 슬롯 안내, 예산 넘으면 경고만(화면 예산은 LOD)
+    const ok = inspectGLB(meshGLB(file, grid(40)));
+    assert.deepEqual(ok.errors, [], id);
+    assert.ok(ok.warnings.some((w) => w.includes(`예약 슬롯 ${slot}(${r.name})`) && w.includes('TOWN_PROPS') && w.includes('ready')), `${id}: 반입 절차 안내`);
+  }
 });
