@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 38종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 39종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
@@ -57,14 +57,14 @@ const build = (p, shot) => p.evaluate(async (shot) => {
   const kit = T.townPropKit(THREE);
   const loaded = await T.loadTownGLBs(THREE, { base: '/assets/models/' });
   const { group, src } = T.buildTownProps(THREE, kit, ids, loaded.glbs);
-  const base = {};
-  for (const id of C.zoneBase(S, 'farm')) {
+  const base = {}, baseObjs = [];
+  for (const id of [...C.zoneBase(S, 'farm'), ...C.zoneBase(S, 'plaza')]) { // 밀밭(없음 → 코드) · 고양이 발바닥 분수(광장 1단계부터)
     const o = T.buildTownBase(THREE, id, loaded.glbs);
     if (!o) { base[id] = null; continue; }
     o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); let meshes = 0; o.traverse((m) => { if (m.isMesh) meshes++; });
-    base[id] = { min: b.min.toArray(), max: b.max.toArray(), meshes };
+    base[id] = { min: b.min.toArray(), max: b.max.toArray(), meshes }; baseObjs.push(o);
   }
-  const scene = new THREE.Scene(); scene.add(group);
+  const scene = new THREE.Scene(); scene.add(group); for (const o of baseObjs) scene.add(o);
   group.updateMatrixWorld(true);
   const boxes = {};
   for (const o of group.children) {
@@ -130,17 +130,24 @@ try {
   console.log('마을 구역 소품');
 
   // 1) 지금 저장소: town.json ready = 베이커리 건물(바닥 교체) + Tripo 리토폴로지본 3종(12-14 03:52: 발바닥 디딤돌 · 치즈 벤치 · 고양이 귀 아치)
-  //    → 그 넷만 요청, 세 소품은 실제 GLB 가 자리 상자 안 · 바닥이 땅, 나머지 35종은 코드 도형, 소품끼리 3D 겹침 0, 경고 0
+  //    + 04:20 3종(고양이 시계탑 · 우유병 가로등 = 소품, 고양이 발바닥 분수 = 분수 바닥 교체)
+  //    → 그 일곱만 요청, 다섯 소품은 실제 GLB 가 자리 상자 안 · 바닥이 땅, 분수는 4.8 × 4.8 자리, 나머지 34종은 코드 도형, 소품끼리 3D 겹침 0, 경고 0
   {
     const { p, errors, warns } = await open(null);
     const asked = [];
     p.on('request', (r) => { if (/assets\/models\/town_/.test(r.url())) asked.push(r.url().split('/assets/models/')[1]); });
     const r = await build(p, SHOT);
-    const REAL = ['park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch'];
-    assert.equal(r.ids.length, 38);
-    assert.deepEqual({ ...r.loaded, loaded: [...r.loaded.loaded].sort() }, { ready: ['bakery_building', ...REAL], loaded: ['bakery_building', ...REAL].sort(), failed: [] }, '읽은 순서는 내려받기가 끝난 순서');
-    assert.deepEqual(asked.sort(), ['town_bakery_building.glb', ...REAL.map((id) => `town_${id}.glb`)].sort(), '반입된 GLB 넷만 요청한다');
-    assert.deepEqual(r.base, { farm_wheat: null }, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
+    const REAL = ['park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'shops_milk_lamp'];
+    const READY = ['bakery_building', 'park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'plaza_fountain', 'shops_milk_lamp'];
+    assert.equal(r.ids.length, 39);
+    assert.deepEqual({ ...r.loaded, loaded: [...r.loaded.loaded].sort() }, { ready: READY, loaded: [...READY].sort(), failed: [] }, '읽은 순서는 내려받기가 끝난 순서');
+    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 일곱만 요청한다');
+    assert.equal(r.base.farm_wheat, null, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
+    { // 고양이 발바닥 분수: 코드 분수 자리(수반 반지름 2.4 · 중심 12.5, -7.5)를 꽉 채우고 높이 2.8 이하 · 바닥이 땅
+      const f = r.base.plaza_fountain, d = r.baseDefs.plaza_fountain, w = f.max[0] - f.min[0], dd = f.max[2] - f.min[2], h = f.max[1] - f.min[1];
+      assert.ok(f.meshes > 0 && w > 4.75 && w <= 4.81 && dd > 4.75 && dd <= 4.81 && h <= d.h + 0.01 && Math.abs(f.min[1]) < 0.01, `분수 ${[w, dd, h].map((v) => v.toFixed(2))}`);
+      assert.ok(Math.abs((f.min[0] + f.max[0]) / 2 - d.at[0]) < 0.05 && Math.abs((f.min[2] + f.max[2]) / 2 - d.at[1]) < 0.05, '분수 중심');
+    }
     const bad = [];
     for (const id of r.ids) { assert.equal(r.src[id], REAL.includes(id) ? 'glb' : 'code', `${id}: ${r.src[id]}`); try { checkFit(id, r.boxes[id], r.props[id], REAL.includes(id) ? 0.01 : 0.25); } catch (e) { bad.push(e.message); } }
     for (const id of REAL) { // 실제 GLB: 같은 비율로 줄여 자리 상자의 두 변 이상을 꽉 채운다(너무 작게 줄지 않음) · 바닥이 땅(y 0)
@@ -157,7 +164,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('지금 저장소(ready = 베이커리 건물 + Tripo 3종) → GLB 요청 4 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치는 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅 · 나머지 35종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('지금 저장소(ready = 베이커리 건물 + Tripo 6종) → GLB 요청 7 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등은 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅 · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 34종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -278,7 +285,7 @@ try {
   {
     const real = async (models) => {
       const { p, errors, warns } = await open(models);
-      const r = await p.evaluate(async () => {
+      const r = await p.evaluate(async (grow) => {
         const THREE = await import('/vendor/three/three.module.js');
         const C = await import('/js/data/town_content.js');
         const { createTownLayer } = await import('/js/game/town_layer.js');
@@ -300,14 +307,24 @@ try {
         }
         const out = { loaded: L.loaded, failed: L.failed.map(([id]) => id), useCode: Object.fromEntries(Object.keys(C.TOWN_BASE).map((id) => [id, L.useCode(id)])), gb, tris, props, def: C.TOWN_BASE.bakery_building };
         L.dispose();
+        // 포토카드 2장 = 광장 1단계(꽃길 광장) → 분수가 고양이 발바닥 분수 GLB 로 바뀐다 (저장소 그대로일 때만 한 번 더 짓는다)
+        if (!grow) return out;
+        const L2 = await createTownLayer(THREE, { ...S, cards: { a: 1, b: 1 } }, { base: '/assets/models/' });
+        const fo = L2.base.plaza_fountain;
+        if (fo) { fo.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(fo); out.fountain = [b.min.x, b.min.z, b.max.x, b.max.z, b.min.y, b.max.y]; }
+        out.fountainCode = L2.useCode('plaza_fountain'); out.fountainSrc = L2.src.plaza_fountain;
+        L2.dispose();
         return out;
-      });
+      }, !models);
       await p.close();
       return { ...r, errors, warns };
     };
     const r = await real(null);
-    assert.deepEqual([...r.loaded].sort(), ['bakery_building', 'bakery_cheese_bench', 'park_cat_ear_arch', 'park_paw_stones'], '건물 + Tripo 소품 3종(03:52)'); assert.deepEqual(r.failed, []);
-    assert.deepEqual(r.useCode, { farm_wheat: true, bakery_building: false, shops_milk_shop: true, plaza_fountain: true }, '건물만 GLB, 나머지 바닥 교체는 코드 도형');
+    assert.deepEqual([...r.loaded].sort(), ['bakery_building', 'bakery_cheese_bench', 'park_cat_ear_arch', 'park_paw_stones', 'plaza_fountain', 'shops_milk_lamp', 'station_clock'], '건물 + Tripo 6종(03:52 · 04:20)'); assert.deepEqual(r.failed, []);
+    assert.deepEqual(r.useCode, { farm_wheat: true, bakery_building: false, shops_milk_shop: true, plaza_fountain: true }, '포토카드 0장(광장 0단계): 건물만 GLB, 분수는 파일이 있어도 코드 분수');
+    assert.equal(r.fountainCode, false, '포토카드 2장(꽃길 광장): 고양이 발바닥 분수 GLB'); assert.equal(r.fountainSrc, 'glb');
+    assert.ok(r.fountain[0] >= 12.5 - 2.41 && r.fountain[2] <= 12.5 + 2.41 && r.fountain[1] >= -7.5 - 2.41 && r.fountain[3] <= -7.5 + 2.41 && r.fountain[5] <= 2.81 && Math.abs(r.fountain[4]) < 0.01,
+      '분수 GLB 가 코드 분수 자리(수반 반지름 2.4 · 높이 2.8) 안: ' + r.fountain.map((n) => n.toFixed(2)));
     assert.ok(r.tris > 15000 && r.tris <= r.def.tris, `Tripo 건물 삼각형 ${r.tris} (상한 ${r.def.tris})`);
     checkFit('bakery_building(실제 GLB)', { min: [r.gb[0], r.gb[4], r.gb[1]], max: [r.gb[2], r.gb[5], r.gb[3]], meshes: r.tris > 0 ? 1 : 0 }, r.def, 0.02);
     assert.ok(r.gb[0] >= -14.4 && r.gb[2] <= -4.6 && r.gb[1] >= -12.6 && r.gb[3] <= -5.3, '코드 베이커리 지붕 바닥(-14.4~-4.6 × -12.6~-5.3) 안: 그 밖을 걷는 손님 · 고양이와 안 닿는다 ' + r.gb.map((n) => n.toFixed(2)));
@@ -324,7 +341,7 @@ try {
     assert.ok(Math.abs(fb0[4] - 0.55) < 0.05 && Math.abs((fb0[1] + fb0[3]) / 2 - -5.9) < 0.15, `코드 건물이면 꽃 상자는 원래 창가 (y ${fb0[4].toFixed(2)})`);
     assert.equal(broken.warns.length, 1, '깨진 건물 경고 한 줄'); assert.deepEqual(broken.errors, []);
   }
-  step('실제 반입본 베이커리 건물(Tripo, 19,384면): GLB 로 자리 안 · 코드 지붕 바닥 안 · 문 앞과 띄움 · 벽 소품 파고듦 0(꽃 상자는 기단 앞 땅) · 깨지면 코드 건물 + 원래 자리');
+  step('실제 반입본 베이커리 건물(Tripo, 19,384면): GLB 로 자리 안 · 코드 지붕 바닥 안 · 문 앞과 띄움 · 벽 소품 파고듦 0(꽃 상자는 기단 앞 땅) · 깨지면 코드 건물 + 원래 자리 · 고양이 발바닥 분수는 광장 1단계(포토카드 2장)부터 코드 분수 자리 안');
   // 6) 모양 교체(TOWN_SHAPES): 가로수 = 테스트 GLB → layer.shape() 가 나무 자리 · 크기(s)에 맞춘 복제본(도형 공유), 빵 가로등 = 깨진 파일 → null(마을이 코드 가로등)
   //    저장소 그대로(ready 에 없음)면 둘 다 null. 닫은 뒤에는 null
   {

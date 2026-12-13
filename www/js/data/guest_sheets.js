@@ -1,8 +1,9 @@
-// 손님 파츠 시트(Gemini 27~64) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~64)".
+// 손님 파츠 시트(Gemini 27~70) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~70)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린 · 54 쿼카는 생성 중이라 슬롯만 먼저 둔다.
-// 56 · 58 · 59 도 비워 둔다(GUEST_SHEET_HOLDS): 56 미어캣은 52 미어캣의 중복 변형이라 보류, 58 비버 · 59 웜뱃은 생성 · 다운로드 미확인.
+// 56 · 58 · 59 · 71 도 비워 둔다(GUEST_SHEET_HOLDS): 56 미어캣은 52 미어캣의 중복 변형이라 보류, 58 비버 · 59 웜뱃은 생성 · 다운로드 미확인,
+// 71 아기 코알라는 생성 중이라 작은 점눈 검수 전 — 번호만 기록하고 확정 슬롯에 넣지 않는다.
 // 손님은 분위기 연출만 한다: 주문 · 말풍선 압박 없이 둘러보다 빵 하나 들고 나간다(world.js). 도감 첫 등록 젤리는 기존 손님과 같다.
 import { TOWN_ZONE_IDS, ZONE_STAGES, zoneStage } from './town_content.js';
 
@@ -59,6 +60,16 @@ export const GUEST_SHEETS = [
   { sheet: 62, id: 'opossum',      name: '주머니쥐',   hint: '포토카드를 열 장 모으면',            cond: (S) => Object.keys(S.cards || {}).length >= 10 },
   { sheet: 63, id: 'tenrec',       name: '텐렉',       hint: '빵을 여섯 가지 모두 구울 수 있게 되면', cond: (S) => breadCount(S) >= 6 },
   { sheet: 64, id: 'pika',         name: '피카',       hint: '직원 고양이 한 마리를 Lv.5 로 키우면', cond: (S) => topStaffLv(S) >= 5 },
+  // 65~70: 꾸준히 가게를 돌본 기록(출석 · 판매 · 가게 성장 · 놀이 · 마을 · 교감)이 문턱. 모두 작은 점눈 합격분(시트 반입 전).
+  // 앞 손님과 같은 진행 값이면 문턱을 더 높게(코알라 출석 3 → 하이랙스 7, 코끼리 1,000개 → 아구티 5,000개, 기린 가게 3 → 비스카차 4,
+  // 아기 알파카 놀이 5 → 아기 마라 20, 쿼카 구역 1곳 → 아기 오카피 3곳, 알파카 쓰다듬기 30 → 아기 판다 100). 젤리 · 결제 · 광고와 묶지 않는다.
+  // 70 아기 판다는 39 판다(빵 4종)와 다른 손님으로 따로 찾아온다.
+  { sheet: 65, id: 'hyrax',        name: '하이랙스',   hint: '일주일 연달아 출석하면',             cond: (S) => (S.daily?.streak || 0) >= 7 },
+  { sheet: 66, id: 'agouti',       name: '아구티',     hint: '빵을 5,000개 팔면',                  cond: (S) => (S.stats?.sold || 0) >= 5000 },
+  { sheet: 67, id: 'viscacha',     name: '비스카차',   hint: '가게를 4단계로 넓히면',               cond: (S) => (S.shopLv || 1) >= 4 },
+  { sheet: 68, id: 'baby_mara',    name: '아기 마라',  hint: '놀이를 스무 번 하면',                 cond: (S) => (S.mini?.plays || 0) >= 20 },
+  { sheet: 69, id: 'baby_okapi',   name: '아기 오카피', hint: '마을 구역 세 곳을 끝까지 키우면',     cond: (S) => fullZones(S) >= 3 },
+  { sheet: 70, id: 'baby_panda',   name: '아기 판다',  hint: '우리 고양이를 100번 쓰다듬으면',      cond: (S) => (S.stats?.pets || 0) >= 100 },
 ];
 /** 번호만 있고 슬롯을 만들지 않은 시트: 동물이 정해지거나 생성 · 다운로드가 확인되면 GUEST_SHEETS · guests.json _slots · 문서 표에 같이 넣는다 */
 export const GUEST_SHEET_HOLDS = [
@@ -66,6 +77,7 @@ export const GUEST_SHEET_HOLDS = [
   { sheet: 56, name: '미어캣', status: '제외 · 보류', why: '52 미어캣과 같은 동물의 중복 변형 — 새 손님으로 두지 않는다' },
   { sheet: 58, name: '비버', status: '미확인', why: '생성 · 다운로드 확인 안 됨 — 번호만 예약' },
   { sheet: 59, name: '웜뱃', status: '미확인', why: '생성 · 다운로드 확인 안 됨 — 번호만 예약' },
+  { sheet: 71, name: '아기 코알라', status: '미확인', why: '생성 중 — 작은 점눈 검수 전이라 번호만 기록(38 코알라와 다른 손님 예정)' },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

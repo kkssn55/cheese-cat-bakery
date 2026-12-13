@@ -35,18 +35,20 @@ function sandbox({ ready = ['squirrel'], rig = RIG, files = {}, parts = true, sh
   return { root, sheets, g, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우 · 33 펭귄 · 34 수달 · 35 사슴 · 36 알파카 · 37 양 · 38 코알라 · 39 판다 · 40 너구리 · 41 햄스터 · 42 기린 · 43 코끼리 · 44 아기 늑대 · 45~47 아기 수달 · 사슴 · 펭귄 · 48 나무늘보 · 49 아기 알파카 · 50 레서판다 · 51 엄마 고슴도치 · 52 미어캣 · 53 카피바라 · 54 쿼카 · 55 친칠라 · 57 페럿 · 60 캥거루 · 61 아르마딜로 · 62 주머니쥐 · 63 텐렉 · 64 피카 (32 미정 · 56 보류 · 58 · 59 미확인)', () => {
+test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우 · 33 펭귄 · 34 수달 · 35 사슴 · 36 알파카 · 37 양 · 38 코알라 · 39 판다 · 40 너구리 · 41 햄스터 · 42 기린 · 43 코끼리 · 44 아기 늑대 · 45~47 아기 수달 · 사슴 · 펭귄 · 48 나무늘보 · 49 아기 알파카 · 50 레서판다 · 51 엄마 고슴도치 · 52 미어캣 · 53 카피바라 · 54 쿼카 · 55 친칠라 · 57 페럿 · 60 캥거루 · 61 아르마딜로 · 62 주머니쥐 · 63 텐렉 · 64 피카 · 65 하이랙스 · 66 아구티 · 67 비스카차 · 68 아기 마라 · 69 아기 오카피 · 70 아기 판다 (32 미정 · 56 보류 · 58 · 59 · 71 미확인)', () => {
   assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우'],
     [33, 'penguin', '펭귄'], [34, 'otter', '수달'], [35, 'deer', '사슴'], [36, 'alpaca', '알파카'], [37, 'sheep', '양'],
     [38, 'koala', '코알라'], [39, 'panda', '판다'], [40, 'raccoon', '너구리'], [41, 'hamster', '햄스터'], [42, 'giraffe', '기린'], [43, 'elephant', '코끼리'], [44, 'wolf', '아기 늑대'], [45, 'baby_otter', '아기 수달'], [46, 'baby_deer', '아기 사슴'], [47, 'baby_penguin', '아기 펭귄'],
     [48, 'sloth', '나무늘보'], [49, 'baby_alpaca', '아기 알파카'], [50, 'red_panda', '레서판다'], [51, 'hedgehog_mom', '엄마 고슴도치'], [52, 'meerkat', '미어캣'], [53, 'capybara', '카피바라'], [54, 'quokka', '쿼카'],
-    [55, 'chinchilla', '친칠라'], [57, 'ferret', '페럿'], [60, 'kangaroo', '캥거루'], [61, 'armadillo', '아르마딜로'], [62, 'opossum', '주머니쥐'], [63, 'tenrec', '텐렉'], [64, 'pika', '피카']]);
+    [55, 'chinchilla', '친칠라'], [57, 'ferret', '페럿'], [60, 'kangaroo', '캥거루'], [61, 'armadillo', '아르마딜로'], [62, 'opossum', '주머니쥐'], [63, 'tenrec', '텐렉'], [64, 'pika', '피카'],
+    [65, 'hyrax', '하이랙스'], [66, 'agouti', '아구티'], [67, 'viscacha', '비스카차'], [68, 'baby_mara', '아기 마라'], [69, 'baby_okapi', '아기 오카피'], [70, 'baby_panda', '아기 판다']]);
   assert.ok(!GUEST_SHEETS.some((g) => g.sheet === 32), '32번은 동물이 정해지기 전까지 슬롯 없음');
-  // 번호만 있는 시트: 32 미정 · 56 미어캣(52 의 중복 변형, 제외 · 보류) · 58 비버 · 59 웜뱃(생성 · 다운로드 미확인) — 슬롯 · 손님 없음
-  assert.deepEqual(GUEST_SHEET_HOLDS.map((h) => [h.sheet, h.name, h.status]), [[32, '(확인 필요)', '보류'], [56, '미어캣', '제외 · 보류'], [58, '비버', '미확인'], [59, '웜뱃', '미확인']]);
+  // 번호만 있는 시트: 32 미정 · 56 미어캣(52 의 중복 변형, 제외 · 보류) · 58 비버 · 59 웜뱃(생성 · 다운로드 미확인) · 71 아기 코알라(생성 중, 작은 점눈 검수 전) — 슬롯 · 손님 없음
+  assert.deepEqual(GUEST_SHEET_HOLDS.map((h) => [h.sheet, h.name, h.status]), [[32, '(확인 필요)', '보류'], [56, '미어캣', '제외 · 보류'], [58, '비버', '미확인'], [59, '웜뱃', '미확인'], [71, '아기 코알라', '미확인']]);
+  assert.ok(!GUEST_SHEETS.some((g) => g.id === 'baby_koala' || g.name === '아기 코알라'), '71 아기 코알라는 확정 슬롯에 없다(생성 중)');
   for (const h of GUEST_SHEET_HOLDS) assert.ok(!GUEST_SHEETS.some((g) => g.sheet === h.sheet), `${h.sheet} 은 슬롯 없음`);
   assert.equal(GUEST_SHEETS.filter((g) => g.id === 'meerkat').length, 1, '미어캣은 52 하나뿐');
-  assert.deepEqual([...GUEST_SHEETS.map((g) => g.sheet), ...GUEST_SHEET_HOLDS.map((h) => h.sheet)].sort((a, b) => a - b), [...Array(38)].map((_, i) => 27 + i), '27~64 번호가 빠짐없이 슬롯 아니면 보류');
+  assert.deepEqual([...GUEST_SHEETS.map((g) => g.sheet), ...GUEST_SHEET_HOLDS.map((h) => h.sheet)].sort((a, b) => a - b), [...Array(45)].map((_, i) => 27 + i), '27~71 번호가 빠짐없이 슬롯 아니면 보류(71 은 미확인 기록)');
   assert.equal(new Set(GUEST_SHEETS.map((g) => g.id)).size, GUEST_SHEETS.length, 'id 가 겹치지 않는다');
   assert.equal(GUEST_SHEETS.find((g) => g.id === 'rabbit').replaces, 'bunny');
   for (const g of GUEST_SHEETS) if (!g.replaces) assert.ok(g.hint && typeof g.cond === 'function', `${g.id} 는 도감 귀띔 · 조건이 있다`);
@@ -118,15 +120,33 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.equal(by.pika.cond(W({ staff: { milk: true }, staffLv: { milk: 4, calico: 9, choco: 9 } }), {}), false, '안 데려온 직원의 레벨은 세지 않는다');
   assert.equal(by.pika.cond(W({ staff: { milk: true }, staffLv: { milk: 5 } }), {}), true);
   assert.equal(by.pika.cond(W({ staff: { milk: true, calico: true }, staffLv: undefined }), {}), false, 'staffLv 없는 세이브는 Lv.1');
-  for (const id of ['chinchilla', 'ferret', 'kangaroo', 'armadillo', 'opossum', 'tenrec', 'pika']) {
+  // 65~70: 꾸준히 돌본 기록. 같은 진행 값을 쓰는 앞 손님보다 문턱이 높고, 앞 손님의 문턱에서는 열리지 않는다
+  assert.equal(by.hyrax.cond(W({ daily: { streak: 6 } }), {}), false); assert.equal(by.hyrax.cond(W({ daily: { streak: 7 } }), {}), true);
+  assert.equal(by.koala.cond(W({ daily: { streak: 3 } }), {}) && !by.hyrax.cond(W({ daily: { streak: 3 } }), {}), true, '출석 3일 = 코알라만');
+  assert.equal(by.agouti.cond(W({ stats: { sold: 4999 } }), {}), false); assert.equal(by.agouti.cond(W({ stats: { sold: 5000 } }), {}), true);
+  assert.equal(by.elephant.cond(W({ stats: { sold: 1000 } }), {}) && !by.agouti.cond(W({ stats: { sold: 1000 } }), {}), true, '빵 1,000개 = 코끼리만');
+  assert.equal(by.viscacha.cond(W({ shopLv: 3 }), {}), false); assert.equal(by.viscacha.cond(W({ shopLv: 4 }), {}), true);
+  assert.equal(by.giraffe.cond(W({ shopLv: 3 }), {}) && !by.viscacha.cond(W({ shopLv: 3 }), {}), true, '가게 3단계 = 기린만');
+  assert.equal(by.baby_mara.cond(W({ mini: { plays: 19 } }), {}), false); assert.equal(by.baby_mara.cond(W({ mini: { plays: 20 } }), {}), true);
+  assert.equal(by.baby_alpaca.cond(W({ mini: { plays: 5 } }), {}) && !by.baby_mara.cond(W({ mini: { plays: 5 } }), {}), true, '놀이 5번 = 아기 알파카만');
+  // 69 아기 오카피: 끝까지 자란 구역 셋 — 치즈냥 본점(베이커리 4) · 꽃 아치 마당(문 앞 마당 3, 가구 9) · 별관 3단계(가게 4 + 목표 8)
+  assert.equal(by.baby_okapi.cond(V({ shopLv: 5 }), {}), false, '쿼카 조건(한 곳)만으로는 아직');
+  assert.equal(by.baby_okapi.cond(V({ shopLv: 5, decor: decor9 }), {}), false, '두 곳');
+  assert.equal(by.baby_okapi.cond(V({ shopLv: 5, decor: decor9, goal: { i: 8 } }), {}), true, '세 곳');
+  assert.equal(by.baby_okapi.cond(V({ goal: undefined, stations: undefined, decor: undefined }), {}), false, '예전 세이브도 안전');
+  assert.equal(by.baby_panda.cond(W({ stats: { pets: 99 } }), {}), false); assert.equal(by.baby_panda.cond(W({ stats: { pets: 100 } }), {}), true);
+  assert.equal(by.alpaca.cond(W({ stats: { pets: 30 } }), {}) && !by.baby_panda.cond(W({ stats: { pets: 30 } }), {}), true, '쓰다듬기 30번 = 알파카만');
+  assert.ok(by.panda && by.baby_panda && by.panda.name !== by.baby_panda.name && by.panda.hint !== by.baby_panda.hint, '70 아기 판다는 39 판다와 다른 손님');
+  assert.equal(by.panda.cond(W({ breads: breads(4) }), {}) && !by.baby_panda.cond(W({ breads: breads(4) }), {}), true, '빵 4종 = 판다만 (아기 판다는 쓰다듬기)');
+  for (const id of ['chinchilla', 'ferret', 'kangaroo', 'armadillo', 'opossum', 'tenrec', 'pika', 'hyrax', 'agouti', 'viscacha', 'baby_mara', 'baby_okapi', 'baby_panda']) {
     assert.equal(by[id].cond({}, {}), false, `${id}: 필드가 하나도 없는 예전 세이브도 안전`);
     assert.doesNotMatch(String(by[id].cond), /\b(gems|iap|ads?|pass|premium)\b/, `${id}: 젤리 · 결제 · 광고 · 패스와 묶지 않는다`);
   }
   // 49 · 51 은 36 알파카 · 28 아기 고슴도치와 다른 손님: id · 이름이 다르다
   assert.ok(by.alpaca && by.baby_alpaca && by.alpaca.name !== by.baby_alpaca.name && by.hedgehog.name !== by.hedgehog_mom.name);
-  // 38~64 은 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
+  // 38~70 은 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
   const fresh = JSON.parse(JSON.stringify({ stats: { visits: 0, rush: 0, pets: 0, cleans: 0, earned: 0, sold: 0 }, care: { clean: 100 }, decor: {}, staff: { milk: false }, shopLv: 1, tower: false, daily: { streak: 0 }, breads: { cheese_bread: { unlocked: true }, croissant: { unlocked: false } } }));
-  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~64 는 새 게임에서 바로 열리지 않는다');
+  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~70 는 새 게임에서 바로 열리지 않는다');
   // 해금 조건이 손님끼리 겹치지 않는다: 안내 문구가 모두 다르고, 같은 진행 값이면 문턱이 다르다
   const hints = [...GUEST_SHEETS.filter((g) => g.hint).map((g) => g.hint), ...CUSTOMERS.filter((c) => c.hint && c.cond).map((c) => c.hint)];
   assert.equal(new Set(hints).size, hints.length, '해금 안내가 겹친다: ' + hints.filter((h, i) => hints.indexOf(h) !== i));
@@ -151,9 +171,10 @@ test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스�
   for (const n of [48, 49, 50, 51, 52]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*\\| 슬롯만 \\(시트 전달 전\\) \\|`), `${n} 은 슬롯만(실제 시트 없음)`);
   assert.match(doc, /\| 53 \| 카피바라 \| `capybara` \|.*\| 작은 점눈 합격 · 다운로드 시작/, '53 카피바라: Gemini 작은 점눈 합격 · 다운로드 시작(반입 전)');
   assert.match(doc, /\| 54 \| 쿼카 \| `quokka` \|.*\| 생성 중/, '54 쿼카는 생성 중');
-  for (const n of [55, 57, 60, 61, 62, 63, 64]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*\\| 파츠시트 작은 점눈 합격분 · 저장소 반입 전 \\|`), `${n} 은 작은 점눈 합격분 · 반입 전`);
+  for (const n of [55, 57, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*\\| 파츠시트 작은 점눈 합격분 · 저장소 반입 전 \\|`), `${n} 은 작은 점눈 합격분 · 반입 전`);
   assert.match(doc, /\| 56 \| 미어캣 \(52 와 중복 변형\) \| — \|.*\| 제외 · 보류 \|/, '56 미어캣은 제외 · 보류');
-  for (const [n, a] of [[58, '비버'], [59, '웜뱃']]) assert.match(doc, new RegExp(`\\| ${n} \\| ${a} \\| — \\|.*\\| 미확인 \\(번호만 예약\\) \\|`), `${n} ${a} 는 미확인`);
+  for (const [n, a] of [[58, '비버'], [59, '웜뱃'], [71, '아기 코알라']]) assert.match(doc, new RegExp(`\\| ${n} \\| ${a} \\| — \\|.*\\| 미확인 \\(번호만 예약\\) \\|`), `${n} ${a} 는 미확인`);
+  assert.match(doc, /\| 71 \| 아기 코알라 \| — \|.*생성 중/, '71 아기 코알라: 생성 중이라 미확인 기록');
   for (const c of ['둥글고 통통', '검은 동물 눈동자', '매끈한 텍스처', '파스텔 톤은 도감 아이콘에만']) assert.ok(doc.includes(c), `문서에 그림 규칙 "${c}"`);
   for (const n of [38, 39, 40, 41, 43, 44, 45, 46, 47]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*작은 점눈 합격`), `${n} 은 작은 점눈 합격으로 기록`);
 });

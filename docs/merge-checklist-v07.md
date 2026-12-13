@@ -139,7 +139,7 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 38종(GLB 3종 반입) + 바닥 교체 4곳 + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 39종(GLB 5종 반입) + 바닥 교체 4곳(GLB 2곳: 베이커리 건물 · 고양이 발바닥 분수) + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
 `www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열두 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
@@ -185,7 +185,8 @@ const lamp = t.layer.shape('plaza_bread_lamp', x, z); if (lamp) { scene.add(lamp
 | 경우 | 바닥 교체 | 물줄기 · 연기 | 연못 물 높이 | 오류 · 경고 | 마을 닫기 |
 | --- | --- | --- | --- | --- | --- |
 | `ready` 비어 있음 (12-14 02:04 까지) | 3곳 모두 코드 도형 | 그대로 | 0.06 | 0 · 0 | 자원 해제 |
-| `ready` = 베이커리 건물 (지금, 12-14 02:30 실제 `town_bakery_building.glb`) | 베이커리만 GLB, 밀밭 · 분수 · 우유 가게는 코드 | 연기 꺼짐 · 물줄기 그대로 | 0.06 | 0 · 0 | 자원 해제 |
+| `ready` = 베이커리 건물 (12-14 02:30 ~ 04:20, 실제 `town_bakery_building.glb`) | 베이커리만 GLB, 밀밭 · 분수 · 우유 가게는 코드 | 연기 꺼짐 · 물줄기 그대로 | 0.06 | 0 · 0 | 자원 해제 |
+| `ready` = 베이커리 건물 · 분수 (지금, 12-14 04:20 실제 `town_plaza_fountain.glb` 추가) | 광장 0단계: 위 줄과 같음 · 광장 1단계(포토카드 2장)부터: 분수도 GLB (아래 줄과 같은 경로, 분수 `stage` 1) | 연기 꺼짐 · 1단계부터 물줄기 꺼짐 | 0.06 | 통합 워크트리 실측은 통합 때 (이 브랜치 `town_props_test` 로 0장 → 코드 · 2장 → GLB 확인) | 자원 해제 |
 | 밀밭 · 베이커리 · 분수 GLB | 3곳 모두 GLB (코드 도형 안 그림) | 꺼짐 | 0.06 (인덱스 버그 없음) | 0 · 0 | 자원 해제 |
 | 분수만 깨진 파일 | 분수는 코드 분수 | 그대로 | 0.06 | 0 · 경고 1줄 | 자원 해제 |
 

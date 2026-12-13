@@ -228,13 +228,14 @@ export function inspectGLB(file, { slot, manifest } = {}) {
     if (m.gloss.length) warnings.push(`재질 ${m.name}: 광택 확장 ${m.gloss.join(', ')} — 무광 톤과 안 맞는다`);
     if (m.emissive) warnings.push(`재질 ${m.name}: 발광(emissive) — 낮밤 조명과 따로 논다`);
   }
-  const town = slot?.startsWith('town_');
-  const mainProp = slot && sceneOf(slot) === 'main'; // props.json 가구 · 캣타워: 리깅 · 고양이 눈 검수 대상이 아니다 (검수는 docs/3D_PROPS.md "소품 검수")
-  if (slot && !mainProp) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
+  const fslot = slot || slotOfFile(file); // --slot 없이 돌려도 파일 이름으로 슬롯을 안다(마을 소품에 '리깅 없음' 경고가 붙던 것)
+  const town = fslot?.startsWith('town_');
+  const mainProp = fslot && sceneOf(fslot) === 'main'; // props.json 가구 · 캣타워: 리깅 · 고양이 눈 검수 대상이 아니다 (검수는 docs/3D_PROPS.md "소품 검수")
+  if (fslot && !mainProp) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
   if (town) { // 반입 문지기(게임 로더와 같은 함수): 탈락 · 재생성본 검수 통과 기록 전이면 막는다
-    const man = manifest || townManifest(), id = slot.replace(/^town_/, ''), block = townIntakeBlock(man, id), re = man.recheck?.[id];
-    if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${slot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
-    else if (block) errors.push(`재생성본 검수 전 ${slot}: ${block} — 소품 검수 7항목(특히 예전 탈락 이유)을 확인하고 town.json recheck.${id}.passed 에 판 · 날짜 · 확인한 사람을 적은 뒤 반입`);
+    const man = manifest || townManifest(), id = fslot.replace(/^town_/, ''), block = townIntakeBlock(man, id), re = man.recheck?.[id];
+    if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${fslot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
+    else if (block) errors.push(`재생성본 검수 전 ${fslot}: ${block} — 소품 검수 7항목(특히 예전 탈락 이유)을 확인하고 town.json recheck.${id}.passed 에 판 · 날짜 · 확인한 사람을 적은 뒤 반입`);
     else if (re) warnings.push(`예전 판 탈락 이력 (${[].concat(re.was || []).join(' · ')}): 이 파일이 검수를 통과한 rev ${re.rev} 인지 확인 — 같은 파일명이라 예전 파일이 다시 들어와도 모른다`);
   }
   info.islands = meshIslands(g, bin);

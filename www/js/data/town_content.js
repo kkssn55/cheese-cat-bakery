@@ -60,12 +60,12 @@ export const ZONE_STAGES = {
     { need: 4, name: '별관 3층',      props: ['lot_planters'],      hint: '가게를 4단계로 넓히면 별관 앞에 화분이 놓여요' }] },
   plaza:   { metric: 'cards', stages: [
     { need: 0, name: '분수 광장' },
-    { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds'],  hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생겨요' },
+    { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds'],  hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생기고 분수가 고양이 발바닥 분수로 바뀌어요' },
     { need: 5, name: '풍선 광장',     props: ['plaza_balloon_cart'], hint: '포토카드를 5장 모으면 풍선 수레가 와요' },
     { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock'], hint: '포토카드를 8장 모으면 꽃시계가 피어요' }] },
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
-    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서요' },
+    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등이 켜져요' },
     { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 와요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
   farm:    { metric: 'pantry', stages: [
@@ -76,7 +76,7 @@ export const ZONE_STAGES = {
   station: { metric: 'helpers', stages: [
     { need: 0, name: '정류장' },
     { need: 1, name: '자판기 정류장', props: ['station_vending', 'station_town_sign'], hint: '알바생을 1명 모집하면 자판기와 마을 표지판이 놓여요' },
-    { need: 3, name: '시계 정류장',   props: ['station_clock'],     hint: '알바생을 3명 모집하면 시계탑이 서요' },
+    { need: 3, name: '시계 정류장',   props: ['station_clock'],     hint: '알바생을 3명 모집하면 고양이 시계탑이 서요' },
     { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
@@ -119,12 +119,13 @@ export const TOWN_PROPS = {
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
   shops_jam_stand:    { zone: 'shops',   name: '잼 가게 가판',   at: [25.0, -3.7],  rot: 0, mount: 'ground', foot: [1.6, 0.9], h: 1.9 }, // 과일 노점 · 꽃수레와 한 줄, 전구 줄(z -5.65~-5.35) 앞
+  shops_milk_lamp:    { zone: 'shops',   name: '우유병 가로등',  at: [26.6, -4.3],  rot: 0, mount: 'ground', foot: [0.9, 0.9], h: 2.5 }, // 상점가 1단계(우유 가게와 같은 단계). 잼 가판 · 꽃수레 사이, 전구 줄(z -5.35)과 0.6 띄움 (Tripo 12-14 04:20 반입)
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
   farm_bread_oven:    { zone: 'farm',    name: '실외 빵 화덕',   at: [-22.5, -4.8], rot: 0, mount: 'ground', foot: [1.4, 1.2], h: 1.8 }, // 재료 수레가 서는 곳(농장 끝) 뒤, 수레가 돌아도 닿지 않는 자리
   farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -5.2], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 }, // 수레가 쉬며 도는 자리(농장 끝) 밖
   station_vending:    { zone: 'station', name: '자판기',         at: [-29.6, 10.0], rot: Math.PI / 2, mount: 'ground', foot: [0.9, 0.7], h: 1.6 },
-  station_clock:      { zone: 'station', name: '시계탑',         at: [-22.7, 8.5],  rot: 0, mount: 'ground', foot: [0.6, 0.6], h: 3.0 },
+  station_clock:      { zone: 'station', name: '고양이 시계탑',  at: [-22.7, 8.8],  rot: 0, mount: 'ground', foot: [1.9, 1.8], h: 3.0 }, // Tripo 고양이 마을 시계탑(12-14 04:20 반입)이 통통한 탑(폭 : 높이 = 0.64 : 1)이라 0.6 × 0.6 기둥 자리 → 1.9 × 1.8
   station_town_sign:  { zone: 'station', name: '마을 표지판',    at: [-29.3, 6.4],  rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.0 }, // 서쪽 마을 입구, 큰길을 본다 (글자 없이 빵 · 고양이 그림)
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
   park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-14.1, 8.1],  rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
@@ -161,7 +162,8 @@ export const TOWN_BASE = {
   // 상점가가 1단계(노점이 선 거리)가 되면 우유 가게로 바꾼다. 앞은 전구 줄(z -5.65~)에서 0.05 비운다. 양옆 꽃집 · 젤리 가게 피라미드 지붕
   // (실제 바닥 x 19.89~23.71 · 27.29~31.11)과는 0.04 씩 띄움
   shops_milk_shop: { zone: 'shops',  stage: 1,  name: '우유 가게',       at: [25.5, -8.15],  rot: 0, mount: 'ground', foot: [3.5, 4.9], h: 5.3, tris: 12000, mb: 2, replaces: '상점가 가운데 잡화점 벽 · 지붕 · 차양 · 문 · 간판 (ui/town.js 코드 도형, 꽃집 · 젤리 가게는 그대로)' },
-  plaza_fountain:  { zone: 'plaza',  stage: -1, name: '마을 분수',       at: [12.5, -7.5],   rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, calls: 4, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
+  // Tripo 고양이 발바닥 분수(12-14 04:20 반입): 광장이 1단계(꽃길 광장, 포토카드 2장)가 되면 코드 분수가 바뀐다 — 0단계 · 잠김은 코드 분수
+  plaza_fountain:  { zone: 'plaza',  stage: 1,  name: '고양이 발바닥 분수', at: [12.5, -7.5], rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, calls: 4, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
 };
 /** 지금 보여야 하는 바닥 교체 슬롯 (구역이 열려 있고 그 단계 이상) */
 /**
@@ -208,7 +210,7 @@ export function zoneInfo(S, id) {
 /** 모든 구역 단계 { id: stage } — 저장하지 않는다(진행 값에서 매번 계산). 단계가 오른 구역 찾기에 쓴다 */
 export const townStages = (S) => Object.fromEntries(TOWN_ZONE_IDS.map((id) => [id, zoneStage(S, id)]));
 
-/** 이전 townStages 와 비교해 새로 열린 구역 · 단계가 오른 구역 (마을 화면이 토스트 · 반짝임에 쓴다) */
+/** 이전 townStages 와 비교해 새로 열린 구역 · 단계가 오른 구역 (마을 화면이 토스트 · 반짝임에 쓴다). grow 의 props = 새 소품, bases = 그 단계에서 바뀐 바닥 교체(예: 고양이 발바닥 분수) */
 export function townChanges(prev, S) {
   const now = townStages(S), out = [];
   for (const id of TOWN_ZONE_IDS) {
@@ -216,7 +218,8 @@ export function townChanges(prev, S) {
     const st = ZONE_STAGES[id].stages[now[id]];
     out.push(prev[id] < 0
       ? { id, kind: 'open', stage: now[id] }
-      : { id, kind: 'grow', stage: now[id], name: st.name, props: ZONE_STAGES[id].stages.slice(prev[id] + 1, now[id] + 1).flatMap((s) => s.props || []) });
+      : { id, kind: 'grow', stage: now[id], name: st.name, props: ZONE_STAGES[id].stages.slice(prev[id] + 1, now[id] + 1).flatMap((s) => s.props || []),
+          bases: Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && TOWN_BASE[k].stage > prev[id] && TOWN_BASE[k].stage <= now[id]) });
   }
   return out;
 }
