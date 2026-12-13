@@ -42,6 +42,9 @@ const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[
 
 const zonePropsAll = () => Object.values(ZONE_STAGES).flatMap((z) => z.stages.flatMap((st) => st.props || []));
 /** 예약 슬롯 중 자리 · 단계를 미리 고른 것(TOWN_PROP_RESERVED.at): 반입 전이라 그리지 않지만 겹침 검사에는 그 단계부터 넣어 자리를 지켜 둔다 */
+/** 12-14 07:27 대기열 6종 · 2차 대기열 6종(Drive 22:36 · 22:58 UTC 반입) */
+const NEW12 = ['homes_butter_gazebo', 'farm_honey_beehive', 'homes_cupcake_topiary', 'park_roll_cake_swing', 'farm_cheese_windmill', 'plaza_pancake_stage',
+  'park_strawberry_fountain', 'shops_pretzel_gate', 'homes_muffin_mailbox', 'homes_teapot_gazebo', 'plaza_waffle_bench', 'park_cinnamon_lookout'];
 const RESERVED_AT = Object.fromEntries(Object.entries(TOWN_PROP_RESERVED).filter(([, r]) => r.at));
 const PROP = (id) => TOWN_PROPS[id] || RESERVED_AT[id];
 const PLACED = { ...TOWN_PROPS, ...RESERVED_AT };
@@ -159,7 +162,7 @@ test('townChanges: 새로 열린 구역 · 단계가 오른 구역과 새 소품
   // 바닥 교체가 단계와 같이 바뀌면 bases 로 알린다(반짝임 · 토스트): 광장 1단계 = 고양이 발바닥 분수, 상점가 1단계 = 우유 가게 + 우유병 가로등
   const S3 = { ...S2, goal: { i: Math.max(UNLOCK_AT.events, UNLOCK_AT.shop) }, cards: { a: 1, b: 1 }, stats: { visits: 150, pets: 0 } };
   const ch3 = townChanges(townStages({ ...S2, goal: S3.goal }), S3);
-  assert.deepEqual(ch3.find((c) => c.id === 'plaza'), { id: 'plaza', kind: 'grow', stage: 1, name: '꽃길 광장', props: ['plaza_flowerbeds'], bases: ['plaza_fountain'] });
+  assert.deepEqual(ch3.find((c) => c.id === 'plaza'), { id: 'plaza', kind: 'grow', stage: 1, name: '꽃길 광장', props: ['plaza_flowerbeds', 'plaza_waffle_bench'], bases: ['plaza_fountain'] });
   assert.deepEqual(ch3.find((c) => c.id === 'shops'), { id: 'shops', kind: 'grow', stage: 1, name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox', 'shops_milk_planter'], bases: ['shops_milk_shop'] });
 });
 
@@ -178,12 +181,14 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
   assert.deepEqual(manifest.ready, ['bakery_building', 'park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'plaza_fountain', 'shops_milk_lamp', 'homes_cat_gate', 'homes_flower_arch', 'park_lighthouse', 'shops_jam_lamp', 'station_bus_stop', 'park_croissant_swing', 'shops_milk_mailbox',
     'front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'homes_post_sign', 'plaza_notice_board',
     'lot_cafe_sign', 'homes_cat_well', 'homes_cheese_lamp', 'shops_milk_planter', 'farm_flour_sacks', 'farm_egg_cart', 'farm_croissant_arch', 'farm_cheese_bed', 'farm_pretzel_fence',
-    'station_bakery_kiosk', 'plaza_donut_parasol', 'park_paw_bridge'],
-    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) — 실제 파일만(가짜 에셋 금지)');
+    'station_bakery_kiosk', 'plaza_donut_parasol', 'park_paw_bridge',
+    'homes_butter_gazebo', 'farm_honey_beehive', 'homes_cupcake_topiary', 'park_roll_cake_swing', 'farm_cheese_windmill', 'plaza_pancake_stage',
+    'park_strawberry_fountain', 'shops_pretzel_gate', 'homes_muffin_mailbox', 'homes_teapot_gazebo', 'plaza_waffle_bench', 'park_cinnamon_lookout'],
+    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) + 07:27 대기열 6종(22:36 Drive) + 2차 대기열 6종(22:58 Drive) — 실제 파일만(가짜 에셋 금지)');
   // Tripo 반입 상태: 탈락(rejected) · 재생성본 검수 대기(recheck) · 반입 대기 메모(_intake) 모두 실제 슬롯 이름
   assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
-  assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart', 'homes_post_sign', 'homes_cheese_lamp', 'plaza_donut_parasol', 'farm_honey_beehive', 'homes_cupcake_topiary'], '꽃수레: rev 1 큰 타원 눈 탈락 → rev 2 검수 대기 · 우체국 간판: rev 1 글자 오류(ONE PI9E) 탈락 → 글자 없는 rev 2 검수 통과 · 치즈 가로등: rev 1 갈색(치즈 정체성 약함) 탈락 → 노란 치즈 rev 2 검수 통과 · 도넛 파라솔: rev 1 기둥 없이 뜬 도넛 탈락 → rev 2 검수 통과 · 꿀단지 벌통 · 컵케이크 토피어리: 앞 판 탈락 → 재생성본 Drive 업로드 대기(검수 전 막힘)');
-  for (const id of ['farm_honey_beehive', 'homes_cupcake_topiary']) assert.ok(TOWN_PROP_RESERVED[id] && manifest.recheck[id].passed === '' && !manifest.ready.includes(id), `${id}: 예약 슬롯 · 검수 통과 기록 전이라 파일이 와도 막힌다`);
+  assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart', 'homes_post_sign', 'homes_cheese_lamp', 'plaza_donut_parasol', 'farm_honey_beehive', 'homes_cupcake_topiary'], '꽃수레: rev 1 큰 타원 눈 탈락 → rev 2 검수 대기 · 우체국 간판: rev 1 글자 오류(ONE PI9E) 탈락 → 글자 없는 rev 2 검수 통과 · 치즈 가로등: rev 1 갈색(치즈 정체성 약함) 탈락 → 노란 치즈 rev 2 검수 통과 · 도넛 파라솔: rev 1 기둥 없이 뜬 도넛 탈락 → rev 2 검수 통과 · 꿀단지 벌통 · 컵케이크 토피어리: 앞 판 탈락 → 재생성본 Drive 업로드(22:36 UTC) 뒤 반입 때 눈 검수 통과');
+  for (const id of ['farm_honey_beehive', 'homes_cupcake_topiary']) assert.ok(TOWN_PROPS[id] && !TOWN_PROP_RESERVED[id] && /^rev \d: .*통과 \(2026-12-14, Claude 눈 검수\)/.test(manifest.recheck[id].passed) && manifest.ready.includes(id), `${id}: 검수 통과 기록(passed)을 적고 반입 · ready`);
   assert.equal(manifest.recheck.shops_flower_cart.passed, '', '꽃수레: 검수 통과 기록 전 → 로더 · check_glb 가 막는다');
   assert.match(manifest.recheck.homes_post_sign.passed, /^rev 2: .*글자 · 숫자 · 로고 없음.*통과 \(2026-12-14, .*검수\)$/, '우체국 간판: 글자 없는 재생성본 rev 2 검수 통과 기록(판 · 날짜 · 확인한 사람) → 반입');
   for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id] || TOWN_SHAPES[id] || TOWN_PROP_RESERVED[id], `${id} 는 마을 슬롯(예약 포함)`);
@@ -339,13 +344,13 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   const hits = [];
   for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
   assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
-  assert.equal(solids.length, 57 + 2 + 4 + Object.keys(RESERVED_AT).length, '땅 · 물 위 소품 57(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 + 예약 자리를 모두 검사했다');
+  assert.equal(solids.length, 69 + 2 + 4 + Object.keys(RESERVED_AT).length, '땅 · 물 위 소품 69(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 + 예약 자리를 모두 검사했다');
 });
 
 test('Tripo 12-14 03:11: 발바닥 디딤돌(공원 2단계 소품) · 모양 교체 가로수 · 빵 가로등(마을 코드 도형 자리 그대로)', () => {
   // 디딤돌: 놀이 5번(오리배 공원) 단계에 오리배와 함께, 연못 동쪽 가에 납작하게 (손님 동선 · 이름표 · 마을 장식 겹침은 아래 공통 검사)
   const st = ZONE_STAGES.park.stages.findIndex((x) => x.props?.includes('park_paw_stones'));
-  assert.equal(st, 2); assert.deepEqual(ZONE_STAGES.park.stages[2].props, ['park_duck_boat', 'park_paw_stones', 'park_lighthouse', 'park_milk_fountain']); assert.match(ZONE_STAGES.park.stages[2].hint, /발바닥 디딤돌/);
+  assert.equal(st, 2); assert.deepEqual(ZONE_STAGES.park.stages[2].props, ['park_duck_boat', 'park_paw_stones', 'park_lighthouse', 'park_milk_fountain', 'park_strawberry_fountain']); assert.match(ZONE_STAGES.park.stages[2].hint, /발바닥 디딤돌/);
   const p = TOWN_PROPS.park_paw_stones, b = footBox(p);
   assert.ok(p.mount === 'ground' && p.h <= 0.3, '납작한 땅 소품');
   { const [x0, z0, x1, z1] = ZONE_RECT.park; assert.ok(b[0] >= x0 && b[2] <= x1 && b[1] >= z0 && b[3] <= z1, '냥냥 공원 안'); }
@@ -629,6 +634,48 @@ test('Tripo 12-14 07:20 반입: 치즈 베이커리 키오스크(정류장 2단�
   }
 });
 
+test('Tripo 12-14 07:27 대기열 6종 · 2차 대기열 6종 반입: 구역마다 같은 단계 소품과 짝 · 힌트 약속 · 문턱 직전엔 없고 문턱에서 생김 · 실물 비율 그대로 자리 상자 · 걸어 지나가지 않음', () => {
+  const stageOf = (id) => ZONE_STAGES[TOWN_PROPS[id].zone].stages.findIndex((st) => st.props?.includes(id));
+  // [구역, 단계, 같은 단계 짝, 힌트, 문턱 지표, 문턱]
+  const PLAN = {
+    homes_muffin_mailbox: ['homes', 1, 'homes_mailboxes', /골목 입구에 블루베리 머핀 우체통/, 'pets', 10],
+    homes_teapot_gazebo: ['homes', 2, 'homes_cat_well', /골목 남쪽 끝에 찻주전자 정자/, 'pets', 50],
+    homes_butter_gazebo: ['homes', 3, 'homes_cat_gate', /골목 남쪽 끝에 버터 정자/, 'pets', 150],
+    homes_cupcake_topiary: ['homes', 3, 'homes_clothesline', /동쪽 끝 정원에 컵케이크 토피어리/, 'pets', 150],
+    plaza_waffle_bench: ['plaza', 1, 'plaza_flowerbeds', /광장 안쪽에 와플 울타리 벤치/, 'cards', 2],
+    plaza_pancake_stage: ['plaza', 2, 'plaza_notice_board', /광장 안쪽에 팬케이크 무대/, 'cards', 5],
+    farm_honey_beehive: ['farm', 1, 'farm_flour_sacks', /농장 앞 길가에 꿀단지 벌통/, 'pantry', 3],
+    farm_cheese_windmill: ['farm', 3, 'farm_croissant_arch', /농장 안쪽에 치즈 바퀴 풍차/, 'pantry', 10],
+    shops_pretzel_gate: ['shops', 3, 'shops_lights', /상점가 동쪽 끝에 프레첼 아치 문/, 'visits', 1500],
+    park_roll_cake_swing: ['park', 1, 'park_sandbox', /공원 동쪽에 롤케이크 그네/, 'plays', 1],
+    park_strawberry_fountain: ['park', 2, 'park_milk_fountain', /공원 북동쪽에 딸기 케이크 분수/, 'plays', 5],
+    park_cinnamon_lookout: ['park', 3, 'park_paw_bridge', /공원 남동쪽 끝에 시나몬 롤 전망대/, 'plays', 15],
+  };
+  assert.deepEqual(Object.keys(PLAN).sort(), [...NEW12].sort());
+  const set = { pets: (S, n) => { S.stats = { ...S.stats, pets: n }; }, cards: (S, n) => { S.cards = Object.fromEntries(Array.from({ length: n }, (_, i) => [`c${i}`, 1])); },
+    pantry: (S, n) => { S.stations = { ...S.stations, pantry: n }; }, visits: (S, n) => { S.stats = { ...S.stats, visits: n }; }, plays: (S, n) => { S.mini = { ...S.mini, plays: n }; } };
+  for (const [id, [zone, st, mate, hint, metric, need]] of Object.entries(PLAN)) {
+    const p = TOWN_PROPS[id];
+    assert.equal(p.zone, zone, `${id}: ${zone}`); assert.equal(stageOf(id), st, `${id}: ${zone} ${st}단계`); assert.equal(stageOf(mate), st, `${id}: ${mate} 와 같은 단계`);
+    assert.equal(ZONE_STAGES[zone].metric, metric); assert.equal(ZONE_STAGES[zone].stages[st].need, need, '문턱은 그대로(소품만 더함)');
+    assert.match(ZONE_STAGES[zone].stages[st].hint, hint, `${id}: 힌트`);
+    const S = late();
+    set[metric](S, need - 1); assert.ok(!zoneProps(S, zone).includes(id), `${id}: ${metric} ${need - 1} 에는 없다`);
+    set[metric](S, need); assert.ok(zoneProps(S, zone).includes(id), `${id}: ${metric} ${need} 에 생긴다`);
+    assert.ok(p.mount === 'ground' && !p.gap && !p.walkThrough, `${id}: 땅 소품 · 걸어 지나가지 않는다(정자 · 무대 · 아치 문도 장식)`);
+    assert.ok(!TOWN_PROP_RESERVED[id] && TOWN_RECIPES.includes(id), `${id}: 예약에서 옮김 · 코드 도형 폴백`);
+    // GLB 가 자리 상자를 두 변 이상 95% 이상 채운다(실물 비율 그대로) · 바닥 가운데가 원점
+    const buf = fs.readFileSync(path.join(ROOT, 'www/assets/models', townPropFile(id))), n = buf.readUInt32LE(12), g = JSON.parse(buf.subarray(20, 20 + n).toString('utf8'));
+    const a = g.accessors[g.meshes[0].primitives[0].attributes.POSITION], sz = [0, 1, 2].map((k) => a.max[k] - a.min[k]);
+    const lim = [p.foot[0], p.h, p.foot[1]], k = Math.min(...lim.map((l, i) => l / sz[i])), fill = lim.map((l, i) => (sz[i] * k) / l);
+    assert.ok(fill.filter((f) => f >= 0.95).length >= 2, `${id}: 상자를 채움 ${fill.map((f) => f.toFixed(2))}`);
+    assert.ok(Math.abs(a.min[1]) < 0.01 && Math.abs(a.min[0] + a.max[0]) < 0.02 && Math.abs(a.min[2] + a.max[2]) < 0.02, `${id}: 바닥 가운데가 원점 (${a.min.map((v) => v.toFixed(3))} ~ ${a.max.map((v) => v.toFixed(3))})`);
+  }
+  // 예약 자리에서 바꾼 것: 버터 정자는 공원 → 이웃 마을(공원은 연못 밖 2 m 빈자리 없음), 치즈 바퀴 풍차는 실물 비율 그대로 1.74 높이(1.72 × 1.8 · 2.4 판의 0.73 배)
+  assert.ok(!TOWN_PROPS.park_butter_gazebo && TOWN_PROPS.homes_butter_gazebo);
+  assert.ok(Math.abs(TOWN_PROPS.farm_cheese_windmill.h / 2.4 - 0.725) < 0.01);
+});
+
 test('마을 실물 × 성장: 가게 1~5단계 × 구역 0~3단계마다 소품 자리(GLB 최대 크기)가 마을 건물 · 장식과 3D 로 안 겹친다', () => {
   assert.ok(VILLAGE.all.length > 250 && Object.keys(VILLAGE.shopLv).join() === '1,2,3,4,5', '마을 실물 상자 (e8c4f24 에서 뽑음)');
   const WHEAT = new Set(['#f2d36b', '#e9c45a']);
@@ -687,7 +734,7 @@ function viewHidden(b, shapes) {
 const propBox3 = (p) => [...footBox({ ...p, foot: p.foot || p.fit }), p.y || 0, (p.y || 0) + p.h];
 const viewLevels = (id) => { const { metric, stages } = ZONE_STAGES[TOWN_PROPS[id].zone], need = stages.find((st) => st.props?.includes(id)).need; return ['1', '2', '3', '4', '5'].filter((l) => metric !== 'shopLv' || +l >= need); };
 
-test('화면 가림 0: 카메라(남쪽 위 55°) 쪽 마을 건물 · 지붕 · 나무 갓 · 파라솔에 소품이 숨지 않는다 — 소품마다 25% 이하, 정기 체크 2차 9종 · 07:20 3종 · 옮긴 소품 10% 이하', () => {
+test('화면 가림 0: 카메라(남쪽 위 55°) 쪽 마을 건물 · 지붕 · 나무 갓 · 파라솔에 소품이 숨지 않는다 — 소품마다 25% 이하, 정기 체크 2차 9종 · 07:20 3종 · 07:27 대기열 · 2차 대기열 12종 · 옮긴 소품 10% 이하', () => {
   // 보이는 가게 단계의 마을 상자를 다 합쳐서(가장 나쁜 경우) 잰다. 베이커리 구역은 건물 벽 · 지붕에 붙이는 소품이라 뺀다(위 3D 테스트와 같은 예외)
   const shapesFor = (id) => [...VILLAGE.all, ...viewLevels(id).flatMap((l) => VILLAGE.shopLv[l])].map(viewShape);
   const ids = Object.keys(TOWN_PROPS).filter((id) => TOWN_PROPS[id].zone !== 'bakery' && TOWN_PROPS[id].mount !== 'air');
@@ -695,7 +742,7 @@ test('화면 가림 0: 카메라(남쪽 위 55°) 쪽 마을 건물 · 지붕 ·
   const over = ids.filter((id) => hidden[id] > 0.25).map((id) => `${id} ${(hidden[id] * 100).toFixed(0)}%`);
   assert.deepEqual(over, [], '카메라 쪽 마을에 25% 넘게 가림');
   const STRICT = ['lot_cafe_sign', 'homes_cat_well', 'homes_cheese_lamp', 'shops_milk_planter', 'farm_flour_sacks', 'farm_egg_cart', 'farm_croissant_arch', 'farm_cheese_bed', 'farm_pretzel_fence',
-    'front_bread_bench', 'homes_post_sign', 'homes_cat_gate', 'park_paw_stones', 'station_bakery_kiosk', 'plaza_donut_parasol', 'park_paw_bridge', 'park_duck_boat'];
+    'front_bread_bench', 'homes_post_sign', 'homes_cat_gate', 'park_paw_stones', 'station_bakery_kiosk', 'plaza_donut_parasol', 'park_paw_bridge', 'park_duck_boat', ...NEW12];
   for (const id of STRICT) assert.ok(hidden[id] <= 0.1, `${id}: 가림 ${(hidden[id] * 100).toFixed(0)}% (10% 이하)`);
   // 옛 자리는 이 검사에 걸린다(검사가 실제로 잡는지): 파라솔 뒤 벤치 · 집 · 지붕 뒤 대문 · 우체국 간판 · 우물, 헛간 뒤 아치, 나무 뒤 치즈 화단
   const OLD = { front_bread_bench: { at: [-6.0, -4.1] }, homes_cat_gate: { at: [17.25, 7.8], foot: [3.0, 1.15], h: 2.4 }, homes_post_sign: { at: [11.5, 13.8] }, homes_cat_well: { at: [17.6, 13.7] },
@@ -705,6 +752,8 @@ test('화면 가림 0: 카메라(남쪽 위 55°) 쪽 마을 건물 · 지붕 ·
   const solid = ids.filter((id) => { const [w, d] = TOWN_PROPS[id].foot || TOWN_PROPS[id].fit; return w * d >= 0.3; });
   const pp = ids.map((id) => [id, viewHidden(propBox3(TOWN_PROPS[id]), solid.filter((j) => j !== id).map((j) => viewShape([...propBox3(TOWN_PROPS[j]).slice(0, 4), ...propBox3(TOWN_PROPS[j]).slice(4), '#prop'])))]).filter(([, f]) => f > 0.25);
   assert.deepEqual(pp.map(([id, f]) => `${id} ${(f * 100).toFixed(0)}%`), [], '소품끼리 화면 가림 25% 넘음');
+  // 새로 놓은 12종은 다른 소품에도 10% 이하로만 가린다(실측: 프레첼 아치 문 4%, 나머지 0%)
+  for (const id of NEW12) { const f = viewHidden(propBox3(TOWN_PROPS[id]), solid.filter((j) => j !== id).map((j) => viewShape([...propBox3(TOWN_PROPS[j]).slice(0, 4), ...propBox3(TOWN_PROPS[j]).slice(4), '#prop']))); assert.ok(f <= 0.1, `${id}: 소품에 가림 ${(f * 100).toFixed(0)}%`); }
 });
 
 /** 시드 고정으로 150초 걷기 (0.05초 × 3000, 2번마다 표본): onSample(w) 를 걷는 것마다 부른다 */
@@ -823,7 +872,7 @@ test('화면 예산 계산: 화면 밖은 안 그림 · 넘으면 먼 GLB 부터
   assert.deepEqual(planTownLOD(items, cam, W, H, { budget: 40000 }), p, '같은 화면이면 같은 결과(프레임마다 깜빡이지 않음)');
 });
 
-test('화면 예산 실측(노드): 실제 반입본 GLB 31개를 단순화(단계 0/1/2) · 후반 상태 소품 62종 + 바닥 교체로 화면비 4 × 줌 1 · 1.9 를 마을 끝까지 훑어 이 층 ≤ 95,000 · 원본 그대로면 넘는다', async () => {
+test('화면 예산 실측(노드): 실제 반입본 GLB 43개를 단순화(단계 0/1/2) · 후반 상태 소품 74종 + 바닥 교체로 화면비 4 × 줌 1 · 1.9 를 마을 끝까지 훑어 이 층 ≤ 95,000 · 원본 그대로면 넘는다', async () => {
   const THREE = await import('../www/vendor/three/three.module.js');
   const { readGLBScene } = await import('./fixtures/town_glb_node.mjs');
   const T = await import('../www/js/game/town_props.js');
@@ -833,13 +882,13 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 31개를 단순화(단�
   for (const id of manifest.ready) { const sc = readGLBScene(THREE, path.join(ROOT, 'www/assets/models', townPropFile(id))); glbs.set(id, sc); lods[id] = await L.buildTownLODs(THREE, sc); }
   for (const [id, t] of Object.entries(lods)) assert.ok(t[1] <= t[0] * 0.5 && t[2] <= t[1], `${id}: ${t.join(' / ')}`);
   const sum = (k) => Object.values(lods).reduce((n, t) => n + t[k], 0);
-  assert.equal(sum(0), 332269, '반입본 원본 합계 = 문서의 332,269 (정기 체크 2차까지 297,970 + 07:20 3종 34,299)'); assert.ok(sum(1) < 80000 && sum(2) < 36000, `단순한 판 합계 ${sum(1)} / ${sum(2)}`);
+  assert.equal(sum(0), 405739, '반입본 원본 합계 = 문서의 405,739 (07:20 3종까지 332,269 + 07:27 대기열 · 2차 대기열 12종 73,470)'); assert.ok(sum(1) < 105000 && sum(2) < 48000, `단순한 판 합계 ${sum(1)} / ${sum(2)}`);
   const kit = T.townPropKit(THREE);
   const { group } = T.buildTownProps(THREE, kit, Object.keys(TOWN_PROPS), glbs, TOWN_BASE.bakery_building.glbProps);
   const base = Object.keys(TOWN_BASE).map((id) => T.buildTownBase(THREE, id, glbs)).filter(Boolean);
   const lod = L.attachTownLOD(THREE, [...group.children, ...base]);
-  assert.equal(lod.items.length, 62 + 2, '소품 62 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수)');
-  assert.equal(lod.items.filter((x) => !x.fixed).length, 29 + 2, 'GLB 31개만 끄고 바꾼다, 코드 도형 33개는 고정 몫');
+  assert.equal(lod.items.length, 74 + 2, '소품 74 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수)');
+  assert.equal(lod.items.filter((x) => !x.fixed).length, 41 + 2, 'GLB 43개만 끄고 바꾼다, 코드 도형 33개는 고정 몫');
   const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN
   let before = 0, after = 0, views = 0;
   for (const ar of [4 / 3, 16 / 9, 19.5 / 9, 21 / 9]) for (const zoom of [1, 1.9]) {

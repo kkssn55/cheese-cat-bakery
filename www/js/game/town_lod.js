@@ -114,8 +114,10 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
       for (const lv of levels.slice(1)) {
         const prev = out[out.length - 1];
         const target = Math.max(3, Math.round((lv.tris * triCount(g)) / total)) * 3;
-        let res;
-        try { [res] = S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, lv.error, ['Prune']); } catch { res = null; }
+        const run = (err) => { try { return S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
+        let res = run(lv.error);
+        // 1 단계는 원본의 반 이하가 목표: UV 이음매가 많아 못 줄면(예: 시나몬 롤 전망대 52%) 오차 한도를 두 배로 한 번 더 — 더 작게 나온 쪽을 쓴다
+        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         if (!res || !res.length || res.length >= triCount(prev) * 3 * 0.9) { out.push(prev); continue; } // 거의 안 줄면 앞 단계 그대로
         const lg = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(g.attributes)) lg.setAttribute(k, a);

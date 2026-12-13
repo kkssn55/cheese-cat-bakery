@@ -384,6 +384,121 @@ const RECIPES = {
     P.ball(0, 1.17, 0.33, 0.03, '#a8693f');
   },
   homes_clothesline: (P) => { for (const x of [-0.9, 0.9]) P.post(x, 0, 1.4, WOOD_D, 0.04); P.block(0, 0, 1.8, 0.02, 0.02, CREAM, 1.35); [['#ffd36a', -0.45], ['#f59a8a', 0.05], ['#8fd4f2', 0.5]].forEach(([c, x]) => P.block(x, 0, 0.36, 0.03, 0.42, c, 0.92)); },
+  // ── Tripo 12-14 07:27 대기열 6종(Drive 22:36 UTC) · 2차 대기열 6종(Drive 22:58 UTC) 반입: GLB 를 못 읽을 때의 코드 도형, 실물 GLB 의 비율 · 자리 상자 그대로 ──
+  homes_butter_gazebo: (P) => { // 버터 정자: 둥근 받침 + 짙은 나무 기둥 넷 + 녹은 버터 지붕(흘러내린 방울) + 지붕 위 버터 덩어리 + 안 작은 탁자 — 실물 GLB 처럼 2.0 × 1.93 · 1.78 안
+    P.add(P.kitCyl, '#e8d6b0', [0, 0.05, 0], [0.95, 0.1, 0.92]);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.post(sx * 0.62, sz * 0.58, 1.12, '#6b4a34', 0.06, 0.1);
+    P.post(0, 0, 0.5, WOOD_D, 0.05, 0.1); P.add(P.kitCyl, WOOD, [0, 0.62, 0], [0.32, 0.05, 0.32]);
+    P.add(P.kitBall, '#ffd86a', [0, 1.3, 0], [0.98, 0.26, 0.94]);
+    for (const [x, z] of [[0.7, 0.55], [-0.75, 0.3], [0.2, -0.85], [-0.4, 0.78]]) P.add(P.kitBall, '#ffd86a', [x, 1.1, z], [0.08, 0.14, 0.08]);
+    P.block(0, 0, 0.56, 0.44, 0.24, '#fff0a0', 1.5);
+  },
+  homes_teapot_gazebo: (P) => { // 찻주전자 정자: 둥근 받침 + 크림 찻주전자 몸통(청록 띠 · 앞 짙은 문 · 옆 창) + 왼쪽 주둥이 · 오른쪽 손잡이 + 납작한 뚜껑 · 청록 꼭지 — 실물 GLB 처럼 2.0 × 1.56 · 1.35 안
+    P.add(P.kitCyl, '#e0a070', [0, 0.05, 0], [0.72, 0.1, 0.7]);
+    P.add(P.kitBall, '#fff2dc', [0, 0.56, 0], [0.66, 0.48, 0.64]);
+    P.add(P.kitCyl, '#5fb8b0', [0, 0.56, 0], [0.67, 0.06, 0.65]);
+    P.block(0, 0.6, 0.36, 0.08, 0.6, '#7a4a34', 0.1);
+    for (const s of [-1, 1]) P.ball(s * 0.42, 0.74, 0.44, 0.08, '#8fd4f2');
+    P.add(P.kitCyl, '#fff2dc', [-0.78, 0.72, 0], [0.09, 0.5, 0.09], [0, 0, 0.9]);
+    P.add(P.kitBall, '#5fb8b0', [0.72, 0.62, 0], [0.16, 0.26, 0.08]);
+    P.add(P.kitCyl, '#fff2dc', [0, 1.07, 0], [0.38, 0.07, 0.38]);
+    P.ball(0, 1.2, 0, 0.11, '#5fb8b0');
+  },
+  plaza_pancake_stage: (P) => { // 팬케이크 무대: 갈색 무대 + 앞(+z) 계단 + 뒤 팬케이크빛 아치 배경(시럽 · 버터) + 무대 위 팬케이크 탑 · 딸기 — 실물 GLB 처럼 2.0 × 1.87 · 1.44 안
+    P.block(0, -0.12, 1.96, 1.6, 0.24, '#9a6a44');
+    P.block(0, 0.8, 0.8, 0.26, 0.12, '#b88050');
+    P.block(0, -0.68, 1.5, 0.3, 0.75, '#f2c27a', 0.24);
+    P.add(P.kitCyl, '#f2c27a', [0, 0.98, -0.68], [0.75, 0.3, 0.45], [Math.PI / 2, 0, 0]);
+    for (const [x, h] of [[-0.45, 0.35], [-0.15, 0.22], [0.5, 0.3]]) P.block(x, -0.52, 0.1, 0.04, h, '#b5651d', 1.2 - h);
+    P.block(0.15, -0.52, 0.24, 0.05, 0.16, '#ffe58a', 1.18);
+    for (let i = 0; i < 3; i++) P.add(P.kitCyl, '#e8a85a', [0.1, 0.29 + i * 0.11, 0.1], [0.36, 0.1, 0.36]);
+    P.block(0.1, 0.1, 0.16, 0.16, 0.07, '#ffe58a', 0.56);
+    for (const s of [-1, 1]) P.ball(s * 0.7, 0.32, 0.45, 0.08, '#e8404a');
+  },
+  farm_cheese_windmill: (P) => { // 치즈 바퀴 풍차: 둥근 받침 + 노란 치즈 탑(구멍 무늬) + 치즈 바퀴 머리 + 앞(+z) 나무 날개 넷 + 옆 작은 치즈 집 — 실물 GLB 처럼 1.25 × 1.3 · 1.74 안
+    P.add(P.kitCyl, '#d9c7a0', [0, 0.04, 0], [0.5, 0.08, 0.5]);
+    P.add(P.kitCyl, '#ffd04a', [-0.08, 0.53, -0.05], [0.33, 0.9, 0.33]);
+    for (const [x, y, z] of [[0.15, 0.4, 0.2], [-0.3, 0.7, 0.15], [0.05, 0.8, 0.26]]) P.ball(x, y, z, 0.06, '#e0a82a');
+    P.add(P.kitCyl, '#ffc23a', [-0.08, 1.15, -0.05], [0.42, 0.34, 0.42]);
+    for (const r of [Math.PI / 4, -Math.PI / 4]) P.block(-0.08, 0.42, 0.14, 0.04, 0.84, WOOD, 0.88, [0, 0, r]);
+    P.ball(-0.08, 1.3, 0.45, 0.07, WOOD_D);
+    P.block(0.38, 0.38, 0.32, 0.32, 0.28, '#ffe08a');
+    P.add(P.kitCone, '#e0a030', [0.38, 0.38, 0.38], [0.24, 0.2, 0.24]);
+  },
+  farm_honey_beehive: (P) => { // 꿀단지 벌통: 받침 + 나무통 꿀단지(테 둘) + 입구 · 꿀 + 흘러내린 꿀 + 꿀 막대 + 받침 위 흰 꽃 셋 — 실물 GLB 처럼 1.0 × 0.97 · 0.98 안
+    P.add(P.kitCyl, '#c9b08a', [0, 0.04, 0], [0.48, 0.08, 0.46]);
+    P.add(P.kitBall, '#b8743a', [0, 0.44, 0], [0.38, 0.36, 0.38]);
+    for (const y of [0.3, 0.58]) P.add(P.kitCyl, '#8a5a32', [0, y, 0], [0.37, 0.03, 0.37]);
+    P.add(P.kitCyl, '#a0602a', [0, 0.8, 0], [0.22, 0.06, 0.22]);
+    P.add(P.kitCyl, '#f5b324', [0, 0.84, 0], [0.2, 0.04, 0.2]);
+    for (const [x, z] of [[0.2, 0.25], [-0.26, 0.15]]) P.add(P.kitBall, '#f5b324', [x, 0.66, z], [0.07, 0.14, 0.06]);
+    P.block(0.08, 0, 0.05, 0.05, 0.3, WOOD, 0.66, [0, 0, -0.35]);
+    for (const [x, z] of [[0.36, 0.3], [-0.36, 0.28], [0.3, -0.32]]) { P.ball(x, 0.12, z, 0.06, '#ffffff'); P.ball(x, 0.15, z, 0.025, '#ffd36a'); }
+  },
+  shops_pretzel_gate: (P) => { // 프레첼 아치 문: 나무 기둥 둘(받침) + 기둥 위 프레첼 반원 아치 + 가운데 프레첼 고리 둘 · 소금 + 오른쪽 기둥 작은 고양이 얼굴(작은 점눈) — 실물 GLB 처럼 2.4 × 0.68 · 1.43 안
+    for (const s of [-1, 1]) { P.block(s * 0.95, 0, 0.26, 0.26, 0.08, '#6b4a34'); P.block(s * 0.95, 0, 0.16, 0.16, 1.05, '#8a5a3a'); }
+    for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI; P.ball(Math.cos(a) * 0.95, 1.0 + Math.sin(a) * 0.3, 0, 0.12, '#c97a2e'); }
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; P.ball(s * 0.17 + Math.cos(a) * 0.15, 0.95 + Math.sin(a) * 0.15, 0.04, 0.05, '#b8682a'); }
+    for (const [x, y] of [[-0.5, 1.2], [0.1, 1.31], [0.6, 1.18]]) P.ball(x, y, 0.1, 0.02, '#ffffff');
+    P.ball(0.95, 0.72, 0.1, 0.09, '#ffd36a');
+    for (const s of [-1, 1]) P.add(P.kitCone, '#ffd36a', [0.95 + s * 0.05, 0.81, 0.1], [0.035, 0.06, 0.03]);
+    for (const s of [-1, 1]) P.ball(0.95 + s * 0.03, 0.73, 0.18, 0.01, '#4a3a30');
+  },
+  park_cinnamon_lookout: (P) => { // 시나몬 롤 전망대: 시나몬 롤 받침(갈색 · 크림 소용돌이) + 크림 탑 + 나선 나무 계단 + 둥근 난간 발코니 + 작은 방 · 주황 고깔 지붕 + 빈 깃발(글자 없음) — 실물 GLB 처럼 1.5 × 1.49 · 2.8 안
+    for (const [r, h, c] of [[0.7, 0.24, '#c98a54'], [0.55, 0.25, '#8a4a24'], [0.4, 0.26, '#f2dcb0'], [0.25, 0.27, '#8a4a24']]) P.add(P.kitCyl, c, [0, h / 2, 0], [r, h, r]);
+    P.add(P.kitCyl, '#f2dcb0', [0, 1.0, 0], [0.32, 1.5, 0.32]);
+    for (let i = 0; i < 8; i++) { const a = i * 0.8; P.block(Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0.24, 0.12, 0.05, WOOD, 0.3 + i * 0.17, [0, -a, 0]); }
+    P.add(P.kitCyl, WOOD, [0, 1.78, 0], [0.62, 0.06, 0.62]);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; P.post(Math.cos(a) * 0.58, Math.sin(a) * 0.58, 0.26, WOOD_D, 0.025, 1.81); }
+    P.add(P.kitCyl, '#f2dcb0', [0, 1.98, 0], [0.3, 0.36, 0.3]);
+    P.add(P.kitCone, '#c0602a', [0, 2.35, 0], [0.5, 0.4, 0.5]);
+    P.post(0, 0, 0.22, WOOD_D, 0.02, 2.53); P.block(0.09, 0, 0.16, 0.02, 0.1, CREAM, 2.65);
+  },
+  park_roll_cake_swing: (P) => { // 롤케이크 그네: 양쪽 A자 나무 다리 + 위 가로대 + 밧줄 둘 + 노란 롤케이크 의자(옆 크림 소용돌이) · 위 크림 — 실물 GLB 처럼 1.8 × 1.08 · 1.38 안
+    for (const s of [-1, 1]) for (const sz of [-1, 1]) P.block(s * 0.8, sz * 0.17, 0.08, 0.08, 1.32, WOOD, 0, [-sz * 0.26, 0, 0]);
+    P.add(P.kitCyl, WOOD_D, [0, 1.3, 0], [0.05, 1.7, 0.05], [0, 0, Math.PI / 2]);
+    for (const x of [-0.35, 0.35]) P.block(x, 0, 0.025, 0.025, 0.85, CREAM, 0.45);
+    P.add(P.kitCyl, '#f2c25a', [0, 0.38, 0], [0.18, 0.9, 0.18], [0, 0, Math.PI / 2]);
+    for (const s of [-1, 1]) { P.add(P.kitCyl, '#fff4dc', [s * 0.455, 0.38, 0], [0.13, 0.02, 0.13], [0, 0, Math.PI / 2]); P.add(P.kitCyl, '#c98a54', [s * 0.465, 0.38, 0], [0.06, 0.02, 0.06], [0, 0, Math.PI / 2]); }
+    for (const x of [-0.25, 0, 0.25]) P.ball(x, 0.58, 0, 0.06, CREAM);
+  },
+  park_strawberry_fountain: (P) => { // 딸기 케이크 분수: 분홍 받침 + 물 고리 + 2단 크림 케이크(분홍 크림 · 흘러내림) + 빨간 물줄기 기둥 + 꼭대기 작은 케이크 · 딸기 + 물방울 — 실물 GLB 처럼 1.4 × 1.39 · 1.44 안
+    P.add(P.kitCyl, '#f08a9a', [0, 0.05, 0], [0.68, 0.1, 0.67]);
+    P.add(P.kitCyl, '#6ccfe8', [0, 0.13, 0], [0.62, 0.06, 0.61]);
+    P.add(P.kitCyl, '#fff0e0', [0, 0.36, 0], [0.48, 0.42, 0.48]);
+    P.add(P.kitCyl, '#ff9fb0', [0, 0.6, 0], [0.5, 0.06, 0.5]);
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; P.add(P.kitBall, '#ff9fb0', [Math.cos(a) * 0.48, 0.5, Math.sin(a) * 0.48], [0.06, 0.1, 0.06]); }
+    P.add(P.kitCyl, '#fff0e0', [0, 0.8, 0], [0.3, 0.36, 0.3]);
+    P.add(P.kitCyl, '#ff9fb0', [0, 1.0, 0], [0.32, 0.05, 0.32]);
+    P.post(0, 0, 0.18, '#e04050', 0.04, 1.02);
+    P.add(P.kitCyl, '#fff0e0', [0, 1.24, 0], [0.14, 0.1, 0.14]);
+    P.ball(0, 1.34, 0, 0.07, '#e8404a');
+    for (const s of [-1, 1]) P.ball(s * 0.2, 1.1, 0, 0.04, '#8fdcf0');
+  },
+  plaza_waffle_bench: (P) => { // 와플 울타리 벤치: 짙은 나무 다리 넷 + 와플 좌판 + 크림 방석 + 와플 등받이(격자 무늬) — 실물 GLB 처럼 1.5 × 0.82 · 1.06 안
+    for (const x of [-0.6, 0.6]) for (const z of [-0.2, 0.22]) P.block(x, z, 0.08, 0.08, 0.36, WOOD_D);
+    P.block(0, 0.05, 1.45, 0.62, 0.1, '#f2b42a', 0.36);
+    P.block(0, 0.08, 1.3, 0.5, 0.08, CREAM, 0.46);
+    P.block(0, -0.3, 1.45, 0.12, 0.6, '#f2b42a', 0.44);
+    for (const x of [-0.45, -0.15, 0.15, 0.45]) P.block(x, -0.235, 0.04, 0.02, 0.56, '#c98a2a', 0.46);
+    for (const y of [0.62, 0.82]) P.block(0, -0.235, 1.35, 0.02, 0.04, '#c98a2a', y);
+  },
+  homes_muffin_mailbox: (P) => { // 블루베리 머핀 우체통: 나무 받침 · 기둥 + 파란 우체통 + 앞(+z) 빈 크림 이름판 · 빨간 점(글자 없음) + 청록 머핀 꼭대기 · 블루베리 — 실물 GLB 처럼 0.63 × 0.66 · 1.3 안
+    P.block(0, 0, 0.26, 0.26, 0.05, WOOD_D);
+    P.post(0, 0, 0.62, WOOD, 0.05, 0.05);
+    P.block(0, 0, 0.56, 0.6, 0.42, '#2f5fd0', 0.66);
+    P.block(0, 0.305, 0.3, 0.02, 0.1, CREAM, 0.82);
+    P.ball(-0.08, 0.87, 0.32, 0.03, '#e04050');
+    P.add(P.kitBall, '#4fb8b0', [0, 1.13, 0], [0.31, 0.15, 0.32]);
+    for (const [x, z] of [[0.1, 0.12], [-0.12, 0.05], [0.02, -0.14], [-0.05, 0.18]]) P.ball(x, 1.22, z, 0.045, '#3a3a9a');
+  },
+  homes_cupcake_topiary: (P) => { // 컵케이크 토피어리: 복숭아색 받침 컵 + 잎 크림 + 줄기 + 둥근 잎 공 + 꼭대기 빨간 체리 — 실물 GLB 처럼 0.61 × 0.61 · 1.0 안
+    P.add(P.kitCyl, '#e08a6a', [0, 0.15, 0], [0.24, 0.3, 0.24]);
+    P.add(P.kitBall, '#7cc060', [0, 0.36, 0], [0.29, 0.13, 0.29]);
+    P.post(0, 0, 0.2, '#8a5a3a', 0.035, 0.45);
+    P.ball(0, 0.78, 0, 0.17, '#6cb850');
+    P.ball(0, 0.95, 0, 0.05, '#e04050');
+  },
 };
 export const TOWN_RECIPES = Object.keys(RECIPES);
 
@@ -547,13 +662,46 @@ export function townGradeScene(scene, g, doc = globalThis.document) {
 }
 
 /**
+ * 무광 보정 (town.json matte[id]). 받은 GLB 중 거칠기 텍스처가 아주 매끈한 판(예: Tripo 찻주전자 정자, 거칠기 평균 0.09)은 마을 햇빛에 하얗게 번쩍인다.
+ * GLB 파일은 받은 그대로(바이트 일치) 두고, 읽을 때만 재질의 거칠기 · 금속 텍스처를 떼고 값 하나로 둔다(색 텍스처 · 노멀은 그대로).
+ * 값: { roughness: 0.4~1, metalness?: 0~0.3 (없으면 0), _note }. 범위 밖 · 모르는 키 · roughness 없음은 보정 안 함(경고 한 줄, 받은 재질 그대로).
+ */
+export const TOWN_MATTE_LIMITS = { roughness: [0.4, 1], metalness: [0, 0.3] };
+export function townMatteCheck(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return '무광 값이 객체가 아님';
+  if (v.roughness === undefined) return 'roughness 가 없음';
+  for (const [k, x] of Object.entries(v)) {
+    if (k.startsWith('_')) continue; // _note 같은 기록
+    const lim = TOWN_MATTE_LIMITS[k];
+    if (!lim) return `모르는 무광 키 ${k}`;
+    if (typeof x !== 'number' || !Number.isFinite(x) || x < lim[0] || x > lim[1]) return `${k} ${JSON.stringify(x)} 가 범위(${lim[0]}~${lim[1]}) 밖`;
+  }
+  return null;
+}
+/** 장면의 PBR 재질마다 거칠기 · 금속 텍스처를 떼고 값으로 둔다. 뗀 텍스처는 장면 어디서도 안 쓰면 푼다. 반환: 고친 재질 수 */
+export function townMatteScene(scene, v) {
+  const mats = new Set(), dropped = new Set();
+  scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) if (m?.isMeshStandardMaterial) mats.add(m); });
+  for (const m of mats) {
+    for (const k of ['roughnessMap', 'metalnessMap']) if (m[k]) { dropped.add(m[k]); m[k] = null; }
+    m.roughness = v.roughness; m.metalness = v.metalness ?? 0;
+    m.userData.townMatte = { roughness: m.roughness, metalness: m.metalness };
+    m.needsUpdate = true;
+  }
+  const used = new Set();
+  scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) for (const x of Object.values(m || {})) if (x?.isTexture) used.add(x); });
+  for (const t of dropped) if (!used.has(t)) t.dispose();
+  return mats.size;
+}
+
+/**
  * 3D 슬롯 읽기. town.json 의 ready 에 적은 소품만 GLB 를 받는다(meshopt 압축 포함).
- * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]], lods: { id: [단계 0 삼각형, 1, 2] }, graded: { id: 보정한 텍스처 수 } }. 실패는 모아서 경고 한 줄.
- * town.json grade[id] 가 있으면 읽은 뒤 색 텍스처를 보정한다(townGradeScene, 파일은 그대로).
+ * 반환: { glbs: Map(id → 장면), ready, loaded, failed: [[id, 이유]], lods: { id: [단계 0 삼각형, 1, 2] }, graded: { id: 보정한 텍스처 수 }, matte: { id: 무광으로 바꾼 재질 수 } }. 실패는 모아서 경고 한 줄.
+ * town.json grade[id] 가 있으면 읽은 뒤 색 텍스처를 보정한다(townGradeScene, 파일은 그대로). matte[id] 가 있으면 재질을 무광으로 둔다(townMatteScene, 파일은 그대로).
  * 받은 GLB 마다 화면 예산용 단순한 판(LOD, town_lod.js)을 한 번 만든다 — 못 만들면 단계 0 만(그래도 뷰 컬링 · 먼 것 숨기기로 예산을 지킨다).
  */
 export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
-  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {}, graded: {} };
+  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {}, graded: {}, matte: {} };
   let list, m;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
@@ -595,6 +743,12 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
         const why = townGradeCheck(g);
         if (why) console.warn(`${TOWN_WARN} ${id}: 색 보정 안 함 (${why}) → 받은 색 그대로`);
         else try { out.graded[id] = townGradeScene(gltf.scene, g); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 색 보정 실패 → 받은 색 그대로`, e); }
+      }
+      const mt = m.matte?.[id];
+      if (mt) {
+        const why = townMatteCheck(mt);
+        if (why) console.warn(`${TOWN_WARN} ${id}: 무광 보정 안 함 (${why}) → 받은 재질 그대로`);
+        else try { out.matte[id] = townMatteScene(gltf.scene, mt); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 무광 보정 실패 → 받은 재질 그대로`, e); }
       }
       try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
     } catch (e) {
