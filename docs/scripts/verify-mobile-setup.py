@@ -225,29 +225,30 @@ def check_cross_doc_consistency(expected_id: str, errors: list[str]) -> None:
     assert "viewport-fit=cover" in cap_txt
     assert "safe-area-inset-left" in cap_txt
 
-    # 2026-12-13 스타일 정정: 파스텔은 아이콘만, 캐릭터/인게임 전체 파스텔 고정 금지
+    # 2026-12-13 스타일 기준: 파스텔은 아이콘만, 점눈/작은 동공, 큰 눈알 금지, 매끈한 텍스처, 쇠맛/AI티 금지
     icon_txt = (DOCS_DIR / "icon-splash-spec.md").read_text(encoding="utf-8")
     assert "전체를 파스텔톤으로 고정하지 않습니다" in icon_txt
     assert "아이콘만 파스텔톤" in icon_txt
+    assert "큰 눈알 금지" in icon_txt and "매끈한 텍스처" in icon_txt
     assert "1920 × 1080" in icon_txt and "2868 × 1320" in icon_txt
 
-    ok("전 문서 번들 ID 일관성 · 가로형 고정 · Safe Area · 스타일 정정(아이콘만 파스텔) · 상대 링크 검증")
+    ok("전 문서 번들 ID 일관성 · 가로형 고정 · Safe Area · 스타일 규칙(아이콘만 파스텔/점눈/매끈한 텍스처) · 상대 링크 검증")
 
 
 def check_metadata_limits() -> None:
     ko_checks = [
         ("KO Title", "치즈냥 베이커리", 30),
-        ("KO Subtitle", "내 고양이와 키우는 3D 교감 힐링 빵집", 30),
-        ("KO Short Desc", "귀여운 아기 치즈냥을 3D로 쓰다듬고 알바생과 함께 느긋하게 키우는 가로형 힐링 고양이 베이커리 타이쿤!", 80),
-        ("KO Promo Text", "따뜻한 2.5D 베이커리 운영과 3D 교감 쓰다듬기까지! 강제 광고 없이 내 속도대로 즐기는 힐링 고양이 빵집, 지금 나만의 치즈냥을 만나보세요.", 170),
-        ("KO Keywords", "고양이,타이쿤,베이커리,빵집,힐링게임,고양이키우기,육성,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임", 100),
+        ("KO Subtitle", "내 고양이와 꾸미는 3D 교감 힐링 빵집", 30),
+        ("KO Short Desc", "주문 압박 없이 매장 꾸미고 아기 치즈냥을 3D로 쓰다듬는 반자동 힐링 고양이 베이커리 경영 시뮬레이션!", 80),
+        ("KO Promo Text", "따뜻한 2.5D 반자동 베이커리 꾸미기와 3D 교감 쓰다듬기, 원할 때만 즐기는 3분 주문 미니게임까지! 강제 광고 없이 내 속도대로 나만의 치즈냥을 키워보세요.", 170),
+        ("KO Keywords", "고양이,베이커리,빵집,경영시뮬,힐링게임,고양이키우기,꾸미기,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임", 100),
     ]
     en_checks = [
         ("EN Title", "Cheese Cat Bakery", 30),
-        ("EN Subtitle", "Cozy 3D Petting & Cat Tycoon", 30),
-        ("EN Short Desc", "Run a cozy 2.5D cat bakery & pet your adorable kitten in 3D. Calm idle tycoon!", 80),
-        ("EN Promo Text", "Bake with adorable kittens in a calm 2.5D bakery, pet your cat in 3D, visit friends' shops, and play at your own pace—with optional rewarded ads only.", 170),
-        ("EN Keywords", "cat,bakery,tycoon,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,decor,minigame", 100),
+        ("EN Subtitle", "Cozy Cat Bakery Decor & 3D Pet", 30),
+        ("EN Short Desc", "Relaxed semi-auto cat bakery decor sim, 3D kitten petting & 3-min mini-games!", 80),
+        ("EN Promo Text", "Decorate a calm 2.5D cat bakery with semi-auto earnings, pet your kitten in 3D, and play optional 3-minute oven mini-games—with optional rewarded ads only.", 170),
+        ("EN Keywords", "cat,bakery,decor,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,shop,minigame", 100),
     ]
     for label, text, limit in ko_checks + en_checks:
         assert len(text) <= limit, f"{label} exceeds limit ({len(text)} > {limit})"

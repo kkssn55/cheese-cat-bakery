@@ -1,6 +1,6 @@
 # Capacitor · Android/iOS 빌드 검증 & 앱 식별자 · 코드 감사 보고서 (v0.5.0)
 
-> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS/Android 가로형 힐링 고양이 타이쿤 앱**
+> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS/Android 가로형 힐링 고양이 베이커리 경영 시뮬레이션 앱**
 > **감사 기준 커밋**: `origin/main` @ `429d1ee` (v0.5.0) + **PR #11 `v0.6.0` (`88c6edb`) 대조 완료** (2026-12-13 재검증 완료 · 이슈 #2/#3 종료)
 > **연계 문서**: [열린 PR 병합 충돌 감사 · 순서 체크리스트](./pr-merge-coordination.md) · [출시 전 잔여 5건 선행 스펙](./release-remediation-specs.md)
 > **작업 방식**: `AGENTS.md` 규칙 준수 — PR #8 브랜치(`antigravity/mobile-qa-store-prep`)에 `docs/`만 갱신하며, 격리 워크트리(`origin/main`)와 CI 빌드 아티팩트 바이너리(`app-debug.apk`, `app-release.aab`)에서 실제 검증 수행.

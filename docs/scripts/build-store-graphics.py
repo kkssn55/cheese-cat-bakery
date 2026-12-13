@@ -22,11 +22,11 @@ FONT_PATH = REPO_ROOT / "www" / "assets" / "fonts" / "Jua-Regular.ttf"
 KEYART_PATH = REPO_ROOT / "www" / "assets" / "img" / "keyart.jpg"
 ICON_PATH = REPO_ROOT / "www" / "assets" / "img" / "icon.png"
 
-# 현재 저장소 내 16:9 고해상도(2560x1440) 스크린샷 4종 (이슈 #7 이후 최종 캡처 6컷으로 교체)
+# 현재 저장소 내 16:9 고해상도(2560x1440) 스크린샷 4종 (이슈 #7 최종 아트 및 신코어 UI 교체 전 임시본)
 PROVISIONAL_SHOTS = [
-    ("01_bakery", REPO_ROOT / "docs/screenshots/bakery.png", "내 손안의 따뜻한 2.5D 고양이 빵집"),
+    ("01_bakery", REPO_ROOT / "docs/screenshots/bakery.png", "압박 없이 꾸미고 키우는 2.5D 고양이 빵집"),
     ("02_cat_room", REPO_ROOT / "docs/screenshots/cat-room.png", "쓰다듬고 교감하는 나만의 아기 치즈냥"),
-    ("03_night", REPO_ROOT / "docs/screenshots/night.png", "알바생과 함께 느긋하게 키우는 힐링 베이커리"),
+    ("03_night", REPO_ROOT / "docs/screenshots/night.png", "반자동 수익과 알바생으로 느긋한 베이커리"),
     ("04_photo_mode", REPO_ROOT / "docs/screenshots/photo-mode.png", "소중한 순간을 기록하고 친구에게 자랑해요"),
 ]
 
@@ -76,7 +76,7 @@ def build_feature_graphic(out_path: Path) -> None:
     f_sub = load_font(28)
 
     # 상단 pill 배지 (textbbox 기준 자동 폭 계산)
-    badge_txt = "힐링 고양이 베이커리 타이쿤"
+    badge_txt = "힐링 고양이 베이커리 경영 시뮬"
     bb = draw.textbbox((0, 0), badge_txt, font=f_badge)
     bw = bb[2] - bb[0]
     draw.rounded_rectangle((tx, 104, tx + bw + 44, 148), radius=22, fill=(255, 212, 94, 255), outline=(150, 100, 74, 255), width=4)
