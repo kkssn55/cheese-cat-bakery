@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "breed": "siamese",
+  "placeholder": true,
+  "size": null,
+  "sheets": {
+    "16": null
+  },
+  "parts": {
+    "tail": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "body": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earL": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earR": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeL": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeR": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawL": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawR": {
+      "sheet": "16",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    }
+  }
+}
