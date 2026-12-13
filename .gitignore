@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.DS_Store
+__pycache__/
+*.pyc
+
+# 시크릿 — GitHub Actions Secrets 로만 관리
+.env
+.env.*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
