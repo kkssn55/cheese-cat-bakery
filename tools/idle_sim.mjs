@@ -10,6 +10,8 @@ import { BREADS } from '../www/js/data/breads.js';
 import { STAFF } from '../www/js/data/staff.js';
 import { SHOP_LEVELS, HELPERS, BOOST_MULT } from '../www/js/data/meta.js';
 import * as Rush from '../www/js/core/rush.js';
+import { MINI_COST, ENERGY_REGEN_SEC } from '../www/js/data/meta.js';
+import fs from 'node:fs';
 const { DEFAULTS: LIMITS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
 const NOON = new Date('2026-12-14T12:00:00+09:00').getTime(); // 월요일 낮: 상시 이벤트 없음
@@ -79,6 +81,7 @@ let hourCoins;
   ok('배율 공식 (레벨 · 꾸미기 · 직원 · 고양이 · 부스트)');
 }
 
+let rushStat, growthRate; // 7.5) 보상 곡선 표가 5.5 · 6 의 결과를 쓴다
 // 5.5) 오븐 러시 1분 밸런스: 플레이어 모델(톡 간격 · 반응 시간 · 탄 빵 실수)로 실제 규칙을 돌려 점수 분포를 본다
 //      기준: 보통 플레이어 한 판 ≈ RUSH_TYPICAL(120)점 = 틱 수익 120번 ≈ 15분 방치 수익(112틱). 젤리 문턱 · 상한과도 맞아야 한다.
 {
@@ -109,6 +112,7 @@ let hourCoins;
   assert.equal(Rush.rushGems(119), 0); assert.equal(Rush.rushGems(120), 1); assert.equal(Rush.rushGems(220), 3);
   assert.ok(stat.보통.p10 < 120 && stat.보통.p90 > 120 && stat.숙련.p90 < 220 && stat.완벽.med >= 220, '젤리 1개는 보통 플레이어가 반쯤, 3개는 아주 잘해야');
   assert.ok(stat.보통.stage >= 5, `1분 안에 스테이지가 충분히 오른다 (보통 ${stat.보통.stage})`);
+  rushStat = stat;
   ok('오븐 러시 1분 밸런스', Object.entries(stat).map(([n, v]) => `${n} ${v.med}점(${v.p10}~${v.p90})`).join(' · ') + ` · 최고 ${stat.완벽.max}`);
 }
 
@@ -143,6 +147,7 @@ let hourCoins;
   assert.ok(at.shop !== undefined && at.shop >= 30 * 60 && at.shop <= 3 * 3600, `가게 2단계 확장 ${mins(at.shop)} (30분~3시간)`);
   assert.ok(rate[3600] > 2 && rate[6 * 3600] > rate[3600], '시간이 지날수록 틱 수익이 커진다');
   ok('성장 속도', `첫 구매 ${mins(first)} · 화분 ${mins(at['decor:plant1'])} · 밀크 ${mins(at['staff:milk'])} · 크루아상 ${mins(at['bread:croissant'])} · 가게 2단계 ${mins(at.shop)}`);
+  growthRate = { 0: 1, ...rate };
   ok('틱 수익 변화', Object.entries(rate).map(([t, v]) => `${t / 60}분 ${v.toFixed(1)}`).join(' · '));
 }
 
@@ -161,5 +166,37 @@ let hourCoins;
   assert.ok(LIMITS.goldPerSec >= (peakTick / I.TICK_SEC) * 1.5, `goldPerSec ${LIMITS.goldPerSec} ≥ 최고 순간 수익 ${Math.round(peakTick / I.TICK_SEC)}/초 × 1.5`);
   assert.ok(LIMITS.goldBurst >= offline8 + rushMax, `goldBurst ${LIMITS.goldBurst} ≥ 오프라인 8시간×2 ${offline8} + 러시 ${Math.round(rushMax)}`);
   ok('최대 수익 vs 이상 감지 한도', `틱 최대 ${Math.round(peakTick)} · 오프라인 8h×2 ${offline8.toLocaleString()}`);
+}
+// 7.5) 오븐 러시 1분 보상 곡선: 반자동 기본 수입(8초당 1코인부터) 대비 60초 한 판 보상.
+//      1점 = 틱 수익 1번이라 보상이 성장과 같이 커진다. 기준: 보통 플레이어 한 판 ≈ 행동력 5(= 15분 회복)를 기다리는 동안의 방치 수익.
+//      --table 로 실행하면 docs/DESIGN.md 의 표(마크다운)를 출력한다. 문서의 표가 이 계산과 다르면 실패한다(코드가 기준).
+{
+  const ENERGY_SEC = MINI_COST * ENERGY_REGEN_SEC;                 // 한 판에 드는 행동력이 다시 차는 시간 (5 × 180초 = 15분)
+  const perMin = 60 / I.TICK_SEC, perRegen = ENERGY_SEC / I.TICK_SEC;
+  const pts = { 느긋: rushStat.느긋.med, 보통: rushStat.보통.med, 숙련: rushStat.숙련.med };
+  const label = (m) => (+m === 0 ? '시작' : m < 60 ? `${m}분` : `${m / 60}시간`);
+  const n1 = (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US'));
+  const rows = Object.entries(growthRate).map(([sec, tick]) => {
+    const unit = Math.max(1, tick); // ui/ovenrush.js rushUnit: 지금 틱 수익(이벤트 · 부스트 제외), 최소 1
+    return { at: label(sec / 60), tick, idleMin: tick * perMin, idleRegen: tick * perRegen, rush: Object.fromEntries(Object.entries(pts).map(([k, p]) => [k, Math.round(p * unit)])) };
+  });
+  const table = [
+    `| 플레이 시점 | 틱 수익 (8초마다) | 방치 1분 | 방치 15분 (행동력 5 회복) | 러시 60초 · 느긋 ${pts.느긋}점 | 보통 ${pts.보통}점 | 숙련 ${pts.숙련}점 |`,
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...rows.map((r) => `| ${r.at} | ${n1(r.tick)} | ${n1(r.idleMin)} | ${n1(r.idleRegen)} | ${n1(r.rush.느긋)} | ${n1(r.rush.보통)} | ${n1(r.rush.숙련)} |`),
+  ].join('\n');
+  if (process.argv.includes('--table')) console.log('\n' + table + '\n');
+  // 시작: 8초당 1코인, 보통 한 판 = 그 점수만큼 코인
+  assert.equal(rows[0].tick, 1); assert.equal(rows[0].rush.보통, pts.보통);
+  for (const r of rows) {
+    const vsRegen = r.rush.보통 / r.idleRegen, vsMin = r.rush.보통 / r.idleMin;
+    assert.ok(vsRegen >= 0.8 && vsRegen <= 1.4, `${r.at}: 보통 한 판 ÷ 방치 15분 = ${vsRegen.toFixed(2)} (0.8~1.4: 할 만하지만 방치를 압도하지 않음)`);
+    assert.ok(r.rush.숙련 / r.idleRegen <= 1.9, `${r.at}: 숙련 한 판도 방치 15분의 1.9배 이하`);
+    assert.ok(vsMin >= 10 && vsMin <= 25, `${r.at}: 1분 플레이가 방치 1분의 10~25배 (${vsMin.toFixed(1)}배)`);
+  }
+  for (let i = 1; i < rows.length; i++) assert.ok(rows[i].rush.보통 >= rows[i - 1].rush.보통, '보상은 성장과 함께 커진다');
+  const doc = fs.readFileSync(new URL('../docs/DESIGN.md', import.meta.url), 'utf8');
+  assert.ok(doc.includes(table), 'docs/DESIGN.md 의 "오븐 러시 1분 보상 곡선" 표가 계산과 같다 (node tools/idle_sim.mjs --table 로 다시 뽑아 붙인다)');
+  ok('오븐 러시 1분 보상 곡선', `보통 한 판 = 방치 ${(pts.보통 * I.TICK_SEC / 60).toFixed(1)}분어치 · 행동력 회복 15분 대비 ×${(pts.보통 / perRegen).toFixed(2)} (모든 성장 단계 같은 비율)`);
 }
 console.log('PASS');

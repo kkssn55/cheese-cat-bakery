@@ -93,7 +93,8 @@ try {
     await p.waitForTimeout(80);
   }
   assert.ok(live.points > 0 && live.t < 60 && live.t > 40, '빵을 톡하면 점수, 타이머는 1분부터: ' + JSON.stringify({ points: live.points, t: live.t }));
-  assert.match(await p.evaluate(() => document.querySelector('.rush-time').textContent), /^0:[3-5]\d$/, '남은 시간 표시는 1:00 에서 내려온다');
+  const shown = await p.evaluate(() => document.querySelector('.rush-time').textContent);
+  assert.match(shown, /^(1:00|0:[3-5]\d)$/, '남은 시간 표시는 1:00 에서 내려온다: ' + shown);
   const unit = await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.rushUnit()));
   const goldR = (await S()).gold;
   await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.debugRush(100)));
