@@ -45,14 +45,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (UI.closeLive()) return; // 열려 있는 말풍선은 바깥 탭으로 닫기만
   const r = canvas.getBoundingClientRect();
   handleTap(((e.clientX - r.left) / r.width) * VIEW.w - VIEW.ox, ((e.clientY - r.top) / r.height) * VIEW.h - VIEW.oy, {
-    upgrade: UI.openUpgrade, bakeMenu: UI.openBakeMenu, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
+    upgrade: UI.openUpgrade, rush: UI.openOvenRush, decor: UI.openDecor, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
     staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand, play: UI.playBubble, flyer: UI.openFlyer,
   });
 });
 
 let last = 0, saveT = 0, nudgeT = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // rAF 시각이 시작 시각보다 살짝 이를 수 있다
   last = now;
   if (!G.world.paused) { G.update(dt); updateProps3D(dt); }
   G.world.hintHidden = UI.isOpen();

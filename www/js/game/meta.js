@@ -173,7 +173,7 @@ export function refillEnergyWithGems() {
 // ── 미니게임 보상 ──
 /** score 0~1 (얼마나 잘했는지). 골드는 현재 가게 수익에 비례. */
 export function miniReward(game, score, raw) {
-  const gold = Math.round(Math.max(60, R.offlineRate(S) / Math.max(0.1, R.offlineEff(S)) * 240) * (0.3 + 0.7 * score));
+  const gold = Math.round(Math.max(20, R.offlineRate(S) * 240) * (0.3 + 0.7 * score)); // 지금 수익 4분어치 기준
   const gems = score >= 0.85 ? 3 : score >= 0.5 ? 1 : 0;
   const best = (S.mini.best[game] || 0) < raw;
   if (best) S.mini.best[game] = raw;
@@ -193,7 +193,7 @@ export function claimGoal() {
   const st = goalState();
   if (!st.done) return null;
   S.goal.i++;
-  S.goal.base = S.stats.sold;
+  S.goal.base = S.stats.visits;
   grant(st.def.reward, 'goal:' + st.def.id);
   sfx.coin();
   emit('goal', S.goal.i);

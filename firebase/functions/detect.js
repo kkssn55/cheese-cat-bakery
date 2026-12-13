@@ -2,8 +2,8 @@
 // prev/next = users/{uid}.sum 요약 { gold, gems, earned, sold, shopLv, catLv, paid }, dtSec = 두 저장 사이의 서버 시간 차.
 // 기준은 넉넉하게 잡아 정상 플레이를 건드리지 않는다. 숫자는 운영하면서 config/live.limits 로 덮어쓴다.
 const DEFAULTS = {
-  goldPerSec: 4000,     // 최고 단계 가게 + 부스트 + 이벤트의 순간 수익 상한보다 넉넉하게
-  goldBurst: 600000,    // 오프라인 보상 2배 · 미니게임 등 한 번에 들어오는 몫
+  goldPerSec: 4000,     // 최고 단계 가게 + 부스트 + 이벤트의 반자동 순간 수익 상한보다 넉넉하게 (tools/idle_sim.mjs)
+  goldBurst: 4000000,   // 오프라인 정산(8시간 상한) 2배 + 오븐 러시 등 한 번에 들어오는 몫 (tools/idle_sim.mjs 가 최대치와 비교)
   gemsFreePerDay: 400,  // 결제 없이 하루에 모을 수 있는 젤리 상한(출석 · 미션 · 패스 · 광고 · 미니게임)
   soldPerSec: 6,
 };

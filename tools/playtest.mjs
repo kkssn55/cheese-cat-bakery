@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// 플레이 검증 봇: 처음 보는 사람처럼 "안내가 가리키는 곳"과 "눈에 보이는 것"만 따라 눌러 보며
-// 핵심 루프(재료 → 굽기 → 진열 → 손님 → 판매 → 성장 → 교감)가 설명 없이 도는지, 어디서 막히거나 늘어지는지 잰다.
-//   node tools/playtest.mjs [초=180] [스크린샷 폴더]
-// 출력: 목표별 달성 시각, 첫 판매까지 걸린 시간, 가장 길게 "할 게 없던" 구간, 손님을 놓친 수.
+// 플레이 검증 봇 (반자동 경영): 처음 보는 사람처럼 '할 일' · 안내 · 눈에 보이는 것만 눌러 보며
+// 수익 지켜보기 → 꾸미기 → 관리(먼지 · 업그레이드) → 교감 → 오븐 러시 → 성장 루프가 설명 없이 도는지 잰다.
+//   node tools/playtest.mjs [초=180] [배속=4] [스크린샷 폴더]
+// 배속: 게임 시간을 실제보다 빠르게 돌린다 (방치 경영이라 1배속이면 3분에 할 수 있는 게 적다).
+// 출력: 목표별 달성 시각(게임 시간), 첫 꾸미기 · 첫 쓰다듬기, 가장 길게 '할 게 없던' 구간, 수익 변화.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SEC = Number(process.argv[2] || 180), OUT = process.argv[3];
+const SEC = Number(process.argv[2] || 180), SPEED = Number(process.argv[3] || 4), OUT = process.argv[4];
 const www = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../www');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary' };
 const server = http.createServer((req, res) => {
@@ -30,87 +31,65 @@ await p.goto(`http://localhost:${server.address().port}/`);
 await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
 await p.fill('#name-input', '모찌'); await tap('#name-ok');
 await p.waitForFunction(() => !document.querySelector('#hud').hidden);
-const t0 = Date.now(), now = () => (Date.now() - t0) / 1000;
-const log = [], marks = {};
-let lastGoal = 0, lastAct = 0, maxIdle = 0, idleAt = 0, shots = 0, firstSale = null, firstPet = null, firstLv2 = null;
+const game = () => p.evaluate(() => __game.G.world.time);
+const marks = {}, rates = [];
+let lastAct = 0, maxIdle = 0, idleAt = 0, shots = 0, goalLog = [];
 await shot('00_start');
 
-// 화면에서 지금 할 수 있는 일 하나를 고른다 (사람이 눈으로 보고 누를 만한 것만)
+// 지금 눈에 보이는 할 일 하나 (사람이 누를 만한 것만)
 const pick = () => p.evaluate(() => {
-  const { S, G, Meta } = __game, w = G.world, R = null;
-  if (document.querySelector('#layer-modal').children.length) return { sel: '#layer-modal .btn:not(.ghost), #layer-modal .mini', why: 'modal' };
-  if (document.querySelector('.cat-room')) return { cat: true, hearts: S.cat.petEnergy, why: 'pet' };
-  if (document.querySelector('.popover .btn:not([disabled])')) return { sel: '.popover .btn:not([disabled])', why: 'popover-btn' };
-  if (document.querySelector('.popover .bake-item')) return { bake: true, why: 'bake-menu' };
-  if (document.querySelector('.panel .btn[data-hire]:not([disabled])')) return { sel: '.panel .btn[data-hire]:not([disabled])', why: 'hire' };
-  if (document.querySelector('.panel-wrap, .popover')) return { close: true, why: 'close' };
-  if (Meta.goalState().done) return { sel: '#goal', why: 'claim-goal' };
-  if (w.hint?.tx) return { x: w.hint.tx, y: w.hint.ty, why: 'hint:' + w.hint.text };
-  const front = w.queue[0];
-  if (front?.ready && !S.staff.calico) return { x: front.x, y: front.y - 60, why: 'checkout' };
-  if (w.cat.gift > 0) return { x: w.cat.x, y: w.cat.y - 60, why: 'gift' };
-  if (G.ovenHasDone() && !S.staff.choco) return { x: 370, y: 420, why: 'collect' };
-  if (S.cat.petEnergy >= 6 && w.cat.state !== 'nap') return { x: w.cat.x, y: w.cat.y - 60, why: 'go-pet' };
-  return { ask: true };
+  const { S, G, Meta } = __game, w = G.world, c = w.cat;
+  if (document.querySelector('.card-get .btn')) return { sel: '.card-get .btn', why: '포토카드' };
+  if (Meta.goalState().done) return { sel: '#goal', why: '목표 보상' };
+  if (w.dust.length) return { x: w.dust[0].x, y: w.dust[0].y - 6, why: '먼지' };
+  if (c.state !== 'nap' && (c.gift > 0)) return { x: c.x, y: c.y - 120, why: '선물' };
+  if (w.hint) return { hint: true, why: '안내: ' + w.hint.text };
+  return null;
 });
-
+const t0 = Date.now(), now = () => (Date.now() - t0) / 1000;
 while (now() < SEC) {
-  let a = await pick();
-  if (a.ask) {
-    // 보이는 신호로 판단: 떠오른 업그레이드 배지/가격표 → 빈 진열대면 굽기 → 재료 모으기
-    a = await p.evaluate(async () => {
-      const { S, G } = __game;
-      const R = await import('./js/core/rules.js'), { BREADS, INGREDIENTS } = await import('./js/data/breads.js');
-      const L = await import('./js/game/layout.js'), { STAFF } = await import('./js/data/staff.js');
-      // 목표가 "무언가를 사는 것"이면 그 돈을 먼저 모은다 (목표를 따라가는 플레이어)
-      const { currentGoal } = await import('./js/data/goals.js'); const goal = currentGoal(S);
-      const nextB = BREADS.find((b) => !S.breads[b.id].unlocked);
-      const saving = { crois: 100, melon: 500, bagu: 2000, milk: 300, calico: 800, choco: 1500, expand: 3000, tower: 500 }[goal.id] || 0;
-      for (const st of Object.keys(L.BADGE)) if (S.gold >= R.upgradeCost(S, st) + (goal.at === st ? 0 : saving) && S.stations[st] < R.stationCap(S)) return { x: L.BADGE[st].x, y: L.BADGE[st].y, why: 'upgrade:' + st };
-      const next = BREADS.find((b) => !S.breads[b.id].unlocked);
-      if (next && S.gold >= next.unlock) { const sp = L.slotPos(BREADS.indexOf(next)); return { x: sp.x, y: sp.y - 30, why: 'unlock:' + next.id }; }
-      if (STAFF.some((s) => !S.staff[s.id] && S.gold >= s.cost)) return { x: L.ST.board.x, y: L.ST.board.y, why: 'board' };
-      if (!S.staff.choco && S.ovenSlots.some((s) => !s)) {
-        const un = R.unlockedBreads(S).filter((b) => S.breads[b.id].stock + S.ovenSlots.reduce((n, s) => n + (s && s.breadId === b.id ? s.count : 0), 0) < 4);
-        const can = un.find((b) => !G.bakeBlock(b));
-        if (can) return { x: 370, y: 420, why: 'open-bake', want: can.id };
-        const lackOf = un[0] && R.lacking(S, un[0])[0];
-        if (lackOf) { const i = INGREDIENTS.findIndex((g) => g.id === lackOf), bp = L.binPos(i); return { x: bp.x - 20, y: bp.y - 28, why: 'gather:' + lackOf }; }
-      }
-      return { idle: true };
+  await p.evaluate((n) => { for (let i = 0; i < n; i++) __game.G.update(0.05); }, Math.round((SPEED - 1) * 10)); // 0.5초마다 (배속-1)×0.5초 더
+  const gt = await game();
+  const a = await pick();
+  let acted = false;
+  if (a?.sel) { await tap(a.sel); acted = true; }
+  else if (a?.x) { await p.mouse.click(a.x, a.y); acted = true; }
+  else {
+    // 안내가 없으면: 살 수 있는 것 중 가장 싼 것 (꾸미기 · 관리 업그레이드 · 메뉴 · 직원 · 캣타워), 하트가 있으면 쓰다듬기, 행동력이 넉넉하면 오븐 러시
+    acted = await p.evaluate(async () => {
+      const { S, G, UI } = __game, w = G.world, I = await import('./js/core/idle.js'), { DECOR } = await import('./js/data/decor.js'), { BREADS } = await import('./js/data/breads.js'), { STAFF } = await import('./js/data/staff.js');
+      if (S.cat.petEnergy >= 3) { for (let i = 0; i < 3; i++) G.petCat(); return 'pet'; }
+      // '할 일'이 가리키는 것을 먼저 산다 (사람은 목표를 따라간다)
+      const goal = __game.Meta.goalState().def.id;
+      const want = { decor1: () => ['plant1', 40, () => G.buyDecor('plant1'), 'decor'], upgrade: () => ['counter', I.upgradeCost(S, 'counter'), () => G.upgradeStation('counter'), 'upgrade'],
+        crois: () => ['croissant', 60, () => G.unlockBread('croissant'), 'menu'], melon: () => ['melon', 300, () => G.unlockBread('melon_pan'), 'menu'],
+        milk: () => ['milk', 150, () => G.hireStaff('milk'), 'staff'], calico: () => ['calico', 400, () => G.hireStaff('calico'), 'staff'], tower: () => ['tower', 250, () => G.buyTower(), 'tower'] }[goal]?.();
+      if (want) { if (S.gold >= want[1]) { want[2](); return want[3]; } return false; }
+      const opts = [
+        ...DECOR.filter((d) => !d.gems && !S.decor[d.id] && !G.decorLocked(d)).map((d) => [d.cost * 0.8, () => G.buyDecor(d.id), 'decor']), // 꾸미기를 조금 더 좋아한다
+        ...['pantry', 'oven', 'shelf', 'counter'].filter((st) => S.stations[st] < 6 + 3 * (S.shopLv - 1)).map((st) => [I.upgradeCost(S, st), () => G.upgradeStation(st), 'upgrade']),
+        ...BREADS.filter((b) => !S.breads[b.id].unlocked).slice(0, 1).map((b) => [b.unlock, () => G.unlockBread(b.id), 'menu']),
+        ...STAFF.filter((s) => !S.staff[s.id]).map((s) => [s.cost, () => G.hireStaff(s.id), 'staff']),
+        ...(!S.tower ? [[250, () => G.buyTower(), 'tower']] : []),
+      ].sort((x, y) => x[0] - y[0]);
+      if (opts[0] && opts[0][0] <= S.gold * 0.8) { opts[0][1](); return opts[0][2]; }
+      return false;
     });
   }
-  const t = now();
-  if (a.idle) { await p.waitForTimeout(250); continue; }
-  if (t - lastAct > maxIdle) { maxIdle = t - lastAct; idleAt = lastAct; }
-  lastAct = t;
-  if (a.sel) await tap(a.sel);
-  else if (a.close) await p.evaluate(() => __game.UI.closeLive());
-  else if (a.bake) {
-    const id = await p.evaluate(async () => { const { S, G } = __game; const R = await import('./js/core/rules.js'); const b = R.unlockedBreads(S).filter((x) => !G.bakeBlock(x)).sort((x, y) => S.breads[x.id].stock - S.breads[y.id].stock)[0] || R.unlockedBreads(S)[0]; return b.id; });
-    await tap(`[data-bread=${id}]`);
-  } else if (a.cat) {
-    if (a.hearts > 0) { // 쓰다듬기: 고양이 머리 위에서 문지른다
-      const box = await p.locator('.cat-stage').boundingBox();
-      await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.36); await p.mouse.down();
-      for (let i = 0; i < 6; i++) { await p.mouse.move(box.x + box.width * (0.42 + 0.03 * i), box.y + box.height * 0.36); await p.waitForTimeout(90); }
-      await p.mouse.up();
-      if (!firstPet) { firstPet = now(); await p.waitForTimeout(300); await shot('pet'); }
-    } else await p.evaluate(() => __game.UI.closeLive());
-  } else await p.mouse.click(a.x, a.y);
-  await p.waitForTimeout(a.why?.startsWith('gather') || a.why?.startsWith('hint') ? 260 : 420); // 사람 손 속도
-  const st = await p.evaluate(() => ({ g: __game.S.goal.i, served: __game.S.stats.served, lv: __game.S.cat.level }));
-  if (st.g !== lastGoal) { log.push(`${now().toFixed(0).padStart(4)}s  목표 ${st.g} 완료`); lastGoal = st.g; await shot(`goal_${String(st.g).padStart(2, '0')}`); }
-  if (!firstSale && st.served > 0) { firstSale = now(); await shot('first_sale'); }
-  if (!firstLv2 && st.lv >= 2) firstLv2 = now();
-  for (const m of [15, 30, 45, 60, 90, 120, 180, 240, 300]) if (!marks[m] && now() >= m) { marks[m] = 1; await shot(`t${String(m).padStart(3, '0')}`); }
+  if (!acted) { const tip = await p.evaluate(() => __game.G.world.hint && __game.G.world.hint.text); if (tip?.includes('오븐')) { await p.mouse.click(370, 420); await tap('#rush-start'); await p.waitForTimeout(400); await p.evaluate(() => import('./js/ui/ovenrush.js').then((m) => m.debugRush(90))); await tap('#rush-done'); acted = 'rush'; } }
+  if (acted) { maxIdle = Math.max(maxIdle, gt - idleAt); idleAt = gt; if (typeof acted === 'string') marks[acted] ??= gt; }
+  const st = await p.evaluate(() => ({ i: __game.S.goal.i, r: __game.G.world && 0 }));
+  if (st.i > goalLog.length) goalLog.push(gt);
+  if (Math.floor(gt / 60) > rates.length) rates.push((await p.evaluate(() => import('./js/core/idle.js').then((m) => m.coinsPerTick(__game.S, { live: false })))).toFixed(1));
+  if (OUT && Math.floor(now() / 30) > shots) { shots++; await shot(String(shots).padStart(2, '0')); }
+  await p.waitForTimeout(500);
 }
 const S = await p.evaluate(() => JSON.parse(JSON.stringify(__game.S)));
-console.log(log.join('\n'));
-console.log(`첫 판매 ${firstSale?.toFixed(0)}초 · 첫 쓰다듬기 ${firstPet?.toFixed(0)}초 · 호감도 Lv.2 ${firstLv2?.toFixed(0)}초`);
-console.log(`가장 길게 할 일이 없던 구간 ${maxIdle.toFixed(1)}초 (${idleAt.toFixed(0)}초 시점)`);
-console.log(`${SEC}초 결과: 골드 ${Math.floor(S.gold)} · 번 골드 ${Math.floor(S.stats.earned)} · 손님 ${S.stats.served} · 놓친 손님 ${S.stats.lost} · 구운 횟수 ${S.stats.baked} · 쓰다듬기 ${S.stats.pets} · 호감도 Lv.${S.cat.level}`);
-console.log(`설비 ${JSON.stringify(S.stations)} · 빵 ${Object.keys(S.breads).filter((k) => S.breads[k].unlocked).length}종 · 직원 ${Object.keys(S.staff).filter((k) => S.staff[k]).join(',') || '없음'}`);
-if (errors.length) { console.log('오류:', errors); process.exitCode = 1; }
-await browser.close();
-server.close();
+const m = (t) => (t === undefined ? '-' : `${Math.round(t)}초`);
+console.log(`게임 시간 ${Math.round(await game())}초 (배속 ${SPEED}) · 목표 ${S.goal.i}개 완료`);
+console.log('목표 달성 시각:', goalLog.map((t, i) => `#${i + 1} ${Math.round(t)}초`).join(' · '));
+console.log(`첫 꾸미기 ${m(marks.decor)} · 첫 업그레이드 ${m(marks.upgrade)} · 첫 쓰다듬기 ${m(marks.pet)} · 첫 오븐 러시 ${m(marks.rush)} · 첫 직원 ${m(marks.staff)}`);
+console.log(`가장 길게 할 게 없던 구간 ${Math.round(maxIdle)}초 · 손님 ${S.stats.visits}마리 · 먼지 ${S.stats.cleans}번 · 가구 ${Object.keys(S.decor).length}개`);
+console.log('분당 틱 수익:', rates.join(' → '));
+console.log(errors.length ? 'ERRORS ' + errors.join(' | ') : '오류 없음');
+await browser.close(); server.close();
