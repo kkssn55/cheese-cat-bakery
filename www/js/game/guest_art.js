@@ -1,8 +1,8 @@
-// 손님 파츠 시트(27~42) 로더. 반입된 손님만 파츠 PNG 를 읽어 한 장의 손님 그림으로 조립한다.
+// 손님 파츠 시트(27~43) 로더. 반입된 손님만 파츠 PNG 를 읽어 한 장의 손님 그림으로 조립한다.
 // - assets/img/guests/guests.json 의 ready 가 비어 있으면(지금 저장소 상태) 아무것도 읽지 않는다 → 지금 손님 그대로.
 // - 목록에 적은 손님의 rig.json · 파츠 PNG 중 하나라도 없거나 깨지면 그 손님만 빠지고(토끼는 기존 그림 유지),
 //   이유를 모아 콘솔 경고 한 줄로 남긴다. 게임은 멈추지 않는다.
-// 파일 규칙 · rig.json 형식 · 검수 기준: docs/3D_PROPS.md "손님 파츠 시트 (27~42)". 검사 도구: tools/check_guest_parts.mjs
+// 파일 규칙 · rig.json 형식 · 검수 기준: docs/3D_PROPS.md "손님 파츠 시트 (27~43)". 검사 도구: tools/check_guest_parts.mjs
 import { GUEST_SHEET_BY_ID, GUEST_REQUIRED_PARTS, GUEST_MAX_SIDE, GUEST_NAME } from '../data/guest_sheets.js';
 import { CUSTOMERS, CUSTOMER_BY_ID } from '../data/customers.js';
 
