@@ -1,0 +1,203 @@
+{
+  "status": "simulation_only",
+  "refs": {
+    "pacing": "f185d9d",
+    "season": "6c04e1d",
+    "game": "0972503",
+    "social": "0fc4b53"
+  },
+  "baseline": {
+    "core": {"tickSec":8,"base":1,"offlineMinSec":60,"offlineMaxSec":28800,"cleanDecaySec":10800,"dirtyFloor":0.75,"shopStep":0.5,"stationStep":0.12,"menuStep":0.15,"energyCap":30,"regenSec":180,"rushCost":5,"rushSec":60,"rushMax":500,"brunch":1.3,"scoreMedians":{"relaxed":101,"typical":127,"skilled":172,"perfect":247},"rushGemThresholds":[[220,3],[120,1]],"unlockGoalCounts":{"shop":5,"events":6,"mini":8,"social":8,"expand":8,"helpers":8}},
+    "season": {"days":30,"startWeekdayISO":1,"onlineSec":600,"sessionHour":15,"offlineSec":28800,"firstDay":0,"visits":20,"pets":10,"cleans":0,"passXpPerSale":1,"attendanceXp":20,"rushXp":20,"goalGems":5,"goalGold":[30,30,20,40,40,60,60,100],"goal6":"rush_or_rearrange"},
+    "pass": [{"free":{"gold":500},"paid":{"gems":50}},{"free":{"energy":10},"paid":{"gold":3000}},{"free":{"gems":5},"paid":{"gems":50}},{"free":{"gold":1500},"paid":{"energy":30}},{"free":{"gems":10},"paid":{"gems":80}},{"free":{"gold":4000},"paid":{"gold":15000}},{"free":{"energy":20},"paid":{"gems":80}},{"free":{"gems":10},"paid":{"gold":40000}},{"free":{"gold":10000},"paid":{"gems":120}},{"free":{"gems":20},"paid":{"theme":"starnight","gems":150}}],
+    "passXp": 100,
+    "attendance": [{"gold":300},{"gems":10},{"energy":15},{"gold":1500},{"gems":20},{"energy":30},{"gems":50}],
+    "missions": [{"id":"visit","goal":20,"xp":40,"gems":10},{"id":"pet","goal":10,"xp":30,"gems":5},{"id":"rush","goal":1,"xp":30,"gems":5},{"id":"clean","goal":5,"xp":30,"gems":5}],
+    "eventProposal": {"name":"우리 가게 첫 앨범","trigger":"distinct_attended_days","milestones":[[4,20,"paw_stamp"],[9,25,"bread_sticker"],[15,30,"album_frame"],[21,35,"season_cover"]]},
+    "gemBasket": [{"id":"star","gems":900,"minShop":3,"crew":0.35},{"id":"strawberry","gems":300,"minShop":1,"crew":0}],
+    "multipliers": {"weekend":1.3,"happy":1.2,"brunch":1.3},
+    "rushMainRatioCandidate": 0.25,
+    "purchases": [[0,"plant1",40,"decor",0.05,1],[0,"counter2",30,"station",1,1],[0,"croissant",60,"menu",1,1],[0,"rug1",70,"decor",0.06,1],[0,"frame1",120,"decor",0.05,1],[1,"milk",150,"crew",0.2,1],[2,"shop2",1200,"shop",1,1],[3,"latte",1500,"crew",0.15,2],[4,"melon_pan",300,"menu",1,1],[5,"calico",400,"crew",0.25,1],[6,"tower",250,"neutral",0,1],[7,"shop3",6000,"shop",1,2],[8,"mocha",4000,"crew",0.2,2],[9,"plant2",600,"decor",0.07,1],[10,"choco",900,"crew",0.3,1],[11,"baguette",1200,"menu",1,1],[12,"berry",9000,"crew",0.1,3],[13,"rug2",1500,"decor",0.09,1],[14,"shop4",25000,"shop",1,3],[15,"frame2",2400,"decor",0.07,1],[16,"choco_donut",4000,"menu",1,1],[17,"menu1",260,"decor",0.08,1],[18,"mint",20000,"crew",0.25,4],[19,"cushion1",400,"decor",0.06,1],[20,"cushion2",3800,"decor",0.08,1],[21,"shop5",80000,"shop",1,4],[23,"vase1",900,"decor",0.07,1],[25,"strawberry_cake",12000,"menu",1,1],[28,"garland1",5200,"decor",0.08,1]]
+  },
+  "social": {
+    "offline": 0.05,
+    "gems": 2,
+    "gemsCooldownSec": 172800,
+    "visits": 3,
+    "visitSec": 40,
+    "perVisitMax": 300,
+    "visitRatio": 0.01,
+    "energy": false
+  },
+  "candidates": {
+    "threeRuns": 3,
+    "bands": [
+      [
+        120,
+        100
+      ],
+      [
+        220,
+        50
+      ],
+      [
+        500,
+        10
+      ]
+    ],
+    "weights": [
+      100,
+      85,
+      65,
+      45,
+      30,
+      20
+    ]
+  },
+  "validation": {
+    "zone": "Asia/Seoul",
+    "durationSec": 60,
+    "finishMinSec": 60,
+    "finishMaxSec": 180,
+    "cooldownAfterFinishSec": 10,
+    "minStartGapSec": 70,
+    "daily": 6,
+    "rollingHour": 6,
+    "oneOpenTicket": true,
+    "maxPoints": 500,
+    "peakTick": 568.588175925,
+    "reviewScore": 320,
+    "reviewCount": 3,
+    "reviewLast": 6,
+    "reviewInvalid": 3,
+    "reviewWindowSec": 600,
+    "retentionDays": 35
+  },
+  "fixtures": {
+    "season": {
+      "free": [
+        0,
+        0,
+        1763131,
+        940,
+        9,
+        7,
+        27
+      ],
+      "one": [
+        30,
+        62949,
+        1821181,
+        1120,
+        6,
+        6,
+        23
+      ],
+      "three": [
+        90,
+        192156,
+        1853149,
+        1180,
+        4,
+        6,
+        21
+      ],
+      "brunch": [
+        180,
+        700284,
+        1918080,
+        1270,
+        3,
+        5,
+        20
+      ],
+      "maximum": [
+        180,
+        2171538,
+        2046304,
+        1630,
+        3,
+        3,
+        15
+      ],
+      "oneCap": [
+        30,
+        62836,
+        1821181,
+        1120,
+        6,
+        6,
+        23
+      ],
+      "threeCap": [
+        88,
+        191789,
+        1853149,
+        1178,
+        5,
+        6,
+        21
+      ],
+      "brunchCap": [
+        146,
+        471189,
+        1884814,
+        1236,
+        4,
+        5,
+        20
+      ],
+      "maximumCap": [
+        59,
+        470913,
+        1883712,
+        1267,
+        5,
+        5,
+        20
+      ]
+    },
+    "social": {
+      "combined": [
+        1893291,
+        970,
+        1775413,
+        0,
+        6,
+        27
+      ],
+      "oneView": [
+        2023699,
+        1150,
+        1838905,
+        63561,
+        6,
+        22
+      ],
+      "threeView": [
+        2186356,
+        1210,
+        1869631,
+        193866,
+        6,
+        20
+      ],
+      "brunchView": [
+        2743787,
+        1300,
+        1918080,
+        700284,
+        5,
+        20
+      ],
+      "maximumView": [
+        4350049,
+        1660,
+        2046304,
+        2171538,
+        3,
+        15
+      ]
+    }
+  }
+}
