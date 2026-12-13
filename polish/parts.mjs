@@ -7,8 +7,8 @@ const pair = (p, max=Infinity) => Array.isArray(p) && p.length===2 &&
   p.every(v=>Number.isFinite(v)&&v>=0&&v<=max)
 
 // A skin must replace the entire flattened image, never draw over baked-in limbs.
-export function bindParts({version,size,sheets,parts}={}, images={}) {
-  if(version!==1 || !pair(size) || Math.min(...size)<=0 || !parts || !sheets)
+export function bindParts({version,size,sheets,parts,placeholder}={}, images={}) {
+  if(placeholder || version!==1 || !pair(size) || Math.min(...size)<=0 || !parts || !sheets)
     return null
   const layers=[]
   for(const name of slots) {

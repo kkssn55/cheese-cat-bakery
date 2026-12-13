@@ -158,7 +158,7 @@ parts.mjs의 slots 배열 순서가 그리기 순서입니다. 좌우는 화면 
 
 - version은 1입니다. size는 트리밍 전 캐릭터의 [폭,높이]입니다. sheets는 시트 ID별 [원본 폭,원본 높이]입니다. 한 스킨에서 여러 시트를 참조해도 됩니다.
 - parts의 각 슬롯은 {sheet,rect,anchor,pivot}입니다. rect는 시트 좌상단 기준 [x,y,폭,높이] 정수 픽셀입니다. anchor는 캐릭터 전체 좌상단 기준, pivot은 잘라낸 파츠 좌상단 기준입니다. 둘 다 우하단이 [1,1]인 비율 좌표입니다. 기본 자세에서 파츠 좌상단은 anchor × size에서 pivot × 파츠 크기를 뺀 값입니다.
-- 예를 들어 전체 400×400에서 몸 이미지 200×260을 (100,120)에 놓으면 anchor [0.5,0.95], pivot [0.5,1]입니다. 이 예시는 시트 실측값이 아닙니다. 실제 반입 후 원본의 정렬점을 사용하세요.
+- 가상 예시(placeholder)로 전체 400×400에서 몸 이미지 200×260을 (100,120)에 놓으면 anchor [0.5,0.95], pivot [0.5,1]입니다. 이 예시는 시트 실측값이 아닙니다. 실제 반입 후 원본의 정렬점을 사용하세요.
 - 이미지 디코딩 후 한 번 bindParts를 호출합니다. 누락된 슬롯, 잘못된 좌표, 해상도 불일치가 있으면 null을 반환합니다. 완성된 PNG 위에 분리 파츠가 중복으로 그려지지 않도록 스킨 전체를 폴백합니다. 시트 로드 후 다시 바인딩하세요.
 
 ```js
@@ -201,3 +201,58 @@ function serviceFrame(dt, list, slots, points, queues, composed, reserved) {
 - slot은 {breadId,count,remain,total} 또는 null입니다. queue는 실제 대기 순서의 {breadId} 배열입니다. 첫 대기 빵과 추가 건수를 표시합니다. 큐가 없으면 빈 배열로 두세요. 완료는 1.6초, 두 번째 오븐 해금은 1.3초간 표시합니다. 생산·재고·해금 처리는 본체에 남습니다.
 - 동시 주문은 남은 초가 짧은 순으로 최대 6개입니다. 빈자리가 없으면 hidden에 미표시 건수를 반환하고 마지막 표시 카드에 +N을 붙입니다. 오븐은 최대 3개입니다. 남은 자리에 완료 체크, 보상, 장식 순으로 배치합니다. 주문과 같은 대상의 반응 말풍선은 생략합니다.
 - 카드·오븐·효과 합계 상한은 기본 40개, 저사양 16개, 동작 줄이기 12개입니다. 이전 단계의 scene 파티클 제한도 적용됩니다. service.configure({lowPower,reduced})로 바꾸며 두 모드 모두 주문 크기와 색 대비를 유지합니다. 씬을 떠날 때 service.reset()을 호출하세요.
+
+## Sheet 13–16 반입과 검증
+
+sheets/skin.schema.json은 JSON Schema 2020-12 형식입니다. 아래 등록 파일은 품종별 단일 시트용이며 공통 bindParts의 다중 시트 지원은 유지합니다.
+
+| 시트 | 파일 | 반입 전 상태 |
+|---|---|---|
+| 13 메인쿤 | 13_maine_coon.json | 실측 대기 |
+| 14 회색 줄무늬 | 14_gray_tabby.json | 실측 대기 |
+| 15 치즈 태비 | 15_cheese_tabby.json | 실측 대기 |
+| 16 샴 | 16_siamese.json | 생성 및 반입 대기 |
+
+1. 시트 원본을 디코딩하고 size, sheets의 해당 ID, 8개 슬롯의 rect·pivot·anchor에 위 규격의 실측값을 채웁니다. null은 미측정 placeholder입니다. 테스트에 쓰는 가상 격자 값은 등록에 사용하지 마세요.
+2. 모든 값이 준비되면 placeholder를 false로 바꿉니다. 원본 도착 순서대로 해당 파일만 검사할 수 있습니다. Python 3 환경에 jsonschema 4.18 이상이 필요합니다.
+
+```sh
+python3 -m pip install 'jsonschema>=4.18,<5'
+python3 polish/validate_sheets.py
+python3 -B polish/test_sheets.py
+# 해당 품종을 실제 등록할 때만 실행
+python3 polish/validate_sheets.py --ready polish/sheets/13_maine_coon.json
+```
+
+3. 기본 검사는 미완성 상태를 PLACEHOLDER로 표시합니다. --ready는 미완성이면 종료 코드 1을 냅니다. 등록 검사는 파일명, 품종, 슬롯, 수치 범위와 선언한 시트 경계를 검사합니다. 실제 해상도 비교는 bindParts(doc,{'13':decodedImage})에서 수행합니다. null이면 기존 퍼펫으로 그립니다. 시트 16 대기 중에도 다른 품종을 독립적으로 적용할 수 있습니다.
+
+## 교감 탭 모델 슬롯
+
+bond.mjs의 createBond는 2.5D 상태와 3D 오프셋을 함께 갱신합니다. 본체가 모델 승인, 디코딩 및 본 매핑을 끝낸 뒤에만 {approved:true,ready:true,scene,applyPose}를 attach에 전달합니다. 모델 경로나 기본 GLB는 등록하지 않습니다. 거절된 모델을 연결하지 마세요.
+
+```js
+import {createBond} from './polish/bond.mjs'
+const bond=createBond({onEvent(e){
+  if(e.type==='heart') fx.play('bond',{from:e.from,to:e.to})
+  if(e.type==='rigError') console.warn(e.error)
+}})
+// 로드 성공 시 bond.attach(slot), 해제 시 bond.attach(null)
+// 유효한 쓰다듬기 이동마다 bond.stroke('behindEar',x,pressure)
+// 종료·취소 시 bond.end()
+function sampleBond(dt) {
+  bond.update(dt)
+  return bond.frame()
+}
+```
+
+- x는 좌우 -1~1, pressure는 0~1입니다. 부위 이름은 layer-rig와 같습니다. heart는 touch → cat 연출용이며 기본 0.6초, 저사양 0.9초 간격입니다. 기존 affectionConfirmed 연출과 중복 호출하지 마세요. 보상 판정과 분리합니다. belly는 paw 이벤트만 보냅니다.
+- 프레임당 한 번 frame()을 호출합니다. 3d이면 applyPose(channels)가 먼저 실행됩니다. earFoldL/R은 귀가 눕는 방향의 각도(도), blinkL/R은 눈 감김 가중치입니다. earRelax와 eyeClose는 각각 동일 신호의 공통값이므로 중복 적용하지 않습니다. 모델의 로컬 축과 좌우 부호를 매핑하고 기본 포즈 기준으로 덮어씁니다. 매 프레임 누적하지 마세요.
+- 모델이 없거나 ready가 풀리면 2.5d로 그립니다. applyPose가 false를 반환하거나 예외를 던지면 슬롯을 해제합니다. 반환된 pose를 drawParts에 전달하세요. 다시 연결할 때는 attach를 호출합니다.
+
+## 인트로와 최소 HUD
+
+intro.mjs의 createIntro({model,reduced,lowPower})는 모델 슬롯 규격을 공유합니다. 준비된 3D 모델이 있으면 그 장면부터 시작합니다. 없으면 2.5D로 즉시 시작하고 attach(slot) 후 0.48초 동안 혼합합니다. 본체가 메인 장면을 준비한 뒤 finish()를 호출하면 0.42초에 걸쳐 전환합니다. skip()은 즉시 완료합니다. 종료 중 늦게 도착한 모델은 무시합니다.
+
+- update(dt) 후 frame(width,height,insets)를 호출합니다. weights.flat, three, main의 가중합으로 장면을 합성합니다. 0인 레이어는 생략합니다. scale은 배경 카메라에만 적용하고 저사양과 동작 줄이기에서는 1을 유지합니다.
+- view.background는 전체 화면에 채웁니다. 얼굴·귀·앞발과 터치 영역은 view의 안전 프레임 안에 둡니다. hud.skip은 인트로 오른쪽 위, hud.wallet은 메인 왼쪽 위입니다. alpha가 0인 버튼의 터치를 끄고 메인 입력은 hud.interactive부터 받습니다. skip은 전환 시작 전만 허용합니다. 논리 좌표 변환에는 view.local을 씁니다.
+- 인트로 중에는 건너뛰기만 표시합니다. 메인에서는 잔액과 현재 필요한 조작만 보여 주고 service.frame의 reserved에 잔액 영역을 전달합니다. 아이콘에만 파스텔을 허용합니다. 캐릭터 고유색과 작은 눈동자 대비를 유지하며 전체 화면 틴트, 금속성 반사, 상시 점멸은 피합니다.

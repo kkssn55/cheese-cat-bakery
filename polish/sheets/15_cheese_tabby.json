@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "breed": "cheese_tabby",
+  "placeholder": true,
+  "size": null,
+  "sheets": {
+    "15": null
+  },
+  "parts": {
+    "tail": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "body": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earL": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earR": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeL": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeR": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawL": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawR": {
+      "sheet": "15",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    }
+  }
+}
