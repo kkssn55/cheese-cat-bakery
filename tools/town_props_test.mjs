@@ -57,6 +57,13 @@ const build = (p, shot) => p.evaluate(async (shot) => {
   const kit = T.townPropKit(THREE);
   const loaded = await T.loadTownGLBs(THREE, { base: '/assets/models/' });
   const { group, src } = T.buildTownProps(THREE, kit, ids, loaded.glbs);
+  const base = {};
+  for (const id of C.zoneBase(S, 'farm')) {
+    const o = T.buildTownBase(THREE, id, loaded.glbs);
+    if (!o) { base[id] = null; continue; }
+    o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); let meshes = 0; o.traverse((m) => { if (m.isMesh) meshes++; });
+    base[id] = { min: b.min.toArray(), max: b.max.toArray(), meshes };
+  }
   const scene = new THREE.Scene(); scene.add(group);
   group.updateMatrixWorld(true);
   const boxes = {};
@@ -88,7 +95,7 @@ const build = (p, shot) => p.evaluate(async (shot) => {
     renderer.dispose();
   }
   kit.dispose(); T.disposeTownGLBs(loaded.glbs);
-  return { ids, src, boxes, loaded: { ready: loaded.ready, loaded: loaded.loaded, failed: loaded.failed }, props: C.TOWN_PROPS, px };
+  return { ids, src, boxes, loaded: { ready: loaded.ready, loaded: loaded.loaded, failed: loaded.failed }, props: C.TOWN_PROPS, base, baseDefs: C.TOWN_BASE, px };
 }, shot);
 
 /** 코드 도형이 선언한 자리 · 크기 안에 있는지 (GLB 맞춤과 같은 기준) */
@@ -117,6 +124,7 @@ try {
     assert.equal(r.ids.length, 27);
     assert.deepEqual(r.loaded, { ready: [], loaded: [], failed: [] });
     assert.deepEqual(asked, [], 'GLB 를 하나도 요청하지 않는다');
+    assert.deepEqual(r.base, { farm_wheat: null }, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
     const bad = [];
     for (const id of r.ids) { assert.equal(r.src[id], 'code'); try { checkFit(id, r.boxes[id], r.props[id]); } catch (e) { bad.push(e.message); } }
     assert.deepEqual(bad, [], '코드 도형이 선언한 자리 · 크기를 벗어남:\n' + bad.join('\n'));
@@ -127,16 +135,18 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('반입 없음(지금) → GLB 요청 0 · 소품 27종 코드 도형 · 선언한 자리/크기 안 · 경고 0 · 오류 0');
+  step('반입 없음(지금) → GLB 요청 0 · 소품 27종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
     const { p, errors, warns } = await open({
-      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost'] },
-      'town_plaza_balloon_cart.glb': FIXTURE, 'town_farm_hay.glb': 'not a glb', 'town_park_seesaw.glb': null,
+      'town.json': { ready: ['plaza_balloon_cart', 'farm_hay', 'park_seesaw', 'ghost', 'farm_wheat'] },
+      'town_plaza_balloon_cart.glb': FIXTURE, 'town_farm_wheat.glb': FIXTURE, 'town_farm_hay.glb': 'not a glb', 'town_park_seesaw.glb': null,
     });
     const r = await build(p);
-    assert.deepEqual(r.loaded.loaded, ['plaza_balloon_cart']);
+    assert.deepEqual(r.loaded.loaded.sort(), ['farm_wheat', 'plaza_balloon_cart']);
+    assert.ok(r.base.farm_wheat?.meshes > 0, '밀밭 GLB → 바닥 교체');
+    checkFit('farm_wheat(glb)', r.base.farm_wheat, r.baseDefs.farm_wheat, 0.02);
     assert.deepEqual(r.loaded.failed.map(([id]) => id).sort(), ['farm_hay', 'ghost', 'park_seesaw']);
     assert.equal(r.src.plaza_balloon_cart, 'glb'); assert.equal(r.src.farm_hay, 'code'); assert.equal(r.src.park_seesaw, 'code');
     checkFit('plaza_balloon_cart(glb)', r.boxes.plaza_balloon_cart, r.props.plaza_balloon_cart, 0.02);
@@ -148,7 +158,7 @@ try {
     assert.deepEqual(errors, []);
     await p.close();
   }
-  step('GLB 반입(테스트 meshopt GLB) → 그 소품만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름은 코드 도형 · 경고 1줄');
+  step('GLB 반입(테스트 meshopt GLB) → 그 소품 · 밀밭 바닥만 GLB · 자리에 맞춰 줄임 · 깨짐/없음/모르는 이름은 코드 도형 · 경고 1줄');
 
   // 3) town.json 없음 · 깨짐 → 모두 코드 도형, 경고 한 줄
   for (const [label, body] of [['없음', null], ['깨짐', '{ broken']]) {

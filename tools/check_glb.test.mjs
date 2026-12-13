@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectGLB, SLOT_FILES } from './check_glb.mjs';
+import { inspectGLB, SLOT_FILES, townTris, TOWN_TRIS } from './check_glb.mjs';
 
 const fixture = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/meshopt_test.glb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
@@ -78,4 +78,19 @@ test('회색 태비: 받은 이름(grey_tabby_rigged.glb) 그대로는 반입 �
   const status = doc.slice(doc.indexOf('### 털색 5종 슬롯 현황'));
   assert.ok(status.length > 30, '5종 현황 표가 있다');
   for (const s of ['`pet_cat.glb`', '`pet_cat_milk.glb`', '`pet_cat_calico.glb`', '`pet_cat_choco.glb`', '`pet_cat_grey.glb`']) assert.ok(status.slice(0, 2000).includes(s), `현황 표에 ${s}`);
+});
+
+test('밀밭 플롯(Tripo wheat_farm_plot_low.glb): 바닥 교체 슬롯 town_farm_wheat · 이름 규칙 · 면수 상한 · 문서', async () => {
+  assert.equal(SLOT_FILES.town_farm_wheat, 'town_farm_wheat.glb');
+  assert.equal(townTris('town_farm_wheat'), 12000); assert.equal(townTris('town_farm_hay'), TOWN_TRIS);
+  assert.ok(10322 <= townTris('town_farm_wheat'), '받은 모델 10,322 면은 이 슬롯 권장 안');
+  const { makeRiggedCatGLB } = await import('./fixtures/make_glb.mjs');
+  const raw = path.join(tmp, 'wheat_farm_plot_low.glb'); fs.writeFileSync(raw, makeRiggedCatGLB({ color: [0.92, 0.8, 0.4, 1] }));
+  assert.ok(inspectGLB(raw, { slot: 'town_farm_wheat' }).errors.some((e) => e.includes('town_farm_wheat.glb')), '받은 이름 그대로 = 파일명 규칙 위반');
+  const f = path.join(tmp, 'town_farm_wheat.glb'); fs.copyFileSync(raw, f);
+  const r = inspectGLB(f, { slot: 'town_farm_wheat' });
+  assert.deepEqual(r.errors, []); assert.ok(r.info.visualChecks.some((v) => v.includes('마을 말투')));
+  const doc = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../docs/3D_PROPS.md'), 'utf8');
+  assert.match(doc, /`wheat_farm_plot_low\.glb`[^\n]*7\.1 MB[^\n]*10,322/, '받은 파일 · 용량 · 면 수');
+  assert.match(doc, /`town_farm_wheat` → `www\/assets\/models\/town_farm_wheat\.glb`/, '반입 자리');
 });

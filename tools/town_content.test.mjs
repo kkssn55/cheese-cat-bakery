@@ -6,11 +6,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   TOWN_ZONE_IDS, ZONE_RECT, ZONE_UNLOCK, ZONE_METRICS, ZONE_STAGES, TOWN_PROPS, townPropSlot, townPropFile,
-  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges,
+  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase,
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
-import { SLOT_FILES, TOWN_VISUAL_CHECKS } from './check_glb.mjs';
+import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris } from './check_glb.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const ROAD_Z = 3, ROAD_X = 3, ROAD_HALF = 2; // data/town.js: 큰길(동서) z = 3 · 남쪽 길 x = 3 · 폭 4
@@ -164,4 +164,24 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
   }
   for (const c of TOWN_VISUAL_CHECKS) assert.ok(doc.includes(c.split(':')[0]), `3D_PROPS.md 에 소품 검수 "${c.split(':')[0]}"`);
   for (const id of TOWN_ZONE_IDS) for (const s of ZONE_STAGES[id].stages.slice(1)) assert.ok(design.includes(s.name), `DESIGN.md 에 ${id} 단계 "${s.name}"`);
+});
+
+test('구역 바닥 교체: 밀밭 플롯(town_farm_wheat)은 농장 0단계 밀밭 자리 · 길 밖 · 열려 있으면 보인다', () => {
+  assert.deepEqual(Object.keys(TOWN_BASE), ['farm_wheat']);
+  const b = TOWN_BASE.farm_wheat, [x0, z0, x1, z1] = ZONE_RECT.farm;
+  assert.equal(ZONE_STAGES.farm.stages[b.stage].name, '밀밭', '농장 0단계 = 밀밭');
+  assert.ok(!TOWN_PROPS.farm_wheat, '27종 소품과 이름이 겹치지 않는다');
+  const [bx0, bz0, bx1, bz1] = footBox(b);
+  assert.ok(bx0 >= x0 && bx1 <= x1 && bz0 >= z0 && bz1 <= z1, '농장 구역 안');
+  // ui/town.js 의 밀밭 6줄(x -27.5 중심 폭 6.2 · z -12.4 + r × 1.35, 깊이 0.9)을 덮는다
+  assert.ok(bx0 <= -30.6 + 0.01 && bx1 >= -24.4 - 0.01 && bz0 <= -12.85 + 0.01 && bz1 >= -5.2 - 0.01, '원래 밀밭 6줄을 덮는다');
+  assert.ok(bz1 <= ROAD_Z - ROAD_HALF, '큰길 밖');
+  for (const [id, p] of Object.entries(TOWN_PROPS).filter(([, p]) => p.zone === 'farm' && p.foot && !p.inField)) {
+    const [px0, pz0, px1, pz1] = footBox(p);
+    assert.ok(px1 <= bx0 || px0 >= bx1 || pz1 <= bz0 || pz0 >= bz1, `${id} 와 안 겹친다 (허수아비만 밭 안)`);
+  }
+  assert.deepEqual(zoneBase(fresh(), 'farm'), ['farm_wheat'], '새 게임: 농장이 열려 있어 밀밭이 보인다');
+  assert.deepEqual(zoneBase(fresh(), 'park'), []);
+  assert.equal(townTris(townPropSlot('farm_wheat')), b.tris);
+  assert.equal(SLOT_FILES.town_farm_wheat, 'town_farm_wheat.glb');
 });

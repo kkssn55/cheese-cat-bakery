@@ -117,8 +117,9 @@ let rushStat, growthRate; // 7.5) 보상 곡선 표가 5.5 · 6 의 결과를 �
 }
 
 // 6) 성장 속도: 가장 싼 것부터 사는 플레이어 (방치 수익 + 15분마다 오븐 러시 한 판(보통 플레이어 점수), 먼지는 20분마다 치움)
-{
-  const S = fresh(); const RUSH_PTS = Rush.RUSH_TYPICAL;
+//    grow(): 8 · 성장 곡선 검증도 같은 모델을 쓴다. rushEvery 0 = 러시 안 함, pts = 한 판 점수, cleanEvery = 먼지 치우는 간격(초)
+function grow({ hours = 6, rushEvery = 900, pts = Rush.RUSH_TYPICAL, cleanEvery = 1200 } = {}) {
+  const S = fresh();
   const buyables = () => [
     ...DECOR.filter((d) => !d.gems && !S.decor[d.id] && (d.tier === 1 || DECOR.some((o) => o.slot === d.slot && o.tier === d.tier - 1 && S.decor[o.id])))
       .map((d) => ({ k: 'decor:' + d.id, cost: d.cost, buy: () => { S.decor[d.id] = true; } })),
@@ -126,27 +127,36 @@ let rushStat, growthRate; // 7.5) 보상 곡선 표가 5.5 · 6 의 결과를 �
       .map((st) => ({ k: 'st:' + st, cost: I.upgradeCost(S, st), buy: () => { S.stations[st]++; } })),
     ...BREADS.filter((b) => !S.breads[b.id].unlocked).slice(0, 1).map((b) => ({ k: 'bread:' + b.id, cost: b.unlock, buy: () => { S.breads[b.id].unlocked = true; } })),
     ...STAFF.filter((s) => !S.staff[s.id]).map((s) => ({ k: 'staff:' + s.id, cost: s.cost, buy: () => { S.staff[s.id] = true; } })),
-    ...(SHOP_LEVELS[S.shopLv] ? [{ k: 'shop', cost: SHOP_LEVELS[S.shopLv].cost, buy: () => { S.shopLv++; } }] : []),
+    ...(SHOP_LEVELS[S.shopLv] ? [{ k: 'shop' + (S.shopLv + 1), cost: SHOP_LEVELS[S.shopLv].cost, buy: () => { S.shopLv++; } }] : []),
     ...HELPERS.filter((h) => h.gold && !S.helpers[h.id] && S.shopLv >= h.needShop).map((h) => ({ k: 'helper:' + h.id, cost: h.gold, buy: () => { S.helpers[h.id] = true; } })),
   ];
-  let gold = 0, acc = 0; const at = {}; const rate = {};
-  for (let t = 0; t <= 6 * 3600; t += I.TICK_SEC) {
-    S.care.clean = t % 1200 < I.TICK_SEC ? 100 : Math.max(0, S.care.clean - I.cleanDecayPerSec(S) * I.TICK_SEC);
-    acc += I.coinsPerTick(S, { now: NOON }); const pay = Math.floor(acc); acc -= pay; gold += pay;
-    if (t > 0 && t % 900 < I.TICK_SEC) gold += Math.round(RUSH_PTS * Math.max(1, I.coinsPerTick(S, { now: NOON, live: false })));
+  const baseTick = () => { const c = S.care.clean; S.care.clean = 100; const v = I.coinsPerTick(S, { now: NOON, live: false }); S.care.clean = c; return v; };
+  let gold = 0, acc = 0, idleG = 0, rushG = 0, buys = 0, firstHour = 0, last = 0, maxGap6 = 0, maxJump = 1, prevTick = baseTick();
+  const at = {}, rate = {};
+  for (let t = 0; t <= hours * 3600; t += I.TICK_SEC) {
+    S.care.clean = t % cleanEvery < I.TICK_SEC ? 100 : Math.max(0, S.care.clean - I.cleanDecayPerSec(S) * I.TICK_SEC);
+    acc += I.coinsPerTick(S, { now: NOON }); const pay = Math.floor(acc); acc -= pay; gold += pay; idleG += pay;
+    if (rushEvery && t > 0 && t % rushEvery < I.TICK_SEC) { const r = Math.round(pts * Math.max(1, I.coinsPerTick(S, { now: NOON, live: false }))); gold += r; rushG += r; }
     for (let n = 0; n < 5; n++) {
       const b = buyables().sort((x, y) => x.cost - y.cost)[0];
       if (!b || b.cost > gold) break;
-      gold -= b.cost; b.buy(); at[b.k] ??= t;
+      gold -= b.cost; b.buy(); at[b.k] ??= t; buys++; if (t <= 3600) firstHour++;
+      if (t <= 6 * 3600) { maxGap6 = Math.max(maxGap6, t - last); last = t; }
+      const nt = baseTick(); maxJump = Math.max(maxJump, nt / prevTick); prevTick = nt;
     }
     for (const m of [600, 1800, 3600, 3 * 3600, 6 * 3600]) if (t === m) rate[m] = I.coinsPerTick(S, { now: NOON });
   }
+  const decorAll = DECOR.filter((d) => !d.gems).map((d) => at['decor:' + d.id]);
+  return { at, rate, buys, firstHour, maxGap6, maxJump, rushShare: rushG / (idleG + rushG), decorAll: decorAll.includes(undefined) ? Infinity : Math.max(...decorAll) };
+}
+const mins = (s) => (s === undefined || s === Infinity ? '-' : (s / 60).toFixed(1) + '분');
+{
+  const { at, rate } = grow();
   const first = Math.min(...Object.values(at));
-  const mins = (s) => (s === undefined ? '-' : (s / 60).toFixed(1) + '분');
   assert.ok(first <= 6 * 60, `첫 구매까지 ${mins(first)} (6분 이내)`);
-  assert.ok(at.shop !== undefined && at.shop >= 30 * 60 && at.shop <= 3 * 3600, `가게 2단계 확장 ${mins(at.shop)} (30분~3시간)`);
+  assert.ok(at.shop2 !== undefined && at.shop2 >= 30 * 60 && at.shop2 <= 3 * 3600, `가게 2단계 확장 ${mins(at.shop2)} (30분~3시간)`);
   assert.ok(rate[3600] > 2 && rate[6 * 3600] > rate[3600], '시간이 지날수록 틱 수익이 커진다');
-  ok('성장 속도', `첫 구매 ${mins(first)} · 화분 ${mins(at['decor:plant1'])} · 밀크 ${mins(at['staff:milk'])} · 크루아상 ${mins(at['bread:croissant'])} · 가게 2단계 ${mins(at.shop)}`);
+  ok('성장 속도', `첫 구매 ${mins(first)} · 화분 ${mins(at['decor:plant1'])} · 밀크 ${mins(at['staff:milk'])} · 크루아상 ${mins(at['bread:croissant'])} · 가게 2단계 ${mins(at.shop2)}`);
   growthRate = { 0: 1, ...rate };
   ok('틱 수익 변화', Object.entries(rate).map(([t, v]) => `${t / 60}분 ${v.toFixed(1)}`).join(' · '));
 }
@@ -198,5 +208,43 @@ let rushStat, growthRate; // 7.5) 보상 곡선 표가 5.5 · 6 의 결과를 �
   const doc = fs.readFileSync(new URL('../docs/DESIGN.md', import.meta.url), 'utf8');
   assert.ok(doc.includes(table), 'docs/DESIGN.md 의 "오븐 러시 1분 보상 곡선" 표가 계산과 같다 (node tools/idle_sim.mjs --table 로 다시 뽑아 붙인다)');
   ok('오븐 러시 1분 보상 곡선', `보통 한 판 = 방치 ${(pts.보통 * I.TICK_SEC / 60).toFixed(1)}분어치 · 행동력 회복 15분 대비 ×${(pts.보통 / perRegen).toFixed(2)} (모든 성장 단계 같은 비율)`);
+}
+
+// 8) 반자동 수입 곡선 = 차분한 꾸미기 · 경영 시뮬 (오븐 러시는 1분 선택형 미니게임).
+//    방치만 해도 작은 목표가 끊이지 않고, 러시는 행동력(15분에 한 판)이 허락하는 만큼만 빠르게 해 준다.
+//    --table 로 실행하면 docs/DESIGN.md 의 표를 출력한다. 문서의 표가 이 계산과 다르면 실패한다(코드가 기준).
+{
+  const PLAY = [
+    ['방치만 (러시 0판, 먼지 20분마다)', { rushEvery: 0 }],
+    [`보통 러시 15분마다 (${rushStat.보통.med}점)`, { pts: rushStat.보통.med }],
+    [`숙련 러시 15분마다 (${rushStat.숙련.med}점)`, { pts: rushStat.숙련.med }],
+    ['방치만 · 먼지 1시간마다', { rushEvery: 0, cleanEvery: 3600 }],
+  ].map(([name, o]) => [name, grow({ hours: 12, ...o })]);
+  const [idle, normal, skilled, lazy] = PLAY.map((p) => p[1]);
+  const hm = (s) => (s === undefined || s === Infinity ? '-' : s < 3600 ? `${Math.round(s / 60)}분` : `${Math.floor(s / 3600)}시간 ${Math.round((s % 3600) / 60)}분`);
+  const table = [
+    '| 플레이 | 첫 1시간 구매 | 6시간 안 최대 구매 간격 | 가게 2단계 | 가게 3단계 | 꾸미기 전부 | 러시 수입 비중 |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...PLAY.map(([n, r]) => `| ${n} | ${r.firstHour}번 | ${hm(r.maxGap6)} | ${hm(r.at.shop2)} | ${hm(r.at.shop3)} | ${hm(r.decorAll)} | ${Math.round(r.rushShare * 100)}% |`),
+  ].join('\n');
+  if (process.argv.includes('--table')) console.log('\n' + table + '\n');
+  // 방치만 해도 완결: 작은 목표가 자주, 오래 막히지 않는다
+  assert.ok(idle.firstHour >= 10, `방치만: 첫 1시간에 ${idle.firstHour}번 산다 (10번 이상)`);
+  assert.ok(idle.maxGap6 <= 30 * 60, `방치만: 6시간 안 구매 간격 최대 ${hm(idle.maxGap6)} (30분 이하)`);
+  assert.ok(idle.at.shop2 <= 4 * 3600 && idle.decorAll <= 6 * 3600, `방치만: 가게 2단계 ${hm(idle.at.shop2)} (4시간 이내) · 꾸미기 전부 ${hm(idle.decorAll)} (6시간 이내)`);
+  // 러시는 도움이지 의무가 아니다: 쉬지 않고 해도 보통은 2배 남짓, 숙련도 2.6배 이하
+  for (const [who, r, maxSpeed, maxShare] of [['보통', normal, 2.1, 0.55], ['숙련', skilled, 2.6, 0.66]]) {
+    const speed = Math.min(idle.at.shop2 / r.at.shop2, idle.decorAll / r.decorAll);
+    const speedMax = Math.max(idle.at.shop2 / r.at.shop2, idle.decorAll / r.decorAll);
+    assert.ok(speed >= 1.3 && speedMax <= maxSpeed, `${who} 러시 15분마다: 방치만보다 ${speed.toFixed(2)}~${speedMax.toFixed(2)}배 빠름 (1.3~${maxSpeed}배)`);
+    assert.ok(r.rushShare <= maxShare, `${who} 러시 15분마다: 러시 수입 ${Math.round(r.rushShare * 100)}% (${maxShare * 100}% 이하, 나머지는 반자동 수입)`);
+  }
+  // 관리는 부드럽다: 먼지를 1시간마다만 치워도 10% 이상 늦어지지 않는다
+  assert.ok(lazy.decorAll <= idle.decorAll * 1.1, `먼지 1시간마다: 꾸미기 전부 ${hm(lazy.decorAll)} (방치만의 1.1배 이하)`);
+  // 수입 곡선이 매끈하다: 한 번 사서 틱 수익이 1.6배 넘게 뛰지 않는다
+  for (const [n, r] of PLAY) assert.ok(r.maxJump <= 1.6, `${n}: 한 번 구매로 틱 수익 ×${r.maxJump.toFixed(2)} (1.6배 이하)`);
+  const doc = fs.readFileSync(new URL('../docs/DESIGN.md', import.meta.url), 'utf8');
+  assert.ok(doc.includes(table), 'docs/DESIGN.md 의 "반자동 수입 곡선 · 차분한 경영 검증" 표가 계산과 같다 (node tools/idle_sim.mjs --table 로 다시 뽑아 붙인다)');
+  ok('반자동 수입 곡선 · 차분한 경영', `방치만 첫 1시간 ${idle.firstHour}번 · 간격 최대 ${hm(idle.maxGap6)} · 보통 러시 ×${(idle.decorAll / normal.decorAll).toFixed(2)} (러시 ${Math.round(normal.rushShare * 100)}%) · 먼지 1시간 +${Math.round((lazy.decorAll / idle.decorAll - 1) * 100)}%`);
 }
 console.log('PASS');

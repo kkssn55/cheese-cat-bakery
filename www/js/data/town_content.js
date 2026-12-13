@@ -126,6 +126,18 @@ export const TOWN_PROPS = {
 export const townPropSlot = (id) => `town_${id}`;
 export const townPropFile = (id) => `town_${id}.glb`;
 
+/**
+ * 구역 바닥 교체 슬롯: 마을(ui/town.js)이 이미 코드 도형으로 그리는 구역 바닥을 GLB 하나로 바꾸는 자리.
+ * 27종 소품과 달리 단계가 올라 생기지 않고 구역이 열린 단계(stage)부터 있다. 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>).
+ * GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null → 마을이 원래 코드 도형(replaces)을 그대로 그린다.
+ * foot · h: 원래 코드 도형이 차지하던 자리. tris: 이 슬롯의 권장 삼각형 상한(소품 8,000 대신, 넓은 바닥이라).
+ */
+export const TOWN_BASE = {
+  farm_wheat: { zone: 'farm', stage: 0, name: '밀밭 플롯', at: [-27.5, -9.0], rot: 0, mount: 'ground', foot: [6.2, 7.7], h: 0.9, tris: 12000, replaces: '재료 농장 밀밭 6줄 (ui/town.js 코드 도형)' },
+};
+/** 지금 보여야 하는 바닥 교체 슬롯 (구역이 열려 있고 그 단계 이상) */
+export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
+
 /** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */
 export function zoneStage(S, id) {
   if (!zoneOpen(S, id)) return -1;

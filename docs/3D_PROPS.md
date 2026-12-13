@@ -141,7 +141,8 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 고양이 분리 파츠 Sheet 13~16 (메인쿤 · 회색 줄무늬 · 치즈 태비 · 샴) | `art/sheets/sheet<번호>_<cat>.png` (+ 같은 이름 `.json`) | `www/assets/img/cats/<cat>/<part>.png` + `parts.json` | `tools/split_parts_sheet.py --list`, `polish/validate_sheets.py --ready polish/sheets/<번호>_<cat>.json` | `art/sheets/README.md`, `polish/README.md` "Sheet 13–16 반입과 검증" (PR #10 · #16 머지 후 `main` 에 생긴다) |
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
 | 마을 구역 소품 27종 (등불 · 화단 · 노점 · 온실 · 시소 …) | 저장소 밖 | `www/assets/models/town_<소품>.glb` + `town.json` 의 `ready` | `node tools/check_glb.mjs <파일> --slot town_<소품>` | 아래 "마을 구역 소품" |
-| 손님 파츠 시트 27~43 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린 · 코끼리) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~43)" |
+| 마을 밀밭 플롯 (Tripo `wheat_farm_plot_low.glb` 7.1 MB) | 저장소 밖 | `www/assets/models/town_farm_wheat.glb` + `town.json` 의 `ready` 에 `farm_wheat` | `node tools/check_glb.mjs town_farm_wheat.glb --slot town_farm_wheat` | 아래 "구역 바닥 교체 — 밀밭 플롯" |
+| 손님 파츠 시트 27~44 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린 · 코끼리 · 아기 늑대) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~44)" |
 
 - 아트 에셋은 Antigravity 담당이 기본이다. 반입 전에 이슈로 선점한다 (`area:art`, AGENTS.md 3.1 · 7장).
 - 파일명은 소문자 `snake_case`, 공백 · 한글 금지, `_v2` · `_final` 금지. 한 파일 10 MB 이하.
@@ -210,9 +211,9 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 - `headOffset` / `headScale`: 액세서리(꽃핀 · 안경 · 왕관)가 놓일 머리 중심과 크기 보정.
 - 권장: 머리가 몸보다 큰 아기 비율, **작은 점눈 · 작은 동공**(큰 눈알 금지, 검은 고양이도 눈동자가 보이게), 매끈한 무광 텍스처(금속성 · 번들거림 금지), 5만 삼각형 이하, 텍스처 1024.
 
-## 손님 파츠 시트 (27~43)
+## 손님 파츠 시트 (27~44)
 
-Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격(작은 점눈 · 얼룩 없음), 33~36 은 생성 완료 · 다운로드됨(검수 전), 38~41 은 생성 · 다운로드 · 작은 점눈 합격(2026-12-13 23:18 전달), 43 코끼리도 생성 · 다운로드 · 작은 점눈 합격(23:42 전달, 워터마크 크롭 필요), 37 양 · 42 기린은 생성 중이다.
+Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격(작은 점눈 · 얼룩 없음), 33~36 은 생성 완료 · 다운로드됨(검수 전), 38~41 은 생성 · 다운로드 · 작은 점눈 합격(2026-12-13 23:18 전달), 43 코끼리 · 44 아기 늑대도 생성 · 다운로드 · 작은 점눈 합격(23:42 · 12-14 00:05 전달, 둘 다 워터마크 크롭 필요), 37 양 · 42 기린은 생성 중이다.
 **모든 시트에 우하단 작은 반짝이 워터마크가 있다고 보고 반입할 때 잘라 낸다.** 반입 전제는 네 가지: 작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭 · 한 파일 10 MB 이하(아래 "검수 기준" · "파일명 규칙"). 작은 점눈 합격으로 전달받은 시트도 반입할 때 `check_guest_parts` 와 눈 검수를 똑같이 다시 한다.
 지금 저장소에는 시트도 파츠도 없다(전부 미반입). 파일이 없어도 게임은 지금 손님 그대로 돈다. 실제 그림이 오기 전에는 가짜 그림을 넣지 않는다.
 
@@ -235,8 +236,9 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 41 | 햄스터 | `hamster` | `sheet41_hamster.png` + `.json` | `www/assets/img/guests/hamster/` | 새 손님 · "골드를 모두 1만 벌면" (누적 판매 · 방치 수익) | 다운로드됨 · 작은 점눈 합격, 반입 전 |
 | 42 | 기린 | `giraffe` | `sheet42_giraffe.png` + `.json` | `www/assets/img/guests/giraffe/` | 새 손님 · "가게를 3단계로 넓히면" | 생성 중 |
 | 43 | 코끼리 | `elephant` | `sheet43_elephant.png` + `.json` | `www/assets/img/guests/elephant/` | 새 손님 · "빵을 1,000개 팔면" (누적 판매) | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
+| 44 | 아기 늑대 | `wolf` | `sheet44_wolf.png` + `.json` | `www/assets/img/guests/wolf/` | 새 손님 · "오븐 러시를 열 판 하면" | 다운로드됨 · 작은 점눈 합격, 반입 전 (워터마크 크롭 필요) |
 
-- 해금은 인게임 진행(방문 수 · 청결 · 밤 · 꾸미기 · 러시 · 직원 · 가게 확장 · 쓰다듬기 · 캣타워 · 출석 · 레시피 · 먼지 치우기 · 누적 골드 · 누적 판매)으로만 한다. 광고 · 결제 · 뽑기와 묶지 않는다.
+- 해금은 인게임 진행(방문 수 · 청결 · 밤 · 꾸미기 · 러시 · 직원 · 가게 확장 · 쓰다듬기 · 캣타워 · 출석 · 레시피 · 먼지 치우기 · 누적 골드 · 누적 판매 · 러시 판 수)으로만 한다. 광고 · 결제 · 뽑기와 묶지 않는다.
 - 코끼리(43)는 옆으로 넓다: 폭 124 안으로 키를 낮춰 그린다(`guestHeight`, 여우와 같은 규칙). 코 · 귀는 `head` 파츠 안에 그려져 있거나 `trunk` · `ear_l` · `ear_r` 로 따로 떼어도 된다.
 - 기린(42)은 키가 크다: 다른 손님처럼 그림 높이 138 · 폭 124 상자 안으로 줄여 그린다(`guestHeight`). 목이 길어 작아 보이면 `rig.json` 의 `size` 를 세로로 길게 두고 머리 쪽을 크게 그린 원본을 받는다(게임이 상자를 키우지 않는다 — 옆자리와 겹침 0 규칙).
 - 손님은 분위기 연출만 한다: 주문 말풍선 · 시간 압박 없이 빵을 둘러보다 하나 들고 나간다. 메인은 차분한 꾸미기 · 경영(8초에 1코인, 오프라인 8시간)이고 주문을 쳐내는 건 따로 고르는 1분(60초) 오븐 러시뿐이다.
@@ -382,3 +384,29 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 이웃 마을 | 3 | 빨랫줄 | `town_homes_clothesline` · `town_homes_clothesline.glb` | 땅 | 1.9×0.3 · 1.5 |
 
 - 놓는 곳이 '땅'인 소품은 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품과 안 겹침(`tools/town_content.test.mjs`). 마을 화면에 붙여 본 실측(통합 미리보기): 기본 건물과 겹침 0(벽 · 지붕에 붙는 소품과 밭 속 허수아비 제외), 걷는 캐릭터가 소품 바닥에 들어간 표본 0/669.
+
+### 구역 바닥 교체 — 밀밭 플롯 (`town_farm_wheat`)
+
+Tripo 밀 농장 플롯 `wheat_farm_plot_low.glb` (7.1 MB · 10,322 면, 다운로드 확인 · 저장소 밖, 2026-12-14 00:05 전달)이 들어갈 자리다.
+
+- **어느 슬롯인가:** 위 27종 소품에는 밀밭이 없다. 농장 소품은 건초 더미 · 허수아비 · 딸기 온실(1~3단계)이고, 밀밭은 농장이 열릴 때(0단계 "밀밭")부터 마을 화면(`ui/town.js`)이 코드 도형 6줄로 그린다. 그래서 소품을 하나 더 얹지 않고 **그 밀밭 6줄을 GLB 하나로 바꾸는 바닥 교체 슬롯**을 따로 둔다 (`data/town_content.js` `TOWN_BASE.farm_wheat`, `game/town_props.js` `buildTownBase`).
+- **슬롯 · 파일:** `town_farm_wheat` → `www/assets/models/town_farm_wheat.glb`. 받은 이름 그대로(`wheat_farm_plot_low.glb`)는 `check_glb` 가 파일명 규칙 위반으로 막는다 → 이름을 바꿔서 넣는다 (`check_glb.test` 가 확인).
+- **자리:** 중심 (-27.5, -9.0), 바닥 6.2 × 7.7, 높이 0.9 (원래 밀밭 6줄이 차지하던 자리 그대로). GLB 는 이 상자 안에 같은 비율로 줄여 바닥 가운데를 원점에 맞춘다. 허수아비(2단계)는 밭 한가운데에 선다(일부러 겹침). 건초 더미 · 온실과는 안 겹친다 (`town_content.test`).
+- **크기 · 면수 상한:**
+
+  | 항목 | 이 슬롯 | 받은 파일 | 판정 |
+  | --- | --- | --- | --- |
+  | 용량 | 10 MB 이하 = 반입 가능(CI), **2 MB 이하 권장** (5 MB 넘으면 `check_glb` 경고) | 7.1 MB | 넣을 수는 있지만 줄여서 넣는다 |
+  | 삼각형 | **12,000 이하 권장** (넓은 바닥이라 소품 8,000 대신), 30만 초과 불가 | 10,322 | 통과 |
+  | 압축 · 텍스처 | meshopt 만(Draco 불가), 텍스처 1024 | 미확인 | `check_glb` 로 확인 |
+
+  7.1 MB 는 대부분 텍스처다. 면은 그대로 두고 텍스처만 줄여 압축한다:
+  ```bash
+  npx -y @gltf-transform/cli@4 optimize wheat_farm_plot_low.glb town_farm_wheat.glb --texture-size 1024 --compress meshopt
+  node tools/check_glb.mjs town_farm_wheat.glb --slot town_farm_wheat
+  ```
+- **눈으로:** 위 "소품 검수" 4항목 + 밀 이삭이 위에서 55° 로 봐도 밭으로 보이고, 둘레 흙길 · 울타리가 농장 구역(-31~-17 × -14~-2)을 넘지 않는다. 풍차 · 헛간은 마을 화면에 이미 있으니 플롯에 들어 있으면 쓰지 않는다(밭만 있는 모델이어야 한다).
+- **넣는 법:** `www/assets/models/town_farm_wheat.glb` 로 복사 → `town.json` 의 `ready` 에 `"farm_wheat"` 추가 → `node tools/town_props_test.mjs` → 마을에서 농장을 연다.
+- **폴백:** 파일이 없거나 깨지거나 `ready` 에 없으면 `buildTownBase` 가 `null` → 마을이 원래 밀밭 6줄(코드 도형)을 그대로 그린다. 깨진 파일은 다른 마을 소품 실패와 함께 경고 한 줄 (`town_props_test` 두 번째 장면).
+- 실제 GLB 는 저장소에 넣지 않았다(가짜 GLB 금지). 지금 `town.json` 의 `ready` 는 비어 있다.
+

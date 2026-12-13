@@ -5,7 +5,7 @@
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
-import { TOWN_PROPS, townPropFile } from '../data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, townPropFile } from '../data/town_content.js';
 
 export const TOWN_MANIFEST = 'town.json';
 export const TOWN_WARN = '[마을 소품]';
@@ -180,6 +180,19 @@ export function buildTownProp(THREE, kit, id, glbs = new Map()) {
   return { obj, src: g ? 'glb' : 'code' };
 }
 
+/** 구역 바닥 교체(TOWN_BASE): GLB 가 있으면 원래 자리(foot · h)에 맞춘 Group, 없으면 null → 마을이 원래 코드 도형을 그린다 */
+export function buildTownBase(THREE, id, glbs = new Map()) {
+  const def = TOWN_BASE[id];
+  if (!def) throw new Error(`알 수 없는 마을 바닥 슬롯: ${id}`);
+  const g = glbs.get(id);
+  if (!g) return null;
+  const obj = fitGLB(THREE, g, def);
+  obj.position.set(def.at[0], 0, def.at[1]);
+  obj.rotation.y = def.rot || 0;
+  obj.userData = { townBase: id, src: 'glb' };
+  return obj;
+}
+
 /** 여러 소품을 한 Group 으로 (zoneProps 결과를 그대로 넘긴다) */
 export function buildTownProps(THREE, kit, ids, glbs) {
   const group = new THREE.Group();
@@ -216,7 +229,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
     return out;
   }
   await Promise.all(list.map(async (id) => {
-    if (!TOWN_PROPS[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    if (!TOWN_PROPS[id] && !TOWN_BASE[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
       const gltf = await loader.loadAsync(base + townPropFile(id));
       let meshes = 0;

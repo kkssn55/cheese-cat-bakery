@@ -34,10 +34,10 @@ function sandbox({ ready = ['squirrel'], rig = RIG, files = {}, parts = true, sh
   return { root, sheets, g, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우 · 33 펭귄 · 34 수달 · 35 사슴 · 36 알파카 · 37 양 · 38 코알라 · 39 판다 · 40 너구리 · 41 햄스터 · 42 기린 · 43 코끼리 (32 미정)', () => {
+test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우 · 33 펭귄 · 34 수달 · 35 사슴 · 36 알파카 · 37 양 · 38 코알라 · 39 판다 · 40 너구리 · 41 햄스터 · 42 기린 · 43 코끼리 · 44 아기 늑대 (32 미정)', () => {
   assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우'],
     [33, 'penguin', '펭귄'], [34, 'otter', '수달'], [35, 'deer', '사슴'], [36, 'alpaca', '알파카'], [37, 'sheep', '양'],
-    [38, 'koala', '코알라'], [39, 'panda', '판다'], [40, 'raccoon', '너구리'], [41, 'hamster', '햄스터'], [42, 'giraffe', '기린'], [43, 'elephant', '코끼리']]);
+    [38, 'koala', '코알라'], [39, 'panda', '판다'], [40, 'raccoon', '너구리'], [41, 'hamster', '햄스터'], [42, 'giraffe', '기린'], [43, 'elephant', '코끼리'], [44, 'wolf', '아기 늑대']]);
   assert.ok(!GUEST_SHEETS.some((g) => g.sheet === 32), '32번은 동물이 정해지기 전까지 슬롯 없음');
   assert.equal(new Set(GUEST_SHEETS.map((g) => g.id)).size, GUEST_SHEETS.length, 'id 가 겹치지 않는다');
   assert.equal(GUEST_SHEETS.find((g) => g.id === 'rabbit').replaces, 'bunny');
@@ -63,9 +63,10 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.equal(by.hamster.cond(U({ stats: { earned: 9999 } }), {}), false); assert.equal(by.hamster.cond(U({ stats: { earned: 10000 } }), {}), true);
   assert.equal(by.giraffe.cond(U({ shopLv: 2 }), {}), false); assert.equal(by.giraffe.cond(U({ shopLv: 3 }), {}), true);
   assert.equal(by.elephant.cond(U({ stats: { sold: 999 } }), {}), false); assert.equal(by.elephant.cond(U({ stats: { sold: 1000 } }), {}), true);
-  // 38~43 은 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
+  assert.equal(by.wolf.cond(U({ stats: { rush: 9 } }), {}), false); assert.equal(by.wolf.cond(U({ stats: { rush: 10 } }), {}), true);
+  // 38~44 는 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
   const fresh = JSON.parse(JSON.stringify({ stats: { visits: 0, rush: 0, pets: 0, cleans: 0, earned: 0, sold: 0 }, care: { clean: 100 }, decor: {}, staff: { milk: false }, shopLv: 1, tower: false, daily: { streak: 0 }, breads: { cheese_bread: { unlocked: true }, croissant: { unlocked: false } } }));
-  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~43 은 새 게임에서 바로 열리지 않는다');
+  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~44 는 새 게임에서 바로 열리지 않는다');
 });
 
 test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스트 · 문서가 슬롯 표와 같다', () => {
@@ -83,7 +84,7 @@ test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스�
   assert.match(doc, /\| 32 \| \(확인 필요\)/, '문서에 32번 보류 행');
   assert.ok(doc.includes('작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭 · 한 파일 10 MB 이하'), '문서에 반입 전제 네 가지');
   assert.match(doc, /\| 42 \| 기린 \| `giraffe` \|.*\| 생성 중 \|/, '42 기린은 생성 중');
-  for (const n of [38, 39, 40, 41, 43]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z]+\` \\|.*작은 점눈 합격`), `${n} 은 작은 점눈 합격으로 기록`);
+  for (const n of [38, 39, 40, 41, 43, 44]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z]+\` \\|.*작은 점눈 합격`), `${n} 은 작은 점눈 합격으로 기록`);
 });
 
 test('inspectPNG: 크기 · 알파 · 깨진 파일', () => {

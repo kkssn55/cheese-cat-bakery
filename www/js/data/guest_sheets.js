@@ -1,4 +1,4 @@
-// 손님 파츠 시트(Gemini 27~43) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~43)".
+// 손님 파츠 시트(Gemini 27~44) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~44)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
 // 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
@@ -24,6 +24,7 @@ export const GUEST_SHEETS = [
   { sheet: 41, id: 'hamster',  name: '햄스터',       hint: '골드를 모두 1만 벌면',      cond: (S) => (S.stats.earned || 0) >= 10000 },
   { sheet: 42, id: 'giraffe',  name: '기린',         hint: '가게를 3단계로 넓히면',     cond: (S) => (S.shopLv || 1) >= 3 },
   { sheet: 43, id: 'elephant', name: '코끼리',       hint: '빵을 1,000개 팔면',        cond: (S) => (S.stats.sold || 0) >= 1000 },
+  { sheet: 44, id: 'wolf',     name: '아기 늑대',    hint: '오븐 러시를 열 판 하면',   cond: (S) => (S.stats.rush || 0) >= 10 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

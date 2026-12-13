@@ -30,7 +30,7 @@ export async function loadArt() {
   ]);
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
   CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = makeCritter(c); });
-  await loadGuestArt(img); // 손님 파츠 시트(27~43): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
+  await loadGuestArt(img); // 손님 파츠 시트(27~44): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());

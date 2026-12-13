@@ -140,7 +140,7 @@ git push origin claude/semi-auto-core
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
 #14 에 들어간 `www/js/data/town_content.js`(구역 열림 · 단계 · 소품 자리) · `www/js/game/town_props.js`(소품 그리기 · GLB 슬롯) · `www/assets/models/town.json` 을
-마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 다섯 군데다. 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음).
+마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 다섯 군데다(밀밭 바닥 교체까지 여섯). 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음).
 
 ```js
 // 1) import
@@ -155,6 +155,9 @@ scene.add(buildTownProps(THREE, t.propKit, TOWN_ZONE_IDS.flatMap((id) => zonePro
 // 5) 구역 카드(select)에 단계 줄, disposeGL 에 정리
 const i = zoneInfo(S, z.id); // i.name · i.stage/i.max · i.next?.hint · i.next?.have/need
 t.propKit?.dispose(); disposeTownGLBs(t.townGLBs.glbs);
+// 6) 재료 농장 밀밭 6줄: 밀밭 플롯 GLB(town_farm_wheat)가 있으면 그것으로, 없으면 지금 코드 도형 그대로
+const wheat = buildTownBase(THREE, 'farm_wheat', t.townGLBs.glbs); // import 에 buildTownBase 추가
+if (wheat) scene.add(wheat); else for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
 ```
 
 실측 (데스크톱 1280×720, 후반 상태 = 모든 구역 3단계, 소품 27종):

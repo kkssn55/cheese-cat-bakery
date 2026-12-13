@@ -6,7 +6,7 @@
 // 경고만 있으면 0 (권장 예산 초과 등). 의존성 없이 GLB 의 JSON 청크만 읽는다.
 import fs from 'node:fs';
 import path from 'node:path';
-import { TOWN_PROPS, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
 
 const MB = 1024 * 1024;
 export const BUDGET = {
@@ -22,8 +22,12 @@ export const SLOT_FILES = {
   intro: 'intro_cat.glb',
   // 마을 구역 소품(data/town_content.js): town_<id> → town_<id>.glb
   ...Object.fromEntries(Object.keys(TOWN_PROPS).map((id) => [townPropSlot(id), townPropFile(id)])),
+  // 마을 구역 바닥 교체(TOWN_BASE, 예: town_farm_wheat 밀밭 플롯)
+  ...Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
 export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 27개 + 기본 건물)
+/** 마을 슬롯의 권장 삼각형: 바닥 교체 슬롯은 자기 tris(넓은 바닥), 소품은 TOWN_TRIS */
+export const townTris = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.tris ?? TOWN_TRIS;
 // 마을 소품 슬롯에서 사람이 눈으로 확인할 것
 export const TOWN_VISUAL_CHECKS = [
   '마을 말투: 둥근 모서리 · 파스텔 · 단순한 덩어리 (사실적 질감 · 글자 · 로고 없음)',
@@ -128,7 +132,7 @@ export function inspectGLB(file, { slot } = {}) {
   }
   const town = slot?.startsWith('town_');
   if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
-  if (town && tris > TOWN_TRIS && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 마을 소품은 ${TOWN_TRIS.toLocaleString()} 이하 권장`);
+  if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 
   // 경고 (권장)
