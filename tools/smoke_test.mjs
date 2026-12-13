@@ -36,6 +36,46 @@ try {
   await p.waitForFunction(() => __game.S.cards.open);
   assert.equal((await S()).cat.name, '모찌'); step('이름 짓기 + 오픈 기념 포토카드');
 
+  // (띠 경계의 반 픽셀 섞임 때문에 고양이 4종 합쳐 200여 픽셀은 원래 다르다. 귀 조각이 어긋나면 수천 픽셀이 된다)
+  // 퍼펫 귀: 가만히 있으면 원본 그림과 같고, 어느 시각 · 어느 자세에서도 머리에서 떨어지거나 구멍이 나지 않는다
+  const ear = await p.evaluate(async () => {
+    const { img } = await import('./js/game/art.js'); const { drawPuppet } = await import('./js/game/puppet.js');
+    const out = { restDiff: 0, holes: 0, maxMove: 0, frames: 0 };
+    for (const name of ['mycat', 'milk_pup', 'choco_pup', 'calico_pup']) {
+      const im = img[name], W = im.width + 40, H = im.height + 20;
+      const shot = (pose) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); drawPuppet(x, im, 20, 10, im.width, im.height, { blink: false, idle: 0, tail: 0, breathe: 0, ...pose }); return x.getImageData(0, 0, W, H).data; };
+      // 귀를 뗀 적 없는 원본(리그의 src)을 그대로 그린 것과 견준다
+      const ref = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(im.rig.src, 20, 10); return x.getImageData(0, 0, W, H).data; })();
+      const top = Math.round(Math.max(...im.rig.earL.map((e) => e.base)) + 10) + 2; // 귀가 있는 머리 위쪽만 본다
+      const rest = shot({ t: 1, earIdle: false });
+      for (let i = 0; i < W * top * 4; i += 4) if (Math.abs(rest[i + 3] - ref[i + 3]) > 24 || (ref[i + 3] > 200 && Math.abs(rest[i] - ref[i]) + Math.abs(rest[i + 1] - ref[i + 1]) + Math.abs(rest[i + 2] - ref[i + 2]) > 36)) out.restDiff++;
+      const poses = [{ t: 1, ears: 1 }, { t: 1, twitch: 1 }, { t: 1, ears: 1, twitch: 1 }];
+      for (let seed = 0; seed < 9; seed += 0.7) for (let t = 0; t < 14; t += 0.09) poses.push({ t, seed }); // 진입 직후(음수 시각 포함)부터 두 주기 넘게
+      for (const po of poses) {
+        const d = shot(po); out.frames++;
+        let moved = 0;
+        // 구멍 = 원래 불투명했는데 비었고, 위 · 왼쪽 · 오른쪽이 그림으로 막힌 안쪽 자리 (귀 끝 · 윤곽선이 비켜난 자리는 구멍이 아니다)
+        const above = new Uint8Array(W), inside = (xx, y) => [[-4, 0], [4, 0], [0, -4], [0, 4]].every(([ax, ay]) => rest[((y + ay) * W + xx + ax) * 4 + 3] > 250); // 윤곽선에서 4px 넘게 안쪽
+        for (let y = 0; y < top; y++) {
+          let first = W, lastX = -1;
+          for (let xx = 0; xx < W; xx++) if (d[(y * W + xx) * 4 + 3] > 200) { if (first === W) first = xx; lastX = xx; }
+          for (let xx = 0; xx < W; xx++) {
+            const i = (y * W + xx) * 4;
+            if (d[i + 3] > 200) above[xx] = 1;
+            else if (rest[i + 3] > 250 && above[xx] && xx > first && xx < lastX && inside(xx, y)) out.holes++;
+            if (rest[i + 3] < 20 && d[i + 3] > 200) moved++;
+          }
+        }
+        out.maxMove = Math.max(out.maxMove, moved);
+      }
+    }
+    return out;
+  });
+  assert.ok(ear.restDiff < 400, '귀: 가만히 있을 때 원본과 다른 픽셀 ' + ear.restDiff);
+  assert.equal(ear.holes, 0, '귀: 움직일 때 머리에 구멍/틈 ' + ear.holes);
+  assert.ok(ear.maxMove > 20 && ear.maxMove < 900, '귀: 움직임 크기(바깥으로 새로 덮인 픽셀) ' + ear.maxMove);
+  step(`퍼펫 귀: 원본과 일치 · ${ear.frames}프레임 동안 틈 없음`);
+
   // 코어 루프: 재료 → 굽기 → 진열 → 계산
   await p.mouse.click(370, 420); await tap('[data-bread=cheese_bread]'); await p.waitForTimeout(200);
   assert.equal((await S()).stats.baked, 0, '재료가 모자라면 굽지 못한다');
