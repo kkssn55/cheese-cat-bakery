@@ -143,3 +143,61 @@ effects는 합성된 단일 목록입니다. 기존 fx와 activity 목록을 다
 - rig, scene, fx, activity, zones에 configure({reduced,lowPower})로 옵션을 전달합니다. 합성 프레임의 sprite/stack/spark/heart 총 상한은 기본 48, 저사양 12, 동작 줄이기 4입니다. 저사양은 손님 2명, 채널당 트랙 12개로 제한합니다. 동작 줄이기는 이동 대신 페이드 위주로 표시합니다. Canvas 호환용 createParticles는 별도 상한 96/12/0이며 합성 경로와 동시에 쓰지 않습니다.
 - Node 24와 Playwright Chromium 설치 후 루트에서 `node --test polish/*.test.mjs`, `npm test`, `python3 docs/scripts/verify-mobile-setup.py`를 실행하세요. 첫 명령에는 main의 실제 퍼펫과 PNG 4종을 불러오는 픽셀 검사도 포함됩니다.
 - 30/60/120Hz 검사는 동일한 입력 시각에서 모션 수치가 일치하는지 확인합니다. 기기별 GPU 시간, 노치 실측 및 실제 3D 본 축 검증은 앱 연결 후 수행합니다. 기존 Canvas 경로는 CANVAS.md에 있습니다.
+
+## 분리 시트 연결 규격 v1
+
+parts.mjs의 slots 배열 순서가 그리기 순서입니다. 좌우는 화면 기준입니다. 한 캐릭터의 8개 레이어를 같은 픽셀 밀도, 같은 기본 자세의 투명 PNG로 준비합니다. 몸에는 움직이는 파츠를 굽지 않고 파츠 아래의 털을 이어 그립니다. 귀와 꼬리는 몸 쪽 뿌리에 겹침 여유를 둡니다.
+
+| 슬롯 | anchor가 가리키는 위치 | 잘라낸 이미지의 pivot 권장 시작값 |
+|---|---|---|
+| tail | 꼬리가 엉덩이와 만나는 점 | [0.15,0.85] |
+| body | 두 발 사이 바닥 | [0.5,1] |
+| earL, earR | 각 귀 밑동 중앙 | [0.5,0.9] |
+| eyeL, eyeR | 각 눈동자 중앙 | [0.5,0.5] |
+| pawL, pawR | 각 앞발의 손목 | [0.5,0.18] |
+
+- version은 1입니다. size는 트리밍 전 캐릭터의 [폭,높이]입니다. sheets는 시트 ID별 [원본 폭,원본 높이]입니다. 한 스킨에서 여러 시트를 참조해도 됩니다.
+- parts의 각 슬롯은 {sheet,rect,anchor,pivot}입니다. rect는 시트 좌상단 기준 [x,y,폭,높이] 정수 픽셀입니다. anchor는 캐릭터 전체 좌상단 기준, pivot은 잘라낸 파츠 좌상단 기준입니다. 둘 다 우하단이 [1,1]인 비율 좌표입니다. 기본 자세에서 파츠 좌상단은 anchor × size에서 pivot × 파츠 크기를 뺀 값입니다.
+- 예를 들어 전체 400×400에서 몸 이미지 200×260을 (100,120)에 놓으면 anchor [0.5,0.95], pivot [0.5,1]입니다. 이 예시는 시트 실측값이 아닙니다. 실제 반입 후 원본의 정렬점을 사용하세요.
+- 이미지 디코딩 후 한 번 bindParts를 호출합니다. 누락된 슬롯, 잘못된 좌표, 해상도 불일치가 있으면 null을 반환합니다. 완성된 PNG 위에 분리 파츠가 중복으로 그려지지 않도록 스킨 전체를 폴백합니다. 시트 로드 후 다시 바인딩하세요.
+
+```js
+import {bindParts,drawParts} from './polish/parts.mjs'
+const skin = bindParts(manifest, decodedImages) // 시트 ID로 조회하는 객체
+function paint(ctx,box,rig,sprite) {
+  drawParts(ctx,skin,box,rig.pose(),(c,b,p) => drawLayerCat(c,drawPuppet,sprite,b,p))
+}
+```
+
+## 주문과 오븐 연동
+
+주문은 PR #12의 drawCustomer가 반환한 머리 높이 top을 사용합니다. 기존 주문 카드 그리기만 대체하고 계산·결제 진행 표시는 기존 경로를 유지하세요. id는 주문 생애 동안 고정합니다. 고유 번호가 없으면 자체 객체 c를 Map 키로 사용할 수 있습니다.
+
+```js
+import {createService,drawService} from './polish/service.mjs'
+const service = createService({lowPower:false,reduced:false})
+function orderOf(c,top) {
+  return {id:c,x:c.x,y:top,want:c.want,qty:c.qty,patience:c.patience}
+}
+function serviceFrame(dt, list, slots, points, queues, composed, reserved) {
+  service.update(dt)
+  const orders = list.filter(([c]) => c.state==='toShelf' ||
+    (c.state==='browse' && !c.has)).map(([c,top])=>orderOf(c,top))
+  const ovens = points.map(({x,y},index)=>({
+    index,x,y,slot:slots[index],queue:queues?.[index]??[]
+  }))
+  return service.frame({orders,ovens,reserved,effects:composed.effects})
+}
+// 주문 충족 직전의 좌표로 한 번 호출
+// service.complete(orderOf(c,top))
+// 오븐 슬롯 제거 시 완료 레코드로 한 번 호출
+// service.ovenReady(done.i,done)
+// 실제 두 번째 오븐 해금 시 한 번 호출
+// service.unlockSecond()
+```
+
+- 서비스 입력은 viewport의 1280×720 논리 좌표입니다. reserved는 HUD·이벤트 배너 등 피할 사각형 {x,y,w,h} 목록입니다. 반환된 effects만 먼저 그린 뒤 drawService(ctx,frame,img)로 카드를 마지막에 그립니다. img는 breadId별 디코딩된 이미지입니다. 이전 scene.frame 결과를 다시 그리지 마세요.
+- patience는 남은 초입니다. 최초 관측값을 분모로 사용하며 중간 복귀에는 maxPatience를 명시하세요. 6초 미만이거나 25% 이하이면 주황빛 배경, 붉은 막대, 느낌표를 표시합니다. 아이콘만 약하게 흔들고 수량과 막대는 고정합니다. 완료 체크는 0.8초간 유지합니다.
+- slot은 {breadId,count,remain,total} 또는 null입니다. queue는 실제 대기 순서의 {breadId} 배열입니다. 첫 대기 빵과 추가 건수를 표시합니다. 큐가 없으면 빈 배열로 두세요. 완료는 1.6초, 두 번째 오븐 해금은 1.3초간 표시합니다. 생산·재고·해금 처리는 본체에 남습니다.
+- 동시 주문은 남은 초가 짧은 순으로 최대 6개입니다. 빈자리가 없으면 hidden에 미표시 건수를 반환하고 마지막 표시 카드에 +N을 붙입니다. 오븐은 최대 3개입니다. 남은 자리에 완료 체크, 보상, 장식 순으로 배치합니다. 주문과 같은 대상의 반응 말풍선은 생략합니다.
+- 카드·오븐·효과 합계 상한은 기본 40개, 저사양 16개, 동작 줄이기 12개입니다. 이전 단계의 scene 파티클 제한도 적용됩니다. service.configure({lowPower,reduced})로 바꾸며 두 모드 모두 주문 크기와 색 대비를 유지합니다. 씬을 떠날 때 service.reset()을 호출하세요.

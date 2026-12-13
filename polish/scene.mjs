@@ -51,7 +51,7 @@ export function createScene({reduced=false,lowPower=false,theme='base',night=fal
       const x=Math.max(76,Math.min(1204,p.x))
       const y=Math.max(64,Math.min(678,p.y<112?p.y+62:p.y-62))
       const alpha=ramp(age,0,.14)*(1-ramp(age,1.18,.37))
-      push('guest',{type:'bubble',id,x,y,alpha,rating,
+      push('guest',{type:'bubble',id,target:key,x,y,alpha,rating,
         stars:reduced?rating:Math.min(rating,Math.floor(age/.095)),
         scale:reduced?1:.91+.09*ramp(age,0,.21)})
       if(!reduced && rating>=4 && age<.85)

@@ -47,3 +47,41 @@ test('render four main sprites and constrain choco eye edits',async()=>{
     assert.ok(result.changed>0)
   } finally {await browser.close()}
 })
+
+test('Canvas draws real bread, urgent gauge, completion and oven in all modes',async()=>{
+  const browser=await chromium.launch()
+  try {
+    const page=await browser.newPage()
+    const result=await page.evaluate(async({service,bread})=>{
+      const {createService,drawService}=await import(service)
+      const im=new Image()
+      im.src=bread
+      await im.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=680;canvas.height=250
+      const ctx=canvas.getContext('2d')
+      const s=createService()
+      const order={x:125,y:155,id:1,qty:2,want:'bun',patience:4,maxPatience:16}
+      s.complete({...order,id:2,x:270})
+      s.ovenReady(0,{breadId:'bun'})
+      s.unlockSecond()
+      s.update(.25)
+      const opts={orders:[order],ovens:[{index:0,x:422,y:155},{index:1,x:585,y:155}]}
+      const sample=[]
+      for(const mode of [{},{lowPower:true},{reduced:true}]) {
+        s.configure(mode)
+        ctx.clearRect(0,0,680,250)
+        const f=s.frame(opts)
+        drawService(ctx,f,{bun:im})
+        if(!ctx.getTransform().isIdentity||ctx.globalAlpha!==1)throw Error('Context leaked')
+        const c=f.cards[0]
+        sample.push([...ctx.getImageData(c.x+14,c.y+51,1,1).data])
+        if(ctx.getImageData(c.x+25,c.y+24,1,1).data[0]===255 &&
+          ctx.getImageData(c.x+25,c.y+24,1,1).data[1]===240)throw Error('Missing bread')
+      }
+      return {sample,png:canvas.toDataURL()}
+    },{service:data('./service.mjs','text/javascript'),bread:data('../www/assets/img/breads/croissant.png','image/png')})
+    for(const rgba of result.sample)assert.deepEqual(rgba,[173,51,37,255])
+    if(process.env.POLISH_PREVIEW)console.log(result.png)
+  } finally {await browser.close()}
+})
