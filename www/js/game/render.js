@@ -900,6 +900,11 @@ function drawShopSign(x) {
   box(x, cx - w / 2, cy - 22, w, 50, 12, '#fff4dc', 4);
   text(x, lv.name, cx, cy - 4, 19, '#7a4e36');
   text(x, '★'.repeat(S.shopLv) + '☆'.repeat(SHOP_LEVELS.length - S.shopLv), cx, cy + 15, 13, '#f0a63c');
+  // 문에 걸린 작은 팻말: 문을 누르면 마을로 나간다
+  const ty = d.y - 158;
+  x.beginPath(); x.moveTo(cx - 14, ty - 14); x.lineTo(cx, ty - 24); x.lineTo(cx + 14, ty - 14); x.stroke();
+  box(x, cx - 36, ty - 14, 72, 30, 10, '#ffd36a', 3);
+  text(x, '마을 ▸', cx, ty + 1, 16, '#7a4e36');
 }
 
 // ───────── 사진 모드: 필터 / 프레임 ─────────
