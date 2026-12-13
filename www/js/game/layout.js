@@ -40,6 +40,13 @@ export function ovenSlotPos(i, n) {
 }
 
 export const queuePos = (i) => ({ x: 1005 - i * 82, y: 632 });
+// 진열대 앞에서 빵을 고르며 기다리는 자리. 손님마다 하나씩 배정해 서로 겹쳐 서지 않게 한다.
+// 앞줄 5칸 + 그 사이사이로 엇갈린 뒷줄 4칸 (뒷줄은 앞줄이 찼을 때만 쓴다).
+export const BROWSE_SPOTS = [
+  ...[-2, -1, 0, 1, 2].map((k) => ({ x: ST.shelf.x + k * 92, y: 576, row: 0 })),
+  ...[-1.5, -0.5, 0.5, 1.5].map((k) => ({ x: ST.shelf.x + k * 92, y: 604, row: 1 })),
+];
+export const WALK_Y = [570, 668]; // 손님이 서로 비켜 갈 때 벗어나지 않는 바닥 범위 (설비 앞 ~ 캣타워 앞)
 export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
 export const FLYER = { x: 1215, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지

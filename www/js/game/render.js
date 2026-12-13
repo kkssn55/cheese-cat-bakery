@@ -397,9 +397,9 @@ function drawActor(x, im, a, hgt) {
   return a.y - hgt - bob - hop; // 머리 꼭대기 y
 }
 
-function bubble(x, px, py, w, h, fill = '#fffaf0') {
+function bubble(x, px, py, w, h, fill = '#fffaf0', tail = 0) { // tail: 꼬리를 더 늘이는 길이
   box(x, px - w / 2, py - h, w, h, 14, fill, 4);
-  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10); x.lineTo(px + 8, py - 2);
+  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10 + tail); x.lineTo(px + 8, py - 2);
   x.fillStyle = fill; x.fill(); x.lineWidth = 4; x.strokeStyle = LINE; x.stroke();
   x.fillStyle = fill; x.fillRect(px - 7, py - 6, 14, 5);
 }
@@ -420,22 +420,59 @@ function drawCustomer(x, c) {
     const bw = 44, bh = bw * bim.height / bim.width;
     x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
   }
-  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) {
-    const low = c.state === 'browse' && c.patience < 6;
-    bubble(x, c.x, top - 6, c.qty > 1 ? 86 : 60, 46, low ? '#ffe1da' : '#fffaf0');
-    const bw = 40, bh = bw * bim.height / bim.width;
-    x.drawImage(bim, c.x - (c.qty > 1 ? 36 : 20), top - 29 - bh / 2, bw, bh);
-    if (c.qty > 1) text(x, '×2', c.x + 24, top - 28, 18);
-  } else if (c.ready && !S.staff.calico) {
-    const b = Math.abs(Math.sin(world.time * 5)) * 6;
-    bubble(x, c.x, top - 6 - b, 56, 46, '#ffe9a8');
-    x.drawImage(img.coin, c.x - 17, top - 46 - b, 34, 34);
-  } else if (c.ready && S.staff.calico) {
-    box(x, c.x - 28, top - 16, 56, 10, 5, '#fffaf0', 3);
-    box(x, c.x - 28, top - 16, 56 * Math.min(1, c.payT / R.cashierTime(S)), 10, 5, '#ffd45e', 0);
-  } else if (c.mood === 'sad') {
-    text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
+  return top;
+}
+
+// 손님 머리 위 말풍선(주문 · 계산 · 계산 진행 막대). 손님을 모두 그린 뒤에 따로 그려서
+// 다른 손님 몸에 가려지지 않게 하고, 옆 손님 말풍선과 겹치면 위로 올린 뒤 꼬리를 길게 늘여 주인을 가리킨다.
+function customerBubble(c) {
+  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) return { kind: 'order', w: c.qty > 1 ? 86 : 60, h: 46 };
+  if (c.ready && !S.staff.calico) return { kind: 'pay', w: 56, h: 46 };
+  if (c.ready && S.staff.calico) return { kind: 'bar' };
+  if (c.mood === 'sad') return { kind: 'sad' };
+  return null;
+}
+
+function drawCustomerBubbles(x, list) {
+  const placed = [];
+  // 앞에 선(아래쪽) 손님부터 자리를 잡고, 뒤에 선 손님의 말풍선이 그 위로 올라간다
+  const bubbles = list.map(([c, top]) => ({ c, top, b: customerBubble(c) })).filter((o) => o.b)
+    .sort((p, q) => q.c.y - p.c.y || p.c.id - q.c.id);
+  for (const o of bubbles) {
+    const { c, b } = o;
+    if (!b.w) { o.lift = 0; continue; }
+    let lift = 0;
+    for (let n = 0; n < 4; n++) {
+      const y1 = o.top - 6 - lift, y0 = y1 - b.h;
+      const hit = placed.find((q) => Math.abs(q.x - c.x) < (q.w + b.w) / 2 + 6 && y0 < q.y1 + 6 && q.y0 < y1 + 14);
+      if (!hit) break;
+      lift = o.top - 6 - hit.y0 + 14; // 겹친 말풍선 바로 위로 (꼬리가 보일 틈을 둔다)
+    }
+    c.bubLift = c.bubLift == null ? lift : c.bubLift + (lift - c.bubLift) * 0.2; // 부드럽게 오르내린다
+    o.lift = c.bubLift;
+    placed.push({ x: c.x, w: b.w, y1: o.top - 6 - lift, y0: o.top - 6 - lift - b.h });
   }
+  // 뒤쪽(위쪽) 말풍선부터 그려 긴 꼬리가 앞 말풍선을 가리지 않게 한다
+  bubbles.sort((p, q) => q.lift - p.lift || p.c.y - q.c.y).forEach(({ c, top, b, lift }) => {
+    const bim = img[c.want];
+    if (b.kind === 'order') {
+      const low = c.state === 'browse' && c.patience < 6;
+      const by = top - 6 - lift;
+      bubble(x, c.x, by, b.w, b.h, low ? '#ffe1da' : '#fffaf0', lift);
+      const bw = 40, bh = bw * bim.height / bim.width;
+      x.drawImage(bim, c.x - (c.qty > 1 ? 36 : 20), by - 23 - bh / 2, bw, bh);
+      if (c.qty > 1) text(x, '×2', c.x + 24, by - 22, 18);
+    } else if (b.kind === 'pay') {
+      const by = top - 6 - lift - Math.abs(Math.sin(world.time * 5)) * 6;
+      bubble(x, c.x, by, b.w, b.h, '#ffe9a8', lift);
+      x.drawImage(img.coin, c.x - 17, by - 40, 34, 34);
+    } else if (b.kind === 'bar') {
+      box(x, c.x - 28, top - 16, 56, 10, 5, '#fffaf0', 3);
+      box(x, c.x - 28, top - 16, 56 * Math.min(1, c.payT / R.cashierTime(S)), 10, 5, '#ffd45e', 0);
+    } else {
+      text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
+    }
+  });
 }
 
 function drawStaff(x, a) {
@@ -697,12 +734,14 @@ export function render(x, ratio) {
     { y: ST.tower.y, draw: () => drawTower(x) },
   ];
   const tops = [];
-  world.customers.forEach((c) => items.push({ y: c.y, draw: () => drawCustomer(x, c) }));
+  const custTops = [];
+  world.customers.forEach((c) => items.push({ y: c.y, draw: () => custTops.push([c, drawCustomer(x, c)]) }));
   Object.values(world.staff).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawStaff(x, a)]) }));
   Object.values(world.helpers).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawActor(x, img['h_' + a.id], a, 138)]) }));
   const cat = world.cat;
   items.push({ y: cat.sortY ?? cat.y, draw: () => tops.push([cat, drawMyCat(x, cat)]) });
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());
+  drawCustomerBubbles(x, custTops); // 말풍선은 모든 캐릭터 위에
 
   drawLighting(x, dn);
 
