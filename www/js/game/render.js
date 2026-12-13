@@ -4,7 +4,7 @@ import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
-import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
+import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
 import { img, LINE } from './art.js';
 import { world, towerSpot } from './world.js';
 import { dayState, mix } from './daynight.js';
@@ -587,8 +587,10 @@ function drawMyCat(x, cat) {
 // 고양이 이름표: 호감도 레벨 + 손님에게 받은 하트(쓰다듬기에 쓴다)
 function drawCatLabel(x, cat) {
   const n = S.cat.petEnergy, full = n >= R.PET_ENERGY_MAX;
-  text(x, `${S.cat.name} Lv.${S.cat.level}`, cat.x, cat.y + 16, 18, '#e0806c', 'center', 5);
-  const bw = 84, bx = cat.x - bw / 2 + 12, byy = cat.y + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
+  // 세이프 에어리어 아래로 넘어가면 그만큼 위로 올린다 (캣타워로 걸어갈 때 · 화면 크기가 바뀐 직후)
+  const y0 = Math.min(cat.y, safeBottom() - CAT_LABEL_H);
+  text(x, `${S.cat.name} Lv.${S.cat.level}`, cat.x, y0 + 16, 18, '#e0806c', 'center', 5);
+  const bw = 84, bx = cat.x - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
   box(x, bx, byy, bw - 12, 12, 6, '#fffaf0', 3);
   if (n > 0) box(x, bx, byy, Math.max(12, (bw - 12) * n / R.PET_ENERGY_MAX), 12, 6, '#ff9db0', 0);
   const hs = 24 * pulse;

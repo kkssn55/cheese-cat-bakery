@@ -361,7 +361,7 @@ export function openCatRoom() {
     G.regenPetEnergy(); G.regenMood();
     const c = S.cat, need = R.loveNeed(c.level), max = c.level >= R.CAT_MAX_LV;
     const nextAcc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
-    side.replaceChildren(
+    side.replaceChildren(...[
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
         h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경')),
       h('div', { class: 'love' },
@@ -394,7 +394,7 @@ export function openCatRoom() {
           onTap: () => { c.accessory = a.id; composeMyCat(a.id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
         }, a.name, !ok && h('small', {}, a.iap ? a.from : `Lv.${a.needLv}`));
       })),
-    );
+    ].filter(Boolean)); // 조건부 항목의 false 가 글자로 찍히지 않게
   };
   const burst = () => {
     for (let i = 0; i < 6; i++) {

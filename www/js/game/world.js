@@ -14,7 +14,7 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD } from './layout.js';
+import { ST, BADGE, slotPos, ovenSlotPos, queuePos, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -50,7 +50,8 @@ export function initWorld() {
   STAFF.forEach((s) => { if (S.staff[s.id]) addStaffActor(s.id); });
   world.helpers = {};
   HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
-  world.cat = actor(520, 665, { state: 'idle', t: 1, tx: 520, ty: 665 });
+  const cy = Math.min(665, catFloorMax());
+  world.cat = actor(520, cy, { state: 'idle', t: 1, tx: 520, ty: cy });
   const n = R.ovenSlots(S.stations.oven);
   while (S.ovenSlots.length < n) S.ovenSlots.push(null);
 }
@@ -533,7 +534,8 @@ function updateMyCat(a, dt) {
     if (S.tower && !a.gift && Math.random() < 0.25) { a.state = 'toTower'; return; }
     a.state = 'walk';
     a.tx = rand(170, 1080);
-    a.ty = rand(655, 690);
+    const yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
+    a.ty = rand(yMax - 35, yMax);
   } else if (a.state === 'walk' && moveTo(a, a.tx, a.ty, mood < 30 ? 50 : 80, dt)) {
     a.state = 'idle';
     a.t = rand(2, 5);
