@@ -144,6 +144,27 @@ export const TOWN_PROPS = {
   homes_cat_gate:     { zone: 'homes',   name: '고양이 귀 대문', at: [17.25, 7.8],  rot: 0, mount: 'ground', foot: [3.0, 1.15], h: 2.4 }, // 이웃 골목 입구(큰길 쪽 구역 앞 가장자리). 안쪽 폭 30% 라 걸어 지나가지 않는 대문 장식 (Tripo 12-14 04:48 반입, 폭 : 깊이 : 높이 = 1 : 0.37 : 0.79)
   homes_clothesline:  { zone: 'homes',   name: '빨랫줄',         at: [29.4, 13.6],  rot: 0, mount: 'ground', foot: [1.9, 0.3], h: 1.5 },
 };
+
+/**
+ * 예약 슬롯: Tripo 모델이 다운로드됐거나 만드는 중이지만 저장소 · Drive 에 아직 없는 소품.
+ * 마을에 그리지 않는다(코드 도형도 없음 — 없는 모델 자리를 가짜로 채우지 않는다). 단계 props · 힌트에도 아직 넣지 않는다.
+ * check_glb 는 town_<id>.glb 를 이 슬롯으로 알아서, 파일이 오면 바로 검사한다.
+ * - at 이 있으면 자리 · 단계(stage = 그 구역 단계 번호)를 미리 골라 둔 것: 동선 · 3D · 150초 걷기 · 이름표 겹침 0 을 테스트가 그 단계부터 확인한다.
+ *   상자는 실물을 보기 전 어림이라, 반입 때 GLB 비율에 맞춰 줄이거나 늘리고 다시 확인한다.
+ * - got: Tripo 에서 다운로드까지 된 파일(크기 KB · 쿼드). 업로드가 막혀 아직 받지 못했다.
+ * - quads: Tripo 에 요청한 쿼드 상한. 받은 GLB 삼각형이 quads × 2 를 넘으면 check_glb 가 반입 불가(요청한 감축본이 아님).
+ * 반입 = 파일을 바이트 그대로 www/assets/models/town_<id>.glb 로 → 이 항목을 TOWN_PROPS 로 옮기고 단계 props · 힌트 · 코드 도형을 넣고 → town.json ready.
+ */
+export const TOWN_PROP_RESERVED = {
+  // 12-14 05:15 — 텍스처 완료 · 다운로드됨, 체크 세션 파일 권한 문제로 Drive 업로드가 막혀 미반입
+  station_bus_stop:     { zone: 'station', stage: 1, name: '버스정류장',    at: [-29.7, 8.6],  rot: 0, mount: 'ground', foot: [2.2, 1.0], h: 2.2, got: { kb: 490, quads: 5627 } }, // 서쪽 마을 입구, 마을 표지판 · 자판기 사이(정류장 1단계 = 알바생 1명)
+  park_croissant_swing: { zone: 'park',    stage: 3, name: '크로와상 그네', at: [-4.6, 15.5],  rot: 0, mount: 'ground', foot: [2.0, 1.0], h: 1.8, got: { kb: 671, quads: 5693 } }, // 공원 동쪽 놀이터, 시소와 같은 단계(놀이 15번), 연못 · 디딤돌과 떨어짐
+  shops_milk_mailbox:   { zone: 'shops',   stage: 1, name: '우유병 우체통', at: [22.2, -2.2],  rot: 0, mount: 'ground', foot: [0.7, 0.7], h: 1.4, got: { kb: 409, quads: 5414 } }, // 우유 가게 · 우유병 가로등과 같은 단계(손님 150), 과일 노점 앞 큰길 쪽
+  // 12-14 05:15 — Tripo 생성 중, 쿼드 4,000 이하로 요청. 자리 · 단계는 실물 비율을 보고 반입 때 정한다
+  homes_post_sign:      { zone: 'homes',   name: '고양이 귀 우체국 간판', quads: 4000 },
+  front_bread_bench:    { zone: 'front',   name: '빵 모양 벤치',          quads: 4000 },
+  park_milk_fountain:   { zone: 'park',    name: '우유병 분수',           quads: 4000 },
+};
 export const townPropSlot = (id) => `town_${id}`;
 export const townPropFile = (id) => `town_${id}.glb`;
 

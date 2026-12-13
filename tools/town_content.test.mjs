@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   TOWN_ZONE_IDS, ZONE_RECT, ZONE_UNLOCK, ZONE_METRICS, ZONE_STAGES, TOWN_PROPS, townPropSlot, townPropFile,
-  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES,
+  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES, TOWN_PROP_RESERVED,
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
@@ -40,6 +40,12 @@ function footBox(p, pad = 0) {
 const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 const zonePropsAll = () => Object.values(ZONE_STAGES).flatMap((z) => z.stages.flatMap((st) => st.props || []));
+/** 예약 슬롯 중 자리 · 단계를 미리 고른 것(TOWN_PROP_RESERVED.at): 반입 전이라 그리지 않지만 겹침 검사에는 그 단계부터 넣어 자리를 지켜 둔다 */
+const RESERVED_AT = Object.fromEntries(Object.entries(TOWN_PROP_RESERVED).filter(([, r]) => r.at));
+const PROP = (id) => TOWN_PROPS[id] || RESERVED_AT[id];
+const PLACED = { ...TOWN_PROPS, ...RESERVED_AT };
+/** 그 세이브에서 구역 z 에 놓이는 소품 + 그 단계에 예약한 자리 */
+const placedProps = (S, z) => [...zoneProps(S, z), ...Object.keys(RESERVED_AT).filter((id) => RESERVED_AT[id].zone === z && zoneStage(S, z) >= RESERVED_AT[id].stage)];
 
 test('구역 9곳 · 단계 표 · 소품 표가 서로 맞다', () => {
   assert.deepEqual(TOWN_ZONE_IDS, ['bakery', 'front', 'lot', 'plaza', 'shops', 'farm', 'station', 'park', 'homes']);
@@ -61,9 +67,9 @@ test('구역 9곳 · 단계 표 · 소품 표가 서로 맞다', () => {
   for (const k of Object.values(ZONE_UNLOCK)) assert.ok(k in UNLOCK_AT, `열림 조건 ${k} 는 data/goals.js UNLOCK_AT 키`);
 });
 
-test('소품 자리: 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품끼리 안 겹침', () => {
-  const ground = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount === 'ground' || p.mount === 'water');
-  for (const [id, p] of Object.entries(TOWN_PROPS)) {
+test('소품 자리: 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역 소품끼리 안 겹침 (예약 자리 포함)', () => {
+  const ground = Object.entries(PLACED).filter(([, p]) => p.mount === 'ground' || p.mount === 'water');
+  for (const [id, p] of Object.entries(PLACED)) {
     const [x0, z0, x1, z1] = ZONE_RECT[p.spot || p.zone]; // spot: 단계 구역과 놓이는 땅이 다른 소품(가게 단계로 생기는 문 밖 테라스 치즈 벤치)
     assert.ok(p.at[0] >= x0 && p.at[0] <= x1 && p.at[1] >= z0 && p.at[1] <= z1, `${id} 자리가 ${p.spot || p.zone} 안`);
     assert.ok(!p.spot || (ZONE_RECT[p.spot] && p.spot !== p.zone && p.mount === 'ground'), `${id}: spot 은 다른 구역 땅`);
@@ -316,7 +322,7 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   for (const [a, b] of ROADS) assert.ok(NODES[a][0] === NODES[b][0] || NODES[a][1] === NODES[b][1], `길 ${a}-${b} 는 축에 나란하다 (상자 판정이 정확)`);
   // 땅에 놓이는 것: 소품(벽 · 공중 제외), 가운데가 트인 꽃길 · 꽃 아치(gap)는 양쪽 두 조각으로 (아치 안쪽 3.6 은 길)
   const solids = [];
-  for (const [id, p] of Object.entries(TOWN_PROPS)) {
+  for (const [id, p] of Object.entries(PLACED)) { // 예약 자리(버스정류장 · 크로와상 그네 · 우유병 우체통)도
     if (!p.foot || p.mount === 'wall' || p.mount === 'air') continue;
     if (p.gap) {
       const half = (p.foot[0] - p.gap) / 2, off = p.gap / 2 + half / 2;
@@ -327,7 +333,7 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   const hits = [];
   for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
   assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
-  assert.equal(solids.length, 39 + 2 + 4, '땅 · 물 위 소품 39(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 를 모두 검사했다');
+  assert.equal(solids.length, 39 + 2 + 4 + 3, '땅 · 물 위 소품 39(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 + 예약 자리 3 을 모두 검사했다');
 });
 
 test('Tripo 12-14 03:11: 발바닥 디딤돌(공원 2단계 소품) · 모양 교체 가로수 · 빵 가로등(마을 코드 도형 자리 그대로)', () => {
@@ -441,6 +447,39 @@ test('Tripo 12-14 04:48 반입: 고양이 귀 대문(이웃 3단계) · 정원 �
   }
 });
 
+test('예약 슬롯(12-14 05:15): 버스정류장 · 크로와상 그네 · 우유병 우체통은 자리 · 단계만 예약(그리지 않음 · 힌트에 없음), 다음 3종은 자리 미정 · 쿼드 4,000', () => {
+  const R = TOWN_PROP_RESERVED, M = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  for (const [id, r] of Object.entries(R)) {
+    assert.ok(TOWN_ZONE_IDS.includes(r.zone) && id.startsWith(r.zone + '_'), `${id}: 구역 ${r.zone}`);
+    assert.ok(!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id], `${id}: 아직 마을 소품이 아니다`);
+    assert.ok(!zonePropsAll().includes(id), `${id}: 단계 props 에 없다 → 단계가 올라도 나타나지 않는다`);
+    assert.ok(!TOWN_RECIPES.includes(id), `${id}: 코드 도형도 없다(받지 못한 모델 자리를 가짜로 채우지 않는다)`);
+    assert.ok(!M.ready.includes(id), `${id}: ready 에 없다`);
+    assert.ok(!Object.values(ZONE_STAGES).some((z) => z.stages.some((st) => (st.hint || '').includes(r.name))), `${id}: 단계 힌트가 아직 "${r.name}" 을 약속하지 않는다`);
+    assert.equal(SLOT_FILES[townPropSlot(id)], townPropFile(id), `${id}: check_glb 슬롯`);
+  }
+  // 자리 예약 3종: 그 구역의 실제 단계 번호 · 같은 단계 소품과 짝
+  const stageOf = (id) => ZONE_STAGES[TOWN_PROPS[id].zone].stages.findIndex((st) => st.props?.includes(id));
+  assert.deepEqual(Object.keys(RESERVED_AT), ['station_bus_stop', 'park_croissant_swing', 'shops_milk_mailbox']);
+  for (const [id, r] of Object.entries(RESERVED_AT)) assert.ok(r.stage >= 1 && r.stage < ZONE_STAGES[r.zone].stages.length, `${id}: 단계 ${r.stage}`);
+  assert.equal(R.station_bus_stop.stage, stageOf('station_town_sign'), '버스정류장 = 마을 표지판 · 자판기와 같은 단계(알바생 1명)');
+  assert.equal(R.park_croissant_swing.stage, stageOf('park_seesaw'), '크로와상 그네 = 시소와 같은 단계(놀이 15번)');
+  assert.equal(R.shops_milk_mailbox.stage, TOWN_BASE.shops_milk_shop.stage, '우유병 우체통 = 우유 가게 · 우유병 가로등과 같은 단계(손님 150)');
+  assert.equal(R.shops_milk_mailbox.stage, stageOf('shops_milk_lamp'));
+  // 연못(물) · 전구 줄(공중)과도 떨어진다 — findspot 이 안 보는 것
+  const POND = [-13.5 - 3.9, 15.5 - 2.9, -13.5 + 3.9, 15.5 + 2.9], L = TOWN_PROPS.shops_lights;
+  assert.ok(!overlap(footBox(R.park_croissant_swing, 0.5), POND), '그네는 연못과 0.5 이상');
+  assert.ok(!overlap(footBox(R.park_croissant_swing, 0.5), footBox(TOWN_PROPS.park_paw_stones)), '그네는 디딤돌과 0.5 이상');
+  assert.ok(!overlap(footBox(R.shops_milk_mailbox, 0.5), footBox({ ...L, foot: L.fit })), '우유병 우체통은 전구 줄 아래가 아니다');
+  // 연동 확인: 그 단계 문턱에서 placedProps 에 들어온다(반입 뒤 TOWN_PROPS 로 옮겨도 같은 단계)
+  for (const [id, r] of Object.entries(RESERVED_AT)) {
+    const below = grown(5, r.stage - 1), at = grown(5, r.stage);
+    assert.ok(!placedProps(below, r.zone).includes(id) && placedProps(at, r.zone).includes(id), `${id}: ${r.stage}단계부터`);
+  }
+  // 다음 3종: 자리 · 단계는 실물을 보고 반입 때, 쿼드 4,000(삼각형 8,000) 요청 → check_glb 가 넘으면 막는다
+  for (const id of ['homes_post_sign', 'front_bread_bench', 'park_milk_fountain']) { assert.equal(R[id].quads * 2, TOWN_TRIS, id); assert.ok(!R[id].at && R[id].stage == null, id); }
+});
+
 // ───────── 마을 실물(e8c4f24 + merge-checklist 6.4) × 성장 ─────────
 /** 가게 단계 lv, 다른 구역은 모두 k 단계 */
 function grown(lv, k) {
@@ -472,8 +511,8 @@ test('마을 실물 × 성장: 가게 1~5단계 × 구역 0~3단계마다 소품
   const hits = new Set();
   for (let lv = 1; lv <= 5; lv++) for (let k = 0; k <= 3; k++) {
     const S = grown(lv, k), solids = villageSolids(lv);
-    for (const id of TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))) {
-      const p = TOWN_PROPS[id];
+    for (const id of TOWN_ZONE_IDS.flatMap((z) => placedProps(S, z))) {
+      const p = PROP(id);
       for (const e of envelope(p)) for (const v of solids) {
         checked++;
         if (!ov3(e, v)) continue;
@@ -486,7 +525,8 @@ test('마을 실물 × 성장: 가게 1~5단계 × 구역 0~3단계마다 소품
   assert.deepEqual([...hits], [], '소품 자리가 마을 건물 · 장식에 걸림:\n' + [...hits].join('\n'));
   assert.ok(checked > 90000, '검사한 쌍: ' + checked);
   // 소품끼리도 3D 로 (다른 구역 · 벽/공중 소품 포함): 후반 35개 전부
-  const all = TOWN_ZONE_IDS.flatMap((z) => zoneProps(late(), z)).flatMap((id) => envelope(TOWN_PROPS[id]).map((e) => [id, e]));
+  const all = TOWN_ZONE_IDS.flatMap((z) => placedProps(late(), z)).flatMap((id) => envelope(PROP(id)).map((e) => [id, e]));
+  assert.equal(all.filter(([id]) => RESERVED_AT[id]).length, 3, '후반에는 예약 자리 3곳도 소품끼리 검사');
   const pp = [];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (all[i][0] !== all[j][0] && ov3(all[i][1], all[j][1])) pp.push(`${all[i][0]} ↔ ${all[j][0]}`);
   assert.deepEqual(pp, [], '소품끼리 3D 겹침');
@@ -508,7 +548,7 @@ test('마을 실물 걷기 × 성장: 손님 · 고양이 · 수레 · 알바생
   const hits = {}, kinds = {};
   for (let lv = 1; lv <= 5; lv++) {
     const S = grown(lv, 3); // 그 가게 단계에서 소품이 가장 많은 모습 (낮은 단계 소품은 이 안에 다 있다)
-    const props = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z)).flatMap((id) => envelope(TOWN_PROPS[id]).filter((e) => e[4] < 1.4 && TOWN_PROPS[id].mount !== 'wall').map((e) => [id, e]));
+    const props = TOWN_ZONE_IDS.flatMap((z) => placedProps(S, z)).flatMap((id) => envelope(PROP(id)).filter((e) => e[4] < 1.4 && PROP(id).mount !== 'wall').map((e) => [id, e]));
     const solids = villageSolids(lv).filter((v) => v[4] < 1.4 && !String(v[6]).includes('판')).map((v) => [`${v[6]} ${v.slice(0, 2)}`, v]);
     walkTown(lv, (w) => {
       samples++; kinds[w.kind] = (kinds[w.kind] || 0) + 1;
@@ -544,7 +584,7 @@ test('이름표: 구역 이름표 9개는 서로 안 겹치고(줌 1 · 1.9), �
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(!rectsHit(r[i], r[j]), `줌 ${zoom}: ${ids[i]} · ${ids[j]} 이름표가 겹친다`);
     // 구역 이름표(누르는 것)가 소품을 가리지 않는다: 소품 35개의 화면 상자(바닥 네 모서리 ~ 꼭대기, 여유 6px) ↔ 이름표 9개. 카메라는 평행 투영이라 위치와 상관없이 줌만 본다
     const covered = [];
-    for (const [pid, p] of Object.entries(TOWN_PROPS)) {
+    for (const [pid, p] of Object.entries(PLACED)) { // 예약 자리도
       const y0 = p.mount === 'wall' || p.mount === 'air' ? p.y : 0, [w, d] = p.foot || p.fit, c = Math.cos(p.rot || 0), s = Math.sin(p.rot || 0), pts = [];
       for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (const y of [y0, y0 + p.h]) pts.push(project(p.at[0] + (u * w / 2) * c + (v * d / 2) * s, y, p.at[1] - (u * w / 2) * s + (v * d / 2) * c, cam, VW, VH));
       const pr = { l: Math.min(...pts.map((q) => q.x)) - 6, r: Math.max(...pts.map((q) => q.x)) + 6, t: Math.min(...pts.map((q) => q.y)) - 6, b: Math.max(...pts.map((q) => q.y)) + 6 };

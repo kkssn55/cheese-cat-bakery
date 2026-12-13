@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_PROP_RESERVED, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
 import { townIntakeBlock } from '../www/js/game/town_props.js';
 
 const MB = 1024 * 1024;
@@ -29,6 +29,8 @@ export const SLOT_FILES = {
   ...Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [townPropSlot(id), townPropFile(id)])),
   // 마을 모양 교체(TOWN_SHAPES: 가로수 · 빵 가로등 — 마을이 되풀이해 그리는 코드 도형)
   ...Object.fromEntries(Object.keys(TOWN_SHAPES).map((id) => [townPropSlot(id), townPropFile(id)])),
+  // 마을 예약 슬롯(TOWN_PROP_RESERVED: 다운로드됐거나 만드는 중인 Tripo 소품 — 파일이 오면 바로 검사)
+  ...Object.fromEntries(Object.keys(TOWN_PROP_RESERVED).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
 /**
  * 모바일 에셋 예산: 장면별 GLB 한 개 상한 (저사양 가로 화면 1280×720 기준). 넘으면 경고(CI 경고 줄), 막지는 않는다.
@@ -236,7 +238,11 @@ export function inspectGLB(file, { slot, manifest } = {}) {
     const man = manifest || townManifest(), id = fslot.replace(/^town_/, ''), block = townIntakeBlock(man, id), re = man.recheck?.[id];
     if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${fslot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
     else if (block) errors.push(`재생성본 검수 전 ${fslot}: ${block} — 소품 검수 7항목(특히 예전 탈락 이유)을 확인하고 town.json recheck.${id}.passed 에 판 · 날짜 · 확인한 사람을 적은 뒤 반입`);
-    else if (re) warnings.push(`예전 판 탈락 이력 (${[].concat(re.was || []).join(' · ')}): 이 파일이 검수를 통과한 rev ${re.rev} 인지 확인 — 같은 파일명이라 예전 파일이 다시 들어와도 모른다`);
+    const rsv = TOWN_PROP_RESERVED[id];
+    // 요청 사양: Tripo 에 쿼드 상한을 걸어 요청한 슬롯은 넘으면 반입 불가(예산 경고가 아니다) — 마을 화면 삼각형이 이미 예산을 넘어 감축본만 받는다
+    if (rsv?.quads && tris > rsv.quads * 2) errors.push(`요청한 감축본이 아님: 삼각형 ${info.tris.toLocaleString()} > 쿼드 ${rsv.quads.toLocaleString()}(삼각형 ${(rsv.quads * 2).toLocaleString()}) — ${rsv.name} 은 Tripo 에 쿼드 ${rsv.quads.toLocaleString()} 이하로 요청했다, 그 감축본을 다시 받는다`);
+    if (rsv) warnings.push(`예약 슬롯 ${fslot}(${rsv.name}): 아직 마을에 그리지 않는다 — 반입하면 data/town_content.js 의 TOWN_PROP_RESERVED 에서 TOWN_PROPS 로 옮기고(자리 · 단계 · 힌트 · 코드 도형) town.json ready 에 넣는다`);
+    if (block) { /* 위에서 막음 */ } else if (re) warnings.push(`예전 판 탈락 이력 (${[].concat(re.was || []).join(' · ')}): 이 파일이 검수를 통과한 rev ${re.rev} 인지 확인 — 같은 파일명이라 예전 파일이 다시 들어와도 모른다`);
   }
   info.islands = meshIslands(g, bin);
   if (town && info.islands.small) warnings.push(`떨어진 작은 조각 ${info.islands.small}개 (삼각형 ${info.islands.smallTris.toLocaleString()} / ${info.islands.tris.toLocaleString()}): 몸통에 붙었는지 눈으로 확인 — 떠 있거나 빠진 조각(예: 벤치 발바닥)은 붙이거나 지우고 다시 받는다`);
