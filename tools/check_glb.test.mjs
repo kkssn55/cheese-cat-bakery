@@ -180,3 +180,48 @@ test('탈락 · 재생성: 꽃수레 rev 1(큰 타원 눈)은 탈락 이력, 재
   }
   for (const id of ['front_streetlamp', 'shops_bread_stand', 'homes_cat_well', 'homes_mailboxes', 'front_bench', 'bakery_roof_bread', 'shops_flower_cart']) assert.equal(SLOT_FILES[`town_${id}`], `town_${id}.glb`);
 });
+
+test('저장소 GLB(12-14 02:30 반입): 모두 슬롯 이름 · check_glb 반입 가능 · 10 MB 이하 · props.json / town.json ready 와 짝이 맞다', () => {
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '../www/assets/models');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).sort();
+  const props = JSON.parse(fs.readFileSync(path.join(dir, 'props.json'), 'utf8')).props;
+  const town = JSON.parse(fs.readFileSync(path.join(dir, 'town.json'), 'utf8'));
+  const slotOf = Object.fromEntries(Object.entries(SLOT_FILES).map(([s, f]) => [f, s]));
+  const propOf = Object.fromEntries(Object.entries(props).map(([k, v]) => [v.file, k]));
+  for (const f of files) {
+    assert.match(f, /^[a-z0-9_]+\.glb$/, `${f}: 소문자 snake_case — 받은 이름(browser-download-…)은 슬롯 이름으로 바꿔서 넣는다`);
+    const slot = slotOf[f];
+    assert.ok(slot || propOf[f], `${f}: 슬롯 파일명이거나 props.json 소품`);
+    const r = inspectGLB(path.join(dir, f), slot ? { slot } : {});
+    assert.deepEqual(r.errors, [], `${f}: ${r.errors.join(' / ')}`);
+    assert.ok(r.info.bytes <= 10 * 1024 * 1024, `${f}: 10 MB 이하`);
+    if (slot?.startsWith('town_')) assert.ok(town.ready.includes(slot.slice(5)), `${f}: town.json ready 에 ${slot.slice(5)}`);
+    else if (slot) assert.equal(props[slot]?.file, f, `${f}: props.json 에 슬롯 ${slot}`);
+  }
+  for (const id of town.ready) assert.ok(files.includes(`town_${id}.glb`), `town.json ready ${id} → 파일이 있다`);
+  for (const [k, v] of Object.entries(props)) assert.ok(files.includes(v.file), `props.json ${k} → ${v.file} 가 있다`);
+  // main e0b3a52 의 Tripo 3종 → 슬롯 이름: 치즈 태비 라이트 리깅본 · 회색 태비 리깅본 · 베이커리 건물
+  assert.deepEqual(files, ['cattower.glb', 'pet_cat.glb', 'pet_cat_grey.glb', 'town_bakery_building.glb']);
+  const cheese = inspectGLB(path.join(dir, 'pet_cat.glb'), { slot: 'pet_cat' }), grey = inspectGLB(path.join(dir, 'pet_cat_grey.glb'), { slot: 'pet_cat_grey' });
+  for (const r of [cheese, grey]) { assert.ok(r.info.bones.head, '머리 본(mixamorig:Head)을 찾는다'); assert.ok(r.info.tris <= 50000, '교감 탭 권장 5만 삼각형 이하'); }
+  assert.deepEqual([props.pet_cat.bones.head, props.pet_cat_grey.bones.head], ['mixamorig:Head', 'mixamorig:Head'], '받은 이름 그대로 적어도 cat3d 가 찾는다(three.js 는 : 를 지움)');
+  const bld = inspectGLB(path.join(dir, 'town_bakery_building.glb'), { slot: 'town_bakery_building' });
+  assert.ok(bld.info.tris <= townTris('town_bakery_building') && bld.info.mb <= townMB('town_bakery_building'), '바닥 교체 슬롯 면수 · 용량 상한 안');
+});
+
+test('Tripo 원본(리토폴로지 전) 잼 가판 · 과일 가판 · 우유 가게: 면 480만대 → 반입 불가 + 리토폴로지 안내, 원본은 저장소에 없다', () => {
+  const RAW = { town_shops_jam_stand: [4914618, 150.4], town_shops_fruit_stall: [4846752, 145.3], town_shops_milk_shop: [4827736, 154.4] };
+  const town = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../www/assets/models/town.json'), 'utf8'));
+  assert.equal(SLOT_FILES.town_shops_milk_shop, 'town_shops_milk_shop.glb', '우유 가게 = 바닥 교체 슬롯');
+  assert.equal(townTris('town_shops_milk_shop'), 12000); assert.equal(townMB('town_shops_milk_shop'), 2);
+  for (const [slot, [faces, mb]] of Object.entries(RAW)) {
+    const r = inspectGLB(glb(SLOT_FILES[slot], { accessors: [{ bufferView: 0, componentType: 5126, count: faces * 3, type: 'VEC3' }], materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }] }), { slot });
+    const e = r.errors.find((x) => x.includes('리토폴로지'));
+    assert.ok(e && e.includes(townTris(slot).toLocaleString()) && e.includes('meshopt'), `${slot}: 면 ${faces.toLocaleString()} → 리토폴로지 안내 오류`);
+    const id = slot.slice(5), note = town._intake[id];
+    assert.ok(note.includes(faces.toLocaleString()) && note.includes(`${mb} MB`) && note.includes('시각 검수 합격') && note.includes('리토폴로지'), `${id}: town.json 반입 상태에 크기 · 면수 · 합격 · 리토폴로지 전제`);
+    assert.ok(!town.ready.includes(id), `${id}: 원본은 ready 에 없다`);
+  }
+  assert.ok(town._upload.includes('뷰어') && town._upload.includes('막힘'), 'Drive 폴더 업로드 막힘 기록');
+  assert.ok(town._pending.village_street_trees.includes('생성 중'), '마을 가로수 생성 중 기록');
+});

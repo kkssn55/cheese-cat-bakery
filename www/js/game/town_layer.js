@@ -1,5 +1,6 @@
 // 마을 화면(ui/town.js, 마을 브랜치)에 구역 콘텐츠를 붙이는 한 곳. 통합 때 ui/town.js 는 이 파일만 부른다.
-//   구역 단계 소품 35종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 마을 분수)
+//   구역 단계 소품 35종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 우유 가게(잡화점 자리) · 마을 분수)
+//   바닥 교체가 GLB 이면 그 건물 벽에 맞춘 소품은 TOWN_BASE[id].glbProps 자리로 옮긴다(베이커리 창가 꽃 상자 → 땅 화단).
 //   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
 import { TOWN_ZONE_IDS, TOWN_BASE, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';
@@ -20,10 +21,12 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' }
   const loaded = await loadTownGLBs(THREE, { base });
   const kit = townPropKit(THREE, mat ? { mat } : {});
   const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z));
-  const { group, src } = buildTownProps(THREE, kit, ids, loaded.glbs);
-  group.name = 'townProps';
+  // 바닥 교체부터: GLB 건물이면 그 건물에 맞춘 소품 자리(glbProps)로 소품을 짓는다
   const baseObjs = Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [id, null]));
   for (const z of TOWN_ZONE_IDS) for (const id of zoneBase(S, z)) baseObjs[id] = buildTownBase(THREE, id, loaded.glbs);
+  const over = Object.assign({}, ...Object.entries(baseObjs).filter(([, o]) => o).map(([id]) => TOWN_BASE[id].glbProps || {}));
+  const { group, src } = buildTownProps(THREE, kit, ids, loaded.glbs, over);
+  group.name = 'townProps';
   for (const [id, o] of Object.entries(baseObjs)) src[id] = o ? 'glb' : 'code';
   let gone = false;
   return {

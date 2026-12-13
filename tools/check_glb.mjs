@@ -165,7 +165,9 @@ export function inspectGLB(file, { slot, manifest } = {}) {
 
   // 반입 불가
   if (buf.length > BUDGET.hardBytes) errors.push(`용량 ${info.mb} MB > 10 MB (CI 가 막는다): 감축 + meshopt 압축본을 다시 만든다`);
-  if (tris > BUDGET.trisHard) errors.push(`삼각형 ${info.tris.toLocaleString()} > ${BUDGET.trisHard.toLocaleString()}: 폰에서 돌릴 수 없다 (Tripo 스마트 메시 · 감축본 필요)`);
+  if (tris > BUDGET.trisHard) errors.push(`삼각형 ${info.tris.toLocaleString()} > ${BUDGET.trisHard.toLocaleString()}: 폰에서 돌릴 수 없다 (${String(slot || '').startsWith('town_')
+    ? `Tripo 원본 그대로다: 리토폴로지로 ${townTris(slot).toLocaleString()}면 이하 · 텍스처 1024 · meshopt 압축본을 다시 받는다, 원본은 저장소 밖(Drive)에 둔다`
+    : 'Tripo 스마트 메시 · 감축본 필요'})`);
   for (const e of info.required) if (!SUPPORTED_EXT.has(e)) errors.push(`읽을 수 없는 필수 확장 ${e}${e === 'KHR_draco_mesh_compression' ? ' (Draco 대신 meshopt 로 압축)' : ''}`);
   for (const e of (g.images || []).filter((i) => i.uri && !i.uri.startsWith('data:'))) errors.push(`외부 텍스처 파일 참조 ${e.uri}: 한 파일(GLB)에 넣어서 내보낸다`);
   if (slot && !SLOT_FILES[slot]) errors.push(`알 수 없는 슬롯 ${slot} (${Object.keys(SLOT_FILES).join(' · ')})`);

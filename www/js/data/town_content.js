@@ -143,10 +143,19 @@ export const townPropFile = (id) => `town_${id}.glb`;
  * 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>). GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null
  * → 마을이 원래 코드 도형(replaces, 폴백 도형)을 그대로 그린다. foot · h: 원래 코드 도형이 차지하던 자리(앞 = +Z, 큰길 쪽).
  * tris · mb: 이 슬롯의 권장 삼각형 · 용량 상한(소품 8,000 · 5 MB 대신). 한 파일 10 MB 를 넘으면 CI 가 막는다.
+ * glbProps: 이 바닥 교체가 GLB 일 때만 자리를 바꾸는 소품 { id: { at?, dy? } } — 코드 건물 벽에 맞춘 소품이 GLB 정면을 파고들지 않게.
+ *   dy 는 코드 도형 · GLB 모두 마지막 높이에 더한다. GLB 가 없으면(코드 건물) 원래 자리 그대로.
  */
 export const TOWN_BASE = {
   farm_wheat:      { zone: 'farm',   stage: 0,  name: '밀밭 플롯',       at: [-27.5, -9.0],  rot: 0, mount: 'ground', foot: [6.2, 7.7], h: 0.9, tris: 12000, mb: 2, replaces: '재료 농장 밀밭 6줄 (ui/town.js 코드 도형)' },
-  bakery_building: { zone: 'bakery', stage: -1, name: '베이커리 건물 외관', at: [-9.5, -8.95], rot: 0, mount: 'ground', foot: [9.8, 7.3], h: 6.6, tris: 20000, mb: 3, replaces: '베이커리 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 (ui/town.js 코드 도형)' },
+  bakery_building: { zone: 'bakery', stage: -1, name: '베이커리 건물 외관', at: [-9.5, -8.95], rot: 0, mount: 'ground', foot: [9.8, 7.3], h: 6.6, tris: 20000, mb: 3, replaces: '베이커리 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 (ui/town.js 코드 도형)',
+    // Tripo 베이커리 건물(12-14 반입)은 높이 6.6 에 맞춰 6.5 × 6.3 으로 줄고 정면이 z -5.82 까지 나온다 → 창가 꽃 상자(벽에 거는 높이 0.55)가
+    // 오른쪽 앞 모서리를 파고들어서, GLB 일 때는 돌 기단 앞 땅 위 화단으로 내린다
+    glbProps: { bakery_flowerbox: { at: [-9.5, -5.55], dy: -0.55 } } },
+  // Tripo village_milk_shop(12-14 02:30): 상점가 가운데 잡화점(벽 3.3×4.4 · 높이 3.8 + 지붕 1.5, 중심 25.5, -8.4, 차양이 z -5.6 까지)을
+  // 상점가가 1단계(노점이 선 거리)가 되면 우유 가게로 바꾼다. 앞은 전구 줄(z -5.65~)에서 0.05 비운다. 양옆 꽃집 · 젤리 가게 피라미드 지붕
+  // (실제 바닥 x 19.89~23.71 · 27.29~31.11)과는 0.04 씩 띄움
+  shops_milk_shop: { zone: 'shops',  stage: 1,  name: '우유 가게',       at: [25.5, -8.15],  rot: 0, mount: 'ground', foot: [3.5, 4.9], h: 5.3, tris: 12000, mb: 2, replaces: '상점가 가운데 잡화점 벽 · 지붕 · 차양 · 문 · 간판 (ui/town.js 코드 도형, 꽃집 · 젤리 가게는 그대로)' },
   plaza_fountain:  { zone: 'plaza',  stage: -1, name: '마을 분수',       at: [12.5, -7.5],   rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
 };
 /** 지금 보여야 하는 바닥 교체 슬롯 (구역이 열려 있고 그 단계 이상) */

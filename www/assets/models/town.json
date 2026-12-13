@@ -1,6 +1,8 @@
 {
   "_doc": "마을 구역 소품 3D 슬롯 반입 목록. ready 에 적은 소품만 town_<id>.glb 를 읽는다. 비어 있으면 모든 소품을 코드 도형으로 그린다. 소품 목록 · 자리는 www/js/data/town_content.js, 규칙은 docs/3D_PROPS.md \"마을 구역 소품\". rejected = 지금 판이 검수에서 탈락한 슬롯(ready 에 있어도 읽지 않고 check_glb 도 막는다). recheck = 예전 판이 탈락해서 다시 만든 슬롯: rev(지금 판 번호) · was(예전 판 탈락 이유) · passed(재생성본이 소품 검수를 통과한 기록: 판 · 날짜 · 확인한 사람). passed 가 비어 있으면 rejected 와 똑같이 막힌다. 파일명은 같은 이름으로 덮어쓰므로 파일만 봐서는 예전 판인지 모른다 → 사람 확인 기록으로 연다. _intake 는 저장소 반입 전 메모(파일이 들어오면 지운다).",
-  "ready": [],
+  "ready": [
+    "bakery_building"
+  ],
   "rejected": {},
   "recheck": {
     "shops_flower_cart": {
@@ -24,7 +26,13 @@
     "park_cat_statue": "Tripo 고양이 동상 (12-14 02:04 목록): 저장소 반입 전 · 소품 검수 전. 냥냥 공원 1.0×1.0 · 높이 1.8, 작은 점눈 · 작은 동공(큰 눈알 탈락), 검은 고양이면 눈동자가 털 위에서 또렷, 돌 · 청동 광택(쇠맛) 탈락",
     "park_flowerfield": "Tripo 꽃밭 (12-14 02:04 목록): 저장소 반입 전 · 소품 검수 전. 냥냥 공원 2.4×1.6 · 높이 0.5, 꽃은 따뜻한 원색 덩어리",
     "lot_delivery_bike": "Tripo 빵 배달 자전거 (12-14 02:04 목록): 저장소 반입 전 · 소품 검수 전. 기존 배달 자전거 슬롯(확장 예정지 2단계) 1.5×0.6 · 높이 1.1, 바퀴 · 바구니가 몸통에 붙어 있을 것, 금속 광택 탈락",
-    "shops_jam_stand": "Tripo 잼 가게 가판 (wooden jam shop): 검수 합격 · GLB 내보내기 진행 중, 저장소 반입 전. 상점가 2단계 1.6×0.9 · 높이 1.9",
-    "shops_fruit_stall": "Tripo 과일 가판: 생성 중. 기존 과일 노점 슬롯(상점가 1단계) 1.9×1.0 · 높이 1.9"
+    "shops_jam_stand": "Tripo 잼 가게 가판 village_jam_stall (wooden jam shop, 12-14 02:30): GLB 다운로드 완료 150.4 MB · 4,914,618면, 시각 검수 합격(부드러운 메시 · 쇠맛 없음). 원본은 10 MB · 면수 목표를 크게 넘어 저장소에 넣지 않음 → Tripo 리토폴로지(8,000면 이하) · 텍스처 1024 · meshopt 압축(5 MB 이하)본을 town_shops_jam_stand.glb 로 다시 받아 check_glb · 눈 검수 후 ready 에 추가. 상점가 2단계 1.6×0.9 · 높이 1.9",
+    "shops_fruit_stall": "Tripo 과일 가판 village_fruit_stall (12-14 02:30): GLB 다운로드 완료 145.3 MB · 4,846,752면, 시각 검수 합격(부드러운 메시 · 쇠맛 없음). 원본은 10 MB · 면수 목표를 크게 넘어 저장소에 넣지 않음 → Tripo 리토폴로지(8,000면 이하) · 텍스처 1024 · meshopt 압축(5 MB 이하)본을 town_shops_fruit_stall.glb 로 다시 받아 check_glb · 눈 검수 후 ready 에 추가. 기존 과일 노점 슬롯(상점가 1단계) 1.9×1.0 · 높이 1.9",
+    "shops_milk_shop": "Tripo 우유 가게 village_milk_shop (12-14 02:30): GLB 다운로드 완료 154.4 MB · 4,827,736면, 시각 검수 합격(부드러운 메시 · 쇠맛 없음). 원본은 10 MB · 면수 목표를 크게 넘어 저장소에 넣지 않음 → Tripo 리토폴로지(12,000면 이하) · 텍스처 1024 · meshopt 압축(2 MB 이하)본을 town_shops_milk_shop.glb 로 다시 받아 check_glb · 눈 검수 후 ready 에 추가. 바닥 교체: 상점가 1단계부터 가운데 잡화점 자리 3.6×4.9 · 높이 5.3",
+    "bakery_building": "Tripo 베이커리 건물 (main e0b3a52 cozy_cheese-cat_bakery_building_3d_model.glb → town_bakery_building.glb, 12-14 02:30 반입): 2.62 MB · 19,384면, check_glb 반입 가능 · 시각 검수 합격(무광 · 쇠맛 없음 · 부드러운 곡면 · 글자 없음, 떨어진 작은 조각 2개 54면 = 지붕 장식 공으로 붙어 있음). 높이 6.6 에 맞춰 6.5×6.3 · 정면 z -5.82, 창가 꽃 상자는 GLB 일 때 돌 기단 앞 땅 화단으로(TOWN_BASE glbProps)"
+  },
+  "_upload": "Google Drive 'cheese-cat tripo' 폴더: 지금 계정이 뷰어 권한이라 '신규' 버튼이 비활성 → Tripo 원본 · 감축본 업로드 막힘 (12-14 02:30). 폴더 편집 권한을 받아야 함(사람 확인). 원본(100 MB 대)은 저장소가 아니라 이 폴더에 둔다",
+  "_pending": {
+    "village_street_trees": "Tripo 마을 가로수: 생성 중 (12-14 02:30, 남은 크레딧 15,926). 아직 슬롯 없음 — 지금 가로수는 마을 브랜치 ui/town.js tree() 코드 도형, 받으면 크기 · 면수를 보고 슬롯을 정한다"
   }
 }

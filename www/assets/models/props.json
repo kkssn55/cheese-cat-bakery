@@ -1,7 +1,9 @@
 {
   "_doc": "3D 소품(GLB) 매니페스트. id 가 있으면 해당 2D 그림 대신 GLB 를 구워서 쓴다. docs/3D_PROPS.md 참고.",
   "props": {
-    "cattower": { "file": "cattower.glb", "height": 215, "yaw": -22, "pitch": 14, "outline": true, "perch": { "up": 0.93, "side": -0.12 } }
+    "cattower": {"file": "cattower.glb", "height": 215, "yaw": -22, "pitch": 14, "outline": true, "perch": {"up": 0.93, "side": -0.12}},
+    "pet_cat": {"file": "pet_cat.glb", "bones": {"head": "mixamorig:Head"}},
+    "pet_cat_grey": {"file": "pet_cat_grey.glb", "bones": {"head": "mixamorig:Head"}}
   },
   "_slots": {
     "pantry | oven | shelf | counter": "설비 본체를 GLB 로 교체 (말풍선·빵·배지는 2D 로 위에 그려짐)",

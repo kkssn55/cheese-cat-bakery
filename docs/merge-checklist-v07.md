@@ -139,8 +139,8 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 35종 + 바닥 교체 3곳 + `town.json` GLB 읽기를 한 번에) ·
-`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 아홉 군데다.
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 35종 + 바닥 교체 4곳 + `town.json` GLB 읽기를 한 번에) ·
+`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열 군데다(10번 우유 가게는 12-14 02:30 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
 ```js
@@ -151,8 +151,9 @@ import { zoneOpen } from '../data/town_content.js';
 export const zoneUnlocked = (z) => zoneOpen(S, z.id);
 // 3) initGL: buildTown(t) 바로 앞
 t.layer = await createTownLayer(THREE, S, { mat: kit.mat });
-// 4) 베이커리: 몸 · 받침 · 지붕 · 굴뚝 · 차양 · 문 · 손잡이 · 창 블록을 감싼다 (간판 sign(...) 은 밖에 둔다 — 글자는 마을이 그림)
+// 4) 베이커리: 몸 · 받침 · 지붕 · 굴뚝 · 차양 · 문 · 손잡이 · 창 블록을 감싼다. 간판 sign(...) 도 코드 건물일 때만 (6.4 여섯째 — GLB 정면 문 · 창을 가림)
 if (t.layer.useCode('bakery_building')) { /* 지금 코드 그대로 (t.chimney 포함) */ } else { scene.add(t.layer.base.bakery_building); t.chimney = null; }
+if (t.layer.useCode('bakery_building')) sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0);
 // 5) 분수: 수반 · 물 · 기둥 · 접시 · 물줄기(t.spout)를 감싼다 (광장 바닥판 · 가로등 · 벤치 · 안내판 · 나무는 밖에)
 if (t.layer.useCode('plaza_fountain')) { /* 지금 코드 그대로 */ } else { scene.add(t.layer.base.plaza_fountain); t.spout = null; }
 // 6) 재료 농장 밀밭 6줄
@@ -170,13 +171,17 @@ t.puffs.forEach((p, i) => { p.visible = !!t.chimney; if (!t.chimney) return; /* 
 ((i) => h('p', { class: 'move stage' }, h('b', {}, '단계 '), !i.open ? '잠겨 있어요' : `${i.name} ${i.stage}/${i.max}단계 · ${i.next ? `다음: ${i.next.hint} (${i.next.label} ${i.next.have}/${i.next.need})` : '다 자랐어요'}`))(t.layer.info(z.id))
 // 9) disposeGL: t.kit.dispose() 다음
 t.layer?.dispose();
+// 10) 상점가 shops.forEach: 가운데 잡화점(i === 1)이 우유 가게 GLB 면 벽 · 지붕 · 차양 · 문 · 간판을 건너뛰고 GLB 를 놓는다
+//     (꽃집 · 젤리 가게 · 화분은 그대로. 상점가 1단계 전이거나 GLB 가 없으면 useCode 가 true → 잡화점 코드 그대로)
+if (i === 1 && !t.layer.useCode('shops_milk_shop')) { scene.add(t.layer.base.shops_milk_shop); return; }
 ```
 
 바닥 교체 실측 (2026-12-14, 후반 상태, 같은 워크트리 + 위 아홉 군데, 테스트 meshopt GLB 를 `page.route` 로 끼움):
 
 | 경우 | 바닥 교체 | 물줄기 · 연기 | 연못 물 높이 | 오류 · 경고 | 마을 닫기 |
 | --- | --- | --- | --- | --- | --- |
-| `ready` 비어 있음 (지금) | 3곳 모두 코드 도형 | 그대로 | 0.06 | 0 · 0 | 자원 해제 |
+| `ready` 비어 있음 (12-14 02:04 까지) | 3곳 모두 코드 도형 | 그대로 | 0.06 | 0 · 0 | 자원 해제 |
+| `ready` = 베이커리 건물 (지금, 12-14 02:30 실제 `town_bakery_building.glb`) | 베이커리만 GLB, 밀밭 · 분수 · 우유 가게는 코드 | 연기 꺼짐 · 물줄기 그대로 | 0.06 | 0 · 0 | 자원 해제 |
 | 밀밭 · 베이커리 · 분수 GLB | 3곳 모두 GLB (코드 도형 안 그림) | 꺼짐 | 0.06 (인덱스 버그 없음) | 0 · 0 | 자원 해제 |
 | 분수만 깨진 파일 | 분수는 코드 분수 | 그대로 | 0.06 | 0 · 경고 1줄 | 자원 해제 |
 
@@ -214,7 +219,7 @@ t.layer?.dispose();
 - 알바생: `e8c4f24` 는 마을에 알바생을 그리지 않는다(정류장 설명 "먼 동네 손님과 알바생이 버스에서 내려요 · 정류장 → 큰길 → 베이커리"만 있음). 통합 때 그린다면 `tools/fixtures/town_walk.mjs` 의 `HELPER`(손님과 같은 몸 · 차선, 정류장 ↔ 가게 문, 문에서는 안 보임) 동선을 쓴다 — CI 에서 가게 단계만큼(1~5명) 같이 걷게 해 겹침 0.
 - 말풍선: 마을에는 손님 말풍선이 없고 이름표만 있다. 손님 · 알바생 말풍선을 더하면 고양이 이름표처럼 `placeBubbles(items, fixed = 구역 이름표)` 로 놓는다(구역 이름표는 누르는 것이라 절대 가리지 않는다).
 
-**마을 브랜치 `www/js/ui/town.js` 에 넣을 수정 5건** (그 PR 에서 고친다):
+**마을 브랜치 `www/js/ui/town.js` 에 넣을 수정 6건** (그 PR 에서 고친다, 6번은 12-14 02:30 실제 베이커리 건물 GLB 반입 뒤 추가):
 
 1. **광장 입구 가로등** — 가로등 링 6개 중 하나가 광장 노드 바로 위(12.6, -3.1)에 서서 손님 · 고양이가 기둥을 뚫고 쉰다.
    ```js
@@ -238,6 +243,13 @@ t.layer?.dispose();
    t.catTag.hidden = false;
    t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
    ```
+6. **베이커리 간판 (GLB 건물일 때)** — 코드 간판 "치즈냥 베이커리" 판(높이 4.45 · z -5.5 · 폭 5.2)이 GLB 건물 정면(z -5.82) 바로 앞에 떠서 문 · 창을 가린다. 코드 건물일 때만 그린다(GLB 에는 글자가 없고, 이름은 구역 이름표가 보여 준다).
+   ```js
+   if (t.layer.useCode('bakery_building')) sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0);
+   ```
+
+**실제 베이커리 건물 GLB 실측 (12-14 02:30, 같은 워크트리 + 6.3 의 열 군데 + 수정 1~6, `town_bakery_building.glb` 2.62 MB · 19,384면):** 맞춘 상자 x -12.74~-6.26 · z -12.08~-5.82 · 높이 6.6(코드 지붕 바닥 x -14.4~-4.6 · z -12.6~-5.3 안). 가게 1~5 에서 소품 0 / 12 / 25 / 34 / 35개, 소품 ↔ 마을 건물 · 장식 3D 겹침 0, 걷는 몸 ↔ 소품 0, 걷는 몸 ↔ 마을 장식 0, 이름표 겹침 0, 콘솔 오류 0. 창가 꽃 상자는 GLB 일 때 땅 화단(z -5.55, `glbProps`)으로 내려 파고듦 0(내리기 전 꼭짓점 17개 파고듦 — `tools/town_props_test.mjs` 다섯째 장면이 매번 확인).
+
 
 **같은 QA 로 #14 쪽에서 고친 것** (이 PR 에 들어 있음):
 

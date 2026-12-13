@@ -58,11 +58,11 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 
 | 털색 | 슬롯(`props.json` 의 키) | 파일 (`www/assets/models/`) | GLB 가 없을 때 |
 | --- | --- | --- | --- |
-| 치즈 (기본) | `pet_cat` | `pet_cat.glb` | 2.5D 손그림 퍼펫 (`ui/cat25d.js`) |
+| 치즈 (기본) | `pet_cat` | `pet_cat.glb` **(반입됨)** | 2.5D 손그림 퍼펫 (`ui/cat25d.js`) — 파일이 깨져도 코드 고양이가 아니라 이 퍼펫 |
 | 흰색 | `pet_cat_milk` | `pet_cat_milk.glb` | 코드로 만든 3D 고양이 (흰 털) |
 | 삼색 | `pet_cat_calico` | `pet_cat_calico.glb` | 코드로 만든 3D 고양이 (흰 털 + 주황 · 고동 얼룩) |
 | 검은색 | `pet_cat_choco` | `pet_cat_choco.glb` | 코드로 만든 3D 고양이 (먹색 털 + 호박색 눈동자 둘레) |
-| 회색 태비 | `pet_cat_grey` | `pet_cat_grey.glb` | 코드로 만든 3D 고양이 (은회색 털 + 짙은 회색 이마 · 꼬리 줄무늬) |
+| 회색 태비 | `pet_cat_grey` | `pet_cat_grey.glb` **(반입됨)** | 코드로 만든 3D 고양이 (은회색 털 + 짙은 회색 이마 · 꼬리 줄무늬) |
 
 - 슬롯에 항목을 넣기 전까지는 폴백만 보인다. 항목이 있는데 파일이 깨졌거나 없으면 콘솔 경고 하나만 남기고 폴백한다 (스모크 테스트가 확인).
 - 메인 화면(2.5D 베이커리)의 내 고양이 그림은 아직 치즈 한 종이다. 털색별 2D 그림(아래 Sheet 반입)이 들어오면 함께 바꾼다.
@@ -74,31 +74,48 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 검은 고양이 리깅본 | 약 3.5 MB | `pet_cat_choco` → `www/assets/models/pet_cat_choco.glb` | **미반입** (모든 브랜치에 없음 → TestFlight 빌드에도 없음) | 10 MB 이하라 크기는 통과. `check_glb` · 눈 검수 후 반입 |
 | 흰 고양이 리깅본 | 약 2.9 MB | `pet_cat_milk` → `www/assets/models/pet_cat_milk.glb` | **미반입** | 같음 |
 | 삼색 고양이 리깅본 | 약 3.5 MB | `pet_cat_calico` → `www/assets/models/pet_cat_calico.glb` | **미반입** | 같음 |
-| 회색 태비 리깅본 `grey_tabby_rigged.glb` (23:42 전달) | 930 KB · 스마트 메시 5,132 면 | `pet_cat_grey` → `www/assets/models/pet_cat_grey.glb` | **미반입** (다운로드만 됨) | 작은 점눈 이미지 → 스마트 메시 → 텍스처 → 자동 리깅까지 합격. 10 MB 이하. 이름을 바꾼 뒤 `check_glb` · 눈 검수 후 반입 (아래 "회색 태비 반입") |
+| 회색 태비 리깅본 `grey_tabby_rigged.glb` (23:42 전달) | 930 KB · 스마트 메시 5,132 면(삼각형 10,080) | `pet_cat_grey` → `www/assets/models/pet_cat_grey.glb` | **반입 완료** (main `e0b3a52` → 12-14 02:30 슬롯 이름으로) | `check_glb` 반입 가능 · 눈 검수 합격 (아래 "반입 완료") |
+| 치즈 태비 라이트 리깅본 `cheese_tabby_light_rigged.glb` | 5.46 MB · 삼각형 18,091 · 텍스처 2048 × 3 | `pet_cat` → `www/assets/models/pet_cat.glb` | **반입 완료** (main `e0b3a52` → 12-14 02:30) | `check_glb` 반입 가능(5 MB 권장 초과 경고) · 눈 검수 합격: 작은 점눈 · 무광 점토 질감 · 쇠맛 없음. 아래 스마트 메시 4종과 다른 모델 |
 | 회색 태비 HD 텍스트 생성 3회 | — | 어디에도 연결하지 않음 | — | **반입 금지** (큰 눈알로 폐기) |
 | 치즈 태비 스마트 메시 4종 | — | 어디에도 연결하지 않음 | — | **반입 금지** (검수 탈락: 눈알이 튀어나온 큰 눈알 지오메트리. 텍스처로 고칠 수 없다) |
 | 검은 고양이 원본 | 134.6 MB · 약 488만 면 | — | — | **반입 금지** (CI 10 MB 초과. 위 리깅본으로 대체) |
 | 이전에 반려된 Tripo 모델 | — | — | — | **반입 금지** |
 
-- 지금 저장소에 있는 GLB 는 `cattower.glb`(자리표시자)뿐이다. 교감 탭은 털색마다 폴백(치즈 2.5D, 나머지 코드 3D 고양이)으로 돈다.
+- 저장소의 털색 GLB 는 치즈 태비(`pet_cat.glb`) · 회색 태비(`pet_cat_grey.glb`) 두 개다. 교감 탭을 열면 기본 털색 치즈가 실제 3D 로 뜨고, 흰 · 삼색 · 검은색은 코드 3D 고양이로 돈다.
 - 리깅본이 오면 위 슬롯 그대로 들어간다. 게임이 본 이름에서 머리 · 목 · 귀 L/R · 꼬리를 찾고(`Head` · `Neck` · `Ear_L` · `Ear_R` · `Tail1…` 같은 이름), 클립은 idle · jump · pet 이 들어간 이름을 찾는다. 이름이 다르면 슬롯의 `bones` · `clips` 로 짝을 지정한다(아래 키 설명).
 - `tools/coat_glb_test.mjs` 가 이 경로를 확인한다: 테스트 안에서 만든 리깅 GLB(본 7개 · 클립 2개)를 흰 · 삼색 · 검은 · 회색 태비 슬롯에 끼워 교감 화면이 3D(GLB)로 뜨고 본 · 클립을 찾고 쓰다듬기가 닿는지, 한 색만 없거나 깨지면 그 색만 폴백하는지.
 - 마을 탑뷰(`claude/fervent-pascal-5302mc` 의 e8c4f24, 아직 PR 아님)의 내 고양이는 코드로 만든 작은 메시라 GLB 를 읽지 않는다. 통합 뒤 같은 털색 슬롯을 공유하도록 잇는다(`docs/merge-checklist-v07.md`).
 
-### 털색 5종 슬롯 현황 (2026-12-13 23:42)
+### 털색 5종 슬롯 현황 (2026-12-14 02:30)
 
 | 털색 | 슬롯 → 파일 (`www/assets/models/`) | 받은 Tripo 모델 (저장소 밖) | 상태 | 지금 교감 탭 |
 | --- | --- | --- | --- | --- |
-| 치즈 태비 (기본) | `pet_cat` → `pet_cat.glb` | 스마트 메시 4종 = 큰 눈알 지오메트리로 **반입 금지**. 합격본 없음 | 합격본 대기 | 2.5D 손그림 퍼펫 |
+| 치즈 태비 (기본) | `pet_cat` → `pet_cat.glb` | 라이트 리깅본 5.46 MB · 18,091 삼각형 (스마트 메시 4종은 큰 눈알 지오메트리로 **반입 금지** 그대로) | **반입 완료** | **실제 3D (Tripo GLB)** |
 | 흰색 | `pet_cat_milk` → `pet_cat_milk.glb` | 리깅본 약 2.9 MB | 다운로드됨 · 미반입 | 코드 3D 고양이 (흰 털) |
 | 삼색 | `pet_cat_calico` → `pet_cat_calico.glb` | 리깅본 약 3.5 MB | 다운로드됨 · 미반입 | 코드 3D 고양이 (흰 털 + 얼룩) |
 | 검은색 | `pet_cat_choco` → `pet_cat_choco.glb` | 리깅본 약 3.5 MB (원본 134.6 MB 는 **반입 금지**) | 다운로드됨 · 미반입 | 코드 3D 고양이 (먹색 + 호박색 눈동자 둘레) |
-| 회색 태비 | `pet_cat_grey` → `pet_cat_grey.glb` | `grey_tabby_rigged.glb` 930 KB · 5,132 면 (점눈 이미지 → 스마트 메시 → 텍스처 → 자동 리깅 합격, HD 텍스트 3회는 큰 눈알로 폐기) | 다운로드됨 · 미반입 | 코드 3D 고양이 (은회색 + 줄무늬) |
+| 회색 태비 | `pet_cat_grey` → `pet_cat_grey.glb` | `grey_tabby_rigged.glb` 930 KB · 5,132 면 (점눈 이미지 → 스마트 메시 → 텍스처 → 자동 리깅 합격, HD 텍스트 3회는 큰 눈알로 폐기) | **반입 완료** | **실제 3D (Tripo GLB)** |
 
-- 다섯 슬롯 모두 `props.json` 의 `props` 에 아직 없다 → 다섯 털색 모두 폴백으로 돈다. 저장소에는 가짜 · 자리표시 털색 GLB 를 넣지 않는다.
+- `props.json` 의 `props` 에는 `pet_cat` · `pet_cat_grey` 두 줄만 있다 → 흰 · 삼색 · 검은색은 폴백으로 돈다. 저장소에는 가짜 · 자리표시 털색 GLB 를 넣지 않는다.
 - 슬롯 · 버튼 · 폴백은 다섯 털색 모두 이미 연결돼 있다 (`data/coats.js`, 교감 화면 "털색" 줄). GLB 는 파일을 넣고 `props.json` 에 한 줄을 추가하면 바로 그 털색에 뜬다.
 - 털색을 하나씩 따로 넣어도 된다. 한 털색이 없거나 깨지면 그 털색만 폴백한다 (`coat_glb_test` 두 번째 장면).
 - 털색 버튼 다섯 개는 가장 좁은 화면(iPhone SE 가로 667×375)에서도 한 줄에 들어간다. 회색 태비 폴백 화면: `docs/screenshots/coat_grey_tabby.png`.
+
+### 반입 완료: main `e0b3a52` 의 Tripo GLB 3종 (2026-12-14 02:30)
+
+사용자가 `main` 에 받은 이름 그대로(`browser-download-…`) 올린 세 파일을 이 PR 에서 `main` 을 합친 뒤 슬롯 이름으로 옮겼다(`git mv`, 내용은 그대로). 게임이 바로 읽는다.
+
+| 받은 파일 | 슬롯 → 파일 | 크기 · 삼각형 | `check_glb` | 눈 검수 (`glb_preview` · 실제 화면) | 연결 |
+| --- | --- | --- | --- | --- | --- |
+| `…cheese_tabby_light_rigged.glb` | `pet_cat` → `pet_cat.glb` | 5.46 MB · 18,091 · 텍스처 2048 × 3 | 반입 가능. 경고: 5 MB 권장 초과 · metallicRoughness 텍스처(미리보기로 금속 느낌 없음 확인) · 귀/꼬리 본 없음 · meshopt 아님 | 합격: 작은 점눈 · 무광 점토 질감 · 쇠맛 없음 · 아기 비율. 왼쪽 옆머리에 작은 이음새 한 점(얼굴 가운데 아님) | `props.json` `pet_cat` |
+| `…grey_tabby_rigged.glb` | `pet_cat_grey` → `pet_cat_grey.glb` | 0.91 MB · 10,080 · 텍스처 2048 | 반입 가능. 경고: 귀/꼬리 본 없음 | 합격: 작은 점눈 · 매끈한 무광. 팔을 벌린 A 자세 그대로(아래) | `props.json` `pet_cat_grey` |
+| `…cozy_cheese-cat_bakery_building_3d_model.glb` | `town_bakery_building` → `town_bakery_building.glb` | 2.62 MB · 19,384 · 텍스처 1024 × 3 | 반입 가능(바닥 교체 상한 20,000 · 3 MB 안). 경고: metallicRoughness 텍스처 · 떨어진 작은 조각 2개(54면) · meshopt 아님 | 합격: 따뜻한 점토 집 · 무광 · 쇠맛 없음 · 글자/로고 없음 · 떨어진 조각 = 지붕 위 장식 공(지붕에 붙어 보임) | `town.json` `ready` |
+
+- **리깅:** 두 고양이 모두 Tripo 자동 리깅(mixamo 본 65개, `mixamorig:Head` · `Neck` · 팔다리)이라 귀 · 꼬리 본과 클립이 없다 → 쓰다듬으면 머리 기울임 · 몸 눌림 · 골골 소리만, 귀 눕힘 · 꼬리 살랑은 없다. 슬롯에 `"bones": { "head": "mixamorig:Head" }` 를 적었다. three.js 는 노드 이름의 `:` 를 지워서(`mixamorigHead`) 받은 이름 그대로는 못 찾던 것을 `cat3d.js` 가 같은 규칙으로 맞춰 찾게 고쳤다.
+- **회색 태비 A 자세:** 팔 본을 돌려 내려 봤더니(25° · 45° · 60°) 스킨 가중치 때문에 앞치마가 찢어져서 받은 자세 그대로 둔다. 귀 · 꼬리 본과 팔 내린 자세가 필요하면 Tripo 에서 리깅을 다시 받는다.
+- **치즈 폴백:** 치즈 GLB 가 없거나 깨지면 코드 3D 고양이가 아니라 원래의 2.5D 손그림 퍼펫으로 돌아간다(`glbOnly`, `coat_glb_test` 두 번째 장면).
+- **베이커리 건물:** 높이 6.6 에 맞춰 6.5 × 6.3 으로 줄고 정면이 z -5.82 다. 코드 베이커리 지붕 바닥(x -14.4~-4.6, z -12.6~-5.3) 안이라 그 밖을 걷는 손님 · 고양이와 닿지 않고, 문 앞(손님이 서는 z -4.4)과 1.0 띄운다. 창가 꽃 상자(벽 높이 0.55)가 오른쪽 앞 모서리를 0.1~0.2 파고들어서, GLB 일 때만 돌 기단 앞 땅 화단(z -5.55)으로 내린다(`TOWN_BASE.bakery_building.glbProps`). 문 옆 등불 · 지붕 빵 간판은 그대로 파고듦 0. 마을 쪽 코드 간판("치즈냥 베이커리" 판)은 GLB 정면 문 · 창을 가려서 GLB 일 때 그리지 않는다(`docs/merge-checklist-v07.md` 6.4 여섯째).
+- 확인: `check_glb.test` "저장소 GLB" (모든 GLB 가 슬롯 이름 · 반입 가능 · `props.json` / `town.json ready` 와 짝), `coat_glb_test` 세 번째 장면(실제 두 GLB → 3D · 머리 본 · 쓰다듬기), `town_props_test` 일곱 번째 장면(실제 건물 GLB 자리 · 벽 소품 파고듦 0 · 깨지면 코드 건물), 마을 실물 임시 워크트리 측정(가게 1~5단계 겹침 0 · 오류 0).
 
 ### 회색 태비 반입 (`grey_tabby_rigged.glb` → `pet_cat_grey.glb`)
 
@@ -142,7 +159,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
 | 마을 구역 소품 35종 (등불 · 화단 · 노점 · 온실 · 시소 · 가로등 · 빵 가판대 · 고양이 우물 · 마을 표지판 · 실외 빵 화덕 · 고양이 동상 · 꽃밭 · 잼 가게 가판 …) | 저장소 밖 | `www/assets/models/town_<소품>.glb` + `town.json` 의 `ready` | `node tools/check_glb.mjs <파일> --slot town_<소품>` | 아래 "마을 구역 소품" |
 | 마을 밀밭 플롯 (Tripo `wheat_farm_plot_low.glb` 7.1 MB) | 저장소 밖 | `www/assets/models/town_farm_wheat.glb` + `town.json` 의 `ready` 에 `farm_wheat` | `node tools/check_glb.mjs town_farm_wheat.glb --slot town_farm_wheat` | 아래 "구역 바닥 교체 — 밀밭 플롯" |
-| 마을 베이커리 건물 외관 (Tripo 생성 중) | 저장소 밖 | `www/assets/models/town_bakery_building.glb` + `ready` 에 `bakery_building` | `node tools/check_glb.mjs town_bakery_building.glb --slot town_bakery_building` | 아래 "베이커리 건물 외관 · 마을 분수" |
+| 마을 베이커리 건물 외관 (반입 완료 12-14 02:30, 2.62 MB · 19,384면) | `www/assets/models/town_bakery_building.glb` (저장소) | `www/assets/models/town_bakery_building.glb` + `ready` 에 `bakery_building` | `node tools/check_glb.mjs town_bakery_building.glb --slot town_bakery_building` | 아래 "베이커리 건물 외관 · 마을 분수" |
 | 마을 분수 (Tripo 생성 중) | 저장소 밖 | `www/assets/models/town_plaza_fountain.glb` + `ready` 에 `plaza_fountain` | `node tools/check_glb.mjs town_plaza_fountain.glb --slot town_plaza_fountain` | 아래 "베이커리 건물 외관 · 마을 분수" |
 | 손님 파츠 시트 27~53 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양 · 코알라 · 판다 · 너구리 · 햄스터 · 기린 · 코끼리 · 아기 늑대 · 아기 수달 · 아기 사슴 · 아기 펭귄 · 나무늘보 · 아기 알파카 · 레서판다 · 엄마 고슴도치 · 미어캣 · 카피바라) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~53)" |
 
@@ -416,7 +433,7 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 
 ### Tripo 소품 반입 상태 (12-14 전달 · 01:28 갱신)
 
-받은 Tripo 모델은 아직 하나도 저장소에 없다(파일 전달 전). 그래서 슬롯 · 로더 · 폴백 · 검수 기준까지만 만들었고 `ready` 는 비어 있다(가짜 GLB 금지). 파일이 오면 아래 순서대로 반입한다. 반입 대기 메모는 `www/assets/models/town.json` 의 `_intake`, 탈락은 `rejected`, 탈락했다가 다시 만든 판은 `recheck`.
+(01:28 기준 기록 — 이후 main `e0b3a52` 로 베이커리 건물 GLB 가 들어와 12-14 02:30 에 반입했다. 아래 "반입 완료" · "Tripo 반입 상태 (12-14 02:30)" 참고.) 01:28 에는 받은 Tripo 모델이 하나도 저장소에 없어서 슬롯 · 로더 · 폴백 · 검수 기준까지만 만들었다(가짜 GLB 금지). 파일이 오면 아래 순서대로 반입한다. 반입 대기 메모는 `www/assets/models/town.json` 의 `_intake`, 탈락은 `rejected`, 탈락했다가 다시 만든 판은 `recheck`.
 
 | Tripo 모델 | 슬롯 → 파일 (`www/assets/models/`) | 자리 (폭×깊이 · 높이) | 상태 | 반입 전에 할 일 |
 | --- | --- | --- | --- | --- |
@@ -461,12 +478,26 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 | 실외 빵 화덕 (새 슬롯) | `town_farm_bread_oven` → `town_farm_bread_oven.glb` | 재료 농장 2단계 (재료 창고 6) · (-22.5, -4.8) 재료 수레가 서는 곳 뒤 | 1.4×1.2 · 1.8 | 반입 전 · 검수 전 | 아궁이(앞 +Z)만 발광. 벽돌 · 흙은 무광, 쇠 문 · 금속 굴뚝 광택 탈락 |
 | 고양이 동상 (새 슬롯) | `town_park_cat_statue` → `town_park_cat_statue.glb` | 냥냥 공원 3단계 (놀이 15번) · (-6.4, 10) | 1×1 · 1.8 | 반입 전 · 검수 전 | **작은 점눈 · 작은 동공**(큰 눈알 탈락), **검은 고양이면 눈동자가 털 위에서 또렷**. 돌 · 청동 광택(쇠맛) · 3D 프린터 층 줄무늬 탈락 |
 | 꽃밭 (새 슬롯) | `town_park_flowerfield` → `town_park_flowerfield.glb` | 냥냥 공원 1단계 (놀이 1번) · (-8.4, 8) | 2.4×1.6 · 0.5 | 반입 전 · 검수 전 | 꽃은 따뜻한 원색 덩어리(사실적 꽃잎 질감 · 파스텔로 씻긴 색 탈락), 낮고 납작하게 |
-| 잼 가게 가판 (wooden jam shop, 새 슬롯) | `town_shops_jam_stand` → `town_shops_jam_stand.glb` | 상점가 2단계 (손님 600) · (25, -3.7) 과일 노점 · 꽃수레와 한 줄, 전구 줄 앞 | 1.6×0.9 · 1.9 | **검수 합격 · GLB 내보내기 진행 중** | 내보낸 파일로 `check_glb` 를 다시 돌린다(법선 · 텍스처 포함, 10 MB 이하). 잼 병 라벨에 글자 없음 |
+| 잼 가게 가판 (wooden jam shop, 새 슬롯) | `town_shops_jam_stand` → `town_shops_jam_stand.glb` | 상점가 2단계 (손님 600) · (25, -3.7) 과일 노점 · 꽃수레와 한 줄, 전구 줄 앞 | 1.6×0.9 · 1.9 | **원본 다운로드 완료 · 리토폴로지 대기** (02:30, 아래) | 내보낸 파일로 `check_glb` 를 다시 돌린다(법선 · 텍스처 포함, 10 MB 이하). 잼 병 라벨에 글자 없음 |
 | 빵 배달 자전거 (기존 슬롯) | `town_lot_delivery_bike` → `town_lot_delivery_bike.glb` | 확장 예정지 2단계 (가게 3단계) · (3.6, -3.7) | 1.5×0.6 · 1.1 | 반입 전 · 검수 전 | 바퀴 · 바구니 · 빵이 몸통에 붙어 있다(떨어진 조각 0), 금속 프레임 광택 탈락 |
-| 과일 가판 (기존 슬롯) | `town_shops_fruit_stall` → `town_shops_fruit_stall.glb` | 상점가 1단계 (손님 150) · (22.4, -3.6) | 1.9×1 · 1.9 | **생성 중** | 과일은 둥근 덩어리, 반짝이는 플라스틱 과일 탈락 |
+| 과일 가판 (기존 슬롯) | `town_shops_fruit_stall` → `town_shops_fruit_stall.glb` | 상점가 1단계 (손님 150) · (22.4, -3.6) | 1.9×1 · 1.9 | **원본 다운로드 완료 · 리토폴로지 대기** (02:30, 아래) | 과일은 둥근 덩어리, 반짝이는 플라스틱 과일 탈락 |
 
 - 자리는 자동 검사로 고정했다(`tools/town_content.test.mjs`): 구역 안 · 길 밖 · 손님 · 고양이 · 수레 · 알바생 동선과 쉬는 자리 밖, 마을 건물 · 장식 · 다른 소품과 3D 로 안 겹침(가게 1~5 × 구역 0~3단계), 150초 걷기 닿음 0, 구역 이름표가 소품을 가리지 않음. 받은 모델이 자리 상자보다 크면 로더가 같은 비율로 줄이므로 자리를 바꾸지 않는다.
 - 실외 빵 화덕을 확장 예정지가 아니라 재료 농장에 둔 이유: 확장 예정지는 별관 · 배달함 · 빵 배달 자전거 · 화분으로 차서 1.4×1.2 자리가 동선과 0.35 여유를 두고 남지 않는다. 농장은 밀 → 수레 → 화덕으로 이어진다.
+
+### Tripo 반입 상태 (12-14 02:30 — 원본 3종 다운로드 · 리토폴로지 대기)
+
+세 모델 모두 시각 검수는 합격(부드러운 메시 · 쇠맛 없음)이지만 Tripo 원본이 150 MB · 480만 면대라 10 MB · 면수 목표를 크게 넘는다. **원본은 저장소에 넣지 않는다.** 리토폴로지 · 최적화본을 받아 같은 슬롯 이름으로 반입한다.
+
+| Tripo 이름 | 슬롯 → 파일 | 원본 (저장소 밖) | 시각 검수 | 반입 조건 (리토폴로지본) | 게임 자리 |
+| --- | --- | --- | --- | --- | --- |
+| `village_jam_stall` (잼 가게 가판) | `town_shops_jam_stand` → `town_shops_jam_stand.glb` | 150.4 MB · 4,914,618 면 | 합격 | 8,000 면 이하 · 텍스처 1024 · meshopt · 5 MB 이하 | 상점가 2단계 땅 소품 1.6×0.9 · 1.9 |
+| `village_fruit_stall` (과일 가판) | `town_shops_fruit_stall` → `town_shops_fruit_stall.glb` | 145.3 MB · 4,846,752 면 | 합격 | 8,000 면 이하 · 텍스처 1024 · meshopt · 5 MB 이하 | 상점가 1단계 땅 소품 1.9×1.0 · 1.9 |
+| `village_milk_shop` (우유 가게) | `town_shops_milk_shop` → `town_shops_milk_shop.glb` | 154.4 MB · 4,827,736 면 | 합격 | 12,000 면 이하 · 텍스처 1024 · meshopt · 2 MB 이하 | 바닥 교체: 상점가 가운데 잡화점 자리 3.6×4.9 → 3.5×4.9 · 5.3 |
+
+- 원본을 그대로 `check_glb` 에 넣으면 `반입 불가`(30만 면 초과 · 10 MB 초과)로 막히고 "리토폴로지로 N면 이하 · 텍스처 1024 · meshopt 압축본" 안내가 나온다(`check_glb.test` "Tripo 원본"). `town.json` 의 `_intake` 에 크기 · 면수 · 합격 · 리토폴로지 전제를 적어 두었고 `ready` 에는 넣지 않았다 — 지금은 세 자리 모두 코드 도형(잼 · 과일 가판)과 코드 잡화점(우유 가게)이다.
+- **업로드 막힘:** Google Drive `cheese-cat tripo` 폴더가 지금 계정에서 뷰어 권한이라 '신규' 버튼이 비활성이다 → 원본 · 리토폴로지본을 올릴 수 없다. 폴더 편집 권한이 필요하다(사람 확인). `town.json` `_upload` 에 기록.
+- **마을 가로수:** Tripo 생성 중(남은 크레딧 15,926). 아직 슬롯이 없다 — 지금 가로수는 마을 브랜치 `ui/town.js` `tree()` 코드 도형이라, 받은 뒤 크기 · 면수를 보고 슬롯을 정한다. `town.json` `_pending` 에 기록.
 
 ### 구역 바닥 교체 슬롯 (`TOWN_BASE`)
 
@@ -476,16 +507,19 @@ GLB 가 없거나 · 깨졌거나 · `town.json` 의 `ready` 에 없으면 마�
 | 슬롯 → 파일 (`www/assets/models/`) | 무엇 | 받을 모델 | 자리 (중심 · 바닥 · 높이) | 면수 권장 | 용량 권장 / 상한 | 폴백 도형 (지금 마을 코드) | 보이는 때 |
 | --- | --- | --- | --- | ---: | --- | --- | --- |
 | `town_farm_wheat` → `town_farm_wheat.glb` | 밀밭 플롯 | `wheat_farm_plot_low.glb` 7.1 MB · 10,322 면 (다운로드됨) | (-27.5, -9.0) · 6.2×7.7 · 0.9 | 12,000 | 2 MB / 10 MB | 밀밭 6줄 | 농장 0단계부터 |
-| `town_bakery_building` → `town_bakery_building.glb` | 베이커리 건물 외관 | Tripo 생성 중 | (-9.5, -8.95) · 9.8×7.3 · 6.6 | 20,000 | 3 MB / 10 MB | 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 | 늘 (구역 잠금과 무관) |
+| `town_bakery_building` → `town_bakery_building.glb` | 베이커리 건물 외관 | **반입 완료** (main `e0b3a52` Tripo 2.62 MB · 19,384 면, 위 "반입 완료") | (-9.5, -8.95) · 9.8×7.3 · 6.6 (실제 6.5×6.3 · 6.6) | 20,000 | 3 MB / 10 MB | 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 | 늘 (구역 잠금과 무관) |
+| `town_shops_milk_shop` → `town_shops_milk_shop.glb` | 우유 가게 (새 슬롯) | Tripo `village_milk_shop` 원본 154.4 MB · 4,827,736 면 → **리토폴로지 대기** | (25.5, -8.15) · 3.5×4.9 · 5.3 | 12,000 | 2 MB / 10 MB | 상점가 가운데 잡화점 벽 · 지붕 · 차양 · 문 · 간판 (꽃집 · 젤리 가게는 그대로) | 상점가 1단계(손님 150)부터 |
 | `town_plaza_fountain` → `town_plaza_fountain.glb` | 마을 분수 | Tripo 생성 중 | (12.5, -7.5) · 4.8×4.8 · 2.8 | 10,000 | 2 MB / 10 MB | 수반 · 물 · 기둥 · 접시 · 물줄기 (광장 바닥 · 가로등 · 벤치는 그대로) | 늘 (광장이 잠겨 있어도) |
 
 - 면수 · 용량 권장을 넘으면 `check_glb` 경고, 10 MB · 30만 면을 넘으면 반입 불가. 받은 이름 그대로는 파일명 규칙 위반 → 슬롯 이름으로 바꿔서 넣는다.
-- 세 자리 모두 손님 · 내 고양이 · 수레 동선(길 차선 · 쉬는 자리)과 겹치지 않는다 (`town_content.test` "동선 겹침 0", 마을 브랜치 e8c4f24 걷기 규칙 사본 `tools/fixtures/town_walk.mjs`).
-- 가짜 GLB 는 넣지 않는다. 지금 `town.json` 의 `ready` 는 비어 있어 세 자리 모두 폴백 도형이다.
+- **GLB 일 때 소품 자리(`glbProps`):** 바닥 교체가 GLB 이면 코드 건물 벽에 맞춘 소품이 GLB 를 파고들 수 있다. 그 소품만 자리를 바꾼다 — 지금은 베이커리 건물의 창가 꽃 상자(→ 돌 기단 앞 땅 화단). GLB 가 없으면 원래 자리 그대로.
+- **우유 가게:** 상점가 3채(꽃집 · 잡화점 · 젤리) 중 가운데 잡화점 자리를 상점가가 자라면 우유 가게로 바꾼다. 앞은 전구 줄에서 0.05, 양옆 피라미드 지붕(실제 바닥 x 19.89~23.71 · 27.29~31.11)과 0.04 띄운다. 마을이 `useCode('shops_milk_shop')` 일 때만 잡화점을 그리도록 통합 때 한 줄 감싼다(`docs/merge-checklist-v07.md` 6.3).
+- 네 자리 모두 손님 · 내 고양이 · 수레 동선(길 차선 · 쉬는 자리)과 겹치지 않는다 (`town_content.test` "동선 겹침 0", 마을 브랜치 e8c4f24 걷기 규칙 사본 `tools/fixtures/town_walk.mjs`).
+- 가짜 GLB 는 넣지 않는다. 지금 `town.json` 의 `ready` 는 `bakery_building` 하나 — 베이커리 건물만 실제 GLB 이고, 밀밭 · 우유 가게 · 분수 세 자리는 폴백 도형(코드 건물 그대로)이다.
 
-### 베이커리 건물 외관 · 마을 분수 (Tripo 생성 중)
+### 베이커리 건물 외관 (반입 완료) · 마을 분수 (Tripo 생성 중)
 
-- **베이커리 건물 외관** `town_bakery_building.glb`: 앞(+Z)이 문 · 큰길 쪽. 문 가운데가 로컬 x 0 에 오고 정면 벽이 바닥 상자 앞쪽 안에 있어야 한다(마을 좌표 z ≈ -6.2, 문 앞에서 손님이 서는 자리 z -4.4 는 비운다). 벽에 붙는 소품(문 옆 등불 · 창가 꽃 상자 · 지붕 빵 간판)은 코드 건물 정면에 맞춰 놓여 있다 → GLB 정면이 다르면 그 소품의 `at` 을 함께 옮긴다. 간판 글자는 마을이 따로 그리므로 모델에 글자 · 로고가 없어야 한다.
+- **베이커리 건물 외관** `town_bakery_building.glb` (12-14 02:30 반입 · `ready` 에 있음): 앞(+Z)이 문 · 큰길 쪽. 문 가운데가 로컬 x 0 에 오고 정면 벽이 바닥 상자 앞쪽 안에 있어야 한다(마을 좌표 z ≈ -6.2, 문 앞에서 손님이 서는 자리 z -4.4 는 비운다). 벽에 붙는 소품(문 옆 등불 · 창가 꽃 상자 · 지붕 빵 간판)은 코드 건물 정면에 맞춰 놓여 있다 → GLB 정면이 다르면 그 소품의 `at` 을 함께 옮긴다. 간판 글자는 마을이 따로 그리므로 모델에 글자 · 로고가 없어야 한다.
 - **마을 분수** `town_plaza_fountain.glb`: 둥근 수반 + 가운데 기둥 · 물줄기. 광장 바닥판 · 가로등 6개 · 벤치 3개는 마을이 계속 그리므로 모델에 넣지 않는다. 물은 무광 하늘색 면으로(투명 · 반사 재질 불가 — 금속 · 광택 경고). 코드 분수의 물결 · 물줄기 움직임은 GLB 에는 붙지 않는다(정지 모델).
 - **탈락 기준 (눈으로, 하나라도면 넣지 않는다):** 각진 로우폴리 면 · 계단처럼 깨진 곡면 · 얼룩지거나 번진 텍스처 / 간판 고양이 등 동물 장식의 큰 눈알 · 반짝이 눈 / 금속 · 플라스틱 광택 / 파스텔 톤으로 씻긴 색(파스텔은 아이콘에만) / 글자 · 로고. 매끈한 메시 · 매끈한 무광 텍스처여야 한다.
 - **넣는 법:** 이름을 슬롯 이름으로 바꾸고 → `npx -y @gltf-transform/cli@4 optimize <받은>.glb town_<슬롯>.glb --texture-size 1024 --compress meshopt` → `node tools/check_glb.mjs town_<슬롯>.glb --slot town_<슬롯>` → `node tools/glb_preview.mjs town_<슬롯>.glb` 로 눈 검수 → `www/assets/models/` 에 복사하고 `town.json` 의 `ready` 에 `bakery_building` / `plaza_fountain` → `node tools/town_props_test.mjs`.
@@ -513,5 +547,5 @@ Tripo 밀 농장 플롯 `wheat_farm_plot_low.glb` (7.1 MB · 10,322 면, 다운�
 - **눈으로:** 위 "소품 검수" 4항목 + 밀 이삭이 위에서 55° 로 봐도 밭으로 보이고, 둘레 흙길 · 울타리가 농장 구역(-31~-17 × -14~-2)을 넘지 않는다. 풍차 · 헛간은 마을 화면에 이미 있으니 플롯에 들어 있으면 쓰지 않는다(밭만 있는 모델이어야 한다).
 - **넣는 법:** `www/assets/models/town_farm_wheat.glb` 로 복사 → `town.json` 의 `ready` 에 `"farm_wheat"` 추가 → `node tools/town_props_test.mjs` → 마을에서 농장을 연다.
 - **폴백:** 파일이 없거나 깨지거나 `ready` 에 없으면 `buildTownBase` 가 `null` → 마을이 원래 밀밭 6줄(코드 도형)을 그대로 그린다. 깨진 파일은 다른 마을 소품 실패와 함께 경고 한 줄 (`town_props_test` 두 번째 장면).
-- 실제 GLB 는 저장소에 넣지 않았다(가짜 GLB 금지). 지금 `town.json` 의 `ready` 는 비어 있다.
+- 밀밭 GLB 는 저장소에 넣지 않았다(가짜 GLB 금지). 지금 `town.json` 의 `ready` 에 `farm_wheat` 는 없다(`bakery_building` 만 있다).
 

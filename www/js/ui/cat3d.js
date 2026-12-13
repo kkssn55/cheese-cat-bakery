@@ -4,7 +4,8 @@
 // 손가락으로 쓰다듬으면 리그가 반응한다: 손 쪽으로 머리를 기울이고, 눈을 감고, 귀를 눕히고,
 // 꼬리를 살랑이고, 골골거린다(진동/소리는 onPurr 콜백으로 바깥에서 처리).
 //
-// 털색(data/coats.js)마다 모델 슬롯이 있다: assets/models/props.json 의 pet_cat(치즈) · pet_cat_milk · pet_cat_calico · pet_cat_choco.
+// 털색(data/coats.js)마다 모델 슬롯이 있다: assets/models/props.json 의 pet_cat(치즈) · pet_cat_milk · pet_cat_calico · pet_cat_choco · pet_cat_grey.
+// 저장소에 실제 GLB 가 있는 털색: 치즈 태비(pet_cat.glb) · 회색 태비(pet_cat_grey.glb) — Tripo 자동 리깅(mixamo 본, 귀 · 꼬리 본 · 클립 없음 → 머리 기울임 · 몸 눌림만).
 // 슬롯에 리깅 GLB 가 등록돼 있으면 그 모델을 쓰고, 없으면 코드로 만든 "아기 비율" 고양이를 그 털색으로 칠한다 (docs/3D_PROPS.md).
 // WebGL 을 쓸 수 없거나 GLB 로드에 실패해도 화면은 멈추지 않는다 (코드 고양이 → 2D 그림 순으로 폴백).
 import { COAT_BY_ID, COAT_COLORS } from '../data/coats.js';
@@ -63,8 +64,10 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   const kit = makeKit(THREE);
   let rig = null;
   if (cfg) {
-    try { rig = await buildGLBCat(THREE, kit, cfg); } catch (e) { console.warn('[cat3d] GLB 로드 실패 → 기본 고양이', e); }
+    try { rig = await buildGLBCat(THREE, kit, cfg); } catch (e) { console.warn(`[cat3d] GLB 로드 실패 → ${glbOnly ? '2.5D 퍼펫' : '기본 고양이'}`, e); }
   }
+  // glbOnly(치즈): 등록된 GLB 를 못 읽어도 코드 3D 고양이가 아니라 2.5D 손그림 퍼펫으로 돌아간다
+  if (!rig && glbOnly) { kit.dispose(); renderer.dispose(); return null; }
   rig ||= buildProceduralCat(THREE, kit, COAT_COLORS[coat] || COAT_COLORS.cheese);
   scene.add(rig.root);
 
@@ -398,7 +401,9 @@ async function buildGLBCat(THREE, kit, cfg) {
       if (idx != null) blinkTargets.push([o, idx]);
     }
   });
-  const named = (name) => (name ? bones.find((b) => b.name === name) : null);
+  // three.js 는 노드 이름의 공백을 _ 로 바꾸고 : . / [ ] 를 지운다 (mixamorig:Head → mixamorigHead). 받은 이름 그대로 적어도 찾게 한다
+  const norm = (s) => String(s).replace(/\s/g, '_').replace(/[[\].:/]/g, '');
+  const named = (name) => (name ? bones.find((b) => b.name === name || b.name === norm(name)) : null);
   const find = (re, not) => bones.find((b) => re.test(b.name) && !(not && not.test(b.name)));
   const map = cfg.bones || {};
   const headBone = named(map.head) || find(/head/i, /end|top/i);

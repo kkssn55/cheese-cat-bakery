@@ -191,7 +191,10 @@ try {
   await tap('[data-treat=cake]'); await p.waitForTimeout(200); await tap('[data-acc=flower]');
   s = await S();
   assert.ok(s.cat.petEnergy < 10, '쓰다듬으면 하트를 쓴다'); assert.ok(s.stats.pets > 0); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');
-  assert.equal(await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode), '2.5d', '리깅 GLB 가 없으면 2.5D 퍼펫');
+  // 치즈 태비 리깅 GLB(pet_cat.glb, 12-14 반입)가 있어 WebGL 이 되면 3D, 안 되면 2.5D 퍼펫
+  const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl'));
+  await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode, null, { timeout: 30000 });
+  assert.equal(await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode), gl ? '3d' : '2.5d', '치즈 리깅 GLB → 3D (WebGL 없으면 2.5D 퍼펫)');
   step('쓰다듬기 · 간식 · 호감도 · 꾸미기');
   await tap('.cat-room .x'); await dismissCards();
 
@@ -291,14 +294,15 @@ try {
     return out;
   });
   await p.unroute('**/assets/models/props.json'); await p.unroute('**/assets/models/pet_cat_milk.glb'); await p.unroute('**/assets/models/pet_cat_choco.glb');
-  if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', grey: 'basic', cheese: '2.5d' }, '털색 슬롯: ' + JSON.stringify(slots));
+  // 치즈 · 회색 태비는 저장소의 실제 Tripo GLB, 흰색은 테스트 GLB, 검은색은 깨진 파일, 삼색은 슬롯 비어 있음
+  if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', grey: 'glb', cheese: 'glb' }, '털색 슬롯: ' + JSON.stringify(slots));
   await p.evaluate(() => __game.UI.openCatRoom());
-  await p.waitForFunction(() => document.querySelector('.cat-stage')?.dataset.mode === '2.5d');
+  await p.waitForFunction((m) => document.querySelector('.cat-stage')?.dataset.mode === m, gl ? '3d' : '2.5d', { timeout: 30000 });
   await tap('[data-coat=choco]');
   await p.waitForFunction(() => { const s = document.querySelector('.cat-stage'); return s.dataset.coat === 'choco' && s.dataset.mode; });
   const coatMode = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
   assert.equal((await S()).cat.coat, 'choco');
-  await tap('[data-coat=cheese]'); await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode === '2.5d');
+  await tap('[data-coat=cheese]'); await p.waitForFunction((m) => document.querySelector('.cat-stage').dataset.mode === m, gl ? '3d' : '2.5d', { timeout: 30000 });
   await p.evaluate(() => __game.UI.closeLive());
   step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 회색 ${slots.grey} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
 
@@ -311,10 +315,17 @@ try {
   await p.evaluate((sv) => localStorage.setItem('cheesecat.save.v1', sv), saved);
   await p.reload(); await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
   await p.waitForSelector('#offline-double');
-  const g0 = (await S()).gold;
-  await tap('#offline-double'); await p.waitForTimeout(400);
+  // 누르기 전후 골드를 한 번에 잰다 — 따로 재면 그 사이 8초 틱(지금 약 5코인)이 끼어 들쭉날쭉하다 (give 는 동기, 광고 제거 상태라 마이크로태스크 안에 끝남)
+  const got = await p.evaluate(async () => {
+    const g0 = __game.S.gold;
+    document.querySelector('#offline-double').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 0));
+    return { d: __game.S.gold - g0, open: !!document.querySelector('#offline-double') };
+  });
+  await p.waitForTimeout(400);
   s = await S();
-  assert.ok(Math.abs((s.gold - g0) - expect * 2) <= 2, `오프라인 정산 ${s.gold - g0} = 8시간 상한 ${expect} × 2`);
+  assert.ok(!got.open, '2배로 받기 → 창 닫힘');
+  assert.ok(Math.abs(got.d - expect * 2) <= 2, `오프라인 정산 ${got.d} = 8시간 상한 ${expect} × 2`);
   assert.equal(s.cat.name, '모찌'); assert.equal(s.photos.length, 1);
   assert.ok(s.helpers.latte && s.shopLv === 2 && s.theme === 'mintchoco'); assert.ok(s.decor.plant1);
   assert.ok(s.care.clean < before.care.clean, '자리 비운 동안 청결도도 줄어든다');

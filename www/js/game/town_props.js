@@ -218,13 +218,14 @@ function fitGLB(THREE, scene, def) {
 }
 
 /** 소품 하나: { obj(마을 좌표에 놓인 Group), src: 'glb' | 'code' } */
-export function buildTownProp(THREE, kit, id, glbs = new Map()) {
-  const def = TOWN_PROPS[id];
-  if (!def || !RECIPES[id]) throw new Error(`알 수 없는 마을 소품: ${id}`);
+export function buildTownProp(THREE, kit, id, glbs = new Map(), over = null) {
+  if (!TOWN_PROPS[id] || !RECIPES[id]) throw new Error(`알 수 없는 마을 소품: ${id}`);
+  // over: 바닥 교체 GLB 가 있을 때 바뀌는 자리 (TOWN_BASE[..].glbProps[id] = { at?, dy? })
+  const def = over ? { ...TOWN_PROPS[id], ...over } : TOWN_PROPS[id];
   const g = glbs.get(id);
   const obj = g ? fitGLB(THREE, g, def) : buildCode(THREE, kit, id);
   // 코드 도형은 자기 높이를 품고 있다(지붕 간판은 y 6.3 부터 그린다). GLB 는 바닥이 0 이라 벽 · 공중 소품은 y 로 올린다
-  obj.position.set(def.at[0], def.mount === 'water' ? 0.06 : g ? def.y || 0 : 0, def.at[1]);
+  obj.position.set(def.at[0], (def.mount === 'water' ? 0.06 : g ? def.y || 0 : 0) + (def.dy || 0), def.at[1]);
   obj.rotation.y = def.rot || 0;
   obj.userData = { townProp: id, src: g ? 'glb' : 'code' };
   return { obj, src: g ? 'glb' : 'code' };
@@ -244,10 +245,10 @@ export function buildTownBase(THREE, id, glbs = new Map()) {
 }
 
 /** 여러 소품을 한 Group 으로 (zoneProps 결과를 그대로 넘긴다) */
-export function buildTownProps(THREE, kit, ids, glbs) {
+export function buildTownProps(THREE, kit, ids, glbs, over = {}) {
   const group = new THREE.Group();
   const src = {};
-  for (const id of ids) { const r = buildTownProp(THREE, kit, id, glbs); group.add(r.obj); src[id] = r.src; }
+  for (const id of ids) { const r = buildTownProp(THREE, kit, id, glbs, over[id]); group.add(r.obj); src[id] = r.src; }
   return { group, src };
 }
 
