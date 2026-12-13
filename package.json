@@ -1,0 +1,35 @@
+{
+  "name": "cheese-cat-bakery",
+  "version": "0.4.0",
+  "private": true,
+  "description": "치즈냥 베이커리 - 고양이 베이커리 타이쿤 + 내 고양이 육성 (iOS/Android 앱, Capacitor)",
+  "scripts": {
+    "preview": "python3 -m http.server 8080 -d www",
+    "test": "node tools/smoke_test.mjs && node tools/online_test.mjs && node --test firebase/functions/detect.test.js",
+    "sync": "cap sync",
+    "ios": "cap sync ios && cap open ios",
+    "android": "cap sync android && cap open android",
+    "assets": "python3 tools/slice_assets.py",
+    "icons": "capacitor-assets generate --ios --android",
+    "glb:placeholder": "node tools/make_placeholder_glb.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "three": "0.187.0",
+    "@capacitor/assets": "^3.0.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

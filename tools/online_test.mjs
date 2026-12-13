@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+// 온라인 흐름 테스트: Firebase REST 를 가짜 서버로 바꿔치기해서 게스트 계정 → 세이브 동기화 → 이웃/랭킹/좋아요 → 로그를 확인한다.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const www = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../www');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.glb': 'model/gltf-binary' };
+const server = http.createServer((req, res) => {
+  const file = path.join(www, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!file.startsWith(www) || !fs.existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' }).end(fs.readFileSync(file));
+}).listen(0);
+const url = `http://localhost:${server.address().port}/`;
+
+// ── 가짜 Firebase ──
+const docs = new Map(), calls = [];
+const DOCS = 'projects/demo/databases/(default)/documents';
+const str = (v) => ({ stringValue: v }), int = (v) => ({ integerValue: String(v) });
+docs.set('shops/other1', { name: str('두부'), shopLv: int(3), catLv: int(5), theme: str('strawberry'), weekKey: str('WEEK'), weekSold: int(900), likes: int(7), updatedAt: int(1), msg: str('안녕하세요') });
+docs.set('config/live', { notice: str('') });
+const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+const browser = await chromium.launch();
+const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await p.route('**/firebase-config.json', (r) => json(r, { apiKey: 'k', projectId: 'demo' }));
+await p.route('https://identitytoolkit.googleapis.com/**', (r) => { calls.push('signUp'); json(r, { localId: 'me123', idToken: 'tok', refreshToken: 'ref', expiresIn: '3600' }); });
+await p.route('https://firestore.googleapis.com/**', (r) => {
+  const req = r.request(), u = new URL(req.url()), rel = decodeURIComponent(u.pathname).split('/documents')[1] || '';
+  assert.equal(req.headers().authorization, 'Bearer tok');
+  if (rel === ':runQuery') {
+    const q = req.postDataJSON().structuredQuery; calls.push('query:' + q.from[0].collectionId + ':' + (q.orderBy?.[0].field.fieldPath || ''));
+    return json(r, [...docs].filter(([k]) => k.startsWith('shops/') && k.split('/').length === 2).map(([k, fields]) => ({ document: { name: `${DOCS}/${k}`, fields } })));
+  }
+  const key = rel.slice(1);
+  if (req.method() === 'GET') return docs.has(key) ? json(r, { name: `${DOCS}/${key}`, fields: docs.get(key) }) : json(r, { error: { message: 'NOT_FOUND' } }, 404);
+  const fields = req.postDataJSON().fields;
+  if (req.method() === 'POST') { calls.push('add:' + key + ':' + fields.type?.stringValue); return json(r, { name: `${DOCS}/${key}/x` }); }
+  docs.set(key, { ...(docs.get(key) || {}), ...fields }); calls.push('set:' + key.split('/').slice(0, 3).join('/'));
+  return json(r, { name: `${DOCS}/${key}`, fields });
+});
+const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
+const step = (name) => console.log('  ✓', name);
+
+try {
+  await p.goto(url);
+  await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
+  await p.fill('#name-input', '모찌'); await tap('#name-ok');
+  await p.waitForTimeout(1500); while (await p.$('.card-get .btn')) { await tap('.card-get .btn'); await p.waitForTimeout(1300); }
+  assert.ok(calls.includes('signUp')); step('게스트(익명) 계정으로 조용히 시작');
+
+  assert.equal(await p.evaluate(() => __game.Online.syncNow(true)), true);
+  const user = docs.get('users/me123'), shop = docs.get('shops/me123');
+  assert.equal(JSON.parse(user.save.stringValue).cat.name, '모찌');
+  assert.ok(user.sum.mapValue.fields.shopLv); assert.equal(shop.name.stringValue, '모찌'); assert.ok(!('likes' in shop));
+  step('클라우드 세이브 + 가게 프로필 올리기 (필요한 필드만)');
+
+  await tap('#btn-social'); await p.waitForSelector('[data-shop=other1]');
+  await tap('[data-shop=other1]'); await tap('#visit-like'); await p.waitForTimeout(300);
+  assert.ok([...docs.keys()].some((k) => k.startsWith('shops/other1/likes/me123_'))); assert.ok((await p.evaluate(() => __game.S.gold)) > 0);
+  step('이웃 가게 놀러가기 + 좋아요(방문 선물)');
+  await tap('.visit .btn.ghost'); await tap('[data-tab=rank]'); await p.waitForSelector('.rank-row');
+  assert.ok(calls.includes('query:shops:weekSold')); assert.equal(await p.locator('.rank-row.me').count(), 0, '게스트는 랭킹에 오르지 않는다');
+  step('랭킹 조회 (게스트는 구경만)');
+
+  await p.evaluate(() => { __game.Online.log('error', 'test_error', { a: 1 }); }); await p.waitForTimeout(300);
+  assert.ok(calls.includes('add:logs:error')); step('오류 로그 전송');
+  assert.deepEqual(errors, []); step('콘솔 오류 없음');
+  console.log('PASS');
+} catch (e) {
+  console.error('FAIL', e.message, errors, calls);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.close();
+}

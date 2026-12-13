@@ -1,0 +1,55 @@
+rules_version = '2';
+// 치즈냥 베이커리 Firestore 규칙.
+//   users/{uid}   본인만 읽고 쓴다 (세이브 + 요약)
+//   shops/{uid}   로그인한 누구나 읽기, 본인만 쓰기. likes/hidden 은 서버(Functions)만 바꾼다
+//   shops/{uid}/likes/{id}  하루 한 번, 남의 가게에만
+//   logs          만들기만 가능 (읽기는 운영자 콘솔/Functions)
+//   config, flags, ops  서버 전용 (config 는 읽기 허용)
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if isOwner(uid)
+        && request.resource.data.save is string && request.resource.data.save.size() < 400000
+        && request.resource.data.sum is map;
+    }
+
+    match /shops/{uid} {
+      allow read: if signedIn();
+      allow create: if isOwner(uid) && validShop() && !('likes' in request.resource.data) && !('hidden' in request.resource.data);
+      allow update: if isOwner(uid) && validShop()
+        && request.resource.data.get('likes', 0) == resource.data.get('likes', 0)
+        && request.resource.data.get('hidden', false) == resource.data.get('hidden', false);
+      function validShop() {
+        let d = request.resource.data;
+        return d.name is string && d.name.size() <= 8
+          && d.msg is string && d.msg.size() <= 30
+          && d.photo is string && d.photo.size() < 120000
+          && d.shopLv is int && d.shopLv >= 1 && d.shopLv <= 5
+          && d.catLv is int && d.catLv >= 1 && d.catLv <= 10
+          && d.weekSold is int && d.weekSold >= 0 && d.weekSold < 2000000
+          && d.staff is list && d.staff.size() <= 3 && d.helpers is list && d.helpers.size() <= 5;
+      }
+
+      match /likes/{likeId} {
+        allow read: if false;
+        allow create: if signedIn() && request.auth.uid != uid
+          && request.resource.data.from == request.auth.uid
+          && likeId == request.auth.uid + '_' + request.resource.data.day;
+      }
+    }
+
+    match /logs/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.data is string && request.resource.data.data.size() <= 800;
+      allow read, update, delete: if false;
+    }
+
+    match /config/{doc} { allow read: if true; allow write: if false; }
+    match /{path=**} { allow read, write: if false; }
+  }
+}
