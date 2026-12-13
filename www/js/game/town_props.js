@@ -40,6 +40,13 @@ export function townPropKit(THREE, shared = {}) {
 // ───────── 코드 도형 소품 ─────────
 const WOOD = '#c98a54', WOOD_D = '#8a6a52', CREAM = '#fffaf0', LEAF = '#8fd06e', POT = '#d8835a';
 const BLOOM = ['#ff8fa3', '#ffd36a', '#b49af0', '#ffb07a'];
+/** 실물 비율 그대로 k 배로 줄인 도형 함수 — 자리 상자에 맞춰 소품을 통째로 줄일 때(바닥 가운데 기준) */
+const shrink = (P, k) => ({ ...P,
+  block: (x, z, w, d, h, c, y = 0, rot) => P.block(x * k, z * k, w * k, d * k, h * k, c, y * k, rot),
+  post: (x, z, h, c, r = 0.06, y = 0) => P.post(x * k, z * k, h * k, c, r * k, y * k),
+  ball: (x, y, z, r, c, extra) => P.ball(x * k, y * k, z * k, r * k, c, extra),
+  add: (geo, c, [x, y, z], [sx, sy, sz], rot, extra) => P.add(geo, c, [x * k, y * k, z * k], [sx * k, sy * k, sz * k], rot, extra),
+});
 
 function maker(THREE, kit, root) {
   const add = (geo, color, [x, y, z], [sx, sy, sz], rot, extra) => {
@@ -142,6 +149,13 @@ const RECIPES = {
     P.add(P.kitCyl, '#e2d2b6', [0, 0.08, 0], [0.8, 0.16, 0.8]); P.add(P.kitCyl, '#8fd06e', [0, 0.18, 0], [0.7, 0.06, 0.7]);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; P.ball(Math.cos(a) * 0.58, 0.26, Math.sin(a) * 0.58, 0.09, BLOOM[i % 4]); }
     P.block(0, -0.18, 0.06, 0.36, 0.05, '#7a4e36', 0.3); P.block(0.12, 0, 0.26, 0.05, 0.05, '#7a4e36', 0.3);
+  },
+  plaza_donut_parasol: (P) => { // 도넛 파라솔 카페 테이블: 둥근 받침 + 나무 기둥 · 회색 고리 + 둥근 탁자(분홍 찻주전자 · 잔) + 나무 의자 셋 + 분홍 도넛 파라솔(가운데 갈색 마개 · 주황 스프링클) — 실물 GLB 처럼 1.84 × 1.91 · 2.0 안
+    P.add(P.kitCyl, WOOD, [0, 0.05, 0], [0.32, 0.06, 0.32]); P.post(0, 0, 1.78, WOOD, 0.05, 0.05); P.add(P.kitCyl, '#b9b4ad', [0, 0.11, 0], [0.08, 0.04, 0.08]);
+    P.add(P.kitCyl, WOOD, [0, 0.62, 0], [0.42, 0.05, 0.42]); P.ball(-0.18, 0.72, 0.1, 0.09, '#f06aa0'); P.add(P.kitCyl, '#f06aa0', [0.2, 0.71, 0.08], [0.06, 0.08, 0.06]);
+    for (const a of [0.6, 2.7, 4.6]) { const x = Math.cos(a) * 0.66, z = Math.sin(a) * 0.66; P.add(P.kitCyl, WOOD, [x, 0.38, z], [0.15, 0.05, 0.15]); for (const s of [-1, 1]) P.post(x + s * 0.08, z, 0.36, WOOD_D, 0.025); }
+    P.add(P.kitBall, '#f06aa0', [0, 1.79, 0], [0.9, 0.19, 0.93]); P.add(P.kitBall, '#a8693f', [0, 1.94, 0], [0.18, 0.05, 0.18]);
+    for (const [x, z] of [[-0.5, 0.3], [0.45, -0.35], [0.2, 0.55], [-0.3, -0.5], [0.62, 0.2]]) P.block(x, z, 0.12, 0.05, 0.04, '#f2a03a', 1.92);
   },
   // 상점가
   shops_fruit_stall: (P) => {
@@ -259,6 +273,17 @@ const RECIPES = {
     for (const s of [-1, 1]) P.add(P.kitCone, '#b9774a', [s * 0.7, 1.87, -0.05], [0.2, 0.22, 0.14], [0, 0, -s * 0.12]);
   },
   station_bike_rack: (P) => { P.block(0, 0, 1.7, 0.08, 0.08, '#7f8aa3', 0.05); for (const x of [-0.6, 0, 0.6]) P.add(P.kitTorus, '#7f8aa3', [x, 0.1, 0], [0.32, 0.6, 0.32], [0, Math.PI / 2, 0]); },
+  station_bakery_kiosk: (P0) => { // 치즈 베이커리 키오스크: 나무 받침 + 청록 몸통 + 앞(+z) 빵 진열창(선반 둘 · 식빵 · 둥근 빵) + 옆(-x) 판매대 · 노란 차양 + 치즈 덩어리 + 노란 띠 · 갈색 지붕(치즈 구멍) + 지붕 위 고양이 귀 둘, 글자 없음 — 실물 GLB 처럼 1.86 × 2.04 · 1.95 안(1.91 × 2.08 · 2.0 판을 0.975 배)
+    const P = shrink(P0, 0.975);
+    P.block(0, 0, 1.9, 2.08, 0.12, WOOD_D); P.block(0.12, 0, 1.5, 1.7, 1.2, '#3f7f7c', 0.12);
+    P.block(0.12, 0.84, 0.95, 0.06, 0.66, '#6b4430', 0.42); for (const y of [0.55, 0.85]) P.block(0.12, 0.88, 0.85, 0.08, 0.04, WOOD, y);
+    for (const x of [-0.18, 0.12, 0.42]) { P.block(x, 0.9, 0.18, 0.08, 0.16, '#f2c14e', 0.89); P.ball(x, 0.62, 0.9, 0.1, '#d98c36'); }
+    P.block(-0.72, 0, 0.36, 1.3, 0.62, WOOD, 0.12); for (const z of [-0.4, 0, 0.4]) P.ball(-0.72, 0.8, z, 0.1, '#e2a24a');
+    P.block(-0.78, 0, 0.32, 1.4, 0.1, '#f2c14e', 1.22); P.block(-0.55, 0.78, 0.36, 0.32, 0.3, '#f2c14e', 0.12);
+    P.block(0, 0, 1.7, 1.9, 0.1, '#f2c14e', 1.32); P.block(0, 0, 1.9, 2.08, 0.44, '#9a6440', 1.42);
+    for (const [x, z] of [[-0.5, 1.05], [0.3, 1.05], [0.75, 0.4]]) P.ball(x, 1.64, Math.min(z, 0.95), 0.07, '#6b4430');
+    for (const s of [-1, 1]) P.add(P.kitCone, '#9a6440', [0, 1.93, s * 0.5], [0.12, 0.14, 0.16]);
+  },
   // 냥냥 공원
   park_sandbox: (P) => { P.block(0, 0, 1.7, 1.7, 0.22, WOOD); P.block(0, 0, 1.45, 1.45, 0.24, '#f2dca0'); P.block(0.35, 0.3, 0.3, 0.3, 0.12, '#f2735c', 0.24); P.add(P.kitCone, '#ffd36a', [-0.35, 0.36, -0.3], [0.2, 0.24, 0.2]); },
   park_duck_boat: (P) => { P.block(0, 0, 1.0, 0.6, 0.3, CREAM, 0.05); P.ball(0.45, 0.55, 0, 0.2, CREAM); P.add(P.kitCone, '#ffb07a', [0.66, 0.52, 0], [0.06, 0.14, 0.06], [0, 0, -Math.PI / 2]); P.block(-0.1, 0, 0.4, 0.5, 0.06, '#6fa7d9', 0.36); },
@@ -310,6 +335,17 @@ const RECIPES = {
     for (let i = 0; i < 6; i++) P.ball(Math.cos(i * 1.047) * 0.42, 0.9, Math.sin(i * 1.047) * 0.42, 0.05, '#bfe3f7');
   },
   park_seesaw: (P) => { P.block(0, 0, 0.3, 0.3, 0.32, '#f2735c'); P.block(0, 0, 2.2, 0.22, 0.08, '#ffd36a', 0.32, [0, 0, 0.12]); for (const s of [-1, 1]) P.block(s * 0.95, 0, 0.06, 0.3, 0.2, '#6fa7d9', 0.4 - s * 0.12); },
+  park_paw_bridge: (P0) => { // 발바닥 징검다리 정원 다리: 연못을 건너는 아치 다리(이끼색 다리판 아홉 마디) + 그 위 둥근 디딤돌 다섯 + 양쪽 아치 난간 · 기둥 + 양 끝 돌 받침 — 실물 GLB 처럼 1.53 × 3.0 · 1.05 안 (길이 = z, 2.05 × 4.0 · 1.4 판을 0.75 배)
+    const P = shrink(P0, 0.75);
+    const arch = (u) => 0.12 + Math.sin(u * Math.PI) * 0.5;
+    for (let i = 0; i <= 8; i++) { const u = i / 8, z = -1.76 + u * 3.52; P.block(0, z, 1.3, 0.48, 0.12, '#7d8a46', arch(u)); }
+    for (let i = 0; i < 5; i++) { const u = 0.1 + i * 0.2; P.add(P.kitCyl, '#c9a46c', [0, arch(u) + 0.15, -1.8 + u * 3.6], [0.28, 0.04, 0.28]); }
+    for (const s of [-1, 1]) {
+      for (let i = 0; i <= 4; i++) { const u = i / 4; P.post(s * 0.78, -1.8 + u * 3.6, 0.5, '#6b5a30', 0.06, arch(u)); }
+      for (let i = 0; i <= 8; i++) { const u = i / 8; P.block(s * 0.78, -1.76 + u * 3.52, 0.12, 0.44, 0.08, '#8a6a3a', arch(u) + 0.5); }
+      for (const z of [-1.85, 1.85]) P.block(s * 0.78, z, 0.4, 0.3, 0.3, '#7d8a46');
+    }
+  },
   // 이웃 마을
   homes_mailboxes: (P) => { for (const [x, c] of [[-0.6, '#f2735c'], [0, '#6fa7d9'], [0.6, '#8fbf5a']]) { P.post(x, 0, 0.75, WOOD_D, 0.04); P.block(x, 0, 0.42, 0.4, 0.3, c, 0.72); } },
   homes_cheese_lamp: (P) => { // 치즈 가로등: 나무 받침 + 기둥 · 가운데 고리 + 등불 + 노란 치즈 피라미드 갓(구멍 무늬) — 실물 GLB 처럼 0.95 × 0.96 · 2.2 안
