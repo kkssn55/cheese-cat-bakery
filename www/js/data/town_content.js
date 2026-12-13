@@ -66,7 +66,7 @@ export const ZONE_STAGES = {
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등이 켜져요' },
-    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 와요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜져요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
@@ -81,13 +81,13 @@ export const ZONE_STAGES = {
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
     { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생겨요' },
-    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌이 놓여요' },
+    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones', 'park_lighthouse'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌과 고양이 귀 등대가 놓여요' },
     { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓여요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes'],   hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생겨요' },
-    { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 고양이 우물이 생겨요' },
-    { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸려요' }] },
+    { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well', 'homes_flower_arch'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 고양이 우물이 생기고 골목 끝 정원에 꽃 아치가 서요' },
+    { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline', 'homes_cat_gate'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸리고 골목 입구에 고양이 귀 대문이 서요' }] },
 };
 
 /**
@@ -119,6 +119,7 @@ export const TOWN_PROPS = {
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
   shops_jam_stand:    { zone: 'shops',   name: '잼 가게 가판',   at: [25.0, -3.7],  rot: 0, mount: 'ground', foot: [1.6, 0.9], h: 1.9 }, // 과일 노점 · 꽃수레와 한 줄, 전구 줄(z -5.65~-5.35) 앞
+  shops_jam_lamp:     { zone: 'shops',   name: '잼 병 가로등',   at: [23.4, -2.0],  rot: 0, mount: 'ground', foot: [0.75, 0.75], h: 2.5 }, // 상점가 2단계(잼 가게 가판과 같은 단계). 과일 노점 · 잼 가판 사이 큰길 쪽 (Tripo 12-14 04:48 반입, 폭 : 높이 = 0.3 : 1)
   shops_milk_lamp:    { zone: 'shops',   name: '우유병 가로등',  at: [26.6, -4.3],  rot: 0, mount: 'ground', foot: [0.9, 0.9], h: 2.5 }, // 상점가 1단계(우유 가게와 같은 단계). 잼 가판 · 꽃수레 사이, 전구 줄(z -5.35)과 0.6 띄움 (Tripo 12-14 04:20 반입)
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
@@ -132,12 +133,15 @@ export const TOWN_PROPS = {
   park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
   park_paw_stones:    { zone: 'park',    name: '발바닥 디딤돌',  at: [-8.2, 15.2],  rot: 0, mount: 'ground', foot: [1.8, 1.8], h: 0.3 },  // 연못 동쪽 가. Tripo 실물(12-14 03:52 반입)이 발바닥 돌 · 풀 덩어리로 거의 정사각 → 1.8 × 1.8
   park_cat_ear_arch:  { zone: 'park',    name: '고양이 귀 아치', at: [-11.45, 8.1], rot: 0, mount: 'ground', foot: [2.4, 0.9], h: 2.4 },  // 공원 입구(큰길 쪽) 모래 놀이터 · 꽃밭 사이. 안쪽 폭이 밑동 39% 라 걸어 지나가지 않는 장식 아치 (Tripo 12-14 03:52 반입)
+  park_lighthouse:    { zone: 'park',    name: '고양이 귀 등대', at: [-13.5, 11.3], rot: 0, mount: 'ground', foot: [1.15, 1.15], h: 2.6 }, // 연못 북쪽 가(연못 둘레돌과 0.7 띄움) — 오리배 · 디딤돌과 같은 공원 2단계 (Tripo 12-14 04:48 반입, 폭 : 높이 = 0.44 : 1)
   park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
   park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   homes_mailboxes:    { zone: 'homes',   name: '이웃 우체통',    at: [14.1, 13.9],  rot: 0, mount: 'ground', foot: [1.7, 0.5], h: 1.1 },
   homes_garden:       { zone: 'homes',   name: '이웃 텃밭',      at: [22.0, 14.0],  rot: 0, mount: 'ground', foot: [2.4, 1.2], h: 0.6 },
   homes_cat_well:     { zone: 'homes',   name: '고양이 우물',    at: [17.6, 13.6],  rot: 0, mount: 'ground', foot: [1.2, 1.2], h: 1.6 },
+  homes_flower_arch:  { zone: 'homes',   name: '정원 꽃 아치',   at: [29.1, 18.1],  rot: 0, mount: 'ground', foot: [2.6, 1.3], h: 2.3 }, // 이웃 마을 동쪽 끝 정원 입구. 안쪽 폭이 밑동 33% · 가운데 42% 라 길 위 꽃 아치(front_arch, 안쪽 3.6)에는 못 넣는다 → 걸어 지나가지 않는 정원 장식 (Tripo 12-14 04:48 반입)
+  homes_cat_gate:     { zone: 'homes',   name: '고양이 귀 대문', at: [17.25, 7.8],  rot: 0, mount: 'ground', foot: [3.0, 1.15], h: 2.4 }, // 이웃 골목 입구(큰길 쪽 구역 앞 가장자리). 안쪽 폭 30% 라 걸어 지나가지 않는 대문 장식 (Tripo 12-14 04:48 반입, 폭 : 깊이 : 높이 = 1 : 0.37 : 0.79)
   homes_clothesline:  { zone: 'homes',   name: '빨랫줄',         at: [29.4, 13.6],  rot: 0, mount: 'ground', foot: [1.9, 0.3], h: 1.5 },
 };
 export const townPropSlot = (id) => `town_${id}`;

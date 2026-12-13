@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 39종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 43종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
@@ -137,11 +137,11 @@ try {
     const asked = [];
     p.on('request', (r) => { if (/assets\/models\/town_/.test(r.url())) asked.push(r.url().split('/assets/models/')[1]); });
     const r = await build(p, SHOT);
-    const REAL = ['park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'shops_milk_lamp'];
-    const READY = ['bakery_building', 'park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'plaza_fountain', 'shops_milk_lamp'];
-    assert.equal(r.ids.length, 39);
+    const REAL = ['park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'shops_milk_lamp', 'homes_cat_gate', 'homes_flower_arch', 'park_lighthouse', 'shops_jam_lamp'];
+    const READY = ['bakery_building', 'park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'plaza_fountain', 'shops_milk_lamp', 'homes_cat_gate', 'homes_flower_arch', 'park_lighthouse', 'shops_jam_lamp'];
+    assert.equal(r.ids.length, 43);
     assert.deepEqual({ ...r.loaded, loaded: [...r.loaded.loaded].sort() }, { ready: READY, loaded: [...READY].sort(), failed: [] }, '읽은 순서는 내려받기가 끝난 순서');
-    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 일곱만 요청한다');
+    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 열하나만 요청한다');
     assert.equal(r.base.farm_wheat, null, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
     { // 고양이 발바닥 분수: 코드 분수 자리(수반 반지름 2.4 · 중심 12.5, -7.5)를 꽉 채우고 높이 2.8 이하 · 바닥이 땅
       const f = r.base.plaza_fountain, d = r.baseDefs.plaza_fountain, w = f.max[0] - f.min[0], dd = f.max[2] - f.min[2], h = f.max[1] - f.min[1];
@@ -164,7 +164,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('지금 저장소(ready = 베이커리 건물 + Tripo 6종) → GLB 요청 7 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등은 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅 · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 34종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('지금 저장소(ready = 베이커리 건물 + Tripo 10종) → GLB 요청 11 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등 · 고양이 귀 대문 · 정원 꽃 아치 · 고양이 귀 등대 · 잼 병 가로등은 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅 · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 34종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -320,7 +320,7 @@ try {
       return { ...r, errors, warns };
     };
     const r = await real(null);
-    assert.deepEqual([...r.loaded].sort(), ['bakery_building', 'bakery_cheese_bench', 'park_cat_ear_arch', 'park_paw_stones', 'plaza_fountain', 'shops_milk_lamp', 'station_clock'], '건물 + Tripo 6종(03:52 · 04:20)'); assert.deepEqual(r.failed, []);
+    assert.deepEqual([...r.loaded].sort(), ['bakery_building', 'bakery_cheese_bench', 'homes_cat_gate', 'homes_flower_arch', 'park_cat_ear_arch', 'park_lighthouse', 'park_paw_stones', 'plaza_fountain', 'shops_jam_lamp', 'shops_milk_lamp', 'station_clock'], '건물 + Tripo 10종(03:52 · 04:20 · 04:48)'); assert.deepEqual(r.failed, []);
     assert.deepEqual(r.useCode, { farm_wheat: true, bakery_building: false, shops_milk_shop: true, plaza_fountain: true }, '포토카드 0장(광장 0단계): 건물만 GLB, 분수는 파일이 있어도 코드 분수');
     assert.equal(r.fountainCode, false, '포토카드 2장(꽃길 광장): 고양이 발바닥 분수 GLB'); assert.equal(r.fountainSrc, 'glb');
     assert.ok(r.fountain[0] >= 12.5 - 2.41 && r.fountain[2] <= 12.5 + 2.41 && r.fountain[1] >= -7.5 - 2.41 && r.fountain[3] <= -7.5 + 2.41 && r.fountain[5] <= 2.81 && Math.abs(r.fountain[4]) < 0.01,
