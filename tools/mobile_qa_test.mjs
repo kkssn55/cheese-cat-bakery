@@ -214,9 +214,11 @@ try {
       await page.waitForTimeout(40);
     }
 
-    // 5) 씬 말풍선/고양이 이름표 겹침 확인 (CAT_ZONE + 0-overlap)
-    const sceneAudit = await page.evaluate(() => {
+    // 5) 씬 말풍선/고양이 이름표 겹침 확인 (CAT_ZONE + 0-overlap; PR #16 배열 · PR #14 {l,r} 양쪽 호환)
+    const sceneAudit = await page.evaluate(async () => {
       const { S, G } = window.__game;
+      const { CAT_ZONE } = await import('/js/game/layout.js');
+      const [minX, maxX] = Array.isArray(CAT_ZONE) ? CAT_ZONE : [CAT_ZONE.l, CAT_ZONE.r];
       for (const b of Object.values(S.breads)) b.unlocked = true;
       S.stats.shelved = 1;
       for (let i = 0; i < 6; i++) G.spawnCustomer();
@@ -225,7 +227,7 @@ try {
       const spots = cs.map((c) => c.spot).filter((s) => s != null);
       const dupSpot = new Set(spots).size !== spots.length;
       const cat = G.world.cat;
-      return { customers: cs.length, dupSpot, catX: Math.round(cat.x), catInZone: cat.x >= 350 && cat.x <= 445 };
+      return { customers: cs.length, dupSpot, catX: Math.round(cat.x), catInZone: cat.x >= minX - 1 && cat.x <= maxX + 1 };
     });
 
     const row = {
