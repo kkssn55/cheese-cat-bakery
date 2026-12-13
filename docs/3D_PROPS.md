@@ -226,7 +226,7 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 4. 분할: `python3 tools/split_parts_sheet.py art/sheets/sheet27_squirrel.png --out www/assets/img/guests` → `www/assets/img/guests/squirrel/<파츠>.png` + `parts.json`.
 5. `www/assets/img/guests/squirrel/rig.json` 을 쓴다(아래 형식).
 6. `guests.json` 의 `ready` 에 `"squirrel"` 을 넣는다.
-7. 검사: `node tools/check_guest_parts.mjs` (✗ 가 하나라도 있으면 넣지 않는다) → `npm run preview` 로 가게 · 도감 · 주문 러시 화면에서 눈으로 확인.
+7. 검사: `node tools/check_guest_parts.mjs` (✗ 가 하나라도 있으면 넣지 않는다) → `npm run preview` 로 가게 · 도감 · 오븐 러시 화면에서 눈으로 확인.
 
 ### `rig.json` 형식
 

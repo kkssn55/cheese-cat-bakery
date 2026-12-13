@@ -101,7 +101,7 @@ try {
     assert.ok(s.fox.drawW <= 124, '옆으로 넓은 손님은 폭 124 안으로 낮춰 그린다: ' + s.fox.drawW);
     assert.equal(s.moon.drawW, Math.round(138 * s.moon.w / s.moon.h), '비밀 고양이 크기는 그대로');
     await enterGame(p);
-    // 다람쥐를 불러 빵 하나 들고 나갈 때까지 → 도감 등록, 화면 · 주문 러시 이미지 경로에서 오류 없음
+    // 다람쥐를 불러 빵 하나 들고 나갈 때까지 → 도감 등록, 화면 · 오븐 러시 이미지 경로에서 오류 없음
     const visit = await p.evaluate(() => {
       const { G, S } = __game; G.world.customers.length = 0;
       let c = null;
