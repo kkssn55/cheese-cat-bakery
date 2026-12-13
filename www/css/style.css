@@ -10,9 +10,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f3cdb0; tou
 body, button, input { font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: var(--ink); }
 [hidden] { display: none !important; }
 
-#stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: var(--peach); }
+#stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; /* 크기는 fit() 이 화면에 맞춰 덮어쓴다 */ transform-origin: 0 0; overflow: hidden; background: var(--peach); }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #hud, #layer-pop, #layer-modal, #toasts { position: absolute; inset: 0; pointer-events: none; }
+/* 풀스크린: 스테이지는 화면 전체. HUD 는 세이프 에어리어 안쪽, 말풍선 레이어는 16:9 게임 영역에 맞춘다 (값은 main.js fit) */
+#hud { inset: var(--st, 0px) var(--sr, 0px) var(--sb, 0px) var(--sl, 0px); }
+#layer-pop { inset: auto; left: var(--ox, 0px); top: var(--oy, 0px); width: 1280px; height: 720px; }
+#toasts { top: var(--st, 0px); }
 #hud > *, #layer-pop > *, #layer-modal > * { pointer-events: auto; }
 #loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; background: var(--peach); }
 
@@ -288,3 +292,26 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .visit-msg { margin: 8px 0 0; font-size: 21px; color: #c0607c; }
 .login-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .btn.login { width: 320px; } .btn.login.apple { background: #3b3331; color: #fff; } .btn.login.google { background: #fff; }
+
+/* ── 지금 할 일 (목표) · 굽기 재료 ── */
+.goal { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px 0 8px; font-family: inherit; color: var(--ink); font-size: 20px;
+  background: rgba(255,250,240,.94); border: 4px solid var(--line); border-radius: 28px; box-shadow: 0 3px 0 var(--line); pointer-events: none; }
+.goal b { font-weight: normal; } .goal small { font-size: 16px; color: #a47a60; min-width: 0; }
+.goal-tag { padding: 4px 12px; border-radius: 16px; background: var(--pink); color: #fff; font-size: 16px; }
+.goal .bar { width: 90px; height: 12px; border: 3px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+.goal .bar i { display: block; height: 100%; background: var(--butter); transition: width .25s; }
+.goal.done { pointer-events: auto; background: #fff0a8; animation: goalbob .7s ease-in-out infinite alternate; cursor: pointer; }
+.goal.done .goal-tag { background: #ff8fa0; } .goal.done .bar, .goal.done small { display: none; }
+.goal.pop { animation: pop .3s; }
+@keyframes goalbob { to { transform: translateY(-6px); box-shadow: 0 9px 0 var(--line), 0 0 18px #ffd45e; } }
+#hud.idle .goal { opacity: 1; }
+.toast.tap { pointer-events: auto; cursor: pointer; }
+.recipe { display: flex; gap: 8px; justify-content: center; }
+.recipe span { display: inline-flex; align-items: center; gap: 2px; font-size: 16px; color: #7a4e36; }
+.recipe img { width: 24px !important; height: 24px !important; }
+.recipe .warn { color: #d9503c; }
+.bake-item.blocked { opacity: .75; } .bake-item { width: 150px; }
+.hud-btn { position: relative; } .hud-btn[hidden] { display: none; }
+.love.hearts .bar i { background: #ff9db0; }
+.hud-menu { width: max-content; align-items: flex-end; }
+.hud-menu .hud-btn { white-space: nowrap; }

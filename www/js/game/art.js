@@ -30,6 +30,7 @@ export async function loadArt() {
   CUSTOMERS.forEach((c) => { img[c.id] = makeCritter(c); });
   img.coin = makeCoin();
   img.gem = makeGem();
+  Object.assign(img, makeIcons());
   HELPERS.forEach((d) => { img['h_' + d.id] = tinted(img[d.base], d.tint); });
   composeMyCat('none');
 }
@@ -41,6 +42,34 @@ function silhouette(src) {
   x.fillStyle = '#d9b99a';
   x.fillRect(0, 0, c.width, c.height);
   return c;
+}
+
+// 재료 3종과 하트 아이콘 (64px)
+function makeIcons() {
+  const mk = (draw) => { const [c, x] = canvas(64, 64); x.lineWidth = 4; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE; draw(x); return c; };
+  const rrect = (x, l, t, w, h, r) => { x.beginPath(); x.roundRect(l, t, w, h, r); x.fill(); x.stroke(); };
+  return {
+    ing_flour: mk((x) => { // 밀가루 포대
+      x.fillStyle = '#fff4dc'; rrect(x, 10, 14, 44, 44, 12);
+      x.fillStyle = '#f3dcb0'; rrect(x, 16, 6, 32, 12, 5);
+      x.fillStyle = '#e8b25a'; x.beginPath(); x.ellipse(32, 38, 5, 11, 0, 0, 7); x.fill();
+      x.beginPath(); x.ellipse(24, 40, 4, 8, -0.5, 0, 7); x.fill(); x.beginPath(); x.ellipse(40, 40, 4, 8, 0.5, 0, 7); x.fill();
+    }),
+    ing_milk: mk((x) => { // 우유병
+      x.fillStyle = '#ffffff'; rrect(x, 18, 20, 28, 38, 9);
+      x.fillStyle = '#bcdcf5'; rrect(x, 23, 6, 18, 16, 5);
+      x.fillStyle = '#d6ebfb'; x.beginPath(); x.roundRect(22, 34, 20, 14, 4); x.fill();
+    }),
+    ing_egg: mk((x) => { // 달걀
+      x.fillStyle = '#fff7ea'; x.beginPath(); x.ellipse(32, 35, 19, 23, 0, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = '#ffe9c4'; x.beginPath(); x.ellipse(26, 27, 5, 7, -0.4, 0, 7); x.fill();
+    }),
+    heart: mk((x) => {
+      x.fillStyle = '#ff8fa0'; x.strokeStyle = '#c0607c';
+      x.beginPath(); x.moveTo(32, 54); x.bezierCurveTo(2, 34, 10, 8, 32, 22); x.bezierCurveTo(54, 8, 62, 34, 32, 54); x.fill(); x.stroke();
+      x.fillStyle = '#ffd3db'; x.beginPath(); x.ellipse(22, 24, 5, 4, -0.6, 0, 7); x.fill();
+    }),
+  };
 }
 
 function makeGem() {

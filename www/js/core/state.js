@@ -23,16 +23,17 @@ export function defaultState() {
     social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
     boostUntil: 0,      // 광고 부스트 종료 시각
     mini: { best: {}, plays: 0 },
-    ingredients: 6,
+    ing: { flour: 0, milk: 0, egg: 0 }, // 재료 3종
+    goal: { i: 0, base: 0 },            // 현재 목표 번호 (data/goals.js)
     dayT: 90,           // 게임 속 하루 진행(초). daynight.js
-    stats: { sold: 0, served: 0, earned: 0, lost: 0 },
+    stats: { sold: 0, served: 0, earned: 0, lost: 0, baked: 0, shelved: 0, pets: 0 },
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
     staff: { milk: false, calico: false, choco: false },
     staffLv: { milk: 1, calico: 1, choco: 1 },
     tower: false,       // 캣타워 보유
-    cat: { name: '', level: 1, love: 0, petEnergy: 15, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
+    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
     cards: {}, // { cardId: 획득 시각 }
     photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]
     iap: { removeAds: false, starterPack: false, themePack: false },
@@ -60,8 +61,19 @@ export function loadState() {
     console.warn('세이브 로드 실패, 새 게임으로 시작', e);
     S = defaultState();
   }
+  migrate(S);
   S.v = SAVE_VERSION;
   return S;
+}
+
+// 예전 세이브 보정
+function migrate(s) {
+  if (typeof s.ingredients === 'number') { // 재료가 한 종류였던 버전
+    const each = Math.floor(s.ingredients / 3);
+    s.ing = { flour: each, milk: each, egg: each };
+    delete s.ingredients;
+    if (s.stats.served > 0) { s.goal.i = 3; s.stats.baked ||= 1; s.stats.shelved ||= 1; }
+  }
 }
 
 export function saveState() {
@@ -76,6 +88,7 @@ export const exportSave = () => JSON.stringify({ ...S, photos: [] });
 export function importSave(json) {
   const photos = S?.photos || [];
   S = merge(defaultState(), JSON.parse(json));
+  migrate(S);
   S.photos = photos;
   S.v = SAVE_VERSION;
   saveState();

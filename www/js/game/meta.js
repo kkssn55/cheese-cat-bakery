@@ -5,6 +5,7 @@ import { emit, on } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import * as R from '../core/rules.js';
 import * as M from '../data/meta.js';
+import { currentGoal } from '../data/goals.js';
 import { world, addHelperActor, fxSparkle, say } from './world.js';
 import { showRewarded } from '../platform/ads.js';
 
@@ -181,6 +182,22 @@ export function miniReward(game, score, raw) {
   addPassXp(15);
   grant({ gold, gems }, 'mini:' + game);
   return { gold, gems, best };
+}
+
+// ── 목표 ──
+export function goalState() {
+  const def = currentGoal(S), now = Math.max(0, Math.min(def.goal, Math.floor(def.now(S))));
+  return { def, now, done: now >= def.goal };
+}
+export function claimGoal() {
+  const st = goalState();
+  if (!st.done) return null;
+  S.goal.i++;
+  S.goal.base = S.stats.sold;
+  grant(st.def.reward, 'goal:' + st.def.id);
+  sfx.coin();
+  emit('goal', S.goal.i);
+  return st.def.reward;
 }
 
 /** 받을 수 있는 보상이 있는지 (HUD 빨간 점) */

@@ -1,6 +1,6 @@
 // 진입점. 화면 흐름: 로딩 → 타이틀 → (첫 실행) 이름 짓기 → 베이커리 씬 (+오프라인 보상)
 import { S, loadState, saveState } from './core/state.js';
-import { W, H } from './game/layout.js';
+import { W, H, VIEW, HUD_GOLD } from './game/layout.js';
 import { loadArt, composeMyCat } from './game/art.js';
 import * as G from './game/world.js';
 import { render } from './game/render.js';
@@ -18,14 +18,23 @@ import * as Online from './game/online.js';
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
 
-// 16:9 스테이지를 세이프 에어리어(노치·홈 인디케이터 제외) 안에 맞춘다. 남는 여백은 #backdrop 이 채운다.
+// 풀스크린: 스테이지는 화면 전체(노치 · 홈 인디케이터 아래까지)를 덮고 배경이 끝까지 그려진다.
+// 16:9 게임 영역은 잘리지 않게 가운데에 맞추고, HUD · 버튼만 세이프 에어리어 안쪽에 둔다(style.css 의 --sl 등).
 function fit() {
-  const s = safeInsets(), aw = innerWidth - s.l - s.r, ah = innerHeight - s.t - s.b;
-  scale = Math.min(aw / W, ah / H);
-  stage.style.transform = `translate(${s.l + (aw - W * scale) / 2}px, ${s.t + (ah - H * scale) / 2}px) scale(${scale})`;
+  const s = safeInsets();
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  VIEW.w = innerWidth / scale; VIEW.h = innerHeight / scale;
+  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2;
+  const st = stage.style;
+  st.width = VIEW.w + 'px'; st.height = VIEW.h + 'px';
+  st.transform = `scale(${scale})`;
+  const set = (k, v) => st.setProperty(k, v + 'px');
+  set('--ox', VIEW.ox); set('--oy', VIEW.oy);
+  set('--sl', s.l / scale); set('--sr', s.r / scale); set('--st', s.t / scale); set('--sb', s.b / scale);
+  HUD_GOLD.x = -VIEW.ox + s.l / scale + 60; HUD_GOLD.y = -VIEW.oy + s.t / scale + 38;
   ratio = Math.max(1, Math.min(2, Math.round(scale * (devicePixelRatio || 1) * 4) / 4));
-  canvas.width = Math.round(W * ratio);
-  canvas.height = Math.round(H * ratio);
+  canvas.width = Math.round(VIEW.w * ratio);
+  canvas.height = Math.round(VIEW.h * ratio);
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
@@ -34,7 +43,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!running || inPhotoMode()) return; // 사진 모드에서는 photo.js 가 제스처를 처리
   if (UI.closeLive()) return; // 열려 있는 말풍선은 바깥 탭으로 닫기만
   const r = canvas.getBoundingClientRect();
-  handleTap(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H, {
+  handleTap(((e.clientX - r.left) / r.width) * VIEW.w - VIEW.ox, ((e.clientY - r.top) / r.height) * VIEW.h - VIEW.oy, {
     upgrade: UI.openUpgrade, bakeMenu: UI.openBakeMenu, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
     staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand,
   });
@@ -46,7 +55,7 @@ function frame(now) {
   last = now;
   if (!G.world.paused) { G.update(dt); updateProps3D(dt); }
   G.world.hintHidden = UI.isOpen();
-  render(ctx, canvas.width / W);
+  render(ctx, ratio);
   UI.updateHud();
   if ((saveT += dt) > 5) { saveT = 0; saveState(); Online.syncNow(); if (++nudgeT % 12 === 0) UI.maybeNudgeLogin(UI.isOpen); }
   requestAnimationFrame(frame);

@@ -1,5 +1,8 @@
 // 씬 좌표계: 가로 1280 x 720 (16:9) 논리 픽셀. 모든 오브젝트 위치는 여기서 관리.
 export const W = 1280, H = 720;
+// 실제 화면(논리 단위). 16:9 게임 영역은 가운데에 두고, 남는 좌우·위아래는 배경이 끝까지 채운다.
+// ox/oy = 화면 왼쪽 위에서 게임 영역 (0,0) 까지의 거리. main.js fit() 이 갱신한다.
+export const VIEW = { ox: 0, oy: 0, w: W, h: H };
 export const FLOOR_Y = 450; // 벽과 바닥의 경계
 
 // x = 가로 중심, y = 바닥에 닿는 아랫변, w/h = 크기 (board 만 y 가 세로 중심)
@@ -32,5 +35,10 @@ export function ovenSlotPos(i, n) {
 }
 
 export const queuePos = (i) => ({ x: 1005 - i * 82, y: 632 });
-export const DOOR_X = 1330;
+export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지
+
+// 재료 창고의 칸(위에서부터 밀가루 · 우유 · 달걀). y 는 칸 바닥.
+export const BIN_ROWS = [343, 413, 477];
+export const binPos = (i) => ({ x: ST.pantry.x, y: BIN_ROWS[i] });
+export const OVEN_DOOR = { x: ST.oven.x, y: ST.oven.y - 100 }; // 재료가 날아 들어가는 곳

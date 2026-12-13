@@ -3,7 +3,7 @@
 import { S, saveState } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
 import { PHOTO_MAX } from '../core/rules.js';
-import { W, H } from '../game/layout.js';
+import { VIEW } from '../game/layout.js';
 import { world } from '../game/world.js';
 import { render } from '../game/render.js';
 import { h, $ } from './dom.js';
@@ -17,19 +17,19 @@ let ui = null, canvas = null, pointers = new Map(), pinch = 0;
 const clampCam = () => {
   const p = world.photo;
   p.zoom = Math.max(1, Math.min(MAX_ZOOM, p.zoom));
-  p.x = Math.max(0, Math.min(W - W / p.zoom, p.x));
-  p.y = Math.max(0, Math.min(H - H / p.zoom, p.y));
+  p.x = Math.max(0, Math.min(VIEW.w - VIEW.w / p.zoom, p.x));
+  p.y = Math.max(0, Math.min(VIEW.h - VIEW.h / p.zoom, p.y));
 };
 
 // (sx, sy) 화면상의 한 점을 고정한 채 확대/축소
-function zoomAt(factor, sx = W / 2, sy = H / 2) {
+function zoomAt(factor, sx = VIEW.w / 2, sy = VIEW.h / 2) {
   const p = world.photo, wx = p.x + sx / p.zoom, wy = p.y + sy / p.zoom;
   p.zoom = Math.max(1, Math.min(MAX_ZOOM, p.zoom * factor));
   p.x = wx - sx / p.zoom; p.y = wy - sy / p.zoom;
   clampCam();
 }
 
-const toStage = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H, k: W / r.width }; };
+const toStage = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * VIEW.w, y: ((e.clientY - r.top) / r.height) * VIEW.h, k: VIEW.w / r.width }; };
 
 const onDown = (e) => { pointers.set(e.pointerId, toStage(e)); pinch = 0; };
 const onUp = (e) => { pointers.delete(e.pointerId); pinch = 0; };
@@ -101,7 +101,7 @@ export function exitPhoto() {
 
 function shoot() {
   // 방금 프레임을 그대로 다시 그려서 캡처 (WebGL 이 아니라 2D 캔버스라 바로 읽을 수 있다)
-  render(canvas.getContext('2d'), canvas.width / W);
+  render(canvas.getContext('2d'), canvas.width / VIEW.w);
   const full = canvas.toDataURL('image/jpeg', 0.92);
   const t = document.createElement('canvas');
   t.width = 320; t.height = 180;

@@ -122,8 +122,10 @@ export async function linkAccount(prov, { confirmFn }) {
 
 /** 지금 로그인 유도를 띄워도 좋은지: 게스트이고, 어느 정도 정이 들었고, 하루에 한 번만 */
 export function shouldNudge() {
-  if (isLinked() || S.account.nudgeDay === today()) return false;
-  return S.cat.level >= 3 || S.shopLv >= 2 || S.stats.sold >= 150 || Object.values(S.iap).some(Boolean);
+  // 연결할 서버가 없거나, 아직 가게에 정이 들기 전이면 권하지 않는다
+  if (!C.enabled() || isLinked() || S.account.nudgeDay === today()) return false;
+  if ((S.goal?.i || 0) < 12) return false;
+  return S.shopLv >= 2 || S.stats.sold >= 150 || Object.values(S.iap).some(Boolean);
 }
 export const markNudged = () => { S.account.nudgeDay = today(); saveState(); };
 

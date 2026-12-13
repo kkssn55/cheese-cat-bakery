@@ -33,23 +33,32 @@ try {
   await p.waitForSelector('#title:not([hidden])');
   await p.mouse.click(900, 400);
   await p.fill('#name-input', '모찌'); await tap('#name-ok');
-  await p.waitForSelector('.card-get'); await dismissCards();
+  await p.waitForFunction(() => __game.S.cards.open);
   assert.equal((await S()).cat.name, '모찌'); step('이름 짓기 + 오픈 기념 포토카드');
 
   // 코어 루프: 재료 → 굽기 → 진열 → 계산
-  for (let i = 0; i < 3; i++) await p.mouse.click(140, 400);
+  await p.mouse.click(370, 420); await tap('[data-bread=cheese_bread]'); await p.waitForTimeout(200);
+  assert.equal((await S()).stats.baked, 0, '재료가 모자라면 굽지 못한다');
+  for (let i = 0; i < 2; i++) { await p.mouse.click(120, 315); await p.mouse.click(120, 385); } // 밀가루 · 우유 칸
+  let s0 = await S(); assert.ok(s0.ing.flour >= 2 && s0.ing.milk >= 2);
   await p.mouse.click(370, 420); await tap('[data-bread=cheese_bread]');
+  s0 = await S(); assert.ok(s0.ing.flour < 2, '재료가 오븐으로 들어간다'); assert.equal(s0.stats.baked, 1);
   await p.waitForFunction(() => __game.G.ovenHasDone(), null, { timeout: 15000 });
   await p.mouse.click(370, 420);
   await p.waitForFunction(() => __game.G.world.queue[0]?.ready, null, { timeout: 40000 });
   const c = await p.evaluate(() => ({ x: __game.G.world.queue[0].x, y: __game.G.world.queue[0].y }));
-  await p.mouse.click(c.x, c.y - 60);
-  assert.ok((await S()).gold > 0, '판매 후 골드 증가'); step('재료 → 굽기 → 판매 → 골드');
+  await p.mouse.click(c.x, c.y - 60); await p.waitForTimeout(1200);
+  s0 = await S();
+  assert.ok(s0.gold > 0, '판매 후 골드 증가'); assert.equal(s0.cat.petEnergy, 1, '손님의 하트가 고양이에게 쌓인다');
+  step('재료 고르기 → 굽기 → 진열 → 손님 → 판매 → 하트');
+  // 목표: 완료된 목표를 톡해서 보상 받기
+  const gi = s0.goal.i; while (await p.evaluate(() => __game.Meta.goalState().done)) { await tap('#goal'); await p.waitForTimeout(100); }
+  assert.ok((await S()).goal.i > gi); step('목표 보상 받기');
   await dismissCards();
 
   // 업그레이드 / 레시피 / 직원 고용·레벨업 / 캣타워
-  await p.evaluate(() => { __game.S.gold += 50000; });
-  await p.mouse.click(458, 302); await tap('.popover .btn'); await p.mouse.click(640, 700);
+  await p.evaluate(() => { __game.S.gold += 50000; __game.S.stats.earned += 500; });
+  await p.waitForTimeout(100); await p.mouse.click(458, 302); await tap('.popover .btn'); await p.mouse.click(640, 700);
   await p.mouse.click(690, 300); await tap('.popover .btn'); await p.waitForTimeout(300);
   await p.mouse.click(262, 135);
   for (const id of ['milk', 'calico', 'choco']) await tap(`[data-hire=${id}]`);
@@ -62,15 +71,15 @@ try {
   assert.deepEqual(s.staff, { milk: true, calico: true, choco: true }); assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
   step('업그레이드 · 레시피 · 직원 고용/레벨업 · 캣타워');
 
-  // 내 고양이: 쓰다듬기 / 간식 / 꾸미기
-  await p.evaluate(() => { const c = __game.G.world.cat; c.state = 'idle'; c.sortY = null; c.gift = 0; c.t = 99; c.x = 500; c.y = 670; });
+  // 내 고양이: 쓰다듬기(하트 사용) / 간식 / 꾸미기
+  await p.evaluate(() => { __game.S.cat.petEnergy = 10; const c = __game.G.world.cat; c.state = 'idle'; c.sortY = null; c.gift = 0; c.t = 99; c.x = 500; c.y = 670; });
   await p.mouse.click(500, 600); await p.waitForSelector('.cat-room');
   await p.mouse.move(420, 300); await p.mouse.down();
   for (let i = 0; i < 6; i++) { await p.mouse.move(380 + (i % 2) * 100, 300, { steps: 2 }); await p.waitForTimeout(240); }
   await p.mouse.up();
   await tap('[data-treat=cake]'); await p.waitForTimeout(200); await tap('[data-acc=flower]');
   s = await S();
-  assert.ok(s.cat.petEnergy < 15); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');
+  assert.ok(s.cat.petEnergy < 10, '쓰다듬으면 하트를 쓴다'); assert.ok(s.stats.pets > 0); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');
   step('쓰다듬기 · 간식 · 호감도 · 꾸미기');
   await tap('.cat-room .x'); await dismissCards();
 
@@ -80,7 +89,9 @@ try {
   assert.equal((await S()).photos.length, 1); step('사진 모드 촬영');
   await dismissCards();
 
-  // 상점(테스트 결제)
+  // 상점(테스트 결제). 메뉴는 목표를 진행하면 열린다.
+  assert.equal(await p.locator('#btn-shop').isHidden(), (await S()).goal.i < 5);
+  await p.evaluate(() => { __game.S.goal.i = 20; }); await p.waitForTimeout(100);
   await tap('#btn-menu'); await tap('#btn-shop'); await tap('[data-buy=removeAds]'); await tap('.modal .btn:not(.ghost)');
   await p.waitForTimeout(300); await tap('.x');
   assert.ok((await S()).iap.removeAds); step('인앱결제 자리(테스트 지급)');
@@ -131,6 +142,7 @@ try {
   assert.deepEqual(errors, [], '콘솔 오류 없음'); step('콘솔 오류 없음');
   console.log('PASS');
 } catch (e) {
+  await p.screenshot({ path: '/tmp/claude-0/s/964646520656/scratchpad/fail.png' }).catch(() => {});
   console.error('FAIL', e.message, errors);
   process.exitCode = 1;
 } finally {

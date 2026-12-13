@@ -19,7 +19,8 @@ import { enterPhoto } from './photo.js';
 import { createCat3D } from './cat3d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
-import { ENERGY_MAX } from '../data/meta.js';
+import { UNLOCK_AT } from '../data/goals.js';
+import { INGREDIENTS } from '../data/breads.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
 export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
@@ -33,33 +34,41 @@ export function toast(msg) {
   const el = h('div', { class: 'toast' }, msg);
   $('#toasts').append(el);
   setTimeout(() => el.remove(), 2600);
+  return el;
 }
 
 // ───────── HUD ─────────
 export function initHud() {
+  // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
+  // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
+  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
   $('#hud').append(
     h('div', { class: 'hud-left' },
       h('div', { class: 'pill' }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0')),
-      h('div', { class: 'pill' }, h('i', { class: 'sack' }), h('b', { id: 'hud-ing' }, '0')),
-      h('button', { class: 'pill tap', id: 'hud-gems-pill', onTap: () => openShop('gems') }, h('i', { class: 'gem' }), h('b', { id: 'hud-gems' }, '0'), h('em', {}, '+')),
-      h('button', { class: 'pill tap', id: 'hud-energy-pill', onTap: () => openMini() }, h('i', { class: 'bolt' }), h('b', { id: 'hud-energy' }, '0')),
-      h('div', { class: 'pill small', id: 'hud-time' }),
+      h('button', { class: 'pill tap', id: 'hud-gems-pill', hidden: true, onTap: () => openShop('gems') }, h('i', { class: 'gem' }), h('b', { id: 'hud-gems' }, '0')),
     ),
-    // 오른쪽 위: 사진 모드 + 접히는 메뉴 하나만 둔다
     h('div', { class: 'hud-right' },
-      h('button', { class: 'hud-round label', id: 'btn-events', onTap: () => openEvents() }, '선물', h('i', { class: 'dot', id: 'dot-events', hidden: true })),
-      h('button', { class: 'hud-round label', id: 'btn-social', onTap: () => openSocial() }, '이웃'),
-      h('button', { class: 'hud-round label', id: 'btn-mini', onTap: () => openMini() }, '놀이'),
-      h('button', { class: 'hud-round label', id: 'btn-shop2', onTap: () => openShop() }, '상점'),
-      h('button', { class: 'hud-round', id: 'btn-photo', onTap: startPhoto }, h('i', { class: 'cam' })),
-      h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' })),
+      h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
       h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
-        h('button', { class: 'hud-btn', id: 'btn-cards', onTap: () => openCards() }, '앨범'),
-        h('button', { class: 'hud-btn', id: 'btn-expand', onTap: () => openExpand() }, '가게 확장'),
-        h('button', { class: 'hud-btn', id: 'btn-helpers', onTap: () => openHire('helpers') }, '알바생'),
-        h('button', { class: 'hud-btn', id: 'btn-shop', onTap: () => openShop() }, '상점'),
-        h('button', { class: 'hud-btn', id: 'btn-settings', onTap: openSettings }, '설정')),
+        item('btn-photo', '사진', startPhoto),
+        item('btn-cards', '앨범', () => openCards()),
+        item('btn-shop', '상점', () => openShop(), 'shop'),
+        item('btn-events', '선물', () => openEvents(), 'events'),
+        item('btn-mini', '놀이', () => openMini(), 'mini'),
+        item('btn-social', '이웃', () => openSocial(), 'social'),
+        item('btn-expand', '가게 확장', () => openExpand(), 'expand'),
+        item('btn-helpers', '알바생', () => openHire('helpers'), 'helpers'),
+        item('btn-settings', '설정', openSettings)),
     ),
+    // 지금 할 일 (목표)
+    h('button', { class: 'goal', id: 'goal', onTap: () => {
+      const r = Meta.claimGoal();
+      if (!r) return;
+      const el = $('#goal'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      const opened = Object.entries(UNLOCK_AT).filter(([, at]) => at === S.goal.i).map(([k]) => ({ shop: '상점', events: '선물', mini: '놀이', social: '이웃', expand: '가게 확장', helpers: '알바생' }[k]));
+      if (opened.length) toast(`메뉴에 '${opened.join(' · ')}'이(가) 열렸어요`);
+      lastHud = '';
+    } }, h('span', { class: 'goal-tag' }, '할 일'), h('b', { id: 'goal-text' }), h('div', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }), h('span', { class: 'reward', id: 'goal-reward' })),
   );
   // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
   let idle;
@@ -67,8 +76,8 @@ export function initHud() {
   addEventListener('pointerdown', wake, true);
   wake();
   on('toast', toast);
-  on('card', showCardGet);
-  on('catLevel', (lv, acc) => toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 보너스 UP'}`));
+  on('card', (card) => { sfx.ding(); toast(`포토카드 '${card.title}' 획득! 앨범에서 볼 수 있어요`); });
+  on('catLevel', (lv, acc) => { if (acc) composeMyCat(acc.id); toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 +5%'}`); });
   on('purchased', (p) => { toast(`${p.name} 구매 완료!`); live?.update?.(); });
   // 원격 설정(config/live): 점검이면 화면을 막고, 공지는 한 줄로 알린다
   on('remote', (r) => {
@@ -84,21 +93,26 @@ export function initHud() {
 
 let lastHud = '';
 export function updateHud() {
-  const dn = dayState();
   Meta.tickMeta();
-  const claim = Meta.hasClaimable();
-  const key = `${Math.floor(S.gold)}|${Math.floor(S.ingredients)}|${S.stations.pantry}|${Math.floor(dn.hour)}|${S.gems}|${S.energy}|${claim}|${R.boosted(S)}`;
+  const claim = S.goal.i >= UNLOCK_AT.events && Meta.hasClaimable();
+  const g = Meta.goalState();
+  const key = `${Math.floor(S.gold)}|${S.gems}|${claim}|${R.boosted(S)}|${S.goal.i}|${g.now}`;
   if (key === lastHud) return;
   lastHud = key;
   $('#hud-gold').textContent = fmt(S.gold);
   $('#hud-gems').textContent = fmt(S.gems);
-  $('#hud-energy').textContent = `${S.energy}/${ENERGY_MAX}`;
+  $('#hud-gems-pill').hidden = !(S.gems > 0);
   $('#dot-events').hidden = !claim;
+  $('#dot-menu').hidden = !claim;
   $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
-  $('#hud-ing').textContent = `${Math.floor(S.ingredients)}/${R.pantryCap(S.stations.pantry)}`;
-  const el = $('#hud-time');
-  el.classList.toggle('night', dn.isNight);
-  el.replaceChildren(h('i', { class: 'orb' }), `${Math.floor(dn.hour)}시`);
+  document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => { const k = el.dataset.unlock; el.hidden = !!k && S.goal.i < UNLOCK_AT[k]; });
+  // 지금 할 일
+  const el = $('#goal');
+  el.classList.toggle('done', g.done);
+  $('#goal-text').textContent = g.done ? '완료! 톡해서 보상 받기' : g.def.text;
+  $('#goal-bar').style.width = (g.now / g.def.goal) * 100 + '%';
+  $('#goal-num').textContent = g.def.goal > 1 ? `${g.now}/${g.def.goal}` : '';
+  $('#goal-reward').replaceChildren(...[g.def.reward.gold && coin(fmt(g.def.reward.gold)), g.def.reward.gems && h('span', { class: 'cost' }, h('i', { class: 'gem' }), g.def.reward.gems)].filter(Boolean));
 }
 
 // ───────── 공통: 닫기 / 팝오버 / 패널 ─────────
@@ -169,7 +183,7 @@ export function openUpgrade(st) {
   popover(p.x, p.y + 30, () => {
     const lv = S.stations[st], cost = R.upgradeCost(S, st), max = lv >= R.STATION_MAX_LV, capped = !max && lv >= R.stationCap(S);
     const fx = {
-      pantry: () => [`탭당 재료 ${R.tapGain(lv)} → ${R.tapGain(lv + 1)}`, `저장량 ${R.pantryCap(lv)} → ${R.pantryCap(lv + 1)}`],
+      pantry: () => [`탭당 재료 ${R.tapGain(lv)} → ${R.tapGain(lv + 1)}`, `재료별 저장량 ${R.pantryCap(lv)} → ${R.pantryCap(lv + 1)}`],
       oven: () => [`한 번에 ${R.ovenBatch(lv)}개 → ${R.ovenBatch(lv + 1)}개`, `굽기 슬롯 ${R.ovenSlots(lv)} → ${R.ovenSlots(lv + 1)}`, '굽는 속도 UP'],
       shelf: () => [`빵 종류당 ${R.shelfCap(lv)}개 → ${R.shelfCap(lv + 1)}개`, '손님이 더 자주 와요'],
       counter: () => ['판매가 +5%', '계산 속도 UP'],
@@ -187,15 +201,21 @@ export function openBakeMenu() {
   popover(ST.oven.x + 60, 300, () => h('div', {},
     h('h3', {}, '어떤 빵을 구울까요?'),
     h('div', { class: 'bake-list' }, R.unlockedBreads(S).map((b) => {
-      const block = G.bakeBlock(b);
+      const block = G.bakeBlock(b), needs = R.bakeNeeds(S, b), lack = R.lacking(S, b);
       return h('button', {
-        class: 'bake-item', disabled: !!block, 'data-bread': b.id,
-        onTap: () => { if (G.startBake(b.id) && S.ovenSlots.every((s) => s)) closeLive(); },
+        class: 'bake-item' + (block ? ' blocked' : ''), 'data-bread': b.id,
+        onTap: () => {
+          if (lack.length) { G.flagLacking(b); toast(`${lack.map((k) => INGREDIENTS.find((g) => g.id === k).name).join(' · ')}가 모자라요. 재료 창고를 톡톡!`); return closeLive(); }
+          if (block) return sfx.no();
+          if (G.startBake(b.id)) closeLive();
+        },
       },
         h('img', { src: img[b.id].src }),
         h('b', {}, `${b.name} ×${R.ovenBatch(S.stations.oven)}`),
-        h('span', { class: block === '재료가 부족해요' ? 'warn' : '' }, h('i', { class: 'sack' }), `${R.bakeCost(S, b)} · ${Math.ceil(R.bakeTime(S, b))}초`),
-        block && block !== '재료가 부족해요' ? h('em', {}, block) : null,
+        h('div', { class: 'recipe' }, Object.entries(needs).map(([k, n]) =>
+          h('span', { class: S.ing[k] < n ? 'warn' : '' }, h('img', { src: img['ing_' + k].toDataURL() }), `×${n}`))),
+        h('span', {}, `${Math.ceil(R.bakeTime(S, b))}초 · `, coin(fmt(R.priceOf(S, b) * R.ovenBatch(S.stations.oven)))),
+        block && !lack.length ? h('em', {}, block) : null,
       );
     })),
   ));
@@ -208,7 +228,8 @@ export function openUnlock(bread) {
     return h('div', { class: 'center' },
       h('img', { class: 'big-bread', src: img[bread.id].src }),
       h('h3', {}, `${bread.name} 레시피`),
-      h('p', { class: 'fx-line' }, `판매가 ${R.priceOf(S, bread)} · 재료 ${bread.cost}`),
+      h('p', { class: 'fx-line' }, `판매가 ${R.priceOf(S, bread)}`),
+      h('div', { class: 'recipe center' }, Object.entries(bread.recipe).map(([k, n]) => h('span', {}, h('img', { src: img['ing_' + k].toDataURL() }), `×${n}`))),
       h('button', { class: 'btn', disabled: S.gold < bread.unlock, onTap: () => G.unlockBread(bread.id) }, '배우기 ', coin(fmt(bread.unlock))),
     );
   });
@@ -327,8 +348,12 @@ export function openCatRoom() {
       h('div', { class: 'love mood' },
         h('b', {}, '기분'),
         h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
-        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 호감도 1.5배' : ''))),
-      h('p', { class: 'fx-line' }, `우리 가게 판매가 +${(c.level - 1) * 3}% · 쓰다듬기 ${c.petEnergy}/${R.PET_ENERGY_MAX}`),
+        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 확률 UP' : ''))),
+      h('div', { class: 'love hearts' },
+        h('b', {}, '하트'),
+        h('div', { class: 'bar' }, h('i', { style: { width: (c.petEnergy / R.PET_ENERGY_MAX) * 100 + '%' } })),
+        h('span', {}, `${c.petEnergy}/${R.PET_ENERGY_MAX}`)),
+      h('p', { class: 'fx-line' }, c.petEnergy > 0 ? `쓰다듬으면 하트를 써서 호감도가 올라요 · 판매가 +${Math.round((c.level - 1) * R.LOVE_PRICE * 100)}%` : '하트가 없어요. 손님에게 빵을 팔면 하트를 받아요!'),
       h('h3', {}, '간식 주기'),
       h('div', { class: 'row' }, TREATS.map((t) =>
         h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
