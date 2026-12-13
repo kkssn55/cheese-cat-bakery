@@ -72,7 +72,7 @@ export function openExpand() {
       h('h3', {}, `지금: ${cur.name}`),
       next ? h('div', { class: 'center' },
         h('p', { class: 'fx-line' }, `설비 최고 레벨 ${cur.stationCap} → ${next.stationCap}`),
-        h('p', { class: 'fx-line' }, `손님 자리 +1 · 모든 판매가 +5%`),
+        h('p', { class: 'fx-line' }, `반자동 수익 ×${(1 + 0.5 * (next.lv - 1)).toFixed(1)} (지금 ×${(1 + 0.5 * (cur.lv - 1)).toFixed(1)})`),
         h('p', { class: 'fx-line' }, M.HELPERS.filter((d) => d.needShop === next.lv).map((d) => d.name).join(', ') + ' 알바생을 만날 수 있어요'),
         h('button', { class: 'btn', id: 'expand-go', disabled: S.gold < next.cost, onTap: () => Meta.expandShop() }, `'${next.name}'(으)로 확장 `, coin(fmt(next.cost))))
         : h('p', { class: 'modal-msg' }, '가게가 가장 큰 단계예요. 멋져요!'));

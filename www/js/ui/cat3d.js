@@ -4,9 +4,10 @@
 // 손가락으로 쓰다듬으면 리그가 반응한다: 손 쪽으로 머리를 기울이고, 눈을 감고, 귀를 눕히고,
 // 꼬리를 살랑이고, 골골거린다(진동/소리는 onPurr 콜백으로 바깥에서 처리).
 //
-// 기본은 코드로 만든 "아기 비율" 고양이(머리가 몸보다 큼)이고,
-// assets/models/props.json 에 pet_cat 항목이 있으면 Tripo 리깅 GLB 로 교체된다 (docs/3D_PROPS.md).
-// WebGL 을 쓸 수 없으면 null 을 돌려주고, 화면은 2D 그림으로 폴백한다.
+// 털색(data/coats.js)마다 모델 슬롯이 있다: assets/models/props.json 의 pet_cat(치즈) · pet_cat_milk · pet_cat_calico · pet_cat_choco.
+// 슬롯에 리깅 GLB 가 등록돼 있으면 그 모델을 쓰고, 없으면 코드로 만든 "아기 비율" 고양이를 그 털색으로 칠한다 (docs/3D_PROPS.md).
+// WebGL 을 쓸 수 없거나 GLB 로드에 실패해도 화면은 멈추지 않는다 (코드 고양이 → 2D 그림 순으로 폴백).
+import { COAT_BY_ID, COAT_COLORS } from '../data/coats.js';
 
 const COL = {
   fur: 0xffc57e, furDark: 0xf2a25a, cream: 0xfff4e2, pink: 0xffa6b3, blush: 0xff9fae,
@@ -24,11 +25,19 @@ class Spring {
   }
 }
 
-/** glbOnly: 리깅된 GLB(pet_cat)가 등록돼 있을 때만 3D 를 만든다. 없으면 null → 2.5D 퍼펫을 쓴다 */
-export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {}, glbOnly = false } = {}) {
-  if (glbOnly) {
-    try { if (!(await (await fetch('assets/models/props.json')).json()).props?.pet_cat?.file) return null; } catch { return null; }
-  }
+/** 털색 슬롯에 등록된 GLB 설정 (없으면 null) */
+export async function coatModel(coat = 'cheese') {
+  try {
+    const m = await (await fetch('assets/models/props.json')).json();
+    const cfg = m.props?.[(COAT_BY_ID[coat] || COAT_BY_ID.cheese).slot];
+    return cfg?.file ? cfg : null;
+  } catch { return null; } // 매니페스트 없음
+}
+
+/** coat: 털색 id. glbOnly: 이 털색의 리깅 GLB 가 등록돼 있을 때만 3D 를 만든다. 없으면 null → 2.5D 퍼펫을 쓴다 */
+export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {}, glbOnly = false, coat = 'cheese' } = {}) {
+  const cfg = await coatModel(coat);
+  if (glbOnly && !cfg) return null;
   let THREE, renderer;
   try {
     THREE = await import('../../vendor/three/three.module.js');
@@ -52,17 +61,11 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   scene.add(sun);
 
   const kit = makeKit(THREE);
-  let cfg = null;
-  try {
-    const m = await (await fetch('assets/models/props.json')).json();
-    if (m.props?.pet_cat?.file) cfg = m.props.pet_cat;
-  } catch { /* 매니페스트 없음 */ }
-
   let rig = null;
   if (cfg) {
     try { rig = await buildGLBCat(THREE, kit, cfg); } catch (e) { console.warn('[cat3d] GLB 로드 실패 → 기본 고양이', e); }
   }
-  rig ||= buildProceduralCat(THREE, kit);
+  rig ||= buildProceduralCat(THREE, kit, COAT_COLORS[coat] || COAT_COLORS.cheese);
   scene.add(rig.root);
 
   // 바닥 그림자
@@ -210,6 +213,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   return {
     pet, look, release, cheer, setAccessory,
     isGLB: !!rig.isGLB,
+    coat,
     get purr() { return st.purr; },
     /** 테스트/사진용: dt 초만큼 직접 진행 */
     step(dt = 1 / 60) { frame(dt); },
@@ -248,9 +252,9 @@ function makeKit(THREE) {
 }
 
 // ───────── 기본 고양이 (아기 비율) ─────────
-function buildProceduralCat(THREE, kit) {
-  const fur = kit.toon(COL.fur), furDark = kit.toon(COL.furDark), cream = kit.toon(COL.cream);
-  const pink = kit.toon(COL.pink), eyeMat = kit.flat(COL.eye), white = kit.flat(0xffffff);
+function buildProceduralCat(THREE, kit, C = COAT_COLORS.cheese) {
+  const fur = kit.toon(C.fur), furDark = kit.toon(C.furDark), cream = kit.toon(C.cream);
+  const pink = kit.toon(C.ear), eyeMat = kit.flat(C.eye), faceMat = kit.flat(C.face), white = kit.flat(0xffffff);
   const sphere = new THREE.SphereGeometry(1, 40, 28);
   const pickables = [];
 
@@ -307,28 +311,33 @@ function buildProceduralCat(THREE, kit) {
     return pivot;
   });
 
-  // 이마 줄무늬
+  // 이마 줄무늬 (치즈 태비)
   const stripe = new THREE.CapsuleGeometry(0.05, 0.2, 4, 10);
-  for (const [x, y, z, len] of [[0, 0.88, 0.5, 1], [-0.22, 0.84, 0.5, 0.8], [0.22, 0.84, 0.5, 0.8]]) {
+  if (C.stripes) for (const [x, y, z, len] of [[0, 0.88, 0.5, 1], [-0.22, 0.84, 0.5, 0.8], [0.22, 0.84, 0.5, 0.8]]) {
     part(head, stripe, furDark, { p: [x, y, z], r: [1.05, 0, 0], s: [1, len, 0.5], line: false });
   }
+  // 얼룩 (삼색): 표면에 살짝 얹힌 납작한 구
+  for (const [where, color, p, s] of C.patches) part(where === 'head' ? head : body, sphere, kit.toon(color), { p, s, line: false, zone: where });
 
   // 얼굴: 크고 낮게 놓인 눈 = 아기 얼굴
   part(head, sphere, cream, { p: [0, -0.34, 0.84], s: [0.44, 0.3, 0.26], line: false });
   part(head, sphere, pink, { p: [0, -0.25, 1.07], s: [0.075, 0.055, 0.05], line: false });
   const mouthGeo = new THREE.TorusGeometry(0.075, 0.017, 8, 16, Math.PI);
-  for (const sx of [-1, 1]) part(head, mouthGeo, eyeMat, { p: [sx * 0.075, -0.31, 1.085], r: [0, 0, Math.PI], line: false });
+  for (const sx of [-1, 1]) part(head, mouthGeo, faceMat, { p: [sx * 0.075, -0.31, 1.085], r: [0, 0, Math.PI], line: false });
   const blushGeo = new THREE.CircleGeometry(0.15, 24);
   const blushMat = kit.flat(COL.blush, { transparent: true, opacity: 0.5, depthWrite: false });
   for (const sx of [-1, 1]) part(head, blushGeo, blushMat, { p: [sx * 0.76, -0.3, 0.72], r: [0, sx * 0.8, 0], s: [1.15, 0.8, 1], line: false });
 
-  const closedGeo = new THREE.TorusGeometry(0.16, 0.03, 8, 20, Math.PI);
+  // 눈: 작은 점눈 (큰 눈알 금지). 검은 고양이는 눈동자 둘레(iris)를 밝게 깔아서 눈이 보이게 한다
+  const closedGeo = new THREE.TorusGeometry(0.1, 0.024, 8, 20, Math.PI);
+  const irisMat = C.iris != null ? kit.flat(C.iris) : null;
   const eyes = [-1, 1].map((sx) => {
-    const g = group(head, [sx * 0.43, -0.06, 0.9], [0, sx * 0.3, 0]);
-    const open = part(g, sphere, eyeMat, { s: [0.175, 0.2, 0.09], line: false });
-    part(open, sphere, white, { p: [0.3, 0.36, 0.7], s: 0.3, line: false });
-    part(open, sphere, white, { p: [-0.32, -0.3, 0.75], s: 0.15, line: false });
-    const closed = part(g, closedGeo, eyeMat, { p: [0, -0.05, 0.04], line: false });
+    const g = group(head, [sx * 0.4, -0.04, 0.93], [0, sx * 0.3, 0]);
+    const open = group(g);
+    if (irisMat) part(open, sphere, irisMat, { s: [0.12, 0.13, 0.05], line: false });
+    const pupil = part(open, sphere, eyeMat, { p: [0, 0, irisMat ? 0.03 : 0], s: irisMat ? [0.06, 0.075, 0.04] : [0.085, 0.1, 0.06], line: false });
+    part(pupil, sphere, white, { p: [0.32, 0.38, 0.75], s: 0.26, line: false }); // 작은 하이라이트 하나
+    const closed = part(g, closedGeo, faceMat, { p: [0, -0.03, 0.04], line: false });
     closed.visible = false;
     return { open, closed };
   });
@@ -345,8 +354,8 @@ function buildProceduralCat(THREE, kit) {
       const shut = c > 0.72;
       for (const e of eyes) {
         e.open.visible = !shut; e.closed.visible = shut;
-        const k = c < 0 ? 1 - c * 0.5 : 1;
-        e.open.scale.set(0.175 * k, 0.2 * k * Math.max(0.12, 1 - Math.max(0, c) * 1.15), 0.09);
+        const k = c < 0 ? 1 - c * 0.35 : 1;
+        e.open.scale.set(k, k * Math.max(0.12, 1 - Math.max(0, c) * 1.15), 1);
       }
     },
   };
@@ -357,7 +366,11 @@ function buildProceduralCat(THREE, kit) {
 //        yaw?: 도, headOffset?: [x, y, z], headScale?: 배율 }
 async function buildGLBCat(THREE, kit, cfg) {
   const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');
-  const gltf = await new GLTFLoader().loadAsync('assets/models/' + cfg.file);
+  const loader = new GLTFLoader();
+  // 용량을 줄인 GLB(EXT_meshopt_compression)도 읽는다: 10 MB 제한 때문에 감축 + meshopt 압축본을 권장 (docs/3D_PROPS.md)
+  const { MeshoptDecoder } = await import('../../vendor/three/addons/libs/meshopt_decoder.module.js');
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.loadAsync('assets/models/' + cfg.file);
   const model = gltf.scene;
   const root = new THREE.Group(), body = new THREE.Group();
   root.add(body); body.add(model);

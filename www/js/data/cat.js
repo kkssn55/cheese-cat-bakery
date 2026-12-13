@@ -1,8 +1,8 @@
 // 내 고양이 육성 데이터: 간식, 꾸미기(액세서리), 포토카드
 export const TREATS = [
-  { id: 'churu', name: '츄르',       cost: 50,   love: 12,  mood: 10 },
-  { id: 'tuna',  name: '참치캔',     cost: 300,  love: 45,  mood: 25 },
-  { id: 'cake',  name: '고양이 케이크', cost: 1500, love: 160, mood: 50 },
+  { id: 'churu', name: '츄르',       cost: 15,   love: 12,  mood: 10 },
+  { id: 'tuna',  name: '참치캔',     cost: 80,   love: 45,  mood: 25 },
+  { id: 'cake',  name: '고양이 케이크', cost: 400,  love: 160, mood: 50 },
 ];
 
 // needLv: 해금되는 호감도 레벨. iap: 해당 상품 보유 시에만 해금.

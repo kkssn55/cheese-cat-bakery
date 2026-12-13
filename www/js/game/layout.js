@@ -22,6 +22,30 @@ export const ST = {
   tower:   { x: 1196, y: 668, w: 150, h: 215 }, // 캣타워 (3D 소품)
 };
 
+// ── 손님 동선 (겹침 0) ──
+// 손님은 진열대 앞 자리(GUEST_SPOTS)에만 선다. 드나들 때는 화면 아래 통로(LANE_Y)로만 다니고, 통로는 한 번에 한 마리만 쓴다.
+// 손님 키 138 → 자리에 선 손님(바닥 548)과 통로의 손님(바닥 692)은 위아래로 겹치지 않는다.
+export const GUEST_H = 138;
+export const GUEST_SPOTS = [{ x: 590, y: 548 }, { x: 715, y: 548 }, { x: 840, y: 548 }]; // 간격 125: 가장 큰 비밀 고양이(몸 폭 약 124)도 겹치지 않게
+export const LANE_Y = 692;
+// 내 고양이가 돌아다니는 구역(재료 창고 · 오븐 앞). 손님 자리 · 통로와 겹치지 않는다.
+export const CAT_ZONE = { l: 220, r: 340 };
+
+// 꾸미기 가구 자리 (data/decor.js 의 slot). 바닥 가구의 y 는 바닥에 닿는 아랫변.
+export const DECOR_POS = {
+  plant:   { x: 255, y: 532 },
+  rug:     { x: 560, y: 626 },  // 바닥의 큰 러그 자리를 덮는다
+  frame:   { x: 690, y: 92 },
+  menu:    { x: 1200, y: 102 },
+  cushion: { x: 252, y: 600 },
+  vase:    { x: 1085, y: 432 },
+  garland: { x: 190, y: 26 },
+  lamp:    { x: 1030, y: 104 }, // 창문 위쪽에 별 조명
+};
+// 먼지가 생기는 바닥 자리 (손님 · 고양이 발밑을 피한 곳)
+export const DUST_SPOTS = [[700, 588], [640, 610], [760, 640], [905, 612], [540, 668], [1010, 650], [120, 640], [860, 680]];
+export const COIN_FROM = { x: 958, y: 404 }; // 수익 틱마다 코인이 튀어나오는 곳 (계산대 금전등록기)
+
 // 업그레이드(⬆) 배지 위치
 export const BADGE = {
   pantry:  { x: 228,  y: 268 },
@@ -37,22 +61,9 @@ export function slotPos(i) {
 
 // 오븐 위 굽기 슬롯 말풍선
 export function ovenSlotPos(i, n) {
-  return { x: ST.oven.x + 2 + (i - (n - 1) / 2) * 62, y: 224 };
+  return { x: ST.oven.x + (i - (n - 1) / 2) * 70, y: 252 };
 }
 
-// 바닥 동선: 왼쪽(창고·오븐 앞)은 내 고양이, 가운데(진열대 앞)는 빵을 고르는 손님, 오른쪽 앞줄은 계산 줄.
-// 손님은 진열대의 빵과 재고 숫자를 가리지 않도록 진열대에서 한 걸음 떨어져 서고, 계산 줄은 그보다 앞(아래)에 선다.
-export const CUST_H = 120; // 손님 키 (그림 높이)
-export const CAT_ZONE = [350, 445]; // 내 고양이가 노는 가로 범위(오븐 앞): 손님도, 왼쪽 아래 '할 일' 표시도 가리지 않는다
-export const queuePos = (i) => ({ x: 1050 - i * 76, y: 672 });
-// 진열대 앞에서 빵을 고르며 기다리는 자리. 손님마다 하나씩 배정해 서로 겹쳐 서지 않게 한다.
-// 한 줄 4칸 + 엇갈린 예비 3칸 (앞줄이 찼을 때만 쓴다). 오른쪽은 계산 줄 자리라 비워 둔다.
-export const BROWSE_SPOTS = [
-  ...[0, 1, 2, 3].map((k) => ({ x: 500 + k * 90, y: 622, row: 0 })),
-  ...[0, 1, 2].map((k) => ({ x: 545 + k * 90, y: 648, row: 1 })),
-];
-export const WALK_Y = [590, 684]; // 손님이 서로 비켜 갈 때 벗어나지 않는 바닥 범위 (설비 앞 ~ 화면 아래)
-export const ENTER_Y = [596, 610], LEAVE_Y = 640; // 들어오는 길 / 나가는 길 높이
 export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
 export const FLYER = { x: 1215, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지

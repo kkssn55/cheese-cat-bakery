@@ -2,7 +2,7 @@
 import { BREADS } from '../data/breads.js';
 
 const KEY = 'cheesecat.save.v1';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // 2: 반자동 경영으로 전환 (주문 처리 코어 폐기)
 export let S = null;
 
 export function defaultState() {
@@ -25,15 +25,18 @@ export function defaultState() {
     mini: { best: {}, plays: 0 },
     ing: { flour: 0, milk: 0, egg: 0 }, // 재료 3종
     goal: { i: 0, base: 0 },            // 현재 목표 번호 (data/goals.js)
+    idle: { acc: 0, t: 0 },             // 반자동 수익: 쌓인 소수 코인 / 다음 틱까지 지난 초 (core/idle.js)
+    care: { clean: 100 },               // 관리: 청결도 0~100 (먼지를 치우면 오른다)
+    decor: {},                          // 꾸미기 가구 { decorId: true } (data/decor.js)
     dayT: 90,           // 게임 속 하루 진행(초). daynight.js
-    stats: { sold: 0, served: 0, earned: 0, lost: 0, baked: 0, shelved: 0, pets: 0 },
+    stats: { sold: 0, served: 0, earned: 0, lost: 0, baked: 0, shelved: 0, pets: 0, visits: 0, cleans: 0, ticks: 0, rush: 0 },
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
     staff: { milk: false, calico: false, choco: false },
     staffLv: { milk: 1, calico: 1, choco: 1 },
     tower: false,       // 캣타워 보유
-    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', mood: 60, moodAt: now },
+    cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', coat: 'cheese', mood: 60, moodAt: now }, // coat: 털색 (data/coats.js)
     cards: {}, // { cardId: 획득 시각 }
     dex: {},   // 손님 도감 { customerId: 맞이한 횟수 }
     photos: [], // 사진 모드로 찍은 사진 [{ t, d(썸네일 dataURL) }]
@@ -70,6 +73,11 @@ export function loadState() {
 // 예전 세이브 보정
 function migrate(s) {
   s.dex ||= {};
+  if ((s.v || 1) < 2) { // 주문 처리 시절 세이브: 가격표가 새 경제(8초당 1코인)에 맞게 줄었으니 골드도 같은 비율로 줄인다
+    s.gold = Math.round(s.gold / 20);
+    s.ovenSlots = [];
+    for (const b of Object.values(s.breads)) b.stock = 0;
+  }
   if (typeof s.ingredients === 'number') { // 재료가 한 종류였던 버전
     const each = Math.floor(s.ingredients / 3);
     s.ing = { flour: each, milk: each, egg: each };

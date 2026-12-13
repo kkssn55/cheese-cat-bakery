@@ -4,15 +4,17 @@ import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
-import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, CUST_H, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
+import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, CAT_LABEL_H, safeBottom, DECOR_POS } from './layout.js';
+import { MINI_COST } from '../data/meta.js';
+import { DECOR } from '../data/decor.js';
+import { decorBest } from '../core/idle.js';
 import { img, LINE } from './art.js';
 import { drawPuppet } from './puppet.js';
-import { world, towerSpot } from './world.js';
+import { world, towerSpot, upgradeBadge } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
-const bounce = (speed = 5) => Math.abs(Math.sin(world.time * speed));
 let bg = null;
 const LAMPS = [[452, 118], [896, 118]]; // 펜던트 조명 위치
 const WIN = { x: 1030, y: 330, w: 200, h: 235 };
@@ -304,29 +306,21 @@ function drawBottle(x, sx, sy) {
   box(x, sx - 8, sy - 50, 16, 12, 4, '#bcdcf5', 4);
 }
 
-// 재료 창고: 칸마다 재료 한 종류. 칸을 탭해서 모으고, 쌓인 만큼 그림이 늘어난다.
+// 재료 창고: 밀크(재료 담당)가 채워 두는 선반. 탭하면 관리(업그레이드) 말풍선.
 function drawPantry(x) {
   const { x: cx, y: by, w, h } = ST.pantry, l = cx - w / 2, t = by - h;
   box(x, l, t, w, h, 16, '#e7b98f');
   box(x, l + 12, t + 14, w - 24, h - 30, 10, '#f8dcbb', 4);
-  const cap = R.pantryCap(S.stations.pantry);
-  const used = R.usedIngredients(S);
+  const show = Math.min(3, 1 + Math.floor((S.stations.pantry - 1) / 2)); // 레벨이 오르면 선반이 더 넉넉해진다
   INGREDIENTS.forEach((g, i) => {
-    const ry = BIN_ROWS[i], n = Math.floor(S.ing[g.id]), need = world.need[g.id] > 0;
+    const ry = BIN_ROWS[i], im = img['ing_' + g.id];
     box(x, l + 8, ry, w - 16, 10, 4, '#d79f73', 4);
-    if (!used.includes(g.id)) return; // 아직 쓰는 빵이 없는 재료 칸은 비워 둔다
-    const p = world.pulse[g.id], sc = p > 0 ? 1 + Math.sin((p / 0.25) * Math.PI) * 0.18 : 1;
-    const show = n <= 0 ? 0 : Math.max(1, Math.ceil((n / cap) * 3)), im = img['ing_' + g.id];
     for (let k = 0; k < 3; k++) {
-      const ix = l + 40 + k * 34, sz = 42 * (k < show ? sc : 1);
+      const ix = l + 44 + k * 46, sz = 44;
       x.globalAlpha = k < show ? 1 : 0.18;
       x.drawImage(im, ix - sz / 2, ry - sz + 2, sz, sz);
     }
     x.globalAlpha = 1;
-    const blink = need && Math.sin(world.time * 10) > 0;
-    box(x, l + w - 62, ry - 34, 50, 26, 10, blink ? '#ffb3a8' : n >= cap ? '#e4f4d4' : '#fffaf0', 3);
-    text(x, `${n}`, l + w - 37, ry - 20, 18, need ? '#c0503c' : '#7a4e36');
-    if (need) alertDot(x, l + w - 14, ry - 40);
   });
   box(x, cx - 42, t - 16, 84, 32, 10, '#fffaf0', 4);
   text(x, '재료', cx, t + 1, 20);
@@ -334,7 +328,7 @@ function drawPantry(x) {
 
 function drawOven(x) {
   const { x: cx, y: by, w, h } = ST.oven, l = cx - w / 2, t = by - h;
-  const baking = S.ovenSlots.some((s) => s && s.remain > 0);
+  const baking = true; // 오븐은 늘 따뜻하다 (안에서 빵이 천천히 부푼다)
   box(x, cx + 38, t - 46, 30, 60, 6, '#d9c7bc'); // 굴뚝
   box(x, l, t, w, h, 22, '#fbe3dc');
   box(x, l + 14, t + 12, w - 28, 36, 10, '#f7c5bd', 4);
@@ -347,9 +341,9 @@ function drawOven(x) {
     g.addColorStop(0, `rgba(255,190,90,${glow})`); g.addColorStop(1, 'rgba(255,150,60,0)');
     x.fillStyle = g; x.fillRect(l, t + 60, w, 120);
     x.restore();
-    const first = S.ovenSlots.find((s) => s && s.remain > 0);
-    const prog = 1 - first.remain / first.total; // 구워질수록 부풀고 색이 진해진다
-    const im = img[first.breadId], bw = 52 + 30 * prog, bh = bw * im.height / im.width;
+    const un = R.unlockedBreads(S), cyc = world.time / 7, cur = un[Math.max(0, Math.floor(cyc)) % un.length];
+    const prog = cyc % 1; // 구워질수록 부풀고 색이 진해진다
+    const im = img[cur.id], bw = 52 + 30 * prog, bh = bw * im.height / im.width;
     x.globalAlpha = 0.45 + 0.55 * prog; x.drawImage(im, cx - bw / 2, t + 160 - bh, bw, bh); x.globalAlpha = 1;
     box(x, l + 30, t + 150, w - 60, 14, 7, 'rgba(255,250,240,0.85)', 3);
     box(x, l + 30, t + 150, Math.max(14, (w - 60) * prog), 14, 7, '#ffb04c', 0);
@@ -367,27 +361,13 @@ function drawOven(x) {
   }
 }
 
-// 오븐 위 말풍선: 굽는 중이면 남은 시간, 다 되면 통통 튀며 "꺼내 주세요"
-function drawOvenSlots(x) {
-  const n = S.ovenSlots.length;
-  S.ovenSlots.forEach((s, i) => {
-    if (!s) return;
-    const p = ovenSlotPos(i, n), done = s.remain <= 0;
-    const py = p.y - (done ? 8 + Math.abs(Math.sin(world.time * 5 + i)) * 14 : 0), r = done ? 36 : 30;
-    if (done) { x.globalAlpha = 0.5 + Math.sin(world.time * 6) * 0.2; circle(x, p.x, py, r + 9, '#ffe08a'); x.globalAlpha = 1; }
-    circle(x, p.x, py, r, '#fffaf0', 4);
-    const im = img[s.breadId], bw = done ? 54 : 40, bh = bw * im.height / im.width;
-    x.globalAlpha = done ? 1 : 0.5;
-    x.drawImage(im, p.x - bw / 2, py - bh / 2, bw, bh);
-    x.globalAlpha = 1;
-    if (!done) {
-      x.lineWidth = 6; x.strokeStyle = '#f6a04c';
-      x.beginPath(); x.arc(p.x, py, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.remain / s.total)); x.stroke();
-      text(x, `${Math.ceil(s.remain)}초`, p.x, py + r + 14, 17, '#b0703c', 'center', 4);
-    } else {
-      text(x, `×${s.count}`, p.x + 30, py + 26, 18, '#7a4e36', 'center', 4);
-    }
-  });
+// 오븐 위 작은 팻말: 행동력이 있으면 '오븐 러시'(3분 미니게임)를 할 수 있다는 표시. 튀지 않고 조용히 둔다.
+function drawRushSign(x) {
+  const ready = S.energy >= MINI_COST, cx = ST.oven.x, cy = ST.oven.y - ST.oven.h - 66;
+  x.globalAlpha = ready ? 1 : 0.6;
+  box(x, cx - 58, cy - 18, 116, 34, 14, ready ? '#fff1c7' : '#fffaf0', 3.5);
+  text(x, '오븐 러시', cx, cy, 18, ready ? '#c0702c' : '#b08a70');
+  x.globalAlpha = 1;
 }
 
 function drawShelf(x) {
@@ -418,17 +398,12 @@ function drawShelf(x) {
       text(x, fmt(b.unlock), p.x + 10, p.y - 22 - bob, 18);
       return;
     }
-    // 재고 수만큼 겹쳐서 보여준다 (최대 4개)
-    const im = img[b.id], show = Math.min(4, st.stock), bw = 70, bh = bw * im.height / im.width;
+    // 배운 메뉴는 늘 진열돼 있다 (진열대 레벨이 오르면 더 풍성하게)
+    const im = img[b.id], show = Math.min(4, 2 + Math.floor((S.stations.shelf - 1) / 3)), bw = 70, bh = bw * im.height / im.width;
     for (let k = 0; k < show; k++) {
       const ox = (k - (show - 1) / 2) * 22, oy = k % 2 ? -4 : 0;
       x.drawImage(im, p.x + ox - bw / 2, p.y - bh + 4 + oy, bw, bh);
     }
-    if (!show) {
-      x.globalAlpha = 0.35; x.drawImage(img[b.id + '_sil'], p.x - bw / 2, p.y - bh + 4, bw, bh); x.globalAlpha = 1;
-    }
-    if (!st.stock && S.stats.shelved > 0) { box(x, p.x - 30, p.y - 44, 60, 26, 10, '#ffd9d2', 3); text(x, '품절', p.x, p.y - 30, 17, '#c0503c'); }
-    else if (st.stock > 4) text(x, `×${st.stock}`, p.x + 44, p.y - 6, 17, '#7a4e36', 'center', 4);
   });
 }
 
@@ -476,9 +451,8 @@ function alertDot(x, px, py) {
 }
 
 function drawBadges(x) {
-  for (const st of Object.keys(BADGE)) {
-    const lv = S.stations[st];
-    if (lv >= R.stationCap(S) || S.gold < R.upgradeCost(S, st)) continue; // 살 수 있을 때만 떠오른다
+  const st = upgradeBadge(); // 살 수 있을 때만, 가장 싼 것 하나만 떠오른다
+  if (st) {
     const p = BADGE[st], can = true;
     const b = can ? Math.abs(Math.sin(world.time * 4)) * 5 : 0;
     circle(x, p.x, p.y - b, 20, can ? '#ffd45e' : '#f3e4d3', 4);
@@ -508,9 +482,9 @@ function drawActor(x, im, a, hgt) {
   return a.y - hgt - bob - hop; // 머리 꼭대기 y
 }
 
-function bubble(x, px, py, w, h, fill = '#fffaf0', tail = 0) {
+function bubble(x, px, py, w, h, fill = '#fffaf0') {
   box(x, px - w / 2, py - h, w, h, 14, fill, 4);
-  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10 + tail); x.lineTo(px + 8, py - 2);
+  x.beginPath(); x.moveTo(px - 8, py - 2); x.lineTo(px, py + 10); x.lineTo(px + 8, py - 2);
   x.fillStyle = fill; x.fill(); x.lineWidth = 4; x.strokeStyle = LINE; x.stroke();
   x.fillStyle = fill; x.fillRect(px - 7, py - 6, 14, 5);
 }
@@ -524,75 +498,152 @@ function speech(x, a, top) {
   text(x, a.bubble, px, top - 25, 18);
 }
 
+// 손님: 주문 말풍선 없이 빵을 둘러보다가 하나 골라 들고 나간다
 function drawCustomer(x, c) {
-  const top = drawActor(x, img[c.kind], c, CUST_H);
-  const bim = img[c.want];
-  if (c.has) { // 산 빵을 들고 있다
-    const bw = 40, bh = bw * bim.height / bim.width;
-    x.drawImage(bim, c.x - bw / 2, top + CUST_H * 0.54, bw, bh);
+  const top = drawActor(x, img[c.kind], c, 138);
+  if (c.has) {
+    const bim = img[c.want], bw = 44, bh = bw * bim.height / bim.width;
+    x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
   }
   return top;
-}
-
-// 손님 머리 위 말풍선: 캐릭터를 모두 그린 뒤 겹치지 않게 쌓아 그린다(PR #12 선별 이식).
-function customerBubble(c) {
-  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) return { kind: 'order', w: c.qty > 1 ? 80 : 58, h: 48 };
-  if (c.ready && !S.staff.calico) return { kind: 'pay', w: 58, h: 48 };
-  if (c.ready && S.staff.calico) return { kind: 'pay', w: 58, h: 48, auto: true };
-  if (c.mood === 'sad') return { kind: 'sad' };
-  return null;
-}
-
-function drawCustomerBubbles(x, list) {
-  const placed = [];
-  const bubbles = list.map(([c, top]) => ({ c, top, b: customerBubble(c) })).filter((o) => o.b)
-    .sort((p, q) => q.c.y - p.c.y || (p.c.id || 0) - (q.c.id || 0));
-  for (const o of bubbles) {
-    const { c, b } = o;
-    if (!b.w) { o.lift = 0; continue; }
-    let lift = 0;
-    for (let n = 0; n < 4; n++) {
-      const y1 = o.top - 6 - lift, y0 = y1 - b.h;
-      const hit = placed.find((q) => Math.abs(q.x - c.x) < (q.w + b.w) / 2 + 6 && y0 < q.y1 + 6 && q.y0 < y1 + 14);
-      if (!hit) break;
-      lift = o.top - 6 - hit.y0 + 14;
-    }
-    c.bubLift = c.bubLift == null ? lift : c.bubLift + (lift - c.bubLift) * 0.2;
-    o.lift = c.bubLift;
-    placed.push({ x: c.x, w: b.w, y1: o.top - 6 - lift, y0: o.top - 6 - lift - b.h });
-  }
-  bubbles.sort((p, q) => q.lift - p.lift || p.c.y - q.c.y).forEach(({ c, top, b, lift }) => {
-    const bim = img[c.want];
-    if (b.kind === 'order') {
-      const low = c.state === 'browse' && c.patience < 6;
-      const by = top - 6 - lift;
-      bubble(x, c.x, by, b.w, b.h, low ? '#ffe1da' : '#fffaf0', lift);
-      const bw = 38, bh = bw * bim.height / bim.width, cy = by - 24;
-      x.drawImage(bim, c.x - (c.qty > 1 ? 35 : 19), cy - bh / 2, bw, bh);
-      if (c.qty > 1) text(x, `×${c.qty}`, c.x + 21, cy + 1, 19, '#7a4e36');
-    } else if (b.kind === 'pay') {
-      const by = top - 6 - lift - bounce() * 6;
-      bubble(x, c.x, by, b.w, b.h, '#ffd45e', lift);
-      x.drawImage(img.coin, c.x - 17, by - 42, 34, 34);
-      if (b.auto) {
-        box(x, c.x - 22, by - 10, 44, 6, 3, '#fffaf0', 0);
-        box(x, c.x - 22, by - 10, 44 * Math.min(1, c.payT / R.cashierTime(S)), 6, 3, '#e09a1f', 0);
-      }
-    } else {
-      text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
-    }
-  });
 }
 
 function drawStaff(x, a) {
-  const top = drawActor(x, img[a.id + '_pup'], a, 150);
-  if (a.carry) {
-    a.carry.forEach((d, i) => {
-      const im = img[d.breadId], bw = 46, bh = bw * im.height / im.width;
-      x.drawImage(im, a.x - bw / 2, top - 6 - i * 26 - bh / 2, bw, bh);
+  return drawActor(x, img[a.id + '_pup'], a, 150);
+}
+
+// ───────── 꾸미기 / 먼지 ─────────
+const DECOR_DRAW = {
+  plant1: (x, p) => { // 작은 화분
+    box(x, p.x - 20, p.y - 34, 40, 34, 8, '#e9a07c', 3.5);
+    x.fillStyle = '#8cc47a'; x.strokeStyle = LINE; x.lineWidth = 3;
+    [[-12, -52, -0.5], [0, -60, 0], [12, -52, 0.5]].forEach(([dx, dy, r]) => { x.beginPath(); x.ellipse(p.x + dx, p.y + dy, 9, 16, r, 0, 7); x.fill(); x.stroke(); });
+  },
+  plant2: (x, p) => { // 몬스테라
+    box(x, p.x - 26, p.y - 44, 52, 44, 10, '#f3e4d3', 3.5);
+    box(x, p.x - 26, p.y - 44, 52, 10, 5, '#e2c7a6', 3);
+    x.fillStyle = '#6fb06a'; x.strokeStyle = LINE; x.lineWidth = 3;
+    [[-26, -88, -0.7, 20], [22, -92, 0.6, 21], [0, -116, 0, 23], [-12, -66, -0.3, 15], [16, -64, 0.4, 15]].forEach(([dx, dy, r, s]) => { x.beginPath(); x.ellipse(p.x + dx, p.y + dy, s * 0.75, s, r, 0, 7); x.fill(); x.stroke(); });
+    x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 2;
+    [[-26, -88], [22, -92], [0, -116]].forEach(([dx, dy]) => { x.beginPath(); x.moveTo(p.x + dx, p.y + dy - 12); x.lineTo(p.x + dx, p.y + dy + 12); x.stroke(); });
+  },
+  rug1: (x, p) => { // 체크 러그 (바닥의 큰 러그 자리)
+    const rx = 268, ry = 58;
+    x.save(); x.beginPath(); x.ellipse(p.x, p.y, rx, ry, 0, 0, 7); x.clip();
+    x.fillStyle = '#fff1dc'; x.fillRect(p.x - rx, p.y - ry, rx * 2, ry * 2);
+    x.fillStyle = 'rgba(240,150,140,0.35)';
+    for (let i = -rx; i < rx; i += 36) x.fillRect(p.x + i, p.y - ry, 18, ry * 2);
+    for (let j = -ry; j < ry; j += 24) x.fillRect(p.x - rx, p.y + j, rx * 2, 12);
+    x.restore();
+    x.lineWidth = 4; x.strokeStyle = LINE; x.beginPath(); x.ellipse(p.x, p.y, rx, ry, 0, 0, 7); x.stroke();
+  },
+  rug2: (x, p) => { // 고양이 발자국 러그
+    const rx = 275, ry = 60;
+    x.fillStyle = '#ffd9cf'; x.lineWidth = 4; x.strokeStyle = LINE;
+    x.beginPath(); x.ellipse(p.x, p.y, rx, ry, 0, 0, 7); x.fill(); x.stroke();
+    x.strokeStyle = '#fff6ee'; x.lineWidth = 4; x.beginPath(); x.ellipse(p.x, p.y, rx - 20, ry - 12, 0, 0, 7); x.stroke();
+    x.fillStyle = '#f29a94';
+    [[-190, 4], [-110, -14], [-30, 8], [50, -12], [130, 6], [200, -8]].forEach(([dx, dy]) => {
+      x.beginPath(); x.ellipse(p.x + dx, p.y + dy + 3, 9, 7, 0, 0, 7); x.fill();
+      [[-9, -7], [-3, -10], [3, -10], [9, -7]].forEach(([tx, ty]) => { x.beginPath(); x.ellipse(p.x + dx + tx, p.y + dy + ty, 3, 2.5, 0, 0, 7); x.fill(); });
     });
+  },
+  frame1: (x, p) => { // 빵 그림 액자
+    box(x, p.x - 40, p.y - 32, 80, 64, 6, '#e9b877', 3.5);
+    box(x, p.x - 31, p.y - 23, 62, 46, 3, '#fff7ea', 2.5);
+    const im = img.croissant, bw = 44, bh = bw * im.height / im.width; x.drawImage(im, p.x - bw / 2, p.y - bh / 2, bw, bh);
+  },
+  frame2: (x, p) => { // 가족사진 액자: 내 고양이와 직원들
+    box(x, p.x - 62, p.y - 40, 124, 80, 6, '#d99a6c', 3.5);
+    box(x, p.x - 53, p.y - 31, 106, 62, 3, '#fde7d6', 2.5);
+    const src = img.mycat?.rig?.src || img.cheese;
+    const bw = 46, bh = bw * src.height / src.width; x.drawImage(src, p.x - 46, p.y + 28 - bh, bw, bh);
+    const m = img.milk, mh = 38 * m.height / m.width; x.drawImage(m, p.x + 4, p.y + 28 - mh, 38, mh);
+  },
+  menu1: (x, p) => { // 칠판 메뉴판
+    box(x, p.x - 56, p.y - 36, 112, 76, 8, '#d9a877', 3.5);
+    box(x, p.x - 48, p.y - 28, 96, 60, 4, '#5c6b5e', 2.5);
+    x.font = FONT(15); x.fillStyle = '#fffaf0'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('오늘의 빵', p.x, p.y - 14);
+    R.unlockedBreads(S).slice(0, 2).forEach((b, i) => x.fillText(b.name, p.x, p.y + 6 + i * 16));
+  },
+  cushion1: (x, p) => { // 방석
+    x.fillStyle = '#f9b3ad'; x.lineWidth = 4; x.strokeStyle = LINE;
+    x.beginPath(); x.ellipse(p.x, p.y - 8, 54, 16, 0, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = 'rgba(255,255,255,0.5)'; x.beginPath(); x.ellipse(p.x - 12, p.y - 13, 22, 5, 0, 0, 7); x.fill();
+  },
+  cushion2: (x, p) => { // 고양이 침대
+    x.fillStyle = '#c9a8e6'; x.lineWidth = 4; x.strokeStyle = LINE;
+    x.beginPath(); x.ellipse(p.x, p.y - 12, 64, 24, 0, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = '#fff3fb'; x.beginPath(); x.ellipse(p.x, p.y - 14, 46, 13, 0, 0, 7); x.fill(); x.lineWidth = 3; x.stroke();
+  },
+  vase1: (x, p) => { // 튤립 꽃병 (계산대 위)
+    x.strokeStyle = '#7fae6c'; x.lineWidth = 3;
+    [[-8, -46], [0, -54], [8, -46]].forEach(([dx, dy]) => { x.beginPath(); x.moveTo(p.x, p.y - 22); x.lineTo(p.x + dx, p.y + dy + 8); x.stroke(); });
+    [['#f79aa8', -8, -46], ['#ffd45e', 0, -54], ['#f7a8d8', 8, -46]].forEach(([c, dx, dy]) => { x.fillStyle = c; x.strokeStyle = LINE; x.lineWidth = 2.5; x.beginPath(); x.ellipse(p.x + dx, p.y + dy, 6, 8, 0, 0, 7); x.fill(); x.stroke(); });
+    box(x, p.x - 11, p.y - 24, 22, 24, 7, '#bcdcf5', 3);
+  },
+  garland1: (x, p) => { // 가랜드
+    x.strokeStyle = '#b08a70'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(p.x - 140, p.y); x.quadraticCurveTo(p.x, p.y + 40, p.x + 140, p.y); x.stroke();
+    const cols = ['#f9b3ad', '#ffe08a', '#bfe0b0', '#bcdcf5', '#e2c7f2'];
+    for (let i = 0; i < 7; i++) {
+      const k = (i + 0.5) / 7, gx = p.x - 140 + 280 * k, gy = p.y + 80 * k * (1 - k);
+      x.fillStyle = cols[i % cols.length]; x.strokeStyle = LINE; x.lineWidth = 2.5;
+      x.beginPath(); x.moveTo(gx - 13, gy); x.lineTo(gx + 13, gy); x.lineTo(gx, gy + 24); x.closePath(); x.fill(); x.stroke();
+    }
+  },
+  lamp1: (x, p) => { // 별 조명 (젤리)
+    x.strokeStyle = 'rgba(176,138,112,0.7)'; x.lineWidth = 2; x.beginPath(); x.moveTo(p.x - 105, p.y); x.quadraticCurveTo(p.x, p.y + 26, p.x + 105, p.y); x.stroke();
+    for (let i = 0; i < 5; i++) {
+      const k = (i + 0.5) / 5, sx = p.x - 105 + 210 * k, sy = p.y + 52 * k * (1 - k) + 12, tw = 0.75 + 0.25 * Math.sin(world.time * 2 + i);
+      x.globalAlpha = tw; star(x, sx, sy, 10, '#ffe08a'); x.globalAlpha = 1;
+    }
+  },
+};
+function star(x, cx, cy, r, fill) {
+  x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; x.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); }
+  x.closePath(); x.fillStyle = fill; x.fill(); x.lineWidth = 2.5; x.strokeStyle = LINE; x.stroke();
+}
+const FLOOR_FLAT = ['rug', 'cushion'];       // 바닥에 깔리는 것 (캐릭터 아래)
+const IN_SCENE = ['plant'];                  // 앞뒤 정렬이 필요한 것
+/** 꾸미기 가구. layer: 'wall' (벽 · 천장 · 계산대 위) | 'floor' (바닥에 깔림) */
+function drawDecor(x, layer) {
+  const best = decorBest(S);
+  for (const [slot, d] of Object.entries(best)) {
+    const flat = FLOOR_FLAT.includes(slot), scene = IN_SCENE.includes(slot);
+    if ((layer === 'floor') !== flat || scene) continue;
+    DECOR_DRAW[d.id]?.(x, DECOR_POS[slot]);
   }
-  return top;
+}
+const drawDecorScene = (x, slot) => { const d = decorBest(S)[slot]; if (d) DECOR_DRAW[d.id]?.(x, DECOR_POS[slot]); };
+
+/** 빈 꾸미기 자리 표시: 살 수 있는 첫 가구 하나만 점선 원으로 조용히 알려 준다 */
+export function decorHintSlot() {
+  const best = decorBest(S);
+  const d = DECOR.find((o) => o.tier === 1 && !o.gems && !best[o.slot] && S.gold >= o.cost);
+  return d ? d.slot : null;
+}
+function drawDecorHint(x) {
+  const slot = decorHintSlot();
+  if (!slot) return;
+  const p = DECOR_POS[slot], cy = p.y - (FLOOR_FLAT.includes(slot) ? 10 : 30), a = 0.55 + 0.25 * Math.sin(world.time * 2.5);
+  x.globalAlpha = a; x.setLineDash([7, 7]);
+  circle(x, p.x, cy, 24, 'rgba(255,250,240,0.7)', 3); x.setLineDash([]);
+  text(x, '+', p.x, cy + 1, 26, '#c0702c');
+  x.globalAlpha = 1;
+}
+
+function drawDust(x) {
+  for (const d of world.dust) {
+    const a = Math.min(1, d.t / 1.2);
+    x.globalAlpha = 0.75 * a;
+    x.fillStyle = '#cbb8a8';
+    [[-10, 0, 13], [6, -3, 11], [0, -9, 9], [14, 4, 7]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(d.x + dx, d.y + dy, r, 0, 7); x.fill(); });
+    x.globalAlpha = a * (0.5 + 0.5 * Math.sin(world.time * 3 + d.x)); // 반짝 표시 (치울 수 있다)
+    star(x, d.x + 20, d.y - 18, 6, '#fffaf0');
+    x.globalAlpha = 1;
+  }
 }
 
 // ───────── fx ─────────
@@ -619,8 +670,8 @@ function drawFx(x) {
   }
 }
 
-function heart(x, px, py, r, fill = '#ff8fa0') {
-  x.fillStyle = fill;
+function heart(x, px, py, r) {
+  x.fillStyle = '#ff8fa0';
   x.beginPath();
   x.moveTo(px, py + r * 0.9);
   x.bezierCurveTo(px - r * 1.6, py - r * 0.3, px - r * 0.6, py - r * 1.3, px, py - r * 0.4);
@@ -740,7 +791,7 @@ function drawLighting(x, dn) {
     LAMPS.forEach(([lx, ly]) => { glow(lx, ly + 10, 330, 0.5); glow(lx, ly + 4, 46, 0.9); });
     BULBS.forEach(([bx, by], i) => glow(bx, by, 26, 0.55 + 0.3 * Math.sin(world.time * 2.2 + i * 1.9))); // 꼬마전구 반짝
     glow(ST.counter.x, ST.counter.y - 120, 200, 0.3);
-    if (S.ovenSlots.some((s) => s && s.remain > 0)) glow(ST.oven.x, ST.oven.y - 100, 190, 0.45);
+    glow(ST.oven.x, ST.oven.y - 100, 190, 0.35);
   }
   x.globalCompositeOperation = 'source-over';
 }
@@ -784,15 +835,16 @@ function drawMyCat(x, cat) {
 }
 
 // 고양이 이름표: 호감도 레벨 + 손님에게 받은 하트(쓰다듬기에 쓴다)
-// 머리 위에 붙인다: 발밑은 화면 아래 '할 일' 표시에 가려지고, 머리 위가 고양이 것임을 알아보기도 쉽다.
-function drawCatLabel(x, cat, top) {
+function drawCatLabel(x, cat) {
   const n = S.cat.petEnergy, full = n >= R.PET_ENERGY_MAX;
   const label = `${S.cat.name} Lv.${S.cat.level}`;
   x.font = FONT(18);
   const half = Math.max(x.measureText(label).width / 2 + 5, 56); // 이름 · 하트 막대 중 넓은 쪽의 절반
-  // 좌우는 화면(노치 안쪽) 안으로 민다. 세로는 머리 위라 '할 일' 바 · 세이프 에어리어와 겹치지 않는다
+  // 화면 밖으로 넘어가지 않게: 좌우는 화면(노치 안쪽) 안으로 밀고, 아래는 세이프 에어리어 위로 올린다
   const cx = Math.max(-VIEW.ox + VIEW.sl + half + 6, Math.min(W + VIEW.ox - VIEW.sr - half - 6, cat.x));
-  const y0 = top - 44;
+  let y0 = Math.min(cat.y, safeBottom() - CAT_LABEL_H - 6);
+  const g = VIEW.goal; // 왼쪽 아래 '할 일' 바와 겹치면 그 위로
+  if (g && cx - half < g.r + 6 && y0 + CAT_LABEL_H > g.t - 4) y0 = g.t - 4 - CAT_LABEL_H;
   text(x, label, cx, y0 + 16, 18, '#e0806c', 'center', 5);
   const bw = 84, bx = cx - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
   box(x, bx, byy, bw - 12, 12, 6, '#fffaf0', 3);
@@ -891,6 +943,9 @@ export function render(x, ratio) {
   drawClockHands(x, dn);
   drawBoard(x);
   drawShopSign(x);
+  drawDecor(x, 'wall');
+  drawDecor(x, 'floor');
+  drawDust(x);
 
   // y 좌표 순으로 정렬해 앞뒤 관계를 맞춘다
   const items = [
@@ -899,16 +954,15 @@ export function render(x, ratio) {
     { y: ST.shelf.y, draw: () => withPulse(x, 'shelf', () => drawShelf(x)) },
     { y: ST.counter.y, draw: () => withPulse(x, 'counter', () => drawProp(x, 'counter', ST.counter.x, ST.counter.y) || drawCounter(x)) },
     { y: ST.tower.y, draw: () => drawTower(x) },
+    { y: DECOR_POS.plant.y, draw: () => drawDecorScene(x, 'plant') },
   ];
   const tops = [];
-  const custTops = [];
-  world.customers.forEach((c) => items.push({ y: c.y, draw: () => custTops.push([c, drawCustomer(x, c)]) }));
+  world.customers.forEach((c) => items.push({ y: c.y, draw: () => tops.push([c, drawCustomer(x, c)]) }));
   Object.values(world.staff).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawStaff(x, a)]) }));
   Object.values(world.helpers).forEach((a) => items.push({ y: a.y, draw: () => tops.push([a, drawActor(x, img['h_' + a.id], a, 138)]) }));
   const cat = world.cat;
   items.push({ y: cat.sortY ?? cat.y, draw: () => tops.push([cat, drawMyCat(x, cat)]) });
   items.sort((p, q) => p.y - q.y).forEach((it) => it.draw());
-  drawCustomerBubbles(x, custTops); // 말풍선은 모든 캐릭터 위에
 
   drawMotes(x, dn);
   drawLighting(x, dn);
@@ -916,14 +970,15 @@ export function render(x, ratio) {
   // 조명 영향을 받지 않는 안내 요소들
   const catTop = tops.find((t) => t[0] === cat)[1];
   if (!photo) {
-    drawOvenSlots(x);
+    drawRushSign(x);
+    drawDecorHint(x);
     drawBadges(x);
-    if (cat.state !== 'nap') drawCatLabel(x, cat, catTop + 20);
+    if (cat.state !== 'nap') drawCatLabel(x, cat);
     if (world.flyer > 0) drawFlyer(x);
-    if (cat.gift > 0) drawGift(x, cat, catTop - 22);
-    else if (cat.play > 0) drawPlay(x, cat, catTop - 22);
+    if (cat.gift > 0) drawGift(x, cat, catTop + 20);
+    else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
   }
-  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + (cat.state === 'nap' || photo ? 20 : -22) : top); });
+  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
   drawFx(x);
   if (!photo) drawHint(x);
 

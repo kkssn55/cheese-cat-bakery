@@ -4,21 +4,21 @@
 // 아르바이트생: 처음엔 모두 잠겨 있고, 골드 또는 젤리로 데려온다. needShop = 필요한 가게 단계.
 // tint = 기본 고양이 그림의 색을 돌려 만든 임시 스프라이트 (정식 아트가 오면 img 로 교체).
 export const HELPERS = [
-  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '손님이 20% 더 자주 와요',   base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  gold: 5000,   gems: 120, needShop: 2, pos: [258, 548] },
-  { id: 'mocha', name: '모카', role: '포장 알바', desc: '빵 판매가 +10%',            base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   gold: 20000,  gems: 200, needShop: 2, pos: [888, 556] },
-  { id: 'berry', name: '베리', role: '청소 알바', desc: '팁 받을 확률 +10%',         base: 'milk',   tint: { h: -35, s: 0.7, l: -0.04 }, gold: 60000,  gems: 300, needShop: 3, pos: [70, 700] },
-  { id: 'mint',  name: '민트', role: '야간 알바', desc: '오프라인 수익 효율 +15%',   base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 150000, gems: 450, needShop: 4, pos: [330, 704] },
-  { id: 'star',  name: '별이', role: '인기 알바', desc: '모든 판매 수익 +15%',       base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [470, 708] },
+  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '수익 +15% · 손님이 자주 와요', base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  gold: 1500,   gems: 120, needShop: 2, pos: [960, 520] },
+  { id: 'mocha', name: '모카', role: '포장 알바', desc: '수익 +20%',                 base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   gold: 4000,   gems: 200, needShop: 2, pos: [1150, 505] },
+  { id: 'berry', name: '베리', role: '청소 알바', desc: '수익 +10% · 먼지가 덜 쌓여요', base: 'milk', tint: { h: -35, s: 0.7, l: -0.04 }, gold: 9000,   gems: 300, needShop: 3, pos: [50, 705] },
+  { id: 'mint',  name: '민트', role: '야간 알바', desc: '수익 +25%',                 base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 20000,  gems: 450, needShop: 4, pos: [150, 705] },
+  { id: 'star',  name: '별이', role: '인기 알바', desc: '수익 +35%',                 base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [1170, 552] },
 ];
 export const HELPER_BY_ID = Object.fromEntries(HELPERS.map((h) => [h.id, h]));
 
 // 가게 확장: cost = 이 단계로 올라가는 비용, stationCap = 설비 최고 레벨
 export const SHOP_LEVELS = [
   { lv: 1, name: '동네 빵집',       cost: 0,      stationCap: 6 },
-  { lv: 2, name: '골목 맛집',       cost: 3000,   stationCap: 9 },
-  { lv: 3, name: '인기 베이커리',   cost: 25000,  stationCap: 12 },
-  { lv: 4, name: '유명 베이커리',   cost: 120000, stationCap: 14 },
-  { lv: 5, name: '치즈냥 본점',     cost: 500000, stationCap: 15 },
+  { lv: 2, name: '골목 맛집',       cost: 1200,   stationCap: 9 },
+  { lv: 3, name: '인기 베이커리',   cost: 6000,   stationCap: 12 },
+  { lv: 4, name: '유명 베이커리',   cost: 25000,  stationCap: 14 },
+  { lv: 5, name: '치즈냥 본점',     cost: 80000,  stationCap: 15 },
 ];
 
 // 테마: tint = 배경에 입히는 색. via: 'gems' | 'pack'(테마팩) | 'pass'(냥패스 보상)
@@ -35,11 +35,10 @@ export const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 export const ENERGY_MAX = 30;
 export const ENERGY_REGEN_SEC = 180;
 export const MINI_COST = 5;
-export const AD_LIMIT = { energy: 3, gems: 3, boost: 5, skip: 6, guest: 3 }; // 하루 보상형 광고 횟수
+export const AD_LIMIT = { energy: 3, gems: 3, boost: 5, guest: 3 }; // 하루 보상형 광고 횟수
 // 광고는 전부 '선택형 보상 광고'다. 화면을 가리거나 흐름을 끊지 않고, 필요한 순간 그 자리에만 작게 둔다:
-//  skip = 굽는 중인 빵 바로 완성(오븐 메뉴) · guest = 희귀 손님 초대(문 앞 전단지, 가끔) · 오프라인 2배 · 행동력 충전 · 수익 2배
-export const SKIP_MIN_SEC = 8;      // 남은 굽기 시간이 이보다 길 때만 '바로 완성'을 보여 준다
-export const FLYER_GOAL = 9;        // 이 목표 이후부터 전단지가 나타난다
+//  guest = 희귀 손님 초대(문 앞 전단지, 가끔) · 오프라인 2배 · 행동력 충전(오븐 미니게임) · 수익 2배(10분)
+export const FLYER_GOAL = 8;        // 이 목표 이후부터 전단지가 나타난다
 export const FLYER_SHOW_SEC = 35;   // 전단지가 떠 있는 시간
 export const AD_ENERGY = 10, AD_GEMS = 10, BOOST_SEC = 600, BOOST_MULT = 2;
 export const ENERGY_GEM_COST = 30; // 젤리로 행동력 가득 채우기
@@ -51,10 +50,10 @@ export const ATTEND = [
 
 // 일일 미션
 export const MISSIONS = [
-  { id: 'sell', name: '빵 30개 판매하기',      goal: 30, gems: 10, xp: 40 },
-  { id: 'pet',  name: '고양이 10번 쓰다듬기',  goal: 10, gems: 5,  xp: 30 },
-  { id: 'mini', name: '미니게임 1번 하기',     goal: 1,  gems: 5,  xp: 30 },
-  { id: 'bake', name: '빵 5번 굽기',           goal: 5,  gems: 5,  xp: 30 },
+  { id: 'visit', name: '손님 20마리 맞이하기', goal: 20, gems: 10, xp: 40 },
+  { id: 'pet',   name: '고양이 10번 쓰다듬기', goal: 10, gems: 5,  xp: 30 },
+  { id: 'rush',  name: '오븐 러시 1번 하기',   goal: 1,  gems: 5,  xp: 30 },
+  { id: 'clean', name: '먼지 5번 치우기',      goal: 5,  gems: 5,  xp: 30 },
 ];
 
 // 냥패스: 한 달 시즌, 레벨당 100 XP. free = 누구나, paid = 냥패스 구매자
@@ -74,9 +73,9 @@ export const PASS = [
 
 // 상시 이벤트 (기기 시각 기준). active(Date) 가 true 인 동안 효과 적용.
 export const EVENTS = [
-  { id: 'weekend', name: '주말 빵 축제', desc: '토·일 판매가 +30%', price: 1.3, active: (d) => d.getDay() === 0 || d.getDay() === 6 },
-  { id: 'happy',   name: '저녁 해피아워', desc: '19~21시 손님 1.5배', visit: 1.5, active: (d) => d.getHours() >= 19 && d.getHours() < 21 },
-  { id: 'brunch',  name: '브런치 타임',   desc: '11~13시 팁 확률 +15%', tip: 0.15, active: (d) => d.getHours() >= 11 && d.getHours() < 13 },
+  { id: 'weekend', name: '주말 빵 축제', desc: '토·일 수익 +30%', price: 1.3, active: (d) => d.getDay() === 0 || d.getDay() === 6 },
+  { id: 'happy',   name: '저녁 해피아워', desc: '19~21시 손님 북적 · 수익 +20%', visit: 1.5, price: 1.2, active: (d) => d.getHours() >= 19 && d.getHours() < 21 },
+  { id: 'brunch',  name: '브런치 타임',   desc: '11~13시 오븐 러시 보상 +30%', rush: 1.3, active: (d) => d.getHours() >= 11 && d.getHours() < 13 },
 ];
 export const activeEvents = (d = new Date()) => EVENTS.filter((e) => e.active(d));
 
