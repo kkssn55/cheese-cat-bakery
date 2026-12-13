@@ -54,7 +54,7 @@ export function handleTap(px, py, ui) {
   }
 
   // 6) 설비
-  if (inRect(px, py, ST.tower) && (S.tower || S.stats.earned >= 300)) return S.tower ? G.tapTower() : (sfx.tap(), ui.tower());
+  if (inRect(px, py, ST.tower) && G.towerSpot()) return S.tower ? G.tapTower() : (sfx.tap(), ui.tower());
   if (inRect(px, py, ST.counter, 10)) { if (!G.checkoutFront()) { world.pulse.counter = 0.25; sfx.tap(); } return; }
   if (inRect(px, py, ST.pantry)) { // 가장 가까운 재료 칸
     const i = BIN_ROWS.reduce((best, ry, k) => (Math.abs(py - (ry - 30)) < Math.abs(py - (BIN_ROWS[best] - 30)) ? k : best), 0);

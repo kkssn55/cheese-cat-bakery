@@ -6,7 +6,7 @@ import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
 import { W, H, VIEW, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
 import { img, LINE } from './art.js';
-import { world } from './world.js';
+import { world, towerSpot } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 
@@ -549,7 +549,7 @@ function drawLighting(x, dn) {
 // ───────── 캣타워 ─────────
 function drawTower(x) {
   const { x: cx, y: by, w, h } = ST.tower;
-  if (!S.tower && S.stats.earned < 300) return; // 처음에는 자리를 비워 둔다
+  if (!towerSpot()) return; // 처음에는 자리를 비워 둔다
   if (!S.tower) { // 아직 없음: 점선 자리 + 가격표
     x.setLineDash([10, 10]); box(x, cx - w / 2 + 10, by - 150, w - 20, 140, 20, 'rgba(255,250,240,0.55)', 4); x.setLineDash([]);
     text(x, '캣타워', cx, by - 100, 22, '#b08a70');

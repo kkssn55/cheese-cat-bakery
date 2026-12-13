@@ -338,6 +338,7 @@ export function openCatRoom() {
   const update = () => {
     G.regenPetEnergy(); G.regenMood();
     const c = S.cat, need = R.loveNeed(c.level), max = c.level >= R.CAT_MAX_LV;
+    const nextAcc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
     side.replaceChildren(
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
         h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경')),
@@ -345,7 +346,7 @@ export function openCatRoom() {
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
         h('span', {}, max ? 'MAX' : `${c.love}/${need}`)),
-      h('div', { class: 'love mood' },
+      c.level >= 2 && h('div', { class: 'love mood' },
         h('b', {}, '기분'),
         h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
         h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 확률 UP' : ''))),
@@ -353,22 +354,23 @@ export function openCatRoom() {
         h('b', {}, '하트'),
         h('div', { class: 'bar' }, h('i', { style: { width: (c.petEnergy / R.PET_ENERGY_MAX) * 100 + '%' } })),
         h('span', {}, `${c.petEnergy}/${R.PET_ENERGY_MAX}`)),
-      h('p', { class: 'fx-line' }, c.petEnergy > 0 ? `쓰다듬으면 하트를 써서 호감도가 올라요 · 판매가 +${Math.round((c.level - 1) * R.LOVE_PRICE * 100)}%` : '하트가 없어요. 손님에게 빵을 팔면 하트를 받아요!'),
-      h('h3', {}, '간식 주기'),
-      h('div', { class: 'row' }, TREATS.map((t) =>
+      h('p', { class: 'fx-line' }, c.petEnergy > 0 ? '쓰다듬으면 하트를 써서 호감도가 올라요' : '하트가 없어요. 손님에게 빵을 팔면 하트를 받아요!'),
+      // 다음 레벨에 무엇을 얻는지 한 줄로: 교감의 보상이 보이게
+      !max && h('div', { class: 'next-lv' }, h('b', {}, `Lv.${c.level + 1} 이 되면`),
+        h('span', {}, `빵값 +${Math.round(c.level * R.LOVE_PRICE * 100)}%` + (nextAcc ? ` · ${nextAcc.name} 꾸미기` : ''))),
+      // 간식 · 꾸미기는 처음에는 숨겨 두고, 호감도 Lv.2 부터 보여 준다
+      c.level >= 2 && h('h3', {}, '간식 주기'),
+      c.level >= 2 && h('div', { class: 'row' }, TREATS.map((t) =>
         h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
           h('b', {}, t.name), h('span', {}, `♥+${t.love}`), coin(fmt(t.cost))))),
-      h('h3', {}, '꾸미기'),
-      h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
+      c.level >= 2 && h('h3', {}, '꾸미기'),
+      c.level >= 2 && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
         const ok = G.accessoryUnlocked(a);
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
           onTap: () => { c.accessory = a.id; composeMyCat(a.id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
         }, a.name, !ok && h('small', {}, a.iap ? '스타터 팩' : `Lv.${a.needLv}`));
       })),
-      h('div', { class: 'row left' },
-        h('button', { class: 'btn ghost', onTap: () => openCards() }, '포토카드 앨범'),
-        h('button', { class: 'btn ghost', onTap: startPhoto }, '사진 찍기')),
     );
   };
   const burst = () => {

@@ -315,3 +315,5 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .love.hearts .bar i { background: #ff9db0; }
 .hud-menu { width: max-content; align-items: flex-end; }
 .hud-menu .hud-btn { white-space: nowrap; }
+.next-lv { display: flex; gap: 12px; align-items: center; margin: 10px 0 6px; padding: 10px 16px; background: #fff1dc; border: 3px dashed var(--line); border-radius: 16px; font-size: 19px; }
+.next-lv b { color: var(--rose); font-weight: normal; }

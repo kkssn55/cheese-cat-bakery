@@ -545,6 +545,9 @@ function updateHint() {
 }
 
 let cardT = 0;
+/** 캣타워 자리는 살 만해졌을 때(또는 지금 목표일 때)만 보여 준다: 손님 동선을 가리지 않게 */
+export const towerSpot = () => S.tower || S.gold >= R.TOWER_COST * 0.6 || currentGoal(S).id === 'tower';
+
 export function update(dt) {
   world.time += dt;
   advanceDay(dt);

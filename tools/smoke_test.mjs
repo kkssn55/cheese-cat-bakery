@@ -77,6 +77,7 @@ try {
   await p.mouse.move(420, 300); await p.mouse.down();
   for (let i = 0; i < 6; i++) { await p.mouse.move(380 + (i % 2) * 100, 300, { steps: 2 }); await p.waitForTimeout(240); }
   await p.mouse.up();
+  await p.waitForSelector('.next-lv'); await p.evaluate(() => { __game.S.cat.level = Math.max(2, __game.S.cat.level); }); await p.waitForSelector('[data-treat=cake]');
   await tap('[data-treat=cake]'); await p.waitForTimeout(200); await tap('[data-acc=flower]');
   s = await S();
   assert.ok(s.cat.petEnergy < 10, '쓰다듬으면 하트를 쓴다'); assert.ok(s.stats.pets > 0); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');

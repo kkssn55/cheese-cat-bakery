@@ -105,7 +105,10 @@ function shoot() {
   const full = canvas.toDataURL('image/jpeg', 0.92);
   const t = document.createElement('canvas');
   t.width = 320; t.height = 180;
-  t.getContext('2d').drawImage(canvas, 0, 0, 320, 180);
+  { // 썸네일은 16:9 로 가운데를 잘라 담는다
+    const cw = Math.min(canvas.width, canvas.height * 16 / 9), ch = cw * 9 / 16;
+    t.getContext('2d').drawImage(canvas, (canvas.width - cw) / 2, (canvas.height - ch) / 2, cw, ch, 0, 0, 320, 180);
+  }
   S.photos.unshift({ t: Date.now(), d: t.toDataURL('image/jpeg', 0.7) });
   S.photos.length = Math.min(S.photos.length, PHOTO_MAX);
   saveState();
