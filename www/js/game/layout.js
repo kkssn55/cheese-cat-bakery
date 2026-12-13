@@ -36,17 +36,22 @@ export function slotPos(i) {
 
 // 오븐 위 굽기 슬롯 말풍선
 export function ovenSlotPos(i, n) {
-  return { x: ST.oven.x + (i - (n - 1) / 2) * 70, y: 252 };
+  return { x: ST.oven.x + 2 + (i - (n - 1) / 2) * 62, y: 224 };
 }
 
-export const queuePos = (i) => ({ x: 1005 - i * 82, y: 632 });
+// 바닥 동선: 왼쪽(창고·오븐 앞)은 내 고양이, 가운데(진열대 앞)는 빵을 고르는 손님, 오른쪽 앞줄은 계산 줄.
+// 손님은 진열대의 빵과 재고 숫자를 가리지 않도록 진열대에서 한 걸음 떨어져 서고, 계산 줄은 그보다 앞(아래)에 선다.
+export const CUST_H = 120; // 손님 키 (그림 높이)
+export const CAT_ZONE = [350, 445]; // 내 고양이가 노는 가로 범위(오븐 앞): 손님도, 왼쪽 아래 '할 일' 표시도 가리지 않는다
+export const queuePos = (i) => ({ x: 1050 - i * 76, y: 672 });
 // 진열대 앞에서 빵을 고르며 기다리는 자리. 손님마다 하나씩 배정해 서로 겹쳐 서지 않게 한다.
-// 앞줄 5칸 + 그 사이사이로 엇갈린 뒷줄 4칸 (뒷줄은 앞줄이 찼을 때만 쓴다).
+// 한 줄 4칸 + 엇갈린 예비 3칸 (앞줄이 찼을 때만 쓴다). 오른쪽은 계산 줄 자리라 비워 둔다.
 export const BROWSE_SPOTS = [
-  ...[-2, -1, 0, 1, 2].map((k) => ({ x: ST.shelf.x + k * 92, y: 576, row: 0 })),
-  ...[-1.5, -0.5, 0.5, 1.5].map((k) => ({ x: ST.shelf.x + k * 92, y: 604, row: 1 })),
+  ...[0, 1, 2, 3].map((k) => ({ x: 500 + k * 90, y: 622, row: 0 })),
+  ...[0, 1, 2].map((k) => ({ x: 545 + k * 90, y: 648, row: 1 })),
 ];
-export const WALK_Y = [570, 668]; // 손님이 서로 비켜 갈 때 벗어나지 않는 바닥 범위 (설비 앞 ~ 캣타워 앞)
+export const WALK_Y = [590, 684]; // 손님이 서로 비켜 갈 때 벗어나지 않는 바닥 범위 (설비 앞 ~ 화면 아래)
+export const ENTER_Y = [596, 610], LEAVE_Y = 640; // 들어오는 길 / 나가는 길 높이
 export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
 export const FLYER = { x: 1215, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지

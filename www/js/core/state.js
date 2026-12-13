@@ -30,6 +30,7 @@ export function defaultState() {
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
+    bakeQueue: [], // 예약 굽기 [{ breadId, count }]: 오븐 칸이 비면 차례로 들어간다
     staff: { milk: false, calico: false, choco: false },
     staffLv: { milk: 1, calico: 1, choco: 1 },
     tower: false,       // 캣타워 보유
@@ -40,6 +41,7 @@ export function defaultState() {
     iap: { removeAds: false, starterPack: false, themePack: false },
     settings: { sound: true, clock: 'game' }, // clock: 'game' | 'real'
     tutorial: 0,
+    tips: {},  // 한 번 해 보면 사라지는 안내 { quick: 빵을 톡 해서 굽기, greet: 손님에게 인사 }
   };
 }
 

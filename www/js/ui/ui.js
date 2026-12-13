@@ -206,10 +206,11 @@ export function openUpgrade(st) {
 export function openBakeMenu() {
   popover(ST.oven.x + 60, 300, () => h('div', {},
     h('h3', {}, '어떤 빵을 구울까요?'),
+    h('p', { class: 'bake-tip' }, S.ovenSlots.every((s) => s) ? `오븐이 굽는 중이에요. 고르면 예약돼요 (${S.bakeQueue.length}/${R.BAKE_QUEUE_MAX})` : '진열대의 빵을 톡 해도 바로 구워요'),
     h('div', { class: 'bake-list' }, R.unlockedBreads(S).map((b) => {
-      const block = G.bakeBlock(b), needs = R.bakeNeeds(S, b), lack = R.lacking(S, b);
+      const block = G.bakeBlock(b), needs = R.bakeNeeds(S, b), lack = R.lacking(S, b), wait = G.demandOf(b.id) - S.breads[b.id].stock - G.pendingOf(b.id);
       return h('button', {
-        class: 'bake-item' + (block ? ' blocked' : ''), 'data-bread': b.id,
+        class: 'bake-item' + (block ? ' blocked' : '') + (wait > 0 ? ' wanted' : ''), 'data-bread': b.id,
         onTap: () => {
           if (lack.length) { G.flagLacking(b); toast(`${lack.map((k) => INGREDIENTS.find((g) => g.id === k).name).join(' · ')}가 모자라요. 재료 창고를 톡톡!`); return closeLive(); }
           if (block) return sfx.no();
@@ -221,7 +222,7 @@ export function openBakeMenu() {
         h('div', { class: 'recipe' }, Object.entries(needs).map(([k, n]) =>
           h('span', { class: S.ing[k] < n ? 'warn' : '' }, h('img', { src: img['ing_' + k].toDataURL() }), `×${n}`))),
         h('span', {}, `${Math.ceil(R.bakeTime(S, b))}초 · `, coin(fmt(R.priceOf(S, b) * R.ovenBatch(S.stations.oven)))),
-        block && !lack.length ? h('em', {}, block) : null,
+        block && !lack.length ? h('em', {}, block) : wait > 0 ? h('em', { class: 'want' }, `손님이 ${wait}개 기다려요`) : null,
       );
     })),
     // 시간 단축: 굽는 시간이 꽤 남았을 때만 메뉴 맨 아래에 작게 보여 준다 (선택형 보상 광고)

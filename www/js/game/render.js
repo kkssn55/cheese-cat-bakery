@@ -4,10 +4,10 @@ import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
-import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos, CAT_LABEL_H, safeBottom } from './layout.js';
+import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos, CAT_LABEL_H, CUST_H, safeBottom } from './layout.js';
 import { img, LINE } from './art.js';
 import { drawPuppet } from './puppet.js';
-import { world, towerSpot } from './world.js';
+import { world, towerSpot, pendingOf, demandOf, needsBake } from './world.js';
 import { dayState, mix } from './daynight.js';
 import { drawProp } from './props3d.js';
 
@@ -263,27 +263,52 @@ function drawOven(x) {
   }
 }
 
-// 오븐 위 말풍선: 굽는 중이면 남은 시간, 다 되면 통통 튀며 "꺼내 주세요"
+// 눈에 띄어야 하는 "지금 톡!" 표시는 모두 같은 노란색 + 같은 박자로 통통 튄다 (다 구운 빵 · 계산할 손님 · 구워야 할 빵)
+const bounce = (phase = 0) => Math.abs(Math.sin(world.time * 5 + phase));
+
+// 오븐 위 말풍선: 칸마다 하나. 빈 칸은 점선, 굽는 중이면 남은 시간, 다 되면 통통 튀며 "꺼내 주세요"
+// (갓 구웠을 때 꺼내면 덤 +1: 바깥 고리가 줄어드는 동안). 그 아래에는 예약해 둔 빵이 차례로 놓인다.
 function drawOvenSlots(x) {
   const n = S.ovenSlots.length;
   S.ovenSlots.forEach((s, i) => {
-    if (!s) return;
-    const p = ovenSlotPos(i, n), done = s.remain <= 0;
-    const py = p.y - (done ? 8 + Math.abs(Math.sin(world.time * 5 + i)) * 14 : 0), r = done ? 36 : 30;
-    if (done) { x.globalAlpha = 0.5 + Math.sin(world.time * 6) * 0.2; circle(x, p.x, py, r + 9, '#ffe08a'); x.globalAlpha = 1; }
+    const p = ovenSlotPos(i, n);
+    if (!s) { // 빈 칸
+      x.globalAlpha = 0.55; x.setLineDash([7, 8]); circle(x, p.x, p.y, 25, 'rgba(255,250,240,0.6)', 3); x.setLineDash([]); x.globalAlpha = 1;
+      return;
+    }
+    const done = s.remain <= 0, fresh = done ? Math.max(0, 1 - (s.doneT || 0) / R.FRESH_SEC) : 0;
+    const py = p.y - (done ? 6 + bounce(i) * 12 : 0), r = done ? 33 : 28;
+    if (done) circle(x, p.x, py, r + 7, '#ffd45e');
     circle(x, p.x, py, r, '#fffaf0', 4);
-    const im = img[s.breadId], bw = done ? 54 : 40, bh = bw * im.height / im.width;
-    x.globalAlpha = done ? 1 : 0.5;
+    const im = img[s.breadId], bw = done ? 50 : 38, bh = bw * im.height / im.width;
+    x.globalAlpha = done ? 1 : 0.45;
     x.drawImage(im, p.x - bw / 2, py - bh / 2, bw, bh);
     x.globalAlpha = 1;
     if (!done) {
       x.lineWidth = 6; x.strokeStyle = '#f6a04c';
       x.beginPath(); x.arc(p.x, py, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.remain / s.total)); x.stroke();
-      text(x, `${Math.ceil(s.remain)}초`, p.x, py + r + 14, 17, '#b0703c', 'center', 4);
+      text(x, `${Math.ceil(s.remain)}`, p.x, py + 1, 24, '#8a5a3c', 'center', 5);
     } else {
-      text(x, `×${s.count}`, p.x + 30, py + 26, 18, '#7a4e36', 'center', 4);
+      if (fresh > 0) { // 덤을 받을 수 있는 시간
+        x.lineWidth = 6; x.strokeStyle = '#ff8f7e';
+        x.beginPath(); x.arc(p.x, py, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fresh); x.stroke();
+        box(x, p.x - 24, py - r - 24, 48, 22, 9, '#ff8f7e', 3);
+        text(x, '덤 +1', p.x, py - r - 12, 15, '#fff');
+      }
+      text(x, `×${s.count}`, p.x + 26, py + 24, 19, '#7a4e36', 'center', 5);
     }
   });
+  // 예약 줄
+  const q = S.bakeQueue;
+  if (q.length) {
+    const y = ovenSlotPos(0, n).y + 52, x0 = ST.oven.x + 2 - (q.length - 1) * 19 + 16;
+    box(x, x0 - 58, y - 17, q.length * 38 + 46, 34, 14, '#fff4dc', 3);
+    text(x, '예약', x0 - 36, y + 1, 15, '#b0703c');
+    q.forEach((o, i) => {
+      const im = img[o.breadId], bw = 30, bh = bw * im.height / im.width;
+      x.drawImage(im, x0 + i * 38 - bw / 2, y - bh / 2, bw, bh);
+    });
+  }
 }
 
 function drawShelf(x) {
@@ -323,8 +348,22 @@ function drawShelf(x) {
     if (!show) {
       x.globalAlpha = 0.35; x.drawImage(img[b.id + '_sil'], p.x - bw / 2, p.y - bh + 4, bw, bh); x.globalAlpha = 1;
     }
-    if (!st.stock && S.stats.shelved > 0) { box(x, p.x - 30, p.y - 44, 60, 26, 10, '#ffd9d2', 3); text(x, '품절', p.x, p.y - 30, 17, '#c0503c'); }
-    else if (st.stock > 4) text(x, `×${st.stock}`, p.x + 44, p.y - 6, 17, '#7a4e36', 'center', 4);
+    // 재고 숫자는 항상 같은 자리에. 굽는 중(예약 포함)이면 그 옆에 +N
+    const pend = pendingOf(b.id);
+    if (st.stock > 0) {
+      box(x, p.x + 22, p.y - 22, 40, 24, 10, '#fffaf0', 3);
+      text(x, `${st.stock}`, p.x + 42, p.y - 9, 19, st.stock <= 1 ? '#c0503c' : '#7a4e36');
+    }
+    if (S.stats.shelved > 0 && !world.photo) {
+      if (needsBake(b.id)) { // 손님이 기다리는데 굽고 있지 않다 → 지금 톡!
+        const by = p.y - 78 - bounce() * 8, wait = demandOf(b.id) - st.stock - pend;
+        box(x, p.x - 43, by - 16, 86, 32, 12, '#ffd45e', 4);
+        text(x, `굽기 ${wait}개`, p.x, by + 1, 18, '#7a4e36');
+      } else if (!st.stock) {
+        box(x, p.x - 38, p.y - 46, 76, 28, 10, pend ? '#fff0d0' : '#ffd9d2', 3);
+        text(x, pend ? `굽는 중 ${pend}` : '품절', p.x, p.y - 31, 17, pend ? '#b0703c' : '#c0503c');
+      } else if (pend) text(x, `+${pend}`, p.x + 42, p.y - 36, 16, '#d08a2c', 'center', 4);
+    }
   });
 }
 
@@ -359,9 +398,8 @@ function drawBoard(x) {
 }
 
 function alertDot(x, px, py) {
-  const b = Math.abs(Math.sin(world.time * 4)) * 5;
-  circle(x, px, py - b, 14, '#ff8f7e', 4);
-  text(x, '!', px, py - b + 1, 20, '#fff');
+  circle(x, px, py, 14, '#ff8f7e', 4); // 움직이지 않는다: 통통 튀는 것은 '지금 톡!' 표시뿐
+  text(x, '!', px, py + 1, 20, '#fff');
 }
 
 function drawBadges(x) {
@@ -369,7 +407,7 @@ function drawBadges(x) {
     const lv = S.stations[st];
     if (lv >= R.stationCap(S) || S.gold < R.upgradeCost(S, st)) continue; // 살 수 있을 때만 떠오른다
     const p = BADGE[st], can = true;
-    const b = can ? Math.abs(Math.sin(world.time * 4)) * 5 : 0;
+    const b = 0;
     circle(x, p.x, p.y - b, 20, can ? '#ffd45e' : '#f3e4d3', 4);
     x.fillStyle = can ? '#fff' : '#cbb09a'; x.strokeStyle = LINE; x.lineWidth = 3;
     x.beginPath();
@@ -414,11 +452,12 @@ function speech(x, a, top) {
 }
 
 function drawCustomer(x, c) {
-  const top = drawActor(x, img[c.kind], c, 138);
+  const top = drawActor(x, img[c.kind], c, CUST_H);
   const bim = img[c.want];
   if (c.has) { // 산 빵을 들고 있다
-    const bw = 44, bh = bw * bim.height / bim.width;
-    x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
+    const bw = 40, bh = bw * bim.height / bim.width;
+    x.drawImage(bim, c.x - bw / 2, top + 68, bw, bh);
+    if (c.has > 1) text(x, `×${c.has}`, c.x + 30, top + 92, 17, '#7a4e36', 'center', 4);
   }
   return top;
 }
@@ -426,9 +465,9 @@ function drawCustomer(x, c) {
 // 손님 머리 위 말풍선(주문 · 계산 · 계산 진행 막대). 손님을 모두 그린 뒤에 따로 그려서
 // 다른 손님 몸에 가려지지 않게 하고, 옆 손님 말풍선과 겹치면 위로 올린 뒤 꼬리를 길게 늘여 주인을 가리킨다.
 function customerBubble(c) {
-  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) return { kind: 'order', w: c.qty > 1 ? 86 : 60, h: 46 };
-  if (c.ready && !S.staff.calico) return { kind: 'pay', w: 56, h: 46 };
-  if (c.ready && S.staff.calico) return { kind: 'bar' };
+  if (c.state === 'toShelf' || (c.state === 'browse' && !c.has)) return { kind: 'order', w: c.qty > 1 ? 80 : 58, h: 48 };
+  if (c.ready && !S.staff.calico) return { kind: 'pay', w: 58, h: 48 };
+  if (c.ready && S.staff.calico) return { kind: 'pay', w: 58, h: 48, auto: true };
   if (c.mood === 'sad') return { kind: 'sad' };
   return null;
 }
@@ -456,23 +495,43 @@ function drawCustomerBubbles(x, list) {
   bubbles.sort((p, q) => q.lift - p.lift || p.c.y - q.c.y).forEach(({ c, top, b, lift }) => {
     const bim = img[c.want];
     if (b.kind === 'order') {
-      const low = c.state === 'browse' && c.patience < 6;
+      // 품절로 기다리는 중이면 말풍선 아래 막대로 남은 인내심을 보여 준다 (줄어들수록 붉게)
+      const waiting = c.state === 'browse' && c.patience0, k = waiting ? Math.max(0, c.patience / c.patience0) : 1;
       const by = top - 6 - lift;
-      bubble(x, c.x, by, b.w, b.h, low ? '#ffe1da' : '#fffaf0', lift);
-      const bw = 40, bh = bw * bim.height / bim.width;
-      x.drawImage(bim, c.x - (c.qty > 1 ? 36 : 20), by - 23 - bh / 2, bw, bh);
-      if (c.qty > 1) text(x, '×2', c.x + 24, by - 22, 18);
+      bubble(x, c.x, by, b.w, b.h, c.big ? '#ffe9a8' : k < 0.35 ? '#ffe1da' : '#fffaf0', lift);
+      const bw = 38, bh = bw * bim.height / bim.width, cy = by - (waiting ? 28 : 24);
+      x.drawImage(bim, c.x - (c.qty > 1 ? 35 : 19), cy - bh / 2, bw, bh);
+      if (c.qty > 1) text(x, `×${c.qty}`, c.x + 21, cy + 1, 19, c.big ? '#c0702c' : '#7a4e36');
+      if (waiting) {
+        box(x, c.x - b.w / 2 + 8, by - 13, b.w - 16, 7, 3.5, '#f1e2d2', 0);
+        box(x, c.x - b.w / 2 + 8, by - 13, Math.max(7, (b.w - 16) * k), 7, 3.5, k < 0.35 ? '#f0766a' : k < 0.65 ? '#ffb04c' : '#a9d195', 0);
+      }
+      heart(x, c.x - b.w / 2 + 3, by - b.h + 4, 7, c.greeted ? '#ff8fa0' : '#f1dccb'); // 인사를 받았는지
+      if (c.big) { box(x, c.x - 34, by - b.h - 13, 68, 22, 9, '#ff8f7e', 3); text(x, '큰 주문', c.x, by - b.h - 1, 15, '#fff'); }
     } else if (b.kind === 'pay') {
-      const by = top - 6 - lift - Math.abs(Math.sin(world.time * 5)) * 6;
-      bubble(x, c.x, by, b.w, b.h, '#ffe9a8', lift);
-      x.drawImage(img.coin, c.x - 17, by - 40, 34, 34);
-    } else if (b.kind === 'bar') {
-      box(x, c.x - 28, top - 16, 56, 10, 5, '#fffaf0', 3);
-      box(x, c.x - 28, top - 16, 56 * Math.min(1, c.payT / R.cashierTime(S)), 10, 5, '#ffd45e', 0);
+      const by = top - 6 - lift - bounce() * 6;
+      bubble(x, c.x, by, b.w, b.h, '#ffd45e', lift);
+      x.drawImage(img.coin, c.x - 17, by - 42, 34, 34);
+      if (b.auto) { // 삼색이가 계산하는 중: 다 차기 전에 직접 톡 하면 콤보
+        box(x, c.x - 22, by - 10, 44, 6, 3, '#fffaf0', 0);
+        box(x, c.x - 22, by - 10, 44 * Math.min(1, c.payT / R.cashierTime(S)), 6, 3, '#e09a1f', 0);
+      }
     } else {
       text(x, '…', c.x, top - 6, 30, '#8fa9c9', 'center', 4);
     }
   });
+}
+
+// 연속 계산 콤보: 계산대 위에 단계와 남은 시간
+function drawCombo(x) {
+  const k = world.combo;
+  if (k.n < 2 || k.t <= 0) return;
+  const n = Math.min(k.n, R.COMBO_MAX), cx = ST.counter.x + 20, cy = ST.counter.y - ST.counter.h - 78;
+  box(x, cx - 70, cy - 20, 140, 46, 16, '#fff4dc', 4);
+  text(x, `콤보 ×${n}`, cx - 18, cy - 1, 22, '#e0806c');
+  text(x, `+${Math.round(R.comboBonus(n) * 100)}%`, cx + 42, cy - 1, 16, '#c98a3c');
+  box(x, cx - 58, cy + 13, 116, 6, 3, '#f1e2d2', 0);
+  box(x, cx - 58, cy + 13, Math.max(6, 116 * k.t / R.COMBO_SEC), 6, 3, '#ff9d8a', 0);
 }
 
 function drawStaff(x, a) {
@@ -510,8 +569,8 @@ function drawFx(x) {
   }
 }
 
-function heart(x, px, py, r) {
-  x.fillStyle = '#ff8fa0';
+function heart(x, px, py, r, fill = '#ff8fa0') {
+  x.fillStyle = fill;
   x.beginPath();
   x.moveTo(px, py + r * 0.9);
   x.bezierCurveTo(px - r * 1.6, py - r * 0.3, px - r * 0.6, py - r * 1.3, px, py - r * 0.4);
@@ -624,10 +683,10 @@ function drawMyCat(x, cat) {
 }
 
 // 고양이 이름표: 호감도 레벨 + 손님에게 받은 하트(쓰다듬기에 쓴다)
-function drawCatLabel(x, cat) {
+// 머리 위에 붙인다: 발밑은 화면 아래 '할 일' 표시에 가려지고, 머리 위가 고양이 것임을 알아보기도 쉽다.
+function drawCatLabel(x, cat, top) {
   const n = S.cat.petEnergy, full = n >= R.PET_ENERGY_MAX;
-  // 세이프 에어리어 아래로 넘어가면 그만큼 위로 올린다 (캣타워로 걸어갈 때 · 화면 크기가 바뀐 직후)
-  const y0 = Math.min(cat.y, safeBottom() - CAT_LABEL_H);
+  const y0 = top - 44;
   text(x, `${S.cat.name} Lv.${S.cat.level}`, cat.x, y0 + 16, 18, '#e0806c', 'center', 5);
   const bw = 84, bx = cat.x - bw / 2 + 12, byy = y0 + 30, pulse = full ? 1 + Math.abs(Math.sin(world.time * 5)) * 0.25 : 1;
   box(x, bx, byy, bw - 12, 12, 6, '#fffaf0', 3);
@@ -750,12 +809,13 @@ export function render(x, ratio) {
   if (!photo) {
     drawOvenSlots(x);
     drawBadges(x);
-    if (cat.state !== 'nap') drawCatLabel(x, cat);
+    drawCombo(x);
+    if (cat.state !== 'nap') drawCatLabel(x, cat, catTop + 20);
     if (world.flyer > 0) drawFlyer(x);
-    if (cat.gift > 0) drawGift(x, cat, catTop + 20);
-    else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
+    if (cat.gift > 0) drawGift(x, cat, catTop - 22);
+    else if (cat.play > 0) drawPlay(x, cat, catTop - 22);
   }
-  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + 20 : top); });
+  tops.forEach(([a, top]) => { if (!(a === cat && (cat.gift > 0 || cat.play > 0) && !photo)) speech(x, a, a === cat ? catTop + (cat.state === 'nap' || photo ? 20 : -22) : top); });
   drawFx(x);
   if (!photo) drawHint(x);
 

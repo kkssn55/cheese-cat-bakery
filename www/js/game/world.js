@@ -14,7 +14,7 @@ import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
-import { ST, BADGE, slotPos, ovenSlotPos, queuePos, BROWSE_SPOTS, WALK_Y, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax } from './layout.js';
+import { ST, BADGE, slotPos, ovenSlotPos, queuePos, BROWSE_SPOTS, WALK_Y, ENTER_Y, LEAVE_Y, CUST_H, CAT_ZONE, binPos, OVEN_DOOR, doorX, HUD_GOLD, catFloorMax } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -30,6 +30,8 @@ export const world = {
   pulse: { pantry: 0, oven: 0, shelf: 0, counter: 0, board: 0, flour: 0, milk: 0, egg: 0 }, // 탭 시 통통 튀는 연출 타이머
   need: {},       // 모자란 재료 { flour: 남은 표시 시간 } (재료 창고 칸이 깜빡인다)
   spawnT: 2,
+  combo: { n: 0, t: 0 }, // 연속 계산 콤보: 단계 / 남은 시간
+  rush: false,    // 붐비는 시간대인지 (알림용)
   giftT: 45,
   flyer: 0, flyerT: 150, // 희귀 손님 초대 전단지(선택형 보상 광고): 남은 표시 시간 / 다음 등장까지
   playT: 70,      // 내 고양이가 다음에 놀자고 조를 때까지      // 내 고양이가 다음 선물을 가져올 때까지
@@ -45,13 +47,14 @@ function actor(x, y, extra = {}) {
 export function initWorld() {
   world.customers.length = 0;
   world.queue.length = 0;
+  world.combo = { n: 0, t: 0 };
   world.fx.length = 0;
   world.staff = {};
   STAFF.forEach((s) => { if (S.staff[s.id]) addStaffActor(s.id); });
   world.helpers = {};
   HELPERS.forEach((d) => { if (S.helpers[d.id]) addHelperActor(d.id); });
   const cy = Math.min(665, catFloorMax());
-  world.cat = actor(520, cy, { state: 'idle', t: 1, tx: 520, ty: cy });
+  world.cat = actor(400, cy, { state: 'idle', t: 1, tx: 400, ty: cy });
   const n = R.ovenSlots(S.stations.oven);
   while (S.ovenSlots.length < n) S.ovenSlots.push(null);
 }
@@ -102,11 +105,24 @@ export function tapPantry(kind = 'flour') {
 
 /** 굽기 시작 가능 여부. 불가하면 사유 문자열, 가능하면 null */
 export function bakeBlock(bread) {
-  if (S.ovenSlots.every((s) => s)) return '오븐이 꽉 찼어요';
+  if (S.ovenSlots.every((s) => s) && S.bakeQueue.length >= R.BAKE_QUEUE_MAX) return '오븐 예약이 꽉 찼어요';
   if (R.lacking(S, bread).length) return '재료가 부족해요';
-  const pending = S.ovenSlots.reduce((a, s) => a + (s && s.breadId === bread.id ? s.count : 0), 0);
-  if (S.breads[bread.id].stock + pending >= R.shelfCap(S.stations.shelf)) return '진열대가 가득해요';
+  if (S.breads[bread.id].stock + pendingOf(bread.id) >= R.shelfCap(S.stations.shelf)) return '진열대가 가득해요';
   return null;
+}
+
+/** 굽는 중 + 예약된 빵 개수 */
+export const pendingOf = (id) => S.ovenSlots.reduce((a, s) => a + (s && s.breadId === id ? s.count : 0), 0)
+  + S.bakeQueue.reduce((a, q) => a + (q.breadId === id ? q.count : 0), 0);
+/** 그 빵을 사려고 기다리는 손님이 원하는 개수 (아직 빵을 못 집은 손님) */
+export const demandOf = (id) => world.customers.reduce((a, c) => a + (!c.has && c.state !== 'leave' && c.want === id ? c.qty : 0), 0);
+/** 지금 구워야 하는 빵인가: 기다리는 손님이 있는데 진열된 빵 + 굽는 빵으로는 모자란다 */
+export const needsBake = (id) => demandOf(id) > S.breads[id].stock + pendingOf(id);
+
+function putInOven(i, breadId, count) {
+  const total = R.bakeTime(S, BREAD_BY_ID[breadId]);
+  S.ovenSlots[i] = { breadId, count, remain: total, total, doneT: 0 };
+  world.pulse.oven = 0.25;
 }
 
 /** 모자란 재료 칸을 잠깐 깜빡여 알려 준다 */
@@ -119,7 +135,6 @@ export function startBake(breadId) {
   const bread = BREAD_BY_ID[breadId];
   if (bakeBlock(bread)) return false;
   const i = S.ovenSlots.findIndex((s) => !s);
-  const total = R.bakeTime(S, bread);
   // 재료가 창고에서 오븐으로 날아 들어간다
   let k = 0;
   for (const [kind, n] of Object.entries(R.bakeNeeds(S, bread))) {
@@ -127,7 +142,9 @@ export function startBake(breadId) {
     const from = binPos(INGREDIENTS.findIndex((g) => g.id === kind));
     for (let j = 0; j < Math.min(n, 3); j++) fxFly('ing_' + kind, { x: from.x, y: from.y - 28 }, OVEN_DOOR, 46, 0.09 * k++);
   }
-  S.ovenSlots[i] = { breadId, count: R.ovenBatch(S.stations.oven), remain: total, total };
+  // 빈 칸이 있으면 바로 굽고, 없으면 예약해 두었다가 칸이 비는 대로 들어간다
+  if (i >= 0) putInOven(i, breadId, R.ovenBatch(S.stations.oven));
+  else S.bakeQueue.push({ breadId, count: R.ovenBatch(S.stations.oven) });
   S.stats.baked++;
   world.pulse.oven = 0.25;
   emit('progress', 'bake', 1);
@@ -145,36 +162,95 @@ function takeDoneSlots() {
   return done;
 }
 
-/** 다 구워진 빵을 진열대로 (플레이어가 오븐을 탭) */
-export function collectOven() {
-  const done = takeDoneSlots();
-  if (!done.length) return false;
+/** 진열대의 빵을 탭: 메뉴를 열지 않고 그 빵을 바로 굽는다(오븐이 차 있으면 예약). 안 되면 이유를 그 자리에 알려 준다 */
+export function quickBake(breadId) {
+  const bread = BREAD_BY_ID[breadId], p = slotPos(BREADS.indexOf(bread));
+  const block = bakeBlock(bread);
+  world.pulse.shelf = 0.2;
+  if (block) {
+    if (R.lacking(S, bread).length) flagLacking(bread); else sfx.no();
+    fxText(p.x, p.y - 96, block, '#d9776a', 22);
+    return false;
+  }
+  const queued = S.ovenSlots.every((s) => s);
+  startBake(breadId);
+  S.tips.quick = true;
+  fxText(p.x, p.y - 96, queued ? '굽기 예약!' : '굽기 시작!', '#c98a3c', 22);
+  return true;
+}
+
+/** 다 구워진 빵을 진열대로. fresh = 플레이어가 갓 구웠을 때 직접 꺼냄 → 덤 +1 */
+function shelveDone(done, byPlayer) {
   const n = S.ovenSlots.length;
   done.forEach((d) => {
     const from = ovenSlotPos(d.i, n);
     const idx = BREADS.findIndex((b) => b.id === d.breadId);
     const to = slotPos(idx);
+    const room = R.shelfCap(S.stations.shelf) - S.breads[d.breadId].stock - d.count;
+    if (byPlayer && (d.doneT || 0) < R.FRESH_SEC && room > 0) { // 갓 구운 덤
+      d.count++;
+      fxText(from.x, from.y - 46, '갓 구운 덤 +1', '#e09a1f', 24);
+      fxSparkle(from.x, from.y, 6);
+    }
     for (let k = 0; k < d.count; k++) {
       fxFly(d.breadId, from, { x: to.x, y: to.y - 30 }, 60, k * 0.07, () => { S.breads[d.breadId].stock++; if (!S.stats.shelved++) world.spawnT = 0.6; world.pulse.shelf = 0.15; }); // 첫 진열 직후 첫 손님이 온다
     }
   });
   world.pulse.oven = 0.25;
+}
+
+/** 플레이어가 오븐을 탭: 다 구워진 빵을 꺼내 진열한다 */
+export function collectOven() {
+  const done = takeDoneSlots();
+  if (!done.length) return false;
+  shelveDone(done, true);
   sfx.ding();
   return true;
 }
 
+/** 오븐 진행: 굽기 → 다 되면 잠깐 기다렸다가(갓 구운 덤 기회) 알아서 진열 → 빈 칸에는 예약한 빵이 들어간다 */
+function updateOven(dt) {
+  S.ovenSlots.forEach((s, i) => {
+    if (!s) return;
+    if (s.remain > 0) {
+      s.remain -= dt;
+      if (s.remain <= 0) { s.remain = 0; s.doneT = 0; sfx.ding(); }
+    } else {
+      s.doneT = (s.doneT || 0) + dt;
+      // 초코가 있으면 초코가 날라 준다. 없으면 빵이 알아서 진열대로 간다 (오븐 칸이 막히지 않게)
+      if (s.doneT >= R.FRESH_SEC && !S.staff.choco) { S.ovenSlots[i] = null; shelveDone([{ ...s, i }], false); }
+    }
+  });
+  while (S.bakeQueue.length && S.ovenSlots.some((s) => !s)) {
+    const q = S.bakeQueue.shift();
+    putInOven(S.ovenSlots.findIndex((s) => !s), q.breadId, q.count);
+  }
+}
+/** 꺼낼 때가 지난 빵이 있는가 (초코가 나르러 간다. 그 전까지는 플레이어가 덤을 받을 기회) */
+const ovenHasStale = () => S.ovenSlots.some((s) => s && s.remain <= 0 && (s.doneT || 0) >= R.FRESH_SEC);
+
 export function checkoutFront() {
   const c = world.queue[0];
   if (!c || !c.ready) return false;
-  doCheckout(c);
+  doCheckout(c, true);
   return true;
 }
 
-function doCheckout(c) {
+/** byPlayer: 플레이어가 직접 계산 → 연달아 하면 콤보가 쌓여 값을 더 받는다 (삼색이가 계산하면 콤보는 그대로) */
+function doCheckout(c, byPlayer = false) {
   const bread = BREAD_BY_ID[c.want];
   let pay = R.priceOf(S, bread) * c.has;
+  let combo = 0;
+  if (byPlayer) {
+    const k = world.combo;
+    k.n = k.t > 0 ? k.n + 1 : 1;
+    k.t = R.COMBO_SEC;
+    combo = k.n;
+    pay = Math.round(pay * (1 + R.comboBonus(k.n)));
+  }
+  if (c.big) pay = Math.round(pay * R.BIG_ORDER.pay); // 큰 주문을 다 채워 줬다
   const who = CUSTOMER_BY_ID[c.kind];
-  const tip = !who.pay && Math.random() < R.tipChance(S);
+  const tip = !who.pay && Math.random() < R.tipChance(S) + (c.greeted ? R.GREET.tip : 0);
   if (tip) pay = Math.round(pay * 1.2);
   if (who.pay) pay *= who.pay; // 비밀 고양이는 통 크게 낸다
   if (!S.dex[c.kind]) { // 도감 첫 등록
@@ -193,7 +269,9 @@ function doCheckout(c) {
   c.state = 'leave';
   c.mood = 'happy';
   world.pulse.counter = 0.25;
-  fxText(c.x, c.y - 160, `+${pay}${who.pay ? ` ×${who.pay}!` : tip ? ' 팁!' : ''}`, '#e09a1f', 34);
+  fxText(c.x, c.y - 150, `+${pay}${who.pay ? ` ×${who.pay}!` : c.big ? ' 큰 주문!' : tip ? ' 팁!' : ''}`, '#e09a1f', 34);
+  if (combo >= 2) { fxText(c.x, c.y - 190, `콤보 ×${Math.min(combo, R.COMBO_MAX)}`, '#e0806c', 26 + Math.min(combo, R.COMBO_MAX) * 2); fxSparkle(c.x, c.y - 120, 3 + combo); }
+  if (c.big) fxSparkle(c.x, c.y - 100, 10);
   giveHeart(c);
   for (let k = 0; k < Math.min(5, 1 + Math.floor(pay / 25)); k++) {
     fxFly('coin', { x: c.x + rand(-20, 20), y: c.y - 110 }, HUD_GOLD, 30, k * 0.06);
@@ -458,15 +536,17 @@ export function spawnCustomer(forceKind) { // forceKind: 테스트용
   const want = (stocked.length && Math.random() < 0.7 ? pick(stocked) : pick(un)).id;
   const idx = BREADS.findIndex((b) => b.id === want);
   const spot = freeBrowseSpot(slotPos(idx).x);
+  // 큰 주문 손님: 같은 빵을 여러 개 한꺼번에 사 간다. 다 채워 주면 값을 더 쳐 준다 (한 번에 한 명만)
+  const big = !forceKind && S.stats.served >= R.BIG_ORDER.after && !world.customers.some((c) => c.big) && Math.random() < R.BIG_ORDER.chance;
   if (spot == null && !forceKind) return false; // 설 자리가 없으면 다음에 온다
-  const p = spot == null ? { x: BROWSE_SPOTS[0].x - 92, y: 590 } : BROWSE_SPOTS[spot];
+  const p = spot == null ? { x: BROWSE_SPOTS[0].x - 92, y: BROWSE_SPOTS[0].y } : BROWSE_SPOTS[spot];
   // 문밖 스폰 지점에 다른 손님이 있으면 그 뒤에서 들어온다
   let x = doorX();
-  const y = rand(584, 600);
+  const y = rand(ENTER_Y[0], ENTER_Y[1]);
   while (world.customers.some((o) => Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 40)) x += 90;
   world.customers.push(actor(x, y, {
-    id: ++customerSeq, kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: Math.random() < 0.35 ? 2 : 1, has: 0,
-    patience: rand(14, 20), spot, tx: p.x, ty: p.y, dir: -1, mood: null, ready: false, payT: 0, t: 0, sx: 0, sy: 0,
+    id: ++customerSeq, kind: forceKind || pickCustomer(), state: 'toShelf', want, qty: big ? R.bigOrderQty(S) : Math.random() < 0.35 ? 2 : 1, has: 0, big,
+    patience: big ? rand(...R.BIG_ORDER.patience) : rand(14, 20), spot, tx: p.x, ty: p.y, dir: -1, mood: null, ready: false, payT: 0, t: 0, sx: 0, sy: 0,
   }));
   return true;
 }
@@ -480,7 +560,7 @@ function updateCustomer(c, dt) {
       c.t -= dt;
       if (c.t > 0) break;
       const b = S.breads[c.want];
-      if (!c.has && b.stock > 0) {
+      if (!c.has && b.stock >= (c.big ? c.qty : 1)) { // 큰 주문은 한꺼번에 다 있어야 집는다
         c.has = Math.min(c.qty, b.stock);
         b.stock -= c.has;
         const sp = slotPos(BREADS.findIndex((x) => x.id === c.want));
@@ -493,6 +573,7 @@ function updateCustomer(c, dt) {
       } else {
         c.patience -= dt;
         if (c.patience <= 0) { c.state = 'leave'; c.mood = 'sad'; c.spot = null; S.stats.lost++; }
+        c.patience0 ??= c.patience + dt; // 말풍선의 인내심 막대 기준
       }
       break;
     }
@@ -503,13 +584,13 @@ function updateCustomer(c, dt) {
       if (arrived) c.dir = 1;
       if (c.ready && S.staff.calico) {
         c.payT += dt;
-        if (c.payT >= R.cashierTime(S)) doCheckout(c);
+        if (c.payT >= R.cashierTime(S)) doCheckout(c, false);
       }
       break;
     }
     case 'leave':
-      // 나가는 길: 계산을 마친 손님은 줄 높이 그대로, 빈손으로 돌아가는 손님은 들어오는 길과 줄 사이로
-      if (walkTo(c, doorX() + 20, c.leaveY ??= c.y < 618 ? 618 : c.y, 150, dt)) c.gone = true;
+      // 나가는 길은 들어오는 길과 계산 줄 사이 높이로 따로 둔다
+      if (walkTo(c, doorX() + 20, LEAVE_Y, 150, dt)) c.gone = true;
       break;
   }
 }
@@ -520,7 +601,7 @@ function updateChoco(a, dt) {
   switch (a.state) {
     case 'idle': {
       a.t -= dt;
-      if (ovenHasDone()) { a.state = 'toOvenCollect'; break; }
+      if (ovenHasStale()) { a.state = 'toOvenCollect'; break; }
       if (a.t <= 0 && pickBakeTarget()) { a.state = 'toOvenBake'; break; }
       moveTo(a, a.home[0], a.home[1], 110, dt);
       break;
@@ -561,10 +642,11 @@ function updateChoco(a, dt) {
 // 진열대가 가장 비어 있는 빵부터
 function pickBakeTarget() {
   const cap = R.shelfCap(S.stations.shelf);
+  if (S.ovenSlots.every((s) => s)) return null; // 초코는 빈 칸에만 굽는다 (예약은 플레이어 몫)
   const cands = R.unlockedBreads(S).filter((b) => !bakeBlock(b));
   if (!cands.length) return null;
-  const fill = (b) => (S.breads[b.id].stock + S.ovenSlots.reduce((n, s) => n + (s && s.breadId === b.id ? s.count : 0), 0)) / cap;
-  return cands.sort((x, y) => fill(x) - fill(y) || y.price - x.price)[0];
+  const fill = (b) => (S.breads[b.id].stock + pendingOf(b.id)) / cap;
+  return cands.sort((x, y) => needsBake(y.id) - needsBake(x.id) || fill(x) - fill(y) || y.price - x.price)[0]; // 손님이 기다리는 빵부터
 }
 
 function updateMilk(a, dt) {
@@ -595,7 +677,7 @@ function updateMyCat(a, dt) {
   if (a.state === 'idle' && a.t <= 0) {
     if (S.tower && !a.gift && Math.random() < 0.25) { a.state = 'toTower'; return; }
     a.state = 'walk';
-    a.tx = rand(170, 1080);
+    a.tx = rand(CAT_ZONE[0], CAT_ZONE[1]); // 손님과 계산 줄을 가리지 않게 가게 왼쪽에서 논다
     const yMax = catFloorMax(); // 이름표가 화면 아래(홈 인디케이터)로 잘리지 않는 범위에서만 돌아다닌다
     a.ty = rand(yMax - 35, yMax);
   } else if (a.state === 'walk' && moveTo(a, a.tx, a.ty, mood < 30 ? 50 : 80, dt)) {
@@ -617,13 +699,26 @@ function updateMyCat(a, dt) {
 // 안내: 지금 목표에 맞춰 "여기를 톡" 한 곳만 가리킨다. 루프를 익힌 뒤(목표 6개 이후)에는 띄우지 않는다.
 function updateHint() {
   world.hint = null;
-  if (S.goal.i >= 6) return;
+  if (S.goal.i < 6) goalHint();
+  if (world.hint || S.goal.i < 3) return;
+  // 한 번 해 보면 사라지는 안내: 빵을 톡 해서 바로 굽기 / 손님에게 인사하기
+  if (!S.tips.quick) {
+    const b = R.unlockedBreads(S).find((x) => needsBake(x.id) && !bakeBlock(x));
+    if (b) { const p = slotPos(BREADS.indexOf(b)); world.hint = { x: p.x, y: p.y - 96, text: '빵을 톡! 바로 구워요', tx: p.x, ty: p.y - 40 }; return; }
+  }
+  if (!S.tips.greet && S.stats.served >= 3) {
+    const c = world.customers.find((o) => !o.greeted && !o.moving && o.state === 'browse');
+    if (c) world.hint = { x: c.x, y: c.y - CUST_H - 70, text: '손님을 톡! 인사해요', tx: c.x, ty: c.y - 50 };
+  }
+}
+
+function goalHint() {
   const g = currentGoal(S);
   const at = (st, text) => ({ x: ST[st].x, y: ST[st].y - ST[st].h - 50, text, tx: ST[st].x, ty: ST[st].y - ST[st].h / 2 });
   const bin = (kind) => { const i = INGREDIENTS.findIndex((x) => x.id === kind), p = binPos(i); return { x: p.x - 30, y: p.y - 62, text: `${INGREDIENTS[i].name} 톡톡!`, tx: p.x - 20, ty: p.y - 28 }; };
   const front = world.queue[0];
   const sell = () => {
-    if (front?.ready && !S.staff.calico) return { x: front.x, y: front.y - 215, text: '손님을 톡! 계산해요', tx: front.x, ty: front.y - 60 };
+    if (front?.ready && !S.staff.calico) return { x: front.x, y: front.y - CUST_H - 70, text: '손님을 톡! 계산해요', tx: front.x, ty: front.y - 60 };
     if (ovenHasDone()) return at('oven', '다 구워졌어요! 톡');
     const cheese = BREADS[0];
     if (S.ovenSlots.some((s) => s) || S.breads[cheese.id].stock > 0) return null; // 굽는 중이거나 팔 빵이 있다 → 기다림
@@ -632,7 +727,7 @@ function updateHint() {
   };
   if (g.id === 'gather') world.hint = bin(S.ing.flour < 2 ? 'flour' : 'milk');
   else if (g.id === 'bake' || g.id === 'shelf' || g.id === 'sell3') world.hint = sell();
-  else if (g.id === 'pet') world.hint = S.cat.petEnergy > 0 && world.cat.state !== 'nap' ? { x: world.cat.x, y: world.cat.y - 190, text: `${S.cat.name}를 톡! 쓰다듬어요`, tx: world.cat.x, ty: world.cat.y - 60 } : sell();
+  else if (g.id === 'pet') world.hint = S.cat.petEnergy > 0 && world.cat.state !== 'nap' ? { x: world.cat.x, y: world.cat.y - 236, text: `${S.cat.name}를 톡! 쓰다듬어요`, tx: world.cat.x, ty: world.cat.y - 60 } : sell();
   else if (g.id === 'oven2') world.hint = S.gold >= R.upgradeCost(S, 'oven') ? { x: BADGE.oven.x, y: BADGE.oven.y - 40, text: '업그레이드!', tx: BADGE.oven.x, ty: BADGE.oven.y } : sell();
 }
 
@@ -640,6 +735,7 @@ let cardT = 0;
 /** 굽는 중인 빵을 모두 바로 완성 (보상 광고: 시간 단축) */
 export function finishBaking() {
   let n = 0;
+  while (S.bakeQueue.length && S.ovenSlots.some((s) => !s)) { const q = S.bakeQueue.shift(); putInOven(S.ovenSlots.findIndex((s) => !s), q.breadId, q.count); }
   S.ovenSlots.forEach((s) => { if (s && s.remain > 0) { s.remain = 0; n++; } });
   if (n) { fxSparkle(ST.oven.x, ST.oven.y - 120, 12); sfx.ding(); }
   return n;
@@ -685,18 +781,20 @@ export function update(dt) {
   for (const k in world.need) if ((world.need[k] -= dt) <= 0) delete world.need[k];
 
   // 오븐
-  for (const s of S.ovenSlots) {
-    if (s && s.remain > 0) {
-      s.remain -= dt;
-      if (s.remain <= 0) { s.remain = 0; sfx.ding(); }
-    }
-  }
+  updateOven(dt);
+  if (world.combo.t > 0 && (world.combo.t -= dt) <= 0) world.combo.n = 0;
 
   // 손님
   world.spawnT -= dt;
   if (world.spawnT <= 0) {
     if (S.stats.shelved > 0 && world.customers.length < R.maxCustomers(S)) spawnCustomer(); // 첫 빵을 진열하기 전에는 손님이 오지 않는다
-    world.spawnT = R.spawnInterval(S) * rand(0.7, 1.3);
+    // 다음 손님: 가게가 한가하면 빨리, 품절로 기다리는 손님이나 줄이 길면 천천히. 점심·저녁 무렵엔 조금 더 붐빈다
+    const inShop = world.customers.filter((c) => c.state !== 'leave');
+    const rush = R.rushFactor(dayState().hour);
+    world.spawnT = R.spawnInterval(S) * rand(0.7, 1.3) * rush
+      * R.flowFactor({ starved: inShop.filter((c) => c.state === 'browse' && !c.has).length, queue: world.queue.length, inShop: inShop.length });
+    if (rush < 0.86 && !world.rush && S.stats.served >= 5) { fxText(ST.door.x - 30, ST.door.y - 130, '붐비는 시간!', '#e0806c', 26); sfx.ding(); }
+    world.rush = rush < 0.86;
   }
   world.customers.forEach((c) => updateCustomer(c, dt));
   world.customers = world.customers.filter((c) => !c.gone);
@@ -745,8 +843,28 @@ export function applyOffline() {
   return { gold, sec, sold, love, staff: R.staffCount(S) };
 }
 
+/** 손님을 톡: 인사한다(손님마다 한 번). 조금 더 기다려 주고, 기분이 좋아져 팁을 잘 준다. 누구부터 달랠지는 플레이어 몫 */
+export function greetCustomer(c) {
+  tapActor(c);
+  if (c.greeted || c.state === 'leave') { fxHearts(c.x, c.y - CUST_H + 10, 1); return false; }
+  c.greeted = true;
+  c.patience = c.patience0 ? Math.min(c.patience0, c.patience + R.GREET.patience) : c.patience + R.GREET.patience;
+  S.tips.greet = true;
+  fxHearts(c.x, c.y - CUST_H + 10, 3);
+  fxText(c.x, c.y - CUST_H - 70, pick(['어서 오세요!', '반가워요!', '천천히 골라요!']), '#e0806c', 22);
+  return true;
+}
+
 export function tapActor(a) {
   a.hop = 0.3;
   sfx.tap();
 }
 export { say };
+
+// 계측 봇(tools/loop_sim.mjs)이 쓰는 조작 손잡이
+export const sim = {
+  canQueue: () => S.ovenSlots.some((s) => !s) || S.bakeQueue.length < R.BAKE_QUEUE_MAX,
+  canBake: (bread) => !bakeBlock(bread),
+  bake: (id) => quickBake(id),
+  greet: (c) => greetCustomer(c),
+};

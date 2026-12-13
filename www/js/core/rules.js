@@ -10,6 +10,12 @@ export const CAT_MAX_LV = 10;
 export const PET_ENERGY_MAX = 10;  // 하트: 손님이 빵을 사 갈 때마다 1개씩 쌓이고, 쓰다듬을 때 쓴다
 export const PET_LOVE = 4;
 export const QUEUE_MAX = 4;
+export const BAKE_QUEUE_MAX = 3;   // 오븐이 꽉 찼을 때 미리 예약해 둘 수 있는 굽기 수
+export const FRESH_SEC = 3.5;      // 다 구워진 뒤 이 시간 안에 직접 꺼내면 '갓 구운 덤' +1. 지나면 알아서 진열된다
+export const COMBO_SEC = 6;        // 직접 계산한 뒤 이 시간 안에 또 계산하면 콤보가 이어진다
+export const COMBO_STEP = 0.05, COMBO_MAX = 5; // 콤보 1단계마다 판매가 +5% (최대 ×5 = +20%)
+export const GREET = { patience: 8, tip: 0.25 }; // 손님을 톡 해서 인사: 기다려 주는 시간 +8초, 팁 확률 +25%p (손님마다 한 번)
+export const BIG_ORDER = { after: 12, chance: 0.08, pay: 1.3, patience: [26, 32] }; // 큰 주문 손님: 손님 12명 이후, 값 1.3배
 export const STAFF_MAX_LV = 10;
 export const TOWER_COST = 500;
 export const MOOD_DECAY_SEC = 60;   // 기분 1 감소에 걸리는 시간
@@ -41,7 +47,7 @@ export const tapGain = (lv) => lv;
 export const autoRate = (S) => (0.3 + 0.2 * S.stations.pantry) * (S.staff.milk ? 3.4 + 0.6 * S.staffLv.milk : 1); // 재료/초
 
 // 오븐
-export const ovenSlots = (lv) => 1 + (lv >= 3 ? 1 : 0) + (lv >= 6 ? 1 : 0);
+export const ovenSlots = (lv) => 2 + (lv >= 3 ? 1 : 0) + (lv >= 6 ? 1 : 0); // 처음부터 두 판을 동시에 굽는다
 export const ovenBatch = (lv) => 2 + Math.floor((lv - 1) / 2);
 export const bakeTime = (S, bread) => bread.time / (1 + 0.15 * (S.stations.oven - 1));
 export const bakeCost = (S, bread) => bread.cost * ovenBatch(S.stations.oven);
@@ -76,6 +82,18 @@ export const unlockedBreads = (S) => BREADS.filter((b) => S.breads[b.id].unlocke
 export const baseSpawn = (S) => 5.5 / (1 + 0.18 * (unlockedBreads(S).length - 1) + 0.04 * (S.stations.shelf - 1)) / (S.helpers.latte ? 1.2 : 1);
 export const spawnInterval = (S) => baseSpawn(S) / ev('visit', 1);
 export const maxCustomers = (S) => 2 + S.shopLv + unlockedBreads(S).length;
+export const comboBonus = (n) => COMBO_STEP * (Math.min(COMBO_MAX, Math.max(1, n)) - 1);
+export const bigOrderQty = (S) => (ovenBatch(S.stations.oven) >= 4 ? 4 : 3);
+/** 손님 흐름 조절: 가게가 한가하면 다음 손님이 빨리 오고, 빵을 못 사고 기다리는 손님이나 줄이 길면 늦게 온다.
+ *  starved = 품절로 기다리는 손님 수, queue = 계산 줄 길이, inShop = 가게 안 손님 수 */
+export const flowFactor = ({ starved, queue, inShop }) =>
+  (inShop === 0 ? 0.35 : Math.max(0.9, Math.min(2.2, 0.9 + 0.35 * starved + 0.25 * Math.max(0, queue - 2))));
+/** 시간대: 점심(12시)과 저녁(18시) 무렵에는 손님이 완만하게 늘고, 한밤에는 조금 뜸하다 */
+export const rushFactor = (hour) => {
+  const bump = Math.exp(-((hour - 12.3) ** 2) / 2) + Math.exp(-((hour - 18) ** 2) / 2);
+  const night = hour >= 22 || hour < 5 ? 1 : 0;
+  return 1 / (1 + 0.25 * Math.min(1, bump)) * (1 + 0.15 * night);
+};
 
 // 오프라인 수익(골드/초): 직원이 많을수록 효율 증가
 export const staffCount = (S) => STAFF.filter((s) => S.staff[s.id]).length;

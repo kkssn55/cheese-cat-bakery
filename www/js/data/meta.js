@@ -8,7 +8,7 @@ export const HELPERS = [
   { id: 'mocha', name: '모카', role: '포장 알바', desc: '빵 판매가 +10%',            base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   gold: 20000,  gems: 200, needShop: 2, pos: [888, 556] },
   { id: 'berry', name: '베리', role: '청소 알바', desc: '팁 받을 확률 +10%',         base: 'milk',   tint: { h: -35, s: 0.7, l: -0.04 }, gold: 60000,  gems: 300, needShop: 3, pos: [70, 700] },
   { id: 'mint',  name: '민트', role: '야간 알바', desc: '오프라인 수익 효율 +15%',   base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 150000, gems: 450, needShop: 4, pos: [330, 704] },
-  { id: 'star',  name: '별이', role: '인기 알바', desc: '모든 판매 수익 +15%',       base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [790, 706] },
+  { id: 'star',  name: '별이', role: '인기 알바', desc: '모든 판매 수익 +15%',       base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [470, 708] },
 ];
 export const HELPER_BY_ID = Object.fromEntries(HELPERS.map((h) => [h.id, h]));
 

@@ -5,7 +5,7 @@
   "description": "치즈냥 베이커리 - 고양이 베이커리 타이쿤 + 내 고양이 육성 (iOS/Android 앱, Capacitor)",
   "scripts": {
     "preview": "python3 -m http.server 8080 -d www",
-    "test": "node tools/smoke_test.mjs && node tools/customer_test.mjs && node tools/online_test.mjs && node --test firebase/functions/detect.test.js",
+    "test": "node tools/smoke_test.mjs && node tools/customer_test.mjs && node tools/loop_test.mjs && node tools/online_test.mjs && node --test firebase/functions/detect.test.js",
     "sync": "cap sync",
     "ios": "cap sync ios && cap open ios",
     "android": "cap sync android && cap open android",

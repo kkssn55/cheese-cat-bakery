@@ -1,7 +1,7 @@
 // 씬 탭 처리: 논리 좌표(1280x720)로 들어온 탭을 오브젝트/캐릭터에 연결한다.
 import { S } from '../core/state.js';
 import { BREADS } from '../data/breads.js';
-import { ST, BADGE, FLYER, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
+import { ST, BADGE, FLYER, BIN_ROWS, CUST_H, slotPos, ovenSlotPos } from './layout.js';
 import { INGREDIENTS } from '../data/breads.js';
 import * as R from '../core/rules.js';
 import * as G from './world.js';
@@ -25,7 +25,7 @@ export function handleTap(px, py, ui) {
 
   // 2) 계산 대기 중인 맨 앞 손님
   const front = world.queue[0];
-  if (front?.ready && onActor(px, py, front, 190, 60)) return void G.checkoutFront();
+  if (front?.ready && onActor(px, py, front, CUST_H + 60, 60)) return void G.checkoutFront();
 
   // 3) 내 고양이 → 육성 화면
   if (onActor(px, py, world.cat, world.cat.state === 'nap' ? 128 : world.cat.gift > 0 || world.cat.play > 0 ? 250 : 190, 70)) {
@@ -39,7 +39,7 @@ export function handleTap(px, py, ui) {
   const n = S.ovenSlots.length;
   for (let i = 0; i < n; i++) {
     const p = ovenSlotPos(i, n);
-    if (Math.hypot(px - p.x, py - p.y) < 34) return tapOven(ui);
+    if (Math.hypot(px - p.x, py - p.y) < 38) return tapOven(ui);
   }
 
   // 5) 직원 / 손님 (가벼운 리액션)
@@ -54,7 +54,7 @@ export function handleTap(px, py, ui) {
     if (onActor(px, py, a, 138, 54)) { G.tapActor(a); G.say(a, '오늘도 화이팅!'); G.fxHearts(a.x, a.y - 120, 1); return; }
   }
   for (const c of [...world.customers].sort((a, b) => b.y - a.y)) {
-    if (onActor(px, py, c, 138, 54)) { G.tapActor(c); G.fxHearts(c.x, c.y - 120, 1); return; }
+    if (onActor(px, py, c, CUST_H, 50)) return void G.greetCustomer(c); // 인사
   }
 
   // 6) 설비
@@ -72,8 +72,7 @@ export function handleTap(px, py, ui) {
     const bread = BREADS[row * 3 + col];
     sfx.tap();
     if (!S.breads[bread.id].unlocked) return ui.unlock(bread);
-    world.pulse.shelf = 0.2;
-    return;
+    return void G.quickBake(bread.id); // 진열대의 빵을 톡: 그 빵을 바로 굽는다
   }
   if (inRect(px, py, ST.door)) { sfx.tap(); return ui.expand(); }
   const b = ST.board;

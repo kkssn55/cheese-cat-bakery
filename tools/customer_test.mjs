@@ -53,7 +53,7 @@ const run = (sec, opt) => p.evaluate(({ sec, opt }) => {
       if (!born.has(c.id)) born.set(c.id, f);
       r.maxLife = Math.max(r.maxLife, (f - born.get(c.id)) / 60);
       if (c.state === 'queue' && !joined.includes(c.id)) joined.push(c.id);
-      if (c.y < 569.9 || c.y > 668.1) r.outOfFloor++;
+      if (c.y < 589.9 || c.y > 684.1) r.outOfFloor++;
       // 떨림: 세로 이동 방향이 프레임마다 뒤집히는 횟수
       const ly = lastY.get(c.id);
       if (ly) { const dy = c.y - ly.y; if (Math.abs(dy) > 0.2 && Math.abs(ly.dy) > 0.2 && Math.sign(dy) !== Math.sign(ly.dy)) r.jitter++; lastY.set(c.id, { y: c.y, dy }); }
@@ -63,7 +63,7 @@ const run = (sec, opt) => p.evaluate(({ sec, opt }) => {
     if (new Set(spots).size !== spots.length) r.dupSpot++;
     for (let i = 1; i < w.queue.length; i++) { // 줄에 도착한 손님끼리는 앞사람이 항상 카운터 쪽
       const a = w.queue[i - 1], b = w.queue[i];
-      if (!a.moving && !b.moving && Math.abs(a.y - 632) < 1 && Math.abs(b.y - 632) < 1 && a.x <= b.x) r.queueDisorder++;
+      if (!a.moving && !b.moving && Math.abs(a.y - 672) < 1 && Math.abs(b.y - 672) < 1 && a.x <= b.x) r.queueDisorder++;
     }
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
       const a = cs[i], b = cs[j];
@@ -104,11 +104,11 @@ try {
   // 2) 계산을 안 해 주면: 줄은 4명까지, 나머지는 제자리에서 기다린다
   r = await run(25, { stock: true, checkout: false, spawn: 12 });
   console.log('   ', JSON.stringify(r));
-  await p.evaluate(() => { const c = __game.G.world.cat; c.x = 300; c.y = 680; c.state = 'idle'; c.t = 999; });
+  await p.evaluate(() => { const c = __game.G.world.cat; c.x = 400; c.y = 670; c.state = 'idle'; c.t = 999; });
   await shot('queue_full');
   assert.equal(r.maxQueue, 4); assert.equal(r.standOverlap, 0); assert.equal(r.dupSpot, 0); assert.equal(r.queueDisorder, 0);
   const q = await p.evaluate(() => __game.G.world.queue.map((c) => [Math.round(c.x), Math.round(c.y)]));
-  assert.deepEqual(q, [[1005, 632], [923, 632], [841, 632], [759, 632]], '줄 자리에 한 명씩');
+  assert.deepEqual(q, [[1050, 672], [974, 672], [898, 672], [822, 672]], '줄 자리에 한 명씩');
   step('줄이 꽉 찼을 때 대기');
 
   // 3) 다시 계산을 시작하면 한 칸씩 전진해서 모두 빠진다
