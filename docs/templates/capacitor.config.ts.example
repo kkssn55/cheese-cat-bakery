@@ -5,14 +5,15 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * - 패키지/번들 ID: com.studioashbell.cheesecatbakery (Studio Ashbell)
  * - 화면 방향: 가로형 고정 (Android sensorLandscape / iOS LandscapeLeft & LandscapeRight)
  * - 스타일 기준: 앱 아이콘만 파스텔톤, 인게임/스플래시는 게임 에셋에 어울리는 차분한 웜톤 사용
- * - 사용 방법: 메인 게임(package.json, dist/) 통합 후 프로젝트 루트에 `capacitor.config.ts`로 복사
+ * - 웹 자산 폴더: `www` (번들러 없는 ES 모듈 구조)
+ * - 사용 방법: 프로젝트 루트 `capacitor.config.json` 또는 `capacitor.config.ts` 정합화 참고용
  */
 const isDev = process.env.CAP_DEV === 'true';
 
 const config: CapacitorConfig = {
   appId: 'com.studioashbell.cheesecatbakery',
   appName: '치즈냥 베이커리',
-  webDir: 'dist',
+  webDir: 'www',
 
   ...(isDev
     ? {

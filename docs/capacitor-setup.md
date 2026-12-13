@@ -1,22 +1,23 @@
 # Capacitor Android / iOS 래핑 설정 가이드
 
-> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS / Android 네이티브 앱 (가로형 힐링 고양이 타이쿤)**
+> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS / Android 가로형 힐링 고양이 베이커리 경영 시뮬레이션 앱**
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **작성 기준**: 2026년 12월 기준 (Google Play API 36 / Apple Xcode 26+ / 가로형 고정 / 2.5D+3D 교감 / BM·Firebase 반영)
-> **역할 범위**: 메인 코딩 브랜치(`claude/zealous-brown-6gvs0c`) 및 게임 본체 코드는 수정하지 않고, 빌드 산출물(`dist/`)을 iOS/Android 앱으로 래핑·검증하기 위한 설정 문서 및 템플릿을 관리합니다.
+> **작성 기준**: 2026-12-13 확정 방향 반영 (반자동 오토 돈벌이[8초/1코인·레벨 배율·오프라인 8시간 상한] + 매장 꾸미기/관리 배율 연동 + 선택형 3분 주문 미니게임 분리 / Capacitor 9 · Play API 36+ · Xcode 27)
+> **역할 범위**: 게임 본체 코드(`www/**`, `android/**`, `ios/**`, `firebase/**`)는 수정하지 않고, `www/` 자산을 iOS/Android 앱으로 래핑·검증하기 위한 설정 문서 및 템플릿을 관리합니다.
 
 ---
 
 ## 1. 제품 방향에 맞춘 네이티브 래핑 핵심 기준
 
-| 구분 | 확정 방향 | Capacitor / 네이티브 반영 포인트 |
+| 구분 | 확정 방향 (2026-12-13 20:19~20:23) | Capacitor / 네이티브 반영 포인트 |
 | :--- | :--- | :--- |
-| **앱 형태 · 화면 방향** | 웹게임이 아닌 **iOS/Android 앱**, **가로형 고정 (Landscape)** | Android `sensorLandscape`, iOS `LandscapeLeft` + `LandscapeRight`, `@capacitor/screen-orientation` 잠금 |
-| **렌더링 구성** | 메인 **2.5D** + 교감/호감도 탭 **3D 리깅 쓰다듬기** | 하드웨어 가속(`hardwareAccelerated="true"`), WebGL 컨텍스트 복구, 저사양 기기 메모리/발열 모니터링 |
+| **앱 형태 · 화면 방향** | 웹게임이 아닌 **iOS/Android 앱**, **가로형 고정 (Landscape)** | Android `sensorLandscape`, iOS `LandscapeLeft` + `LandscapeRight`, `UIRequiresFullScreen = true` |
+| **핵심 루프** | **반자동 오토 돈벌이**(초기 8초당 1코인 · 레벨 배율, 오프라인 8시간 상한) + **매장 꾸미기/관리**(배율 연동). 손님은 분위기 연출만(겹침 0 · 메인 주문 압박 없음). 주문 처리는 **선택형 3분 스테이지 미니게임**으로 분리 *(기존 주문 쳐내기 타이쿤 코어 폐기)* | 백그라운드 전환/복귀(`@capacitor/app`) 시 오프라인 8시간 상한 정산, 3분 미니게임 중 오디오/터치 반응 최적화 |
+| **렌더링 구성** | 메인 **2.5D Live2D식** + 교감/호감도 탭 **3D 리깅 쓰다듬기**(최종 리깅 GLB 대기 중 2.5D 폴백 · 기존 Tripo GLB 반려) + **인트로 3D** | 하드웨어 가속(`hardwareAccelerated="true"`), WebGL 컨텍스트 복구, 저사양 기기 메모리/발열 모니터링 |
 | **UI · Safe Area** | 메인 장면 중심 **최소 HUD**, 차분한 UI | `viewport-fit=cover`, `ios.contentInset: 'never'`, **가로형 좌·우 Safe Area**(Dynamic Island/펀치홀) 대응 |
-| **비주얼 스타일** | **아이콘만 파스텔톤**, 캐릭터·인게임은 **게임 에셋다운 색감/질감** | 스플래시/WebView 배경은 인게임 톤과 자연스럽게 연결되는 차분한 중립 웜톤(`#FAF3E8`) 권장 (전체 파스텔 고정 금지) |
-| **수익화 (BM)** | 초기부터 BM 포함: **선택형 보상광고만** + **캐릭터/유료 재화 IAP** | AdMob Rewarded API 전용(전면/배너 강제 금지), StoreKit 2 / Play Billing + 구매 복원(Restore Purchases), ATT(`NSUserTrackingUsageDescription`) |
-| **계정 · 소셜 · 서버** | **Firebase Google/Apple 로그인 유도**, 베이커리 방문·자랑·경쟁, 최소 서버 데이터 + 운영자 가시성 + 버그/비정상 플레이 감지 | `@capacitor-firebase/authentication`(iOS Sign in with Apple 필수), App Check / Crashlytics / Analytics, **계정 삭제(Account Deletion)** 경로 필수 |
+| **비주얼 스타일** | **전체 파스텔 고정 금지(아이콘만 파스텔)** · **점눈/작은 동공(검은 고양이 눈동자 가시성, 큰 눈알 금지)** · **매끈한 텍스처** · **쇠맛/AI티 금지** | 스플래시/WebView 배경은 인게임 톤과 자연스럽게 이어지는 차분한 웜톤(`#FAF3E8`) 사용 |
+| **수익화 (BM)** | 초기 BM 포함: **자연스러운 선택형 보상광고만**(강제 광고·뽑기 금지) + **캐릭터/꾸미기·유료 재화 해금 IAP** | AdMob Rewarded API 전용, StoreKit 2 / Play Billing + 구매 복원(Restore Purchases), ATT(`NSUserTrackingUsageDescription`) |
+| **계정 · 소셜 · 서버** | **Firebase Google/Apple 로그인 유도**, 베이커리 방문·자랑, 최소 서버 데이터 + 운영자 가시성 + 버그/비정상 플레이 감지 | `@capgo/capacitor-social-login`(iOS Sign in with Apple 필수), Firestore/Functions 이상 감지(8초/1코인·8시간 상한·3분 미니게임 경제 기준 보정), **계정 삭제** 경로 필수 |
 
 ---
 
@@ -43,7 +44,7 @@
 | :--- | :--- | :--- |
 | **App ID / Bundle ID** | `com.studioashbell.cheesecatbakery` | Android `applicationId` 및 iOS `Bundle Identifier` 공통 |
 | **개발사 / 스튜디오** | `Studio Ashbell` | 스토어 개발자/저작권 표기 (`© 2026 Studio Ashbell`) |
-| **앱 이름** | `치즈냥 베이커리` (`Cheese Cat Bakery`) | 20대 여성·캣맘 타깃 힐링 고양이 타이쿤 |
+| **앱 이름** | `치즈냥 베이커리` (`Cheese Cat Bakery`) | 20대 여성·캣맘 타깃 힐링 고양이 베이커리 경영 시뮬 |
 | **화면 방향** | **가로형 고정 (Landscape)** | `sensorLandscape` / `LandscapeLeft`, `LandscapeRight` |
 | **Web Build Dir** | `dist` | 메인 게임 빌드 산출물 폴더 기준 |
 | **초기 버전** | `1.0.0` (Build `1`) | SemVer + 정수 빌드 번호 |
