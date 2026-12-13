@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 35종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 36종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>]   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림)
 // 실제 소품 GLB 는 저장소에 없다. GLB 경로는 테스트용 meshopt GLB(tools/fixtures/meshopt_test.glb)를 page.route 로 끼워 확인한다.
@@ -129,13 +129,13 @@ function clashes(boxes, ids, tol = 0.02) {
 try {
   console.log('마을 구역 소품');
 
-  // 1) 지금 저장소: town.json ready = 베이커리 건물(바닥 교체)만 → 소품 GLB 요청 0, 소품 35종 모두 코드 도형, 자리 · 크기 안, 경고 0
+  // 1) 지금 저장소: town.json ready = 베이커리 건물(바닥 교체)만 → 소품 GLB 요청 0, 소품 36종 모두 코드 도형, 자리 · 크기 안, 경고 0
   {
     const { p, errors, warns } = await open(null);
     const asked = [];
     p.on('request', (r) => { if (/assets\/models\/town_/.test(r.url())) asked.push(r.url().split('/assets/models/')[1]); });
     const r = await build(p, SHOT);
-    assert.equal(r.ids.length, 35);
+    assert.equal(r.ids.length, 36);
     assert.deepEqual(r.loaded, { ready: ['bakery_building'], loaded: ['bakery_building'], failed: [] });
     assert.deepEqual(asked, ['town_bakery_building.glb'], '소품 GLB 는 하나도 요청하지 않는다 (반입된 건 베이커리 건물뿐)');
     assert.deepEqual(r.base, { farm_wheat: null }, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
@@ -150,7 +150,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('지금 저장소(ready = 베이커리 건물만) → 소품 GLB 요청 0 · 소품 35종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('지금 저장소(ready = 베이커리 건물만) → 소품 GLB 요청 0 · 소품 36종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -317,6 +317,46 @@ try {
     assert.equal(broken.warns.length, 1, '깨진 건물 경고 한 줄'); assert.deepEqual(broken.errors, []);
   }
   step('실제 반입본 베이커리 건물(Tripo, 19,384면): GLB 로 자리 안 · 코드 지붕 바닥 안 · 문 앞과 띄움 · 벽 소품 파고듦 0(꽃 상자는 기단 앞 땅) · 깨지면 코드 건물 + 원래 자리');
+  // 6) 모양 교체(TOWN_SHAPES): 가로수 = 테스트 GLB → layer.shape() 가 나무 자리 · 크기(s)에 맞춘 복제본(도형 공유), 빵 가로등 = 깨진 파일 → null(마을이 코드 가로등)
+  //    저장소 그대로(ready 에 없음)면 둘 다 null. 닫은 뒤에는 null
+  {
+    const { p, errors, warns } = await open({ 'town.json': { ready: ['street_tree', 'plaza_bread_lamp'] }, 'town_street_tree.glb': FIXTURE, 'town_plaza_bread_lamp.glb': 'broken' });
+    const r = await p.evaluate(async () => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const C = await import('/js/data/town_content.js');
+      const { createTownLayer } = await import('/js/game/town_layer.js');
+      const S = { goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: { visits: 0, pets: 0 }, stations: { pantry: 1 }, helpers: {}, mini: { plays: 0 } };
+      const L = await createTownLayer(THREE, S, { base: '/assets/models/' });
+      const geos = (o) => { const g = []; o.traverse((m) => { if (m.isMesh) g.push(m.geometry.uuid); }); return g; };
+      const box = (o) => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); return { min: b.min.toArray(), max: b.max.toArray(), meshes: geos(o).length }; };
+      const trees = [[12.5 - 5, -7.5 - 5, 1.1], [20.6, -1.8, 0.9], [-7.6, 17.6, 0.8]].map(([x, z, s]) => ({ x, z, s, o: L.shape('street_tree', x, z, s) }));
+      const out = {
+        useCode: { street_tree: L.useCode('street_tree'), plaza_bread_lamp: L.useCode('plaza_bread_lamp') }, src: [L.src.street_tree, L.src.plaza_bread_lamp],
+        trees: trees.map(({ x, z, s, o }) => ({ x, z, s, box: o && box(o) })), shared: geos(trees[0].o).join() === geos(trees[1].o).join(),
+        lamp: L.shape('plaza_bread_lamp', 16.4, -5.4), def: C.TOWN_SHAPES, ids: L.ids.length,
+      };
+      L.dispose(); out.afterDispose = L.shape('street_tree', 0, 0);
+      return out;
+    });
+    assert.deepEqual(r.useCode, { street_tree: false, plaza_bread_lamp: true }); assert.deepEqual(r.src, ['glb', 'code']);
+    for (const t of r.trees) checkFit(`가로수 s ${t.s}`, t.box, { at: [t.x, t.z], foot: r.def.street_tree.foot.map((v) => v * t.s), h: r.def.street_tree.h * t.s, mount: 'ground' }, 0.02);
+    assert.ok(r.shared, '나무마다 도형을 복사하지 않고 같이 쓴다 (21그루여도 메모리 한 벌)');
+    assert.equal(r.lamp, null, '깨진 빵 가로등 → null → 마을이 코드 가로등'); assert.equal(r.afterDispose, null);
+    assert.equal(warns.length, 1, '경고 한 줄: ' + warns.join(' / ')); assert.ok(warns[0].includes('plaza_bread_lamp'));
+    assert.deepEqual(errors, []);
+    await p.close();
+    const real = await open(null);
+    const rr = await real.p.evaluate(async () => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const { createTownLayer } = await import('/js/game/town_layer.js');
+      const L = await createTownLayer(THREE, { goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: {}, stations: {}, helpers: {}, mini: {} }, { base: '/assets/models/' });
+      const o = { tree: L.shape('street_tree', 0, 0), lamp: L.shape('plaza_bread_lamp', 0, 0), code: [L.useCode('street_tree'), L.useCode('plaza_bread_lamp'), L.useCode('bakery_building')] };
+      L.dispose(); return o;
+    });
+    assert.deepEqual(rr, { tree: null, lamp: null, code: [true, true, false] }, '저장소 그대로: 가로수 · 빵 가로등은 코드 도형(리토폴로지 대기), 베이커리 건물만 GLB');
+    assert.deepEqual(real.errors, []); await real.p.close();
+  }
+  step('모양 교체(가로수 · 빵 가로등): GLB 는 나무 자리 · 크기에 맞춘 복제본(도형 공유) · 깨지면 null → 코드 가로등 · 경고 1줄 · 저장소 그대로면 둘 다 코드 도형');
   console.log('PASS');
 } catch (e) {
   console.error(e);

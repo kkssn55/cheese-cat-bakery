@@ -7,7 +7,7 @@
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
-import { TOWN_PROPS, TOWN_BASE, townPropFile } from '../data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, townPropFile } from '../data/town_content.js';
 
 export const TOWN_MANIFEST = 'town.json';
 export const TOWN_WARN = '[마을 소품]';
@@ -169,6 +169,12 @@ const RECIPES = {
   // 냥냥 공원
   park_sandbox: (P) => { P.block(0, 0, 1.7, 1.7, 0.22, WOOD); P.block(0, 0, 1.45, 1.45, 0.24, '#f2dca0'); P.block(0.35, 0.3, 0.3, 0.3, 0.12, '#f2735c', 0.24); P.add(P.kitCone, '#ffd36a', [-0.35, 0.36, -0.3], [0.2, 0.24, 0.2]); },
   park_duck_boat: (P) => { P.block(0, 0, 1.0, 0.6, 0.3, CREAM, 0.05); P.ball(0.45, 0.55, 0, 0.2, CREAM); P.add(P.kitCone, '#ffb07a', [0.66, 0.52, 0], [0.06, 0.14, 0.06], [0, 0, -Math.PI / 2]); P.block(-0.1, 0, 0.4, 0.5, 0.06, '#6fa7d9', 0.36); },
+  park_paw_stones: (P) => { // 고양이 발바닥 디딤돌 4개: 납작한 발바닥 돌 + 발가락 돌 셋 (연못 쪽 +x 로 걸어가는 모양)
+    [[-0.8, 0.12], [-0.27, -0.12], [0.27, 0.12], [0.8, -0.12]].forEach(([x, z]) => {
+      P.add(P.kitCyl, '#e2d2b6', [x, 0.04, z], [0.2, 0.08, 0.17]);
+      for (const dz of [-0.11, 0, 0.11]) P.add(P.kitCyl, '#d6c4a4', [x + 0.2, 0.04, z + dz], [0.06, 0.08, 0.06]);
+    });
+  },
   park_flowerfield: (P) => { // 낮은 흙 두둑 세 줄 + 꽃 (둘레 나무 틀)
     P.block(0, 0, 2.4, 1.6, 0.12, '#c99a6b'); P.block(0, 0, 2.24, 1.44, 0.14, '#8a5a3a');
     for (const z of [-0.45, 0, 0.45]) P.flowers(0, z, 2.0, 0.2, 0.16, 7);
@@ -244,6 +250,22 @@ export function buildTownBase(THREE, id, glbs = new Map()) {
   return obj;
 }
 
+/**
+ * 마을 모양 교체(TOWN_SHAPES, 가로수 · 빵 가로등): GLB 가 있으면 크기 s 인 원래 코드 도형 자리(foot × s · h × s)에 맞춘 복제본
+ * (도형 · 재질은 받은 장면과 공유 → 여러 번 놓아도 메모리가 늘지 않는다), 없으면 null → 마을이 원래 코드 도형을 그린다
+ */
+export function buildTownShape(THREE, id, glbs = new Map(), x = 0, z = 0, s = 1, rot = 0) {
+  const def = TOWN_SHAPES[id];
+  if (!def) throw new Error(`알 수 없는 마을 모양 슬롯: ${id}`);
+  const g = glbs.get(id);
+  if (!g) return null;
+  const obj = fitGLB(THREE, g, { foot: [def.foot[0] * s, def.foot[1] * s], h: def.h * s });
+  obj.position.set(x, 0, z);
+  obj.rotation.y = rot;
+  obj.userData = { townShape: id, src: 'glb' };
+  return obj;
+}
+
 /** 여러 소품을 한 Group 으로 (zoneProps 결과를 그대로 넘긴다) */
 export function buildTownProps(THREE, kit, ids, glbs, over = {}) {
   const group = new THREE.Group();
@@ -303,7 +325,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
     return out;
   }
   await Promise.all(list.map(async (id) => {
-    if (!TOWN_PROPS[id] && !TOWN_BASE[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
       const gltf = await loader.loadAsync(base + townPropFile(id));
       let meshes = 0;

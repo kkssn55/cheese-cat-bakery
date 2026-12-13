@@ -139,8 +139,8 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 35종 + 바닥 교체 4곳 + `town.json` GLB 읽기를 한 번에) ·
-`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열 군데다(10번 우유 가게는 12-14 02:30 추가).
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 36종 + 바닥 교체 4곳 + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
+`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열두 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
 ```js
@@ -174,6 +174,10 @@ t.layer?.dispose();
 // 10) 상점가 shops.forEach: 가운데 잡화점(i === 1)이 우유 가게 GLB 면 벽 · 지붕 · 차양 · 문 · 간판을 건너뛰고 GLB 를 놓는다
 //     (꽃집 · 젤리 가게 · 화분은 그대로. 상점가 1단계 전이거나 GLB 가 없으면 useCode 가 true → 잡화점 코드 그대로)
 if (i === 1 && !t.layer.useCode('shops_milk_shop')) { scene.add(t.layer.base.shops_milk_shop); return; }
+// 11) tree() 맨 앞: 마을 가로수 GLB 가 있으면 그 자리 · 크기(s)에 맞춘 복제본을 놓고 코드 나무(줄기 · 잎 공)를 건너뛴다 (둘레 숲 InstancedMesh 는 그대로)
+const g = t.layer.shape('street_tree', x, z, s); if (g) { scene.add(g); return; }
+// 12) 광장 가로등 링(for i < 6): 빵 가로등 GLB 면 기둥 · 불빛 공 대신 복제본 (6.4 수정 1 의 입구 건너뛰기 continue 다음에)
+const lamp = t.layer.shape('plaza_bread_lamp', x, z); if (lamp) { scene.add(lamp); continue; }
 ```
 
 바닥 교체 실측 (2026-12-14, 후반 상태, 같은 워크트리 + 위 아홉 군데, 테스트 meshopt GLB 를 `page.route` 로 끼움):

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // GLB 반입 검사: 저장소에 넣기 전에 용량 · 삼각형 수 · 리깅(본) · 클립 · 압축 방식 · 텍스처 크기 · 재질(금속 · 광택)을 본다.
-//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro | town_<소품>] [--json]
+//   node tools/check_glb.mjs <파일.glb> [--slot pet_cat_milk | intro | town_<소품> | cattower] [--json]
+//   node tools/check_glb.mjs --all   저장소 www/assets/models/*.glb 전부 → 모바일 에셋 예산표, GitHub Actions 에서는 예산 초과를 경고(::warning) 줄로 (npm test 가 돌린다)
 // 검수 기준 전체(눈으로 보는 항목 포함)는 docs/3D_PROPS.md "검수 기준". 눈으로 볼 그림은 tools/glb_preview.mjs 로 뽑는다.
 // 종료 코드 1 = 반입 불가 (CI 10 MB 제한 초과, GLB 가 아님, 읽을 수 없는 압축 방식, 파일명 규칙 위반)
-// 경고만 있으면 0 (권장 예산 초과 등). 의존성 없이 GLB 의 JSON 청크만 읽는다.
+// 경고만 있으면 0 (모바일 에셋 예산 초과 등). 의존성 없이 GLB 의 JSON 청크만 읽는다.
 import fs from 'node:fs';
 import path from 'node:path';
-import { TOWN_PROPS, TOWN_BASE, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
+import { fileURLToPath } from 'node:url';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
 import { townIntakeBlock } from '../www/js/game/town_props.js';
 
 const MB = 1024 * 1024;
@@ -25,12 +27,46 @@ export const SLOT_FILES = {
   ...Object.fromEntries(Object.keys(TOWN_PROPS).map((id) => [townPropSlot(id), townPropFile(id)])),
   // 마을 구역 바닥 교체(TOWN_BASE, 예: town_farm_wheat 밀밭 플롯)
   ...Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [townPropSlot(id), townPropFile(id)])),
+  // 마을 모양 교체(TOWN_SHAPES: 가로수 · 빵 가로등 — 마을이 되풀이해 그리는 코드 도형)
+  ...Object.fromEntries(Object.keys(TOWN_SHAPES).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
-export const TOWN_TRIS = 8000; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 35개 + 기본 건물)
-/** 마을 슬롯의 권장 삼각형: 바닥 교체 슬롯은 자기 tris(넓은 바닥), 소품은 TOWN_TRIS */
-export const townTris = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.tris ?? TOWN_TRIS;
-/** 마을 바닥 교체 슬롯의 권장 용량(MB). 소품은 null (공통 5 MB 권장만) */
-export const townMB = (slot) => TOWN_BASE[String(slot).replace(/^town_/, '')]?.mb ?? null;
+/**
+ * 모바일 에셋 예산: 장면별 GLB 한 개 상한 (저사양 가로 화면 1280×720 기준). 넘으면 경고(CI 경고 줄), 막지는 않는다.
+ * 막는 것은 위 BUDGET.hardBytes(10 MB) · trisHard(30만) 뿐. Codex PR #44 docs/mobile-asset-budget/budget.json 과 같은 값이고
+ * 기준은 이 코드다(AGENTS.md 3.3, 다르면 이슈). mb: 용량 MiB · tris: 삼각형 · edge: 텍스처 긴 변 · calls: 프리미티브(한 번 그릴 때 호출) 수
+ * frameTris · frameCalls: 그 장면 한 화면 합계 목표(실기기 renderer.info 로 잰다 — 이 검사기는 파일 하나만 본다).
+ */
+export const SCENE_BUDGET = {
+  main:  { name: '메인 2.5D', mb: 2, tris: 12000, edge: 1024, calls: 4, frameTris: 40000,  frameCalls: 60 }, // props.json 가구 · 캣타워 (한 번 구워 스프라이트로)
+  town:  { name: '탑뷰 마을', mb: 2, tris: 8000,  edge: 1024, calls: 3, frameTris: 120000, frameCalls: 80 }, // 마을 소품 하나 (바닥 · 모양 교체는 자기 tris · mb · calls)
+  pet:   { name: '교감 3D',   mb: 5, tris: 50000, edge: 2048, calls: 8, frameTris: 80000,  frameCalls: 45 }, // 털색 고양이 한 마리
+  intro: { name: '인트로 3D', mb: 5, tris: 50000, edge: 2048, calls: 8, frameTris: 100000, frameCalls: 55 },
+};
+/** 슬롯 → 장면: town_* 마을 · pet_cat* 교감 · intro 인트로 · 나머지(props.json 가구 · 캣타워, 모르는 이름) 메인(가장 엄격) */
+export const sceneOf = (slot) => { const s = String(slot ?? ''); return s.startsWith('town_') ? 'town' : s.startsWith('pet_cat') ? 'pet' : s === 'intro' ? 'intro' : 'main'; };
+/** 슬롯 하나의 예산: 장면 예산 + 마을 바닥 교체(TOWN_BASE) · 모양 교체(TOWN_SHAPES)의 tris · mb · calls */
+export function slotBudget(slot) {
+  const scene = sceneOf(slot), id = String(slot ?? '').replace(/^town_/, '');
+  const own = scene === 'town' ? TOWN_BASE[id] || TOWN_SHAPES[id] : null;
+  const b = { scene, ...SCENE_BUDGET[scene] };
+  if (own) { for (const k of ['mb', 'tris', 'calls']) if (own[k] != null) b[k] = own[k]; b.kind = TOWN_BASE[id] ? '바닥 교체' : '모양 교체'; }
+  return b;
+}
+export const TOWN_TRIS = SCENE_BUDGET.town.tris; // 마을 소품 하나 권장 삼각형 (한 화면에 소품 36개 + 기본 건물)
+/** 마을 슬롯의 권장 삼각형: 바닥 · 모양 교체 슬롯은 자기 tris, 소품은 TOWN_TRIS */
+export const townTris = (slot) => slotBudget(String(slot).startsWith('town_') ? slot : `town_${slot}`).tris;
+/** 마을 바닥 · 모양 교체 슬롯의 권장 용량(MB). 소품은 null (마을 장면 예산 2 MB) */
+export const townMB = (slot) => { const id = String(slot).replace(/^town_/, ''); return TOWN_BASE[id]?.mb ?? TOWN_SHAPES[id]?.mb ?? null; };
+const MODELS_DIR = fileURLToPath(new URL('../www/assets/models/', import.meta.url));
+/** www/assets/models/props.json 의 props (메인 가구 · 캣타워 · 털색 · 인트로 슬롯 → 파일) */
+export function propsManifest() {
+  try { return JSON.parse(fs.readFileSync(path.join(MODELS_DIR, 'props.json'), 'utf8')).props || {}; } catch { return {}; }
+}
+/** 파일 이름 → 슬롯: SLOT_FILES, 없으면 props.json 에 그 파일로 등록된 id (캣타워 등 메인 소품). 모르면 null */
+export function slotOfFile(file) {
+  const base = path.basename(file), props = propsManifest();
+  return Object.keys(SLOT_FILES).find((k) => SLOT_FILES[k] === base) || Object.keys(props).find((k) => props[k]?.file === base) || null;
+}
 // 마을 소품 슬롯에서 사람이 눈으로 확인할 것
 export const TOWN_VISUAL_CHECKS = [
   '마을 말투: 둥근 모서리 · 단순한 덩어리 · 마을과 같은 따뜻한 색 (파스텔 톤은 아이콘에만, 사실적 질감 · 글자 · 로고 없음)',
@@ -166,12 +202,13 @@ export function inspectGLB(file, { slot, manifest } = {}) {
   // 반입 불가
   if (buf.length > BUDGET.hardBytes) errors.push(`용량 ${info.mb} MB > 10 MB (CI 가 막는다): 감축 + meshopt 압축본을 다시 만든다`);
   if (tris > BUDGET.trisHard) errors.push(`삼각형 ${info.tris.toLocaleString()} > ${BUDGET.trisHard.toLocaleString()}: 폰에서 돌릴 수 없다 (${String(slot || '').startsWith('town_')
-    ? `Tripo 원본 그대로다: 리토폴로지로 ${townTris(slot).toLocaleString()}면 이하 · 텍스처 1024 · meshopt 압축본을 다시 받는다, 원본은 저장소 밖(Drive)에 둔다`
+    ? `Tripo 원본 그대로다: 리토폴로지로 ${townTris(slot).toLocaleString()}면(삼각형) 이하 = 쿼드 ${Math.floor(townTris(slot) / 2).toLocaleString()} 이하 · 텍스처 1024 · meshopt 압축본을 다시 받는다, 원본은 저장소 밖(Drive)에 둔다`
     : 'Tripo 스마트 메시 · 감축본 필요'})`);
   for (const e of info.required) if (!SUPPORTED_EXT.has(e)) errors.push(`읽을 수 없는 필수 확장 ${e}${e === 'KHR_draco_mesh_compression' ? ' (Draco 대신 meshopt 로 압축)' : ''}`);
   for (const e of (g.images || []).filter((i) => i.uri && !i.uri.startsWith('data:'))) errors.push(`외부 텍스처 파일 참조 ${e.uri}: 한 파일(GLB)에 넣어서 내보낸다`);
-  if (slot && !SLOT_FILES[slot]) errors.push(`알 수 없는 슬롯 ${slot} (${Object.keys(SLOT_FILES).join(' · ')})`);
-  else if (slot && info.file !== SLOT_FILES[slot]) errors.push(`파일명은 ${SLOT_FILES[slot]} 여야 한다 (지금 ${info.file})`);
+  const slotFile = slot ? SLOT_FILES[slot] ?? propsManifest()[slot]?.file : null; // props.json 의 메인 소품(캣타워 등)도 슬롯
+  if (slot && !slotFile) errors.push(`알 수 없는 슬롯 ${slot} (${Object.keys(SLOT_FILES).join(' · ')} · props.json 의 메인 소품)`);
+  else if (slot && info.file !== slotFile) errors.push(`파일명은 ${slotFile} 여야 한다 (지금 ${info.file})`);
 
   // 재질: 금속 · 광택 (쇠맛 금지, 매끈한 무광). glTF 기본값은 metallic 1 · roughness 1 이다
   const mats = (g.materials || []).map((m, i) => {
@@ -192,7 +229,8 @@ export function inspectGLB(file, { slot, manifest } = {}) {
     if (m.emissive) warnings.push(`재질 ${m.name}: 발광(emissive) — 낮밤 조명과 따로 논다`);
   }
   const town = slot?.startsWith('town_');
-  if (slot) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
+  const mainProp = slot && sceneOf(slot) === 'main'; // props.json 가구 · 캣타워: 리깅 · 고양이 눈 검수 대상이 아니다 (검수는 docs/3D_PROPS.md "소품 검수")
+  if (slot && !mainProp) info.visualChecks = town ? TOWN_VISUAL_CHECKS : VISUAL_CHECKS;
   if (town) { // 반입 문지기(게임 로더와 같은 함수): 탈락 · 재생성본 검수 통과 기록 전이면 막는다
     const man = manifest || townManifest(), id = slot.replace(/^town_/, ''), block = townIntakeBlock(man, id), re = man.recheck?.[id];
     if (block && man.rejected?.[id]) errors.push(`탈락한 슬롯 ${slot}: ${man.rejected[id]} — 다시 만든 모델은 www/assets/models/town.json 의 rejected 에서 recheck 로 옮기고(판 번호 · 예전 탈락 이유), 소품 검수를 통과하면 passed 를 적은 뒤 반입`);
@@ -201,20 +239,24 @@ export function inspectGLB(file, { slot, manifest } = {}) {
   }
   info.islands = meshIslands(g, bin);
   if (town && info.islands.small) warnings.push(`떨어진 작은 조각 ${info.islands.small}개 (삼각형 ${info.islands.smallTris.toLocaleString()} / ${info.islands.tris.toLocaleString()}): 몸통에 붙었는지 눈으로 확인 — 떠 있거나 빠진 조각(예: 벤치 발바닥)은 붙이거나 지우고 다시 받는다`);
-  if (town && tris > townTris(slot) && tris <= BUDGET.trisHard) warnings.push(`삼각형 ${tris.toLocaleString()}: 이 마을 슬롯은 ${townTris(slot).toLocaleString()} 이하 권장`);
   // 부드러운 메시 · 3D 프린터 느낌: 법선이 없으면 면마다 각져 보이고, 텍스처 · 꼭짓점 색이 없으면 단색 플라스틱 덩어리(출력물)처럼 보인다
   if (town && prims && normals < prims) warnings.push(`법선(NORMAL) 없는 프리미티브 ${prims - normals}/${prims}: 면이 각지게 보인다 — 부드러운 법선(smooth normals)으로 다시 내보낸다`);
   if (town && prims && !textures.length && !vcolors) warnings.push('텍스처 · 꼭짓점 색 없음: 단색 플라스틱 덩어리(3D 프린터 출력물) 느낌 — Tripo 텍스처 포함으로 다시 내보낸다');
-  if (town && townMB(slot) && buf.length > townMB(slot) * MB && buf.length <= BUDGET.hardBytes) warnings.push(`용량 ${info.mb} MB: 이 마을 슬롯은 ${townMB(slot)} MB 이하 권장 (텍스처 1024 + meshopt)`);
   if (!/^[a-z0-9_]+\.glb$/.test(info.file)) errors.push('파일명은 소문자 snake_case (공백 · 한글 · 대문자 금지)');
 
-  // 경고 (권장)
-  if (buf.length <= BUDGET.hardBytes && buf.length > BUDGET.bytes) warnings.push(`용량 ${info.mb} MB: 5 MB 이하 권장`);
-  if (tris <= BUDGET.trisHard && tris > BUDGET.tris) warnings.push(`삼각형 ${info.tris.toLocaleString()}: ${BUDGET.tris.toLocaleString()} 이하 권장`);
-  for (const t of textures) if (t.size && Math.max(...t.size) > BUDGET.texture) warnings.push(`텍스처 ${t.size.join('×')}: 한 변 ${BUDGET.texture} 이하 (1024 권장)`);
+  // 모바일 에셋 예산 (장면별 한 모델 상한 SCENE_BUDGET, docs/3D_PROPS.md "모바일 에셋 예산") — 넘으면 경고. 10 MB · 30만 삼각형은 위에서 반입 불가
+  const bslot = slot || slotOfFile(file), bud = slotBudget(bslot), label = `${bud.name}${bud.kind ? ` ${bud.kind}` : ''} 예산`, over = [];
+  info.budget = { slot: bslot || null, ...bud };
+  if (!bslot) warnings.push('슬롯을 몰라 가장 엄격한 메인 2.5D 예산으로 봤다 — 반입할 슬롯을 --slot 으로 주고 다시 검사');
+  if (buf.length <= BUDGET.hardBytes && buf.length > bud.mb * MB) over.push(`용량 ${info.mb} MB: ${label} ${bud.mb} MB 이하 권장 (텍스처 ${bud.edge} + meshopt)`);
+  if (tris <= BUDGET.trisHard && tris > bud.tris) over.push(`삼각형 ${info.tris.toLocaleString()}: ${label} ${bud.tris.toLocaleString()} 이하 권장${bud.scene === 'town' ? ` (Tripo 리토폴로지는 쿼드 ${Math.floor(bud.tris / 2).toLocaleString()} 이하 — 쿼드 하나 = 삼각형 둘)` : ''}`);
+  if (prims > bud.calls) over.push(`프리미티브 ${prims}개: ${label} ${bud.calls}개 이하 권장 (재질 · 메시를 합쳐 그리기 호출을 줄인다)`);
+  for (const t of textures) if (t.size && Math.max(...t.size) > bud.edge) over.push(`텍스처 ${t.size.join('×')}: ${label} 한 변 ${bud.edge} 이하`);
+  info.budgetWarnings = over;
+  warnings.push(...over);
   if (slot === 'intro') { // 인트로는 쓰다듬지 않는다: 클립 하나(손 흔들기 · 대기)면 충분
     if (!info.animations.length) warnings.push('클립 없음: 고양이는 가만히 있고 카메라만 움직인다 (Wave · Idle 클립 권장, props.json 의 clip 으로 지정)');
-  } else if (town) { /* 마을 소품 · 바닥은 리깅이 필요 없다 */ } else if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
+  } else if (town || mainProp) { /* 마을 소품 · 바닥 · 메인 가구는 리깅이 필요 없다 */ } else if (!info.skins) warnings.push('리깅(skin) 없음: 쓰다듬기 반응(머리 · 귀 · 꼬리)이 몸 전체 흔들림으로만 보인다');
   else {
     if (!bones.head) warnings.push('머리 본을 못 찾음: props.json 의 bones.head 로 이름을 지정');
     if (!bones.earL || !bones.earR) warnings.push('귀 본(L/R)을 못 찾음: 귀 눕힘 반응이 빠진다 (bones.earL / earR 로 지정 가능)');
@@ -224,7 +266,34 @@ export function inspectGLB(file, { slot, manifest } = {}) {
   return { info, errors, warnings };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * 저장소 GLB 전부(www/assets/models/*.glb)를 슬롯을 찾아 검사한다 → [{ file, slot, info, errors, warnings }]
+ * npm test 가 `--all` 로 돌려 예산표를 찍고, GitHub Actions 에서는 예산 초과를 ::warning 줄(PR 화면 경고)로 낸다.
+ */
+export function scanModels(dir = MODELS_DIR) {
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.glb')).sort().map((f) => {
+    const slot = slotOfFile(f), r = inspectGLB(path.join(dir, f), slot ? { slot } : {});
+    return { file: f, slot, ...r };
+  });
+}
+const ghEsc = (m) => String(m).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--all')) {
+  const gh = process.env.GITHUB_ACTIONS === 'true', rel = (f) => `www/assets/models/${f}`, rows = scanModels();
+  let nErr = 0, nWarn = 0;
+  console.log(`모바일 에셋 예산 — www/assets/models/*.glb ${rows.length}개 (장면별 한 모델 상한, 넘으면 경고 · 10 MB/30만 삼각형은 반입 불가)`);
+  for (const r of rows) {
+    const i = r.info, b = i.budget || {}, edge = Math.max(0, ...(i.textures || []).map((t) => (t.size ? Math.max(...t.size) : 0)));
+    console.log(`  ${r.file} · 슬롯 ${r.slot || '?'} · ${b.name}${b.kind ? ` ${b.kind}` : ''}: ${i.mb}/${b.mb} MB · 삼각형 ${i.tris?.toLocaleString()}/${b.tris?.toLocaleString()} · 프리미티브 ${i.primitives}/${b.calls} · 텍스처 ${edge || '-'}/${b.edge}`);
+    if (!r.slot) { nWarn++; console.log(gh ? `::warning file=${rel(r.file)},title=모바일 에셋 예산::${ghEsc(`${r.file}: 슬롯에 없는 GLB — www/assets/models/props.json · town.json 에 등록하거나 지운다`)}` : '    ! 슬롯에 없는 GLB'); }
+    for (const e of r.errors) { nErr++; console.log(gh ? `::error file=${rel(r.file)},title=GLB 반입 불가::${ghEsc(`${r.file}: ${e}`)}` : `    ✗ ${e}`); }
+    for (const w of i.budgetWarnings || []) { nWarn++; console.log(gh ? `::warning file=${rel(r.file)},title=모바일 에셋 예산::${ghEsc(`${r.file}: ${w}`)}` : `    ! ${w}`); }
+  }
+  console.log(`${nErr ? 'FAIL' : 'PASS'} 반입 불가 ${nErr} · 예산 경고 ${nWarn}${nWarn ? ' (막지 않음, 감축본으로 바꾸면 사라진다)' : ''}`);
+  process.exit(nErr ? 1 : 0);
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && !process.argv.includes('--all')) {
   const args = process.argv.slice(2), json = args.includes('--json');
   const si = args.indexOf('--slot'), slot = si >= 0 ? args[si + 1] : undefined;
   const file = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--slot');

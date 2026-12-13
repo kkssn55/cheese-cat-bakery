@@ -80,7 +80,7 @@ export const ZONE_STAGES = {
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
     { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield'], hint: '놀이를 한 번 하면 모래 놀이터와 꽃밭이 생겨요' },
-    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat'],    hint: '놀이를 5번 하면 연못에 오리배가 떠요' },
+    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌이 놓여요' },
     { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓여요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
@@ -126,6 +126,7 @@ export const TOWN_PROPS = {
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
   park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-14.1, 8.1],  rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
   park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
+  park_paw_stones:    { zone: 'park',    name: '발바닥 디딤돌',  at: [-8.2, 15.2],  rot: 0, mount: 'ground', foot: [2.2, 0.8], h: 0.15 }, // 연못 동쪽 가, 고양이 발바닥 모양 돌 4개 (Tripo 12-14 03:11 리토폴로지 대기)
   park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
   park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
@@ -142,13 +143,13 @@ export const townPropFile = (id) => `town_${id}.glb`;
  * 구역 소품(TOWN_PROPS)과 달리 단계가 올라 생기지 않는다. stage: 그 구역 단계가 이 값 이상이면 보인다(-1 = 구역이 잠겨 있어도, 마을이 늘 그리는 건물).
  * 3D 슬롯 이름 · 파일은 소품과 같은 규칙(town_<id>). GLB 가 없거나 깨지면 game/town_props.js buildTownBase() 가 null
  * → 마을이 원래 코드 도형(replaces, 폴백 도형)을 그대로 그린다. foot · h: 원래 코드 도형이 차지하던 자리(앞 = +Z, 큰길 쪽).
- * tris · mb: 이 슬롯의 권장 삼각형 · 용량 상한(소품 8,000 · 5 MB 대신). 한 파일 10 MB 를 넘으면 CI 가 막는다.
+ * tris · mb · calls: 이 슬롯의 권장 삼각형 · 용량(MB) · 프리미티브 상한(마을 소품 예산 8,000 · 2 MB · 3 대신, tools/check_glb.mjs SCENE_BUDGET). 한 파일 10 MB 를 넘으면 CI 가 막는다.
  * glbProps: 이 바닥 교체가 GLB 일 때만 자리를 바꾸는 소품 { id: { at?, dy? } } — 코드 건물 벽에 맞춘 소품이 GLB 정면을 파고들지 않게.
  *   dy 는 코드 도형 · GLB 모두 마지막 높이에 더한다. GLB 가 없으면(코드 건물) 원래 자리 그대로.
  */
 export const TOWN_BASE = {
   farm_wheat:      { zone: 'farm',   stage: 0,  name: '밀밭 플롯',       at: [-27.5, -9.0],  rot: 0, mount: 'ground', foot: [6.2, 7.7], h: 0.9, tris: 12000, mb: 2, replaces: '재료 농장 밀밭 6줄 (ui/town.js 코드 도형)' },
-  bakery_building: { zone: 'bakery', stage: -1, name: '베이커리 건물 외관', at: [-9.5, -8.95], rot: 0, mount: 'ground', foot: [9.8, 7.3], h: 6.6, tris: 20000, mb: 3, replaces: '베이커리 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 (ui/town.js 코드 도형)',
+  bakery_building: { zone: 'bakery', stage: -1, name: '베이커리 건물 외관', at: [-9.5, -8.95], rot: 0, mount: 'ground', foot: [9.8, 7.3], h: 6.6, tris: 20000, mb: 3, calls: 5, replaces: '베이커리 벽 · 지붕 · 굴뚝 · 차양 · 문 · 창 · 간판 (ui/town.js 코드 도형)',
     // Tripo 베이커리 건물(12-14 반입)은 높이 6.6 에 맞춰 6.5 × 6.3 으로 줄고 정면이 z -5.82 까지 나온다 → 창가 꽃 상자(벽에 거는 높이 0.55)가
     // 오른쪽 앞 모서리를 파고들어서, GLB 일 때는 돌 기단 앞 땅 위 화단으로 내린다
     glbProps: { bakery_flowerbox: { at: [-9.5, -5.55], dy: -0.55 } } },
@@ -156,9 +157,21 @@ export const TOWN_BASE = {
   // 상점가가 1단계(노점이 선 거리)가 되면 우유 가게로 바꾼다. 앞은 전구 줄(z -5.65~)에서 0.05 비운다. 양옆 꽃집 · 젤리 가게 피라미드 지붕
   // (실제 바닥 x 19.89~23.71 · 27.29~31.11)과는 0.04 씩 띄움
   shops_milk_shop: { zone: 'shops',  stage: 1,  name: '우유 가게',       at: [25.5, -8.15],  rot: 0, mount: 'ground', foot: [3.5, 4.9], h: 5.3, tris: 12000, mb: 2, replaces: '상점가 가운데 잡화점 벽 · 지붕 · 차양 · 문 · 간판 (ui/town.js 코드 도형, 꽃집 · 젤리 가게는 그대로)' },
-  plaza_fountain:  { zone: 'plaza',  stage: -1, name: '마을 분수',       at: [12.5, -7.5],   rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
+  plaza_fountain:  { zone: 'plaza',  stage: -1, name: '마을 분수',       at: [12.5, -7.5],   rot: 0, mount: 'ground', foot: [4.8, 4.8], h: 2.8, tris: 10000, mb: 2, calls: 4, replaces: '분수 수반 · 물 · 기둥 · 접시 · 물줄기 (ui/town.js 코드 도형, 광장 바닥 · 가로등 · 벤치는 그대로)' },
 };
 /** 지금 보여야 하는 바닥 교체 슬롯 (구역이 열려 있고 그 단계 이상) */
+/**
+ * 마을 모양 교체 슬롯: 마을(ui/town.js)이 같은 코드 도형을 여러 군데 되풀이해 그리는 것(가로수 · 광장 가로등)을 GLB 하나로 바꾼다.
+ * 구역 단계와 상관없이 늘 보인다. GLB 하나를 자리마다 복제(도형 · 재질 공유)해 놓으므로 한 개 예산이 소품(8,000)보다 작다:
+ * count × tris 가 탑뷰 마을 화면 예산(12만 삼각형, docs/3D_PROPS.md "모바일 에셋 예산") 안에서 소품 · 건물 몫을 남겨야 한다.
+ * foot · h: 크기 1 일 때 코드 도형이 차지하는 자리(마을이 넘기는 s 만큼 같은 비율로 키운다). count: 마을이 그리는 개수(e8c4f24 + 6.4 수정 뒤).
+ * GLB 가 없거나 깨지면 layer.shape() 가 null → 마을이 원래 코드 도형을 그린다(merge-checklist 6.3 열한 · 열두 번째).
+ */
+export const TOWN_SHAPES = {
+  street_tree:      { name: '마을 가로수', foot: [2.1, 2.1], h: 2.6,  count: 21, tris: 2000, mb: 1, calls: 2, replaces: 'ui/town.js tree() 코드 나무 — 줄기 상자 + 공 모양 잎(지름 2.1 · 높이 2.6 × s). 광장 2 · 상점가 2 · 농장 2 · 정류장 2 · 공원 7 · 이웃 마을 6그루, 둘레 숲(InstancedMesh)은 코드 그대로' },
+  plaza_bread_lamp: { name: '빵 가로등',   foot: [0.5, 0.5], h: 2.75, count: 5,  tris: 2000, mb: 1, calls: 2, replaces: '광장 분수 둘레 가로등 — 기둥(높이 2.4) + 불빛 공(y 2.5). 6개 중 광장 입구 1개는 6.4 수정 1 로 빠져 5개' },
+};
+
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
 
 /** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */

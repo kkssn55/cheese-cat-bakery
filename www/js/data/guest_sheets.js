@@ -1,7 +1,7 @@
-// 손님 파츠 시트(Gemini 27~53) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~53)".
+// 손님 파츠 시트(Gemini 27~54) 반입 슬롯. 파일 규칙 · 검수 기준은 docs/3D_PROPS.md "손님 파츠 시트 (27~54)".
 // 그림은 assets/img/guests/guests.json 의 ready 목록에 적힌 손님만 읽는다(game/guest_art.js). 목록에 없거나 못 읽으면
 // 새 손님(토끼 말고 전부)은 가게에 오지 않고, 토끼는 지금 그림(art.js makeCritter) 그대로다.
-// 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린은 생성 중이라 슬롯만 먼저 둔다.
+// 32번은 어떤 동물인지 확인되지 않아 비워 둔다(docs/3D_PROPS.md). 37 양 · 42 기린 · 54 쿼카는 생성 중이라 슬롯만 먼저 둔다.
 // 손님은 분위기 연출만 한다: 주문 · 말풍선 압박 없이 둘러보다 빵 하나 들고 나간다(world.js). 도감 첫 등록 젤리는 기존 손님과 같다.
 import { TOWN_ZONE_IDS, zoneStage } from './town_content.js';
 
@@ -41,6 +41,8 @@ export const GUEST_SHEETS = [
   { sheet: 52, id: 'meerkat',      name: '미어캣',     hint: '손님을 열 종류 맞이하면',        cond: (S) => Object.keys(S.dex || {}).length >= 10 },
   // 53: 마을 구역 성장과 묶은 첫 손님. 느긋한 카피바라는 마을이 자라 쉴 곳이 생기면 놀러 온다
   { sheet: 53, id: 'capybara',     name: '카피바라',   hint: '마을 구역 세 곳을 2단계까지 키우면', cond: (S) => grownZones(S, 2) >= 3 },
+  // 54: 마을 손님 둘째. 잘 웃는 쿼카는 마을 구역 하나가 끝까지(3단계) 자라면 구경 온다 — 카피바라(2단계 세 곳)와 다른 문턱
+  { sheet: 54, id: 'quokka',       name: '쿼카',       hint: '마을 구역 한 곳을 끝까지 키우면',  cond: (S) => grownZones(S, 3) >= 1 },
 ];
 export const GUEST_SHEET_BY_ID = Object.fromEntries(GUEST_SHEETS.map((g) => [g.id, g]));
 

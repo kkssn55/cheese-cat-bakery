@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS, townRejected, townRecheck } from './check_glb.mjs';
+import { spawnSync } from 'node:child_process';
+import { inspectGLB, SLOT_FILES, townTris, townMB, TOWN_TRIS, TOWN_VISUAL_CHECKS, townRejected, townRecheck, SCENE_BUDGET, slotBudget, sceneOf, slotOfFile, scanModels } from './check_glb.mjs';
+import { TOWN_SHAPES } from '../www/js/data/town_content.js';
 
 const fixture = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures/meshopt_test.glb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-'));
@@ -222,6 +224,88 @@ test('Tripo 원본(리토폴로지 전) 잼 가판 · 과일 가판 · 우유 �
     assert.ok(note.includes(faces.toLocaleString()) && note.includes(`${mb} MB`) && note.includes('시각 검수 합격') && note.includes('리토폴로지'), `${id}: town.json 반입 상태에 크기 · 면수 · 합격 · 리토폴로지 전제`);
     assert.ok(!town.ready.includes(id), `${id}: 원본은 ready 에 없다`);
   }
-  assert.ok(town._upload.includes('뷰어') && town._upload.includes('막힘'), 'Drive 폴더 업로드 막힘 기록');
-  assert.ok(town._pending.village_street_trees.includes('생성 중'), '마을 가로수 생성 중 기록');
+  assert.ok(town._upload.includes('활성') && town._upload.includes('해소'), 'Drive 폴더: 12-14 03:11 로그인 복구 뒤 업로드 메뉴 활성 (02:30 뷰어 막힘 해소)');
+  assert.ok(town._pending.tripo_retopo.includes('15,806') && town._pending.tripo_retopo.includes('승인 대기'), '리토폴로지 승인 대기 · 크레딧 기록');
+});
+
+// Codex PR #44 (codex/mobile-asset-budget d86fe61) docs/mobile-asset-budget/budget.json 의 값 — 이 브랜치에는 없는 파일이라 숫자를 옮겨 둔다
+const PR44 = {
+  hardBytes: 10485760, hardTriangles: 300000,
+  scenes: { main: { modelMiB: 2, triangles: 12000, edge: 1024, calls: 4, frameTriangles: 40000, frameCalls: 60 },
+    town: { modelMiB: 2, triangles: 8000, edge: 1024, calls: 3, frameTriangles: 120000, frameCalls: 80 },
+    pet: { modelMiB: 5, triangles: 50000, edge: 2048, calls: 8, frameTriangles: 80000, frameCalls: 45 },
+    intro: { modelMiB: 5, triangles: 50000, edge: 2048, calls: 8, frameTriangles: 100000, frameCalls: 55 } },
+  overrides: { town_farm_wheat: { triangles: 12000 }, town_bakery_building: { modelMiB: 3, triangles: 20000, calls: 5 }, town_plaza_fountain: { triangles: 10000, calls: 4 } },
+  main: ['pantry', 'oven', 'shelf', 'counter', 'cattower', 'cat_cheese', 'cat_milk', 'cat_choco', 'cat_calico'],
+  pet: ['pet_cat', 'pet_cat_milk', 'pet_cat_calico', 'pet_cat_choco', 'pet_cat_grey'],
+};
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+
+test('모바일 에셋 예산(Codex PR #44): 장면별 한 모델 상한이 PR #44 와 같고, 바닥 · 모양 교체는 자기 상한', () => {
+  const fromCodex = (b) => ({ mb: b.modelMiB, tris: b.triangles, edge: b.edge, calls: b.calls, frameTris: b.frameTriangles, frameCalls: b.frameCalls });
+  const file = path.join(ROOT, 'docs/mobile-asset-budget/budget.json'); // #44 가 main 에 머지돼 이 브랜치로 들어오면 그 파일과도 맞춘다
+  for (const src of [PR44, ...(fs.existsSync(file) ? [JSON.parse(fs.readFileSync(file, 'utf8'))] : [])]) {
+    for (const [k, b] of Object.entries(src.scenes)) { const { name, ...mine } = SCENE_BUDGET[k]; assert.ok(name); assert.deepEqual(mine, fromCodex(b), `장면 ${k}`); }
+    for (const [slot, o] of Object.entries(src.overrides)) {
+      const b = slotBudget(slot);
+      if (o.modelMiB) assert.equal(b.mb, o.modelMiB, `${slot} MiB`); if (o.triangles) assert.equal(b.tris, o.triangles, `${slot} 삼각형`); if (o.calls) assert.equal(b.calls, o.calls, `${slot} 호출`);
+    }
+    for (const id of src.main) assert.equal(sceneOf(id), 'main'); for (const id of src.pet) assert.equal(sceneOf(id), 'pet');
+    assert.equal(src.hardBytes, 10 * 1024 * 1024); assert.equal(src.hardTriangles, 300000);
+  }
+  assert.deepEqual(slotBudget('town_farm_hay'), { scene: 'town', ...SCENE_BUDGET.town }, '마을 소품 = 8,000 · 2 MB · 3 호출 · 1024');
+  assert.equal(slotBudget('town_shops_milk_shop').tris, 12000); assert.equal(slotBudget('town_shops_milk_shop').kind, '바닥 교체');
+  assert.deepEqual([slotBudget('town_street_tree').tris, slotBudget('town_street_tree').mb, slotBudget('town_street_tree').kind], [2000, 1, '모양 교체']);
+  assert.equal(sceneOf(undefined), 'main', '슬롯을 모르면 가장 엄격한 메인 예산 (PR #44)'); assert.equal(sceneOf('intro'), 'intro');
+  assert.equal(slotOfFile('cattower.glb'), 'cattower', 'props.json 메인 소품'); assert.equal(slotOfFile('pet_cat.glb'), 'pet_cat'); assert.equal(slotOfFile('x.glb'), null);
+  // 모양 교체: 되풀이 수 × 한 개 상한이 마을 화면 예산(12만)의 절반을 넘지 않는다 (소품 · 건물 몫)
+  const shapes = Object.values(TOWN_SHAPES).reduce((n, d) => n + d.count * d.tris, 0);
+  assert.ok(shapes <= SCENE_BUDGET.town.frameTris / 2, `가로수 · 빵 가로등 합 ${shapes}`);
+});
+
+test('모바일 에셋 예산: 넘으면 경고만(막지 않음), 10 MB · 30만 삼각형은 그대로 반입 불가, 저장소 합격 GLB 3종은 안 깨진다', () => {
+  const mat = [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }];
+  // Tripo 리토폴로지 쿼드 10,000 = 삼각형 20,000 → 마을 소품(디딤돌) 예산 8,000 초과 경고 · 쿼드 4,000 안내, 막지는 않는다
+  const q10k = inspectGLB(glb('town_park_paw_stones.glb', { accessors: [{ bufferView: 0, componentType: 5126, count: 20000 * 3, type: 'VEC3' }], materials: mat }), { slot: 'town_park_paw_stones' });
+  assert.deepEqual(q10k.errors, []);
+  assert.ok(q10k.info.budgetWarnings.some((w) => w.includes('20,000') && w.includes('8,000') && w.includes('쿼드 4,000')), q10k.warnings.join(' / '));
+  const tree = inspectGLB(glb('town_street_tree.glb', { accessors: [{ bufferView: 0, componentType: 5126, count: 20000 * 3, type: 'VEC3' }], materials: mat }), { slot: 'town_street_tree' });
+  assert.ok(tree.info.budgetWarnings.some((w) => w.includes('모양 교체 예산 2,000') && w.includes('쿼드 1,000')), tree.warnings.join(' / '));
+  // 프리미티브 4개 = 마을 소품 호출 3 초과
+  const prims = inspectGLB(glb('town_farm_hay.glb', { meshes: [{ primitives: [0, 1, 2, 3].map(() => ({ attributes: { POSITION: 0 }, material: 0 })) }], materials: mat }), { slot: 'town_farm_hay' });
+  assert.ok(prims.info.budgetWarnings.some((w) => w.includes('프리미티브 4개') && w.includes('3개 이하')), prims.warnings.join(' / '));
+  // 메인 가구는 2 MB, 교감은 5 MB
+  const heavy = inspectGLB(glb('cattower.glb', { materials: mat }, 2.2 * 1024 * 1024), { slot: 'cattower' });
+  assert.deepEqual(heavy.errors, []); assert.ok(heavy.info.budgetWarnings.some((w) => w.includes('메인 2.5D 예산 2 MB')));
+  assert.ok(!heavy.warnings.some((w) => w.includes('리깅')), '메인 가구는 리깅 경고 없음');
+  assert.deepEqual(inspectGLB(glb('pet_cat_milk.glb', { materials: mat }, 2.2 * 1024 * 1024), { slot: 'pet_cat_milk' }).info.budgetWarnings, [], '교감 3D 는 5 MB 까지');
+  // 저장소 GLB: 반입 불가 0, 예산 경고는 캣타워 프리미티브(10 > 4) · 치즈 태비 용량(5.46 > 5) 두 건뿐 — 회색 태비 · 베이커리 건물은 예산 안
+  const rows = Object.fromEntries(scanModels().map((r) => [r.file, r]));
+  for (const r of Object.values(rows)) assert.deepEqual(r.errors, [], `${r.file}: ${r.errors.join(' / ')}`);
+  assert.deepEqual(rows['pet_cat_grey.glb'].info.budgetWarnings, []); assert.deepEqual(rows['town_bakery_building.glb'].info.budgetWarnings, []);
+  assert.deepEqual(rows['pet_cat.glb'].info.budgetWarnings.map((w) => w.split(':')[0]), ['용량 5.46 MB']);
+  assert.deepEqual(rows['cattower.glb'].info.budgetWarnings.map((w) => w.split(':')[0]), ['프리미티브 10개']);
+  // CI: npm test 의 `check_glb --all` 이 GitHub Actions 에서 예산 초과를 ::warning 줄로 낸다(종료 0), 반입 불가가 있으면 ::error · 종료 1
+  const ci = spawnSync(process.execPath, [path.join(ROOT, 'tools/check_glb.mjs'), '--all'], { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: 'true' } });
+  assert.equal(ci.status, 0, ci.stdout + ci.stderr);
+  const ann = ci.stdout.split('\n').filter((l) => l.startsWith('::'));
+  assert.deepEqual(ann.map((l) => l.split('::')[1]), ['warning file=www/assets/models/cattower.glb,title=모바일 에셋 예산', 'warning file=www/assets/models/pet_cat.glb,title=모바일 에셋 예산']);
+  assert.match(ci.stdout, /PASS 반입 불가 0 · 예산 경고 2/);
+});
+
+test('Tripo 발바닥 디딤돌 · 마을 가로수 · 빵 가로등(12-14 03:11): 슬롯 · 원본 면 500만대 반입 불가 · 리토폴로지 대기 기록', () => {
+  const RAW = { town_park_paw_stones: 4984440, town_street_tree: 4993102, town_plaza_bread_lamp: 4875088 };
+  const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  for (const [slot, faces] of Object.entries(RAW)) {
+    assert.equal(SLOT_FILES[slot], `${slot}.glb`, `${slot} 슬롯`);
+    const r = inspectGLB(glb(SLOT_FILES[slot], { accessors: [{ bufferView: 0, componentType: 5126, count: faces * 3, type: 'VEC3' }], materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.8 } }] }), { slot });
+    const e = r.errors.find((x) => x.includes('리토폴로지'));
+    assert.ok(e && e.includes(`쿼드 ${Math.floor(townTris(slot) / 2).toLocaleString()}`), `${slot}: 면 ${faces.toLocaleString()} → 반입 불가 + 쿼드 안내 (${e})`);
+    const id = slot.slice(5), note = town._intake[id];
+    assert.ok(note && note.includes(faces.toLocaleString()) && note.includes('시각 검수 합격') && note.includes('리토폴로지') && note.includes('승인 대기') && note.includes('다운로드 없음'), `${id}: 반입 상태 기록`);
+    assert.ok(!town.ready.includes(id), `${id}: ready 에 없음 → 코드 도형 폴백`);
+  }
+  assert.ok(town._intake.park_paw_stones.includes('2,538,156'), '디딤돌 버텍스 수');
+  assert.ok(town._intake.plaza_bread_lamp.includes('front_streetlamp'), '빵 가로등 ≠ 문 앞 마당 가로등 합격본');
+  assert.deepEqual([townTris('town_park_paw_stones'), townTris('town_street_tree'), townTris('town_plaza_bread_lamp')], [8000, 2000, 2000]);
 });

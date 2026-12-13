@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 손님 파츠 시트(27~53) 회귀 테스트 (game/guest_art.js): 파일이 없어도 · 깨져도 지금 손님이 그대로 나오고, 경고는 한 줄인지.
+// 손님 파츠 시트(27~54) 회귀 테스트 (game/guest_art.js): 파일이 없어도 · 깨져도 지금 손님이 그대로 나오고, 경고는 한 줄인지.
 //   node tools/guest_test.mjs
 // 실제 시트 그림은 저장소에 없다. 정상 반입 경로는 테스트 안에서 메모리로 만든 PNG 파츠를 page.route 로 끼워 넣어 확인한다.
 import http from 'node:http';
@@ -63,7 +63,7 @@ async function enterGame(p) {
 }
 
 try {
-  console.log('손님 파츠 시트 (27~53)');
+  console.log('손님 파츠 시트 (27~54)');
 
   // 1) 지금 저장소 상태: ready 가 비어 있음 → 파츠를 하나도 요청하지 않고, 손님 그대로, 경고 0
   {

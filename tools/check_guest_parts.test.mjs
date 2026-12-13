@@ -39,7 +39,7 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우'],
     [33, 'penguin', '펭귄'], [34, 'otter', '수달'], [35, 'deer', '사슴'], [36, 'alpaca', '알파카'], [37, 'sheep', '양'],
     [38, 'koala', '코알라'], [39, 'panda', '판다'], [40, 'raccoon', '너구리'], [41, 'hamster', '햄스터'], [42, 'giraffe', '기린'], [43, 'elephant', '코끼리'], [44, 'wolf', '아기 늑대'], [45, 'baby_otter', '아기 수달'], [46, 'baby_deer', '아기 사슴'], [47, 'baby_penguin', '아기 펭귄'],
-    [48, 'sloth', '나무늘보'], [49, 'baby_alpaca', '아기 알파카'], [50, 'red_panda', '레서판다'], [51, 'hedgehog_mom', '엄마 고슴도치'], [52, 'meerkat', '미어캣'], [53, 'capybara', '카피바라']]);
+    [48, 'sloth', '나무늘보'], [49, 'baby_alpaca', '아기 알파카'], [50, 'red_panda', '레서판다'], [51, 'hedgehog_mom', '엄마 고슴도치'], [52, 'meerkat', '미어캣'], [53, 'capybara', '카피바라'], [54, 'quokka', '쿼카']]);
   assert.ok(!GUEST_SHEETS.some((g) => g.sheet === 32), '32번은 동물이 정해지기 전까지 슬롯 없음');
   assert.equal(new Set(GUEST_SHEETS.map((g) => g.id)).size, GUEST_SHEETS.length, 'id 가 겹치지 않는다');
   assert.equal(GUEST_SHEETS.find((g) => g.id === 'rabbit').replaces, 'bunny');
@@ -85,11 +85,19 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, goal: { i: 8 } }), {}), true, '베이커리 · 문 앞 마당 · 별관(목표 8 에서 열림)');
   assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, stations: { pantry: 6 } }), {}), true, '베이커리 · 문 앞 마당 · 농장');
   assert.equal(by.capybara.cond(V({ goal: undefined, stations: undefined }), {}), false, '예전 세이브(goal · stations 없음)도 안전');
+  // 54 쿼카: 마을 구역 하나가 끝까지(3단계). 가게 5단계(베이커리 3) · 꾸민 가구 9(문 앞 마당 3) · 별관 3단계는 별관이 열려 있어야
+  const decor9 = Object.fromEntries([...Array(9)].map((_, i) => ['d' + i, true]));
+  assert.equal(by.quokka.cond(V({ shopLv: 3, decor: decor6, goal: { i: 8 } }), {}), false, '카피바라 조건(2단계 세 곳)만으로는 아직');
+  assert.equal(by.quokka.cond(V({ shopLv: 4 }), {}), false, '가게 4단계: 베이커리 2단계 · 별관은 잠김');
+  assert.equal(by.quokka.cond(V({ shopLv: 4, goal: { i: 8 } }), {}), true, '별관(가게 4단계 = 3층)이 열려 있으면 다 자람');
+  assert.equal(by.quokka.cond(V({ shopLv: 5 }), {}), true, '치즈냥 본점(베이커리 3단계)');
+  assert.equal(by.quokka.cond(V({ decor: decor9 }), {}), true, '꽃 아치 마당(문 앞 마당 3단계)');
+  assert.equal(by.quokka.cond(V({ goal: undefined, stations: undefined, decor: undefined }), {}), false, '예전 세이브도 안전');
   // 49 · 51 은 36 알파카 · 28 아기 고슴도치와 다른 손님: id · 이름이 다르다
   assert.ok(by.alpaca && by.baby_alpaca && by.alpaca.name !== by.baby_alpaca.name && by.hedgehog.name !== by.hedgehog_mom.name);
-  // 38~53 은 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
+  // 38~54 은 진행해야 열린다: 새 게임 세이브에서는 하나도 안 열림 (28 고슴도치는 청결 100 으로 시작해 처음부터 올 수 있다 — 기존 설계)
   const fresh = JSON.parse(JSON.stringify({ stats: { visits: 0, rush: 0, pets: 0, cleans: 0, earned: 0, sold: 0 }, care: { clean: 100 }, decor: {}, staff: { milk: false }, shopLv: 1, tower: false, daily: { streak: 0 }, breads: { cheese_bread: { unlocked: true }, croissant: { unlocked: false } } }));
-  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~53 은 새 게임에서 바로 열리지 않는다');
+  assert.deepEqual(GUEST_SHEETS.filter((g) => g.sheet >= 38 && g.cond(fresh, { night: false })).map((g) => g.id), [], '38~54 는 새 게임에서 바로 열리지 않는다');
   // 해금 조건이 손님끼리 겹치지 않는다: 안내 문구가 모두 다르고, 같은 진행 값이면 문턱이 다르다
   const hints = [...GUEST_SHEETS.filter((g) => g.hint).map((g) => g.hint), ...CUSTOMERS.filter((c) => c.hint && c.cond).map((c) => c.hint)];
   assert.equal(new Set(hints).size, hints.length, '해금 안내가 겹친다: ' + hints.filter((h, i) => hints.indexOf(h) !== i));
@@ -110,7 +118,9 @@ test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스�
   assert.match(doc, /\| 32 \| \(확인 필요\)/, '문서에 32번 보류 행');
   assert.ok(doc.includes('작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭 · 한 파일 10 MB 이하'), '문서에 반입 전제 네 가지');
   assert.match(doc, /\| 42 \| 기린 \| `giraffe` \|.*\| 생성 중 \|/, '42 기린은 생성 중');
-  for (const n of [48, 49, 50, 51, 52, 53]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*\\| 슬롯만 \\(시트 전달 전\\) \\|`), `${n} 은 슬롯만(실제 시트 없음)`);
+  for (const n of [48, 49, 50, 51, 52]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*\\| 슬롯만 \\(시트 전달 전\\) \\|`), `${n} 은 슬롯만(실제 시트 없음)`);
+  assert.match(doc, /\| 53 \| 카피바라 \| `capybara` \|.*\| 작은 점눈 합격 · 다운로드 시작/, '53 카피바라: Gemini 작은 점눈 합격 · 다운로드 시작(반입 전)');
+  assert.match(doc, /\| 54 \| 쿼카 \| `quokka` \|.*\| 생성 중/, '54 쿼카는 생성 중');
   for (const n of [38, 39, 40, 41, 43, 44, 45, 46, 47]) assert.match(doc, new RegExp(`\\| ${n} \\| [^|]+ \\| \`[a-z_]+\` \\|.*작은 점눈 합격`), `${n} 은 작은 점눈 합격으로 기록`);
 });
 

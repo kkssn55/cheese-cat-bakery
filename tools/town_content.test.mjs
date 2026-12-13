@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   TOWN_ZONE_IDS, ZONE_RECT, ZONE_UNLOCK, ZONE_METRICS, ZONE_STAGES, TOWN_PROPS, townPropSlot, townPropFile,
-  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase,
+  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES,
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
@@ -167,7 +167,7 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
   assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
   assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart'], '꽃수레: rev 1 큰 타원 눈 탈락 → 재생성본 rev 2 검수 대기');
   assert.equal(manifest.recheck.shops_flower_cart.passed, '', '검수 통과 기록 전 → 로더 · check_glb 가 막는다');
-  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id], `${id} 는 마을 슬롯`);
+  for (const id of [...Object.keys(manifest.rejected), ...Object.keys(manifest.recheck), ...Object.keys(manifest._intake)]) assert.ok(TOWN_PROPS[id] || TOWN_BASE[id] || TOWN_SHAPES[id], `${id} 는 마을 슬롯`);
   assert.ok(manifest._intake.front_bench.includes('발바닥'), '나무 벤치 결함(분리된 발바닥 조각) 기록');
   // 12-14 신규 Tripo GLB 4종: 고양이 우물 · 빵 가판대 · 꽃수레(재생성) · 빵 간판(→ 지붕 빵 간판)
   for (const id of ['homes_cat_well', 'shops_bread_stand', 'shops_flower_cart', 'bakery_roof_bread']) {
@@ -316,7 +316,31 @@ test('동선 겹침 0: 손님 · 내 고양이 · 수레가 걷는 길(차선 �
   const hits = [];
   for (const [id, box] of solids) for (const [w, wb] of walk) if (overlap(box, wb)) hits.push(`${id} ↔ ${w}`);
   assert.deepEqual(hits, [], '동선에 걸림:\n' + hits.join('\n'));
-  assert.equal(solids.length, 31 + 2 + 4, '땅 · 물 위 소품 31(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 를 모두 검사했다');
+  assert.equal(solids.length, 32 + 2 + 4, '땅 · 물 위 소품 32(꽃길 · 꽃 아치는 두 조각) + 바닥 교체 4 를 모두 검사했다');
+});
+
+test('Tripo 12-14 03:11: 발바닥 디딤돌(공원 2단계 소품) · 모양 교체 가로수 · 빵 가로등(마을 코드 도형 자리 그대로)', () => {
+  // 디딤돌: 놀이 5번(오리배 공원) 단계에 오리배와 함께, 연못 동쪽 가에 납작하게 (손님 동선 · 이름표 · 마을 장식 겹침은 아래 공통 검사)
+  const st = ZONE_STAGES.park.stages.findIndex((x) => x.props?.includes('park_paw_stones'));
+  assert.equal(st, 2); assert.deepEqual(ZONE_STAGES.park.stages[2].props, ['park_duck_boat', 'park_paw_stones']); assert.match(ZONE_STAGES.park.stages[2].hint, /발바닥 디딤돌/);
+  const p = TOWN_PROPS.park_paw_stones, b = footBox(p);
+  assert.ok(p.mount === 'ground' && p.h <= 0.2, '납작한 땅 소품');
+  { const [x0, z0, x1, z1] = ZONE_RECT.park; assert.ok(b[0] >= x0 && b[2] <= x1 && b[1] >= z0 && b[3] <= z1, '냥냥 공원 안'); }
+  const POND = [-13.5 - 3.9, 15.5 - 2.9, -13.5 + 3.9, 15.5 + 2.9]; // 연못 둘레돌(높이 0.06 이라 마을 상자 사본에는 없다)
+  assert.ok(b[0] >= POND[2] + 0.2, `연못 둘레돌과 0.2 이상 띄움 (${b[0].toFixed(2)})`);
+  assert.equal(TOWN_RECIPES.includes('park_paw_stones'), true, '코드 도형 폴백');
+  // 모양 교체: 마을이 되풀이해 그리는 코드 도형 자리 · 크기 그대로 (GLB 는 그 상자 안에 같은 비율로) → 새로 차지하는 땅이 없다
+  const all = VILLAGE.all, crowns = all.filter((v) => ['#7cc463', '#94d36d', '#6fbf5a', '#86cf68'].includes(v[6])), trunks = all.filter((v) => v[6] === '#9a6a45');
+  assert.equal(trunks.length, TOWN_SHAPES.street_tree.count); assert.equal(crowns.length, TOWN_SHAPES.street_tree.count, '마을 안 tree() 21그루');
+  for (const c of crowns) { const s = (c[2] - c[0]) / TOWN_SHAPES.street_tree.foot[0]; assert.ok(Math.abs(c[5] - TOWN_SHAPES.street_tree.h * s) < 0.02 && Math.abs(c[3] - c[1] - TOWN_SHAPES.street_tree.foot[1] * s) < 0.02, `나무 크기 ${s.toFixed(2)}: 잎 지름 2.1 · 높이 2.6 × s`); }
+  const lamps = all.filter((v) => v[6] === '#fff1b8');
+  assert.equal(lamps.length, TOWN_SHAPES.plaza_bread_lamp.count, '광장 가로등 5개 (입구 1개는 6.4 수정 1)');
+  for (const l of lamps) assert.ok(l[5] <= TOWN_SHAPES.plaza_bread_lamp.h && l[2] - l[0] <= TOWN_SHAPES.plaza_bread_lamp.foot[0], '불빛 공이 모양 상자 안');
+  for (const [id, d] of Object.entries(TOWN_SHAPES)) {
+    assert.equal(SLOT_FILES[townPropSlot(id)], townPropFile(id)); assert.equal(townTris(townPropSlot(id)), d.tris);
+    assert.ok(!TOWN_PROPS[id] && !TOWN_BASE[id], `${id}: 소품 · 바닥 교체와 이름이 겹치지 않는다`);
+    assert.ok(d.replaces && d.count > 0 && d.tris < TOWN_TRIS, `${id}: 되풀이하는 만큼 한 개 예산이 소품보다 작다`);
+  }
 });
 
 // ───────── 마을 실물(e8c4f24 + merge-checklist 6.4) × 성장 ─────────
