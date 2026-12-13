@@ -60,6 +60,6 @@ export function saveState() {
 }
 
 export function resetState() {
-  localStorage.removeItem(KEY);
+  try { localStorage.removeItem(KEY); } catch { /* 저장소를 못 쓰는 환경 */ }
   S = null; // 리로드 직전 pagehide 저장으로 되살아나지 않게
 }

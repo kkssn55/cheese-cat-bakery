@@ -400,7 +400,7 @@ export function showOffline({ gold, sec, sold = 0, love = 0, staff = 0 }) {
     h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
     h('div', { class: 'offline-lines' },
       h('span', {}, `빵 ${fmt(sold)}개 판매`),
-      h('span', {}, `직원 ${staff}마리 근무 · 효율 ${20 + staff * 20}%`),
+      h('span', {}, `직원 ${staff}마리 근무 · 효율 ${Math.round(R.offlineEff(S) * 100)}%`),
       love ? h('span', {}, `캣타워 낮잠 ♥+${love}`) : (!S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
       sec >= R.OFFLINE_MAX_SEC && h('span', { class: 'dim' }, '최대 4시간까지 쌓여요')),
     h('div', { class: 'offline-gold' }, coin(fmt(gold))),

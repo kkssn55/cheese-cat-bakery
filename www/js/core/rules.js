@@ -62,13 +62,13 @@ export const maxCustomers = (S) => 3 + unlockedBreads(S).length;
 
 // 오프라인 수익(골드/초): 직원이 많을수록 효율 증가
 export const staffCount = (S) => STAFF.filter((s) => S.staff[s.id]).length;
+export const offlineEff = (S) => 0.1 + 0.15 * staffCount(S); // 직원 0마리 10% → 3마리 55%
 export function offlineRate(S) {
   const un = unlockedBreads(S);
   const avg = (f) => un.reduce((a, b) => a + f(b), 0) / un.length;
   const demand = avg((b) => priceOf(S, b)) * 1.35 / spawnInterval(S); // 손님 수요 기준
   const supply = autoRate(S) * avg((b) => priceOf(S, b) / b.cost);    // 재료 공급 기준
-  const eff = 0.2 + 0.2 * staffCount(S);
-  return Math.min(demand, supply) * eff;
+  return Math.min(demand, supply) * offlineEff(S);
 }
 
 // 기분: 70 이상이면 호감도 획득 1.5배, 선물도 커진다

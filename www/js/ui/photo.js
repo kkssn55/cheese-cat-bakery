@@ -118,6 +118,7 @@ function shoot() {
   const el = h('div', { class: 'modal-wrap' }, h('div', { class: 'modal photo-result' },
     h('h2', {}, '찰칵! 앨범에 담았어요'),
     h('img', { src: full, id: 'photo-img' }),
+    h('p', { class: 'fx-line' }, '사진을 길게 눌러 저장할 수도 있어요'),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', id: 'photo-close', onTap: () => el.remove() }, '계속 찍기'),
       h('button', { class: 'btn', onTap: () => savePhoto(full, name) }, '저장 · 공유')),
