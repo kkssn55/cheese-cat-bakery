@@ -139,7 +139,7 @@ git push origin claude/semi-auto-core
 
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
-#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 43종(GLB 9종 반입) + 바닥 교체 4곳(GLB 2곳: 베이커리 건물 · 고양이 발바닥 분수) + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
+#14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 46종(GLB 12종 반입) + 바닥 교체 4곳(GLB 2곳: 베이커리 건물 · 고양이 발바닥 분수) + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
 `www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열두 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 

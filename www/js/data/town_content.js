@@ -65,7 +65,7 @@ export const ZONE_STAGES = {
     { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock'], hint: '포토카드를 8장 모으면 꽃시계가 피어요' }] },
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
-    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등이 켜져요' },
+    { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등과 우유병 우체통이 놓여요' },
     { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜져요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights'],      hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸려요' }] },
   farm:    { metric: 'pantry', stages: [
@@ -75,14 +75,14 @@ export const ZONE_STAGES = {
     { need: 10, name: '온실 농장',     props: ['farm_greenhouse'],   hint: '재료 창고를 10레벨로 올리면 딸기 온실이 생겨요' }] },
   station: { metric: 'helpers', stages: [
     { need: 0, name: '정류장' },
-    { need: 1, name: '자판기 정류장', props: ['station_vending', 'station_town_sign'], hint: '알바생을 1명 모집하면 자판기와 마을 표지판이 놓여요' },
+    { need: 1, name: '자판기 정류장', props: ['station_vending', 'station_town_sign', 'station_bus_stop'], hint: '알바생을 1명 모집하면 자판기와 마을 표지판이 놓이고 마을 입구에 고양이 귀 버스정류장이 서요' },
     { need: 3, name: '시계 정류장',   props: ['station_clock'],     hint: '알바생을 3명 모집하면 고양이 시계탑이 서요' },
     { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
     { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생겨요' },
     { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones', 'park_lighthouse'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌과 고양이 귀 등대가 놓여요' },
-    { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓여요' }] },
+    { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue', 'park_croissant_swing'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓이고 크로와상 그네가 걸려요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes'],   hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생겨요' },
@@ -120,6 +120,7 @@ export const TOWN_PROPS = {
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
   shops_jam_stand:    { zone: 'shops',   name: '잼 가게 가판',   at: [25.0, -3.7],  rot: 0, mount: 'ground', foot: [1.6, 0.9], h: 1.9 }, // 과일 노점 · 꽃수레와 한 줄, 전구 줄(z -5.65~-5.35) 앞
   shops_jam_lamp:     { zone: 'shops',   name: '잼 병 가로등',   at: [23.4, -2.0],  rot: 0, mount: 'ground', foot: [0.75, 0.75], h: 2.5 }, // 상점가 2단계(잼 가게 가판과 같은 단계). 과일 노점 · 잼 가판 사이 큰길 쪽 (Tripo 12-14 04:48 반입, 폭 : 높이 = 0.3 : 1)
+  shops_milk_mailbox: { zone: 'shops',   name: '우유병 우체통',  at: [22.2, -2.2],  rot: 0, mount: 'ground', foot: [0.6, 0.65], h: 1.4 }, // 상점가 1단계(우유 가게 · 우유병 가로등과 같은 단계). 과일 노점 앞 큰길 쪽 (Tripo 12-14 05:15 반입, 폭 : 깊이 : 높이 = 0.43 : 0.45 : 1)
   shops_milk_lamp:    { zone: 'shops',   name: '우유병 가로등',  at: [26.6, -4.3],  rot: 0, mount: 'ground', foot: [0.9, 0.9], h: 2.5 }, // 상점가 1단계(우유 가게와 같은 단계). 잼 가판 · 꽃수레 사이, 전구 줄(z -5.35)과 0.6 띄움 (Tripo 12-14 04:20 반입)
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
@@ -128,6 +129,7 @@ export const TOWN_PROPS = {
   station_vending:    { zone: 'station', name: '자판기',         at: [-29.6, 10.0], rot: Math.PI / 2, mount: 'ground', foot: [0.9, 0.7], h: 1.6 },
   station_clock:      { zone: 'station', name: '고양이 시계탑',  at: [-22.7, 8.8],  rot: 0, mount: 'ground', foot: [1.9, 1.8], h: 3.0 }, // Tripo 고양이 마을 시계탑(12-14 04:20 반입)이 통통한 탑(폭 : 높이 = 0.64 : 1)이라 0.6 × 0.6 기둥 자리 → 1.9 × 1.8
   station_town_sign:  { zone: 'station', name: '마을 표지판',    at: [-29.3, 6.4],  rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.0 }, // 서쪽 마을 입구, 큰길을 본다 (글자 없이 빵 · 고양이 그림)
+  station_bus_stop:   { zone: 'station', name: '고양이 귀 버스정류장', at: [-29.4, 8.6], rot: 0, mount: 'ground', foot: [1.95, 1.1], h: 2.0 }, // 정류장 1단계(자판기 · 마을 표지판과 같은 단계). 서쪽 마을 입구, 표지판 · 자판기 사이 (Tripo 12-14 05:15 반입, 폭 : 깊이 : 높이 = 0.97 : 0.53 : 1)
   station_bike_rack:  { zone: 'station', name: '자전거 거치대',  at: [-29.6, 11.7], rot: Math.PI / 2, mount: 'ground', foot: [1.7, 0.7], h: 0.9 },
   park_sandbox:       { zone: 'park',    name: '모래 놀이터',    at: [-14.1, 8.1],  rot: 0, mount: 'ground', foot: [1.7, 1.7], h: 0.5 },
   park_duck_boat:     { zone: 'park',    name: '오리배',         at: [-12.2, 14.9], rot: 0.5, mount: 'water', foot: [1.1, 0.7], h: 1.0 },
@@ -136,6 +138,7 @@ export const TOWN_PROPS = {
   park_lighthouse:    { zone: 'park',    name: '고양이 귀 등대', at: [-13.5, 11.3], rot: 0, mount: 'ground', foot: [1.15, 1.15], h: 2.6 }, // 연못 북쪽 가(연못 둘레돌과 0.7 띄움) — 오리배 · 디딤돌과 같은 공원 2단계 (Tripo 12-14 04:48 반입, 폭 : 높이 = 0.44 : 1)
   park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
   park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
+  park_croissant_swing: { zone: 'park',  name: '크로와상 그네',  at: [-4.6, 15.5],  rot: 0, mount: 'ground', foot: [1.55, 1.1], h: 1.8 }, // 공원 3단계(시소 · 고양이 동상과 같은 단계). 공원 동쪽 놀이터, 연못 · 디딤돌과 떨어짐 (Tripo 12-14 05:15 반입, 폭 : 깊이 : 높이 = 0.85 : 0.6 : 1)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   homes_mailboxes:    { zone: 'homes',   name: '이웃 우체통',    at: [14.1, 13.9],  rot: 0, mount: 'ground', foot: [1.7, 0.5], h: 1.1 },
   homes_garden:       { zone: 'homes',   name: '이웃 텃밭',      at: [22.0, 14.0],  rot: 0, mount: 'ground', foot: [2.4, 1.2], h: 0.6 },
@@ -154,12 +157,9 @@ export const TOWN_PROPS = {
  * - got: Tripo 에서 다운로드까지 된 파일(크기 KB · 쿼드). 업로드가 막혀 아직 받지 못했다.
  * - quads: Tripo 에 요청한 쿼드 상한. 받은 GLB 삼각형이 quads × 2 를 넘으면 check_glb 가 반입 불가(요청한 감축본이 아님).
  * 반입 = 파일을 바이트 그대로 www/assets/models/town_<id>.glb 로 → 이 항목을 TOWN_PROPS 로 옮기고 단계 props · 힌트 · 코드 도형을 넣고 → town.json ready.
+ * (12-14 05:15 예약한 버스정류장 · 크로와상 그네 · 우유병 우체통은 같은 날 Drive 업로드 → 반입해 TOWN_PROPS 로 옮겼다.)
  */
 export const TOWN_PROP_RESERVED = {
-  // 12-14 05:15 — 텍스처 완료 · 다운로드됨, 체크 세션 파일 권한 문제로 Drive 업로드가 막혀 미반입
-  station_bus_stop:     { zone: 'station', stage: 1, name: '버스정류장',    at: [-29.7, 8.6],  rot: 0, mount: 'ground', foot: [2.2, 1.0], h: 2.2, got: { kb: 490, quads: 5627 } }, // 서쪽 마을 입구, 마을 표지판 · 자판기 사이(정류장 1단계 = 알바생 1명)
-  park_croissant_swing: { zone: 'park',    stage: 3, name: '크로와상 그네', at: [-4.6, 15.5],  rot: 0, mount: 'ground', foot: [2.0, 1.0], h: 1.8, got: { kb: 671, quads: 5693 } }, // 공원 동쪽 놀이터, 시소와 같은 단계(놀이 15번), 연못 · 디딤돌과 떨어짐
-  shops_milk_mailbox:   { zone: 'shops',   stage: 1, name: '우유병 우체통', at: [22.2, -2.2],  rot: 0, mount: 'ground', foot: [0.7, 0.7], h: 1.4, got: { kb: 409, quads: 5414 } }, // 우유 가게 · 우유병 가로등과 같은 단계(손님 150), 과일 노점 앞 큰길 쪽
   // 12-14 05:15 — Tripo 생성 중, 쿼드 4,000 이하로 요청. 자리 · 단계는 실물 비율을 보고 반입 때 정한다
   homes_post_sign:      { zone: 'homes',   name: '고양이 귀 우체국 간판', quads: 4000 },
   front_bread_bench:    { zone: 'front',   name: '빵 모양 벤치',          quads: 4000 },
