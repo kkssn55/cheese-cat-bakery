@@ -35,7 +35,12 @@ export const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 export const ENERGY_MAX = 30;
 export const ENERGY_REGEN_SEC = 180;
 export const MINI_COST = 5;
-export const AD_LIMIT = { energy: 3, gems: 3, boost: 5 }; // 하루 보상형 광고 횟수
+export const AD_LIMIT = { energy: 3, gems: 3, boost: 5, skip: 6, guest: 3 }; // 하루 보상형 광고 횟수
+// 광고는 전부 '선택형 보상 광고'다. 화면을 가리거나 흐름을 끊지 않고, 필요한 순간 그 자리에만 작게 둔다:
+//  skip = 굽는 중인 빵 바로 완성(오븐 메뉴) · guest = 희귀 손님 초대(문 앞 전단지, 가끔) · 오프라인 2배 · 행동력 충전 · 수익 2배
+export const SKIP_MIN_SEC = 8;      // 남은 굽기 시간이 이보다 길 때만 '바로 완성'을 보여 준다
+export const FLYER_GOAL = 9;        // 이 목표 이후부터 전단지가 나타난다
+export const FLYER_SHOW_SEC = 35;   // 전단지가 떠 있는 시간
 export const AD_ENERGY = 10, AD_GEMS = 10, BOOST_SEC = 600, BOOST_MULT = 2;
 export const ENERGY_GEM_COST = 30; // 젤리로 행동력 가득 채우기
 

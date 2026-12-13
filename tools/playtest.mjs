@@ -22,7 +22,7 @@ const browser = await chromium.launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
-const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
+const tap = (sel) => p.dispatchEvent(sel, 'pointerdown', {}, { timeout: 2500 }).catch(() => {}); // 창이 그새 닫혔으면 넘어간다
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const shot = async (name) => { if (OUT) await p.screenshot({ path: path.join(OUT, name + '.png') }); };
 

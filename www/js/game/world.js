@@ -9,7 +9,7 @@ import { currentGoal } from '../data/goals.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { CUSTOMERS, CUSTOMER_BY_ID, DEX_GEMS, SECRET_CHANCE } from '../data/customers.js';
 import { UNLOCK_AT } from '../data/goals.js';
-import { MINI_COST } from '../data/meta.js';
+import { MINI_COST, AD_LIMIT, FLYER_GOAL, FLYER_SHOW_SEC } from '../data/meta.js';
 import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { advanceDay, dayState } from './daynight.js';
@@ -31,6 +31,7 @@ export const world = {
   need: {},       // 모자란 재료 { flour: 남은 표시 시간 } (재료 창고 칸이 깜빡인다)
   spawnT: 2,
   giftT: 45,
+  flyer: 0, flyerT: 150, // 희귀 손님 초대 전단지(선택형 보상 광고): 남은 표시 시간 / 다음 등장까지
   playT: 70,      // 내 고양이가 다음에 놀자고 조를 때까지      // 내 고양이가 다음 선물을 가져올 때까지
   paused: false,  // 사진 모드의 '멈춤'
   photo: null,    // 사진 모드 상태 (ui/photo.js)
@@ -572,6 +573,31 @@ function updateHint() {
 }
 
 let cardT = 0;
+/** 굽는 중인 빵을 모두 바로 완성 (보상 광고: 시간 단축) */
+export function finishBaking() {
+  let n = 0;
+  S.ovenSlots.forEach((s) => { if (s && s.remain > 0) { s.remain = 0; n++; } });
+  if (n) { fxSparkle(ST.oven.x, ST.oven.y - 120, 12); sfx.ding(); }
+  return n;
+}
+export const bakingLeft = () => Math.max(0, ...S.ovenSlots.map((s) => (s ? s.remain : 0)));
+
+/** 희귀 손님 초대 (보상 광고): 아직 못 만난 비밀 고양이부터 부른다 */
+export function inviteSecret() {
+  const secrets = CUSTOMERS.filter((c) => c.secret);
+  const who = pick(secrets.filter((c) => !S.dex[c.id]).length ? secrets.filter((c) => !S.dex[c.id]) : secrets);
+  world.flyer = 0;
+  spawnCustomer(who.id);
+  return who;
+}
+function updateFlyer(dt) {
+  if (world.flyer > 0) { world.flyer = Math.max(0, world.flyer - dt); return; }
+  if ((world.flyerT -= dt) > 0) return;
+  world.flyerT = rand(210, 330);
+  // 가게가 한가할 때만, 하루 횟수가 남았을 때만 조용히 띄운다
+  if (S.goal.i >= FLYER_GOAL && (S.daily.ads.guest || 0) < AD_LIMIT.guest && world.customers.length <= 3) world.flyer = FLYER_SHOW_SEC;
+}
+
 /** 놀자 말풍선을 탭했으면 true (UI 가 미니게임을 연다) */
 export function takePlay() {
   const c = world.cat;
@@ -586,6 +612,7 @@ export const towerSpot = () => S.tower || S.gold >= R.TOWER_COST * 0.6 || curren
 export function update(dt) {
   world.time += dt;
   advanceDay(dt);
+  updateFlyer(dt);
   for (const k in world.pulse) world.pulse[k] = Math.max(0, world.pulse[k] - dt);
 
   // 재료 자동 생산

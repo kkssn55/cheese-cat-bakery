@@ -145,6 +145,15 @@ try {
   assert.ok((await S()).iap.costumeBerry); assert.ok(await p.evaluate(() => __game.G.accessoryUnlocked({ iap: 'costumeBerry' })));
   step('손님 도감 · 비밀 고양이 · 말풍선 미니게임 · 의상');
 
+  // 선택형 보상 광고: 굽는 빵 바로 완성 / 희귀 손님 초대 (광고 제거 구매 상태라 바로 지급)
+  await p.evaluate(() => { const g = __game, S = g.S; S.ing.flour = S.ing.milk = S.ing.egg = 9; S.breads.cheese_bread.stock = 0; S.ovenSlots.fill(null); g.G.startBake('cheese_bread'); S.ovenSlots[0].remain = 30; });
+  await p.evaluate(() => __game.UI.openBakeMenu()); await tap('#ad-skip'); await p.waitForTimeout(300);
+  s = await S(); assert.equal(s.ovenSlots[0].remain, 0, '광고로 굽기 완료'); assert.equal(s.daily.ads.skip, 1);
+  await p.evaluate(() => { const g = __game; g.G.world.customers.length = 0; g.G.world.queue.length = 0; g.G.world.flyer = 30; });
+  await p.mouse.click(1215, 290); await tap('#ad-guest'); await p.waitForTimeout(300);
+  assert.equal((await S()).daily.ads.guest, 1); assert.ok(await p.evaluate(() => __game.G.world.customers.some((c) => ['moon', 'purr', 'gourmet'].includes(c.kind)) && __game.G.world.flyer === 0));
+  step('보상 광고: 굽기 시간 단축 · 희귀 손님 초대');
+
   // 저장 → 2시간 뒤 재접속 → 오프라인 보상
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 2 * 3600 * 1000; return JSON.stringify(d); });
   await p.goto('about:blank'); await p.goto(url);

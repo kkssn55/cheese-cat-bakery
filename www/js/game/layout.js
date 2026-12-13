@@ -36,6 +36,7 @@ export function ovenSlotPos(i, n) {
 
 export const queuePos = (i) => ({ x: 1005 - i * 82, y: 632 });
 export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
+export const FLYER = { x: 1215, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지
 
 // 재료 창고의 칸(위에서부터 밀가루 · 우유 · 달걀). y 는 칸 바닥.

@@ -4,7 +4,7 @@ import { S } from '../core/state.js';
 import * as R from '../core/rules.js';
 import { BREADS, INGREDIENTS } from '../data/breads.js';
 import { STAFF } from '../data/staff.js';
-import { W, H, VIEW, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
+import { W, H, VIEW, FLYER, FLOOR_Y, ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
 import { img, LINE } from './art.js';
 import { world, towerSpot } from './world.js';
 import { dayState, mix } from './daynight.js';
@@ -603,6 +603,16 @@ function drawGift(x, cat, top) {
   x.fillStyle = '#ffd45e'; x.fillRect(gx - 4, gy - 34, 8, 22);
 }
 
+// 희귀 손님 초대 전단지: 문에 작게 붙었다가 사라진다. 탭해야만 광고 안내가 열린다.
+function drawFlyer(x) {
+  const b = Math.sin(world.time * 3) * 3, px = FLYER.x, py = FLYER.y + b;
+  x.globalAlpha = Math.min(1, world.flyer / 1.5);
+  bubble(x, px, py, 104, 58, '#f3ecff');
+  text(x, '희귀 손님', px, py - 38, 17, '#7a5bb8');
+  text(x, '▶ 초대하기', px, py - 18, 15, '#9a86c8');
+  x.globalAlpha = 1;
+}
+
 // 놀자 말풍선 (털실 공): 탭하면 미니게임 한 판
 function drawPlay(x, cat, top) {
   const b = Math.abs(Math.sin(world.time * 5)) * 7, gx = cat.x, gy = top - 14 - b;
@@ -698,6 +708,7 @@ export function render(x, ratio) {
     drawOvenSlots(x);
     drawBadges(x);
     if (cat.state !== 'nap') drawCatLabel(x, cat);
+    if (world.flyer > 0) drawFlyer(x);
     if (cat.gift > 0) drawGift(x, cat, catTop + 20);
     else if (cat.play > 0) drawPlay(x, cat, catTop + 20);
   }

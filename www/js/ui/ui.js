@@ -9,7 +9,8 @@ import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { playMini, MINIGAMES } from './minigames.js';
-import { MINI_COST } from '../data/meta.js';
+import { MINI_COST, SKIP_MIN_SEC, AD_LIMIT } from '../data/meta.js';
+import { FLYER } from '../game/layout.js';
 import { PRODUCTS } from '../data/products.js';
 import { ST, BADGE, W, H } from '../game/layout.js';
 import { img, composeMyCat } from '../game/art.js';
@@ -222,6 +223,23 @@ export function openBakeMenu() {
         block && !lack.length ? h('em', {}, block) : null,
       );
     })),
+    // 시간 단축: 굽는 시간이 꽤 남았을 때만 메뉴 맨 아래에 작게 보여 준다 (선택형 보상 광고)
+    G.bakingLeft() >= SKIP_MIN_SEC && Meta.adLeft('skip') > 0 && S.goal.i >= 7 && h('button', { class: 'ad-skip', id: 'ad-skip',
+      onTap: async () => { closeLive(); if (await Meta.adReward('skip')) G.finishBaking(); } },
+      h('span', {}, `굽는 빵 바로 완성 (${Math.ceil(G.bakingLeft())}초 남음)`),
+      h('b', {}, owns('removeAds') ? '바로 완성' : '▶ 광고 보기')),
+  ));
+}
+
+/** 희귀 손님 초대: 문 앞 전단지를 탭했을 때만 열리는 선택형 보상 광고 */
+export function openFlyer() {
+  popover(FLYER.x - 120, FLYER.y + 20, () => h('div', { class: 'center ad-offer' },
+    h('h3', {}, '희귀 손님 초대'),
+    h('p', { class: 'fx-line' }, '비밀 고양이가 지금 가게에 찾아와요'),
+    h('p', { class: 'fx-line' }, '빵값을 3배 넘게 내고, 도감에도 등록돼요'),
+    h('button', { class: 'btn', id: 'ad-guest', disabled: Meta.adLeft('guest') <= 0,
+      onTap: async () => { closeLive(); if (await Meta.adReward('guest')) { const who = G.inviteSecret(); toast(`'${S.dex[who.id] ? who.name : '???'}' 가 오고 있어요!`); } } },
+      owns('removeAds') ? '초대하기' : '광고 보고 초대', h('small', {}, ` ${Meta.adLeft('guest')}/${AD_LIMIT.guest}`)),
   ));
 }
 

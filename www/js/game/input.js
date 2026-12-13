@@ -1,7 +1,7 @@
 // 씬 탭 처리: 논리 좌표(1280x720)로 들어온 탭을 오브젝트/캐릭터에 연결한다.
 import { S } from '../core/state.js';
 import { BREADS } from '../data/breads.js';
-import { ST, BADGE, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
+import { ST, BADGE, FLYER, BIN_ROWS, slotPos, ovenSlotPos } from './layout.js';
 import { INGREDIENTS } from '../data/breads.js';
 import * as R from '../core/rules.js';
 import * as G from './world.js';
@@ -19,6 +19,9 @@ export function handleTap(px, py, ui) {
   for (const st of Object.keys(BADGE)) {
     if (S.gold >= R.upgradeCost(S, st) && S.stations[st] < R.stationCap(S) && Math.hypot(px - BADGE[st].x, py - BADGE[st].y) < 32) { sfx.tap(); return ui.upgrade(st); }
   }
+
+  // 희귀 손님 초대 전단지
+  if (world.flyer > 0 && Math.abs(px - FLYER.x) < 60 && py > FLYER.y - 66 && py < FLYER.y + 14) { sfx.tap(); return ui.flyer(); }
 
   // 2) 계산 대기 중인 맨 앞 손님
   const front = world.queue[0];
