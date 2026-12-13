@@ -34,8 +34,11 @@ function sandbox({ ready = ['squirrel'], rig = RIG, files = {}, parts = true, sh
   return { root, sheets, g, done: () => fs.rmSync(dir, { recursive: true, force: true }) };
 }
 
-test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우', () => {
-  assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우']]);
+test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 토끼(기존 bunny 교체) · 31 여우 · 33 펭귄 · 34 수달 · 35 사슴 · 36 알파카 · 37 양 (32 미정)', () => {
+  assert.deepEqual(GUEST_SHEETS.map((g) => [g.sheet, g.id, g.name]), [[27, 'squirrel', '다람쥐'], [28, 'hedgehog', '아기 고슴도치'], [29, 'owl', '부엉이'], [30, 'rabbit', '토끼'], [31, 'fox', '여우'],
+    [33, 'penguin', '펭귄'], [34, 'otter', '수달'], [35, 'deer', '사슴'], [36, 'alpaca', '알파카'], [37, 'sheep', '양']]);
+  assert.ok(!GUEST_SHEETS.some((g) => g.sheet === 32), '32번은 동물이 정해지기 전까지 슬롯 없음');
+  assert.equal(new Set(GUEST_SHEETS.map((g) => g.id)).size, GUEST_SHEETS.length, 'id 가 겹치지 않는다');
   assert.equal(GUEST_SHEETS.find((g) => g.id === 'rabbit').replaces, 'bunny');
   for (const g of GUEST_SHEETS) if (!g.replaces) assert.ok(g.hint && typeof g.cond === 'function', `${g.id} 는 도감 귀띔 · 조건이 있다`);
   // 조건은 차분한 경영 지표에서만 (방문 수 · 청결 · 밤 · 꾸미기). 결제 · 광고 · 뽑기와 무관
@@ -45,6 +48,12 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.equal(by.hedgehog.cond(S({ care: { clean: 89 } }), {}), false); assert.equal(by.hedgehog.cond(S({ care: { clean: 90 } }), {}), true);
   assert.equal(by.owl.cond(S(), { night: false }), false); assert.equal(by.owl.cond(S(), { night: true }), true);
   assert.equal(by.fox.cond(S({ decor: { rug1: true, plant1: true } }), {}), false); assert.equal(by.fox.cond(S({ decor: { rug1: true, plant1: true, lamp1: true } }), {}), true);
+  const T = (o = {}) => S({ stats: { visits: 0, rush: 0, pets: 0 }, staff: { milk: false, calico: false, choco: false }, shopLv: 1, tower: false, ...o });
+  assert.equal(by.penguin.cond(T(), {}), false); assert.equal(by.penguin.cond(T({ stats: { rush: 1 } }), {}), true);
+  assert.equal(by.otter.cond(T(), {}), false); assert.equal(by.otter.cond(T({ staff: { milk: true } }), {}), true);
+  assert.equal(by.deer.cond(T(), {}), false); assert.equal(by.deer.cond(T({ shopLv: 2 }), {}), true);
+  assert.equal(by.alpaca.cond(T({ stats: { pets: 29 } }), {}), false); assert.equal(by.alpaca.cond(T({ stats: { pets: 30 } }), {}), true);
+  assert.equal(by.sheep.cond(T(), {}), false); assert.equal(by.sheep.cond(T({ tower: true }), {}), true);
 });
 
 test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스트 · 문서가 슬롯 표와 같다', () => {
@@ -59,6 +68,8 @@ test('저장소 상태: 반입된 손님 없음 → 검사 통과, 매니페스�
   }
   for (const c of GUEST_VISUAL_CHECKS) assert.ok(doc.includes(c.split(':')[0]), `문서에 검수 항목 "${c.split(':')[0]}"`);
   for (const k of ['작은 점눈', '얼룩', 'AI티', '워터마크', '파츠 분리 전제', 'rig.json', 'check_guest_parts']) assert.ok(doc.includes(k), k);
+  assert.match(doc, /\| 32 \| \(확인 필요\)/, '문서에 32번 보류 행');
+  assert.ok(doc.includes('작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭'), '문서에 반입 전제 세 가지');
 });
 
 test('inspectPNG: 크기 · 알파 · 깨진 파일', () => {

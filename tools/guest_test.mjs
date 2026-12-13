@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 손님 파츠 시트(27~31) 회귀 테스트 (game/guest_art.js): 파일이 없어도 · 깨져도 지금 손님이 그대로 나오고, 경고는 한 줄인지.
+// 손님 파츠 시트(27~37) 회귀 테스트 (game/guest_art.js): 파일이 없어도 · 깨져도 지금 손님이 그대로 나오고, 경고는 한 줄인지.
 //   node tools/guest_test.mjs
 // 실제 시트 그림은 저장소에 없다. 정상 반입 경로는 테스트 안에서 메모리로 만든 PNG 파츠를 page.route 로 끼워 넣어 확인한다.
 import http from 'node:http';
@@ -63,7 +63,7 @@ async function enterGame(p) {
 }
 
 try {
-  console.log('손님 파츠 시트 (27~31)');
+  console.log('손님 파츠 시트 (27~37)');
 
   // 1) 지금 저장소 상태: ready 가 비어 있음 → 파츠를 하나도 요청하지 않고, 손님 그대로, 경고 0
   {
@@ -85,16 +85,17 @@ try {
   // 2) 정상 반입: 새 손님(다람쥐 · 여우)이 비밀 고양이 앞에 들어오고, 토끼는 그림만 바뀐다. 넓은 그림은 폭 124 안으로
   {
     const files = {
-      'guests.json': { ready: ['squirrel', 'rabbit', 'fox'] },
+      'guests.json': { ready: ['squirrel', 'rabbit', 'fox', 'penguin'] },
       'squirrel/rig.json': RIG(),
       'rabbit/rig.json': RIG([260, 300], [{ part: 'ear', at: [0.36, 0.1], flip: true }, { part: 'ear', at: [0.64, 0.1] }]),
       'fox/rig.json': RIG([400, 280]),
-      ...Object.fromEntries(['squirrel', 'rabbit', 'fox'].flatMap((id) => Object.entries(PARTS).map(([f, b]) => [`${id}/${f}`, b]))),
+      'penguin/rig.json': RIG([240, 300]),
+      ...Object.fromEntries(['squirrel', 'rabbit', 'fox', 'penguin'].flatMap((id) => Object.entries(PARTS).map(([f, b]) => [`${id}/${f}`, b]))),
     };
     const { p, errors, warns } = await open(files, { width: 932, height: 430 });
     const s = await state(p);
-    assert.deepEqual([...s.g.loaded].sort(), ['fox', 'rabbit', 'squirrel']); assert.deepEqual(s.g.failed, []);
-    assert.deepEqual(s.ids, ['bunny', 'bear', 'puppy', 'chick', 'pig', 'squirrel', 'fox', 'moon', 'purr', 'gourmet'], '새 손님은 비밀 고양이 앞, 토끼는 새로 늘지 않음');
+    assert.deepEqual([...s.g.loaded].sort(), ['fox', 'penguin', 'rabbit', 'squirrel']); assert.deepEqual(s.g.failed, []);
+    assert.deepEqual(s.ids, ['bunny', 'bear', 'puppy', 'chick', 'pig', 'squirrel', 'fox', 'penguin', 'moon', 'purr', 'gourmet'], '새 손님은 비밀 고양이 앞(시트 번호 순), 토끼는 새로 늘지 않음');
     assert.deepEqual(s.squirrel, { w: 280, h: 320, sheet: true, drawW: 121 });
     assert.equal(s.bunny.w, 260, '토끼(bunny) 그림이 시트 30 으로 바뀜'); assert.ok(s.bunny.sheet);
     assert.ok(s.fox.drawW <= 124, '옆으로 넓은 손님은 폭 124 안으로 낮춰 그린다: ' + s.fox.drawW);
@@ -115,7 +116,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('정상 반입(테스트용 메모리 PNG) → 다람쥐 · 여우 새 손님, 토끼 그림 교체, 넓은 그림 폭 124 이하, 방문 → 도감 등록 · 경고 0');
+  step('정상 반입(테스트용 메모리 PNG) → 다람쥐 · 여우 · 펭귄 새 손님, 토끼 그림 교체, 넓은 그림 폭 124 이하, 방문 → 도감 등록 · 경고 0');
 
   // 3) 깨진 파일 · 없는 파일 · 틀린 rig · 빈 그림 · 슬롯에 없는 이름 → 그 손님만 빠지고 경고는 딱 한 줄
   {

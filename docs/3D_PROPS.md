@@ -94,7 +94,7 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 | 교감 탭 털색 GLB (흰 · 삼색 · 검은) | 저장소 밖 (대용량) | `www/assets/models/pet_cat_{milk,calico,choco}.glb` + `props.json` 슬롯 | `node tools/check_glb.mjs <파일> --slot <슬롯>` | 이 문서 |
 | 고양이 분리 파츠 Sheet 13~16 (메인쿤 · 회색 줄무늬 · 치즈 태비 · 샴) | `art/sheets/sheet<번호>_<cat>.png` (+ 같은 이름 `.json`) | `www/assets/img/cats/<cat>/<part>.png` + `parts.json` | `tools/split_parts_sheet.py --list`, `polish/validate_sheets.py --ready polish/sheets/<번호>_<cat>.json` | `art/sheets/README.md`, `polish/README.md` "Sheet 13–16 반입과 검증" (PR #10 · #16 머지 후 `main` 에 생긴다) |
 | 3D 소품 (오븐 · 진열대 · 캣타워 …) | 저장소 밖 | `www/assets/models/<id>.glb` + `props.json` | `node tools/check_glb.mjs <파일>` | 이 문서 위쪽 |
-| 손님 파츠 시트 27~31 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~31)" |
+| 손님 파츠 시트 27~37 (다람쥐 · 아기 고슴도치 · 부엉이 · 토끼 · 여우 · 펭귄 · 수달 · 사슴 · 알파카 · 양) | `art/sheets/sheet<번호>_<id>.png` (+ 같은 이름 `.json`, `skip` 에 우하단 워터마크) | `www/assets/img/guests/<id>/<part>.png` + `rig.json` + `parts.json`, 반입 목록 `www/assets/img/guests/guests.json` 의 `ready` | `node tools/check_guest_parts.mjs` | 아래 "손님 파츠 시트 (27~37)" |
 
 - 아트 에셋은 Antigravity 담당이 기본이다. 반입 전에 이슈로 선점한다 (`area:art`, AGENTS.md 3.1 · 7장).
 - 파일명은 소문자 `snake_case`, 공백 · 한글 금지, `_v2` · `_final` 금지. 한 파일 10 MB 이하.
@@ -162,9 +162,10 @@ GLB ─ Three.js(직교 카메라, 살짝 내려다보는 각도) ─ 512px 오�
 - `headOffset` / `headScale`: 액세서리(꽃핀 · 안경 · 왕관)가 놓일 머리 중심과 크기 보정.
 - 권장: 머리가 몸보다 큰 아기 비율, **작은 점눈 · 작은 동공**(큰 눈알 금지, 검은 고양이도 눈동자가 보이게), 매끈한 무광 텍스처(금속성 · 번들거림 금지), 5만 삼각형 이하, 텍스처 1024.
 
-## 손님 파츠 시트 (27~31)
+## 손님 파츠 시트 (27~37)
 
-Gemini 로 만든 동물 손님 파츠 시트 다섯 장. 다섯 장 모두 검토 합격(작은 점눈 · 얼룩 없음)이고, **우하단의 작은 반짝이 워터마크는 반입할 때 잘라 낸다.**
+Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격(작은 점눈 · 얼룩 없음), 33~36 은 생성 완료 · 다운로드됨(검수 전), 37 양은 생성 중이다.
+**모든 시트에 우하단 작은 반짝이 워터마크가 있다고 보고 반입할 때 잘라 낸다.** 반입 전제는 세 가지: 작은 점눈 · 얼굴 얼룩 금지 · 워터마크 크롭(아래 "검수 기준").
 지금 저장소에는 시트도 파츠도 없다(전부 미반입). 파일이 없어도 게임은 지금 손님 그대로 돈다. 실제 그림이 오기 전에는 가짜 그림을 넣지 않는다.
 
 | 시트 | 동물 | id | 받은 원본 (`art/sheets/`) | 게임이 읽는 최종본 | 게임에서 | 상태 |
@@ -174,7 +175,14 @@ Gemini 로 만든 동물 손님 파츠 시트 다섯 장. 다섯 장 모두 검�
 | 29 | 부엉이 | `owl` | `sheet29_owl.png` + `.json` | `www/assets/img/guests/owl/` | 새 손님 · "밤이 되면" | 미반입 |
 | 30 | 토끼 | `rabbit` | `sheet30_rabbit.png` + `.json` | `www/assets/img/guests/rabbit/` | 기존 손님 토끼(`bunny`)의 **그림만** 바꾼다. 도감 기록 · 방문 횟수 그대로 | 미반입 |
 | 31 | 여우 | `fox` | `sheet31_fox.png` + `.json` | `www/assets/img/guests/fox/` | 새 손님 · "가구를 세 개 꾸미면" | 미반입 |
+| 32 | (확인 필요) | — | — | — | 어떤 동물인지 전달받지 못해 슬롯을 비워 둔다. 정해지면 이 표 · `data/guest_sheets.js` · `guests.json` 의 `_slots` 에 같이 넣는다 | 보류 |
+| 33 | 펭귄 | `penguin` | `sheet33_penguin.png` + `.json` | `www/assets/img/guests/penguin/` | 새 손님 · "오븐 러시를 한 번 해 보면" | 다운로드됨, 검수 · 반입 전 |
+| 34 | 수달 | `otter` | `sheet34_otter.png` + `.json` | `www/assets/img/guests/otter/` | 새 손님 · "직원 고양이를 맞이하면" | 다운로드됨, 검수 · 반입 전 |
+| 35 | 사슴 | `deer` | `sheet35_deer.png` + `.json` | `www/assets/img/guests/deer/` | 새 손님 · "가게를 넓히면" (가게 2단계) | 다운로드됨, 검수 · 반입 전 |
+| 36 | 알파카 | `alpaca` | `sheet36_alpaca.png` + `.json` | `www/assets/img/guests/alpaca/` | 새 손님 · "우리 고양이를 30번 쓰다듬으면" | 다운로드됨, 검수 · 반입 전 |
+| 37 | 양 | `sheep` | `sheet37_sheep.png` + `.json` | `www/assets/img/guests/sheep/` | 새 손님 · "캣타워를 놓으면" | 생성 중 |
 
+- 해금은 인게임 진행(방문 수 · 청결 · 밤 · 꾸미기 · 러시 · 직원 · 가게 확장 · 쓰다듬기 · 캣타워)으로만 한다. 광고 · 결제 · 뽑기와 묶지 않는다.
 - 손님은 분위기 연출만 한다: 주문 말풍선 · 시간 압박 없이 빵을 둘러보다 하나 들고 나간다. 메인은 차분한 꾸미기 · 경영(8초에 1코인, 오프라인 8시간)이고 주문을 쳐내는 건 따로 고르는 1분(60초) 오븐 러시뿐이다.
 - 새 손님도 도감 첫 등록 젤리는 기존 손님과 같다(2개). 통로는 한 번에 한 마리, 자리 3곳 규칙(겹침 0) 그대로.
 - 슬롯 · 조건: `www/js/data/guest_sheets.js`. 로더 · 조립: `www/js/game/guest_art.js`.
