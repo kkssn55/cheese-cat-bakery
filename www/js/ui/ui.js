@@ -28,6 +28,7 @@ import { createCat3D } from './cat3d.js';
 import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
+import { openTown } from './town.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
 export { openShop, openExpand, openEvents, openMini };
@@ -60,6 +61,7 @@ export function initHud() {
     h('div', { class: 'hud-right' },
       h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
       h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
+        item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
         item('btn-photo', '사진', startPhoto),
         item('btn-cards', '앨범', () => openCards()),

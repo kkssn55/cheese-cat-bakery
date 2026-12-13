@@ -15,6 +15,7 @@ import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
 import { mountIntro } from './ui/intro.js';
+import { openTown, closeTown, townOpen, townState } from './ui/town.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -46,7 +47,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const r = canvas.getBoundingClientRect();
   handleTap(((e.clientX - r.left) / r.width) * VIEW.w - VIEW.ox, ((e.clientY - r.top) / r.height) * VIEW.h - VIEW.oy, {
     upgrade: UI.openUpgrade, rush: UI.openOvenRush, decor: UI.openDecor, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
-    staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand, play: UI.playBubble, flyer: UI.openFlyer,
+    staff: UI.openStaff, tower: UI.openTower, town: () => openTown('door'), play: UI.playBubble, flyer: UI.openFlyer,
   });
 });
 
@@ -56,8 +57,7 @@ function frame(now) {
   last = now;
   if (!G.world.paused) { G.update(dt); updateProps3D(dt); }
   G.world.hintHidden = UI.isOpen();
-  render(ctx, ratio);
-  UI.updateHud();
+  if (!townOpen()) { render(ctx, ratio); UI.updateHud(); } // 마을이 화면을 덮는 동안 베이커리는 그리지 않는다
   if ((saveT += dt) > 5) { saveT = 0; saveState(); Online.syncNow(); if (++nudgeT % 12 === 0) UI.maybeNudgeLogin(UI.isOpen); }
   requestAnimationFrame(frame);
 }
@@ -89,7 +89,8 @@ onLifecycle({
   },
   onBack: () => {
     if (inPhotoMode()) { exitPhoto(); return true; }
-    return UI.closeLive();
+    if (UI.closeLive()) return true;
+    return closeTown();
   },
 });
 
@@ -119,4 +120,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI, Meta, Online };
+window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState } };
