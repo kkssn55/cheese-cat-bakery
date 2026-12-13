@@ -13,9 +13,9 @@ export const CUSTOMERS = [
   // ── 비밀 고양이 ──
   { id: 'moon',    name: '달냥',   secret: true, base: 'milk',   tint: { h: 215, s: 0.5, l: -0.04 }, pay: 3, hint: '달이 뜨는 시간에…',
     cond: (S, env) => env.night && S.stats.served >= 10 },
-  { id: 'purr',    name: '골골냥', secret: true, base: 'calico', tint: { h: 300, s: 0.1, l: 0.03 },  pay: 3, hint: '우리 고양이가 아주 행복할 때…',
+  { id: 'purr',    name: '골골냥', secret: true, base: 'calico', tint: { h: 285, s: -0.35, l: 0.05 },  pay: 3, hint: '우리 고양이가 아주 행복할 때…',
     cond: (S) => S.cat.mood >= 85 && S.cat.level >= 2 },
-  { id: 'gourmet', name: '미식냥', secret: true, base: 'choco',  tint: { h: 140, s: 0.2, l: 0.06 },  pay: 4, hint: '진열대에 빵이 세 가지 넘게 놓이면…',
+  { id: 'gourmet', name: '미식냥', secret: true, base: 'choco',  tint: { h: 195, s: -0.7, l: 0.14 },  pay: 4, hint: '진열대에 빵이 세 가지 넘게 놓이면…',
     cond: (S) => kindsInStock(S) >= 3 },
 ];
 export const CUSTOMER_BY_ID = Object.fromEntries(CUSTOMERS.map((c) => [c.id, c]));

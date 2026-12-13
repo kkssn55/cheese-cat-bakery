@@ -81,6 +81,7 @@ try {
   await tap('[data-treat=cake]'); await p.waitForTimeout(200); await tap('[data-acc=flower]');
   s = await S();
   assert.ok(s.cat.petEnergy < 10, '쓰다듬으면 하트를 쓴다'); assert.ok(s.stats.pets > 0); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');
+  assert.equal(await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode), '2.5d', '리깅 GLB 가 없으면 2.5D 퍼펫');
   step('쓰다듬기 · 간식 · 호감도 · 꾸미기');
   await tap('.cat-room .x'); await dismissCards();
 
@@ -153,6 +154,19 @@ try {
   await p.mouse.click(1215, 290); await tap('#ad-guest'); await p.waitForTimeout(300);
   assert.equal((await S()).daily.ads.guest, 1); assert.ok(await p.evaluate(() => __game.G.world.customers.some((c) => ['moon', 'purr', 'gourmet'].includes(c.kind)) && __game.G.world.flyer === 0));
   step('보상 광고: 굽기 시간 단축 · 희귀 손님 초대');
+
+  // 3D 슬롯 구조 유지 확인: 교감 화면 3D 리그(터치 → 부위 반응)와 인트로 무대
+  const z3 = await p.evaluate(async () => {
+    const { createCat3D } = await import('./js/ui/cat3d.js');
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:380px;z-index:99'; document.body.append(cv);
+    const cat = await createCat3D(cv, {});
+    if (!cat) { cv.remove(); return 'no-webgl'; }
+    cat.step?.(0.016);
+    const zone = cat.pet(150, 120); cat.step?.(0.1); cat.release(); cat.dispose(); cv.remove();
+    return zone || 'miss';
+  });
+  assert.ok(['head', 'ear', 'chin', 'body', 'tail', 'paw', 'no-webgl'].includes(z3), '3D 리그 쓰다듬기: ' + z3);
+  step(`3D 교감 리그 슬롯 (터치 부위: ${z3})`);
 
   // 저장 → 2시간 뒤 재접속 → 오프라인 보상
   const saved = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - 2 * 3600 * 1000; return JSON.stringify(d); });

@@ -1,6 +1,6 @@
 {
   "name": "cheese-cat-bakery",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "치즈냥 베이커리 - 고양이 베이커리 타이쿤 + 내 고양이 육성 (iOS/Android 앱, Capacitor)",
   "scripts": {

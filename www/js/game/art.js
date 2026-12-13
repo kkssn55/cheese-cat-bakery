@@ -32,8 +32,8 @@ export async function loadArt() {
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());
-  HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint), RIGS[d.base]); });
-  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint), RIGS[c.base]); }); // 비밀 고양이
+  HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint, d.base !== 'choco'), RIGS[d.base]); });
+  CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint, c.base !== 'choco'), RIGS[c.base]); }); // 비밀 고양이
   // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
   for (const n of ['milk', 'choco', 'calico']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n]); }
   composeMyCat('none');
@@ -86,7 +86,8 @@ function makeGem() {
 }
 
 // 색조/채도/명도를 돌려 다른 털색의 고양이를 만든다 (ctx.filter 는 구형 iOS 에서 못 써서 직접 계산)
-function tinted(src, { h = 0, s = 0, l = 0 }) {
+// keepLine: 크레용 외곽선(따뜻한 갈색의 어두운 선)은 물들이지 않는다. 선까지 색이 바뀌면 그림이 떠 보인다
+function tinted(src, { h = 0, s = 0, l = 0 }, keepLine = true) {
   const [c, x] = canvas(src.width, src.height);
   x.drawImage(src, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
@@ -95,7 +96,10 @@ function tinted(src, { h = 0, s = 0, l = 0 }) {
     const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
     let L = (mx + mn) / 2, H = 0, Sa = 0;
-    if (df > 0.03 && L < 0.93) { // 흰 부분과 무채색은 그대로
+    const line = keepLine && L < 0.64 && r > g && g > b && (r - b) > 0.12 && (r - g) < 0.34; // 갈색 외곽선
+    const blush = r > 0.9 && g > 0.55 && g < 0.8 && b > 0.5 && b < 0.82 && r - g > 0.12; // 볼터치 · 귀 안쪽 분홍은 그대로 둔다
+    if (blush) continue;
+    if (df > 0.03 && L < 0.93 && !line) { // 흰 부분과 무채색은 그대로
       Sa = df / (1 - Math.abs(2 * L - 1));
       H = mx === r ? ((g - b) / df) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
       H = ((H * 60 + h) % 360 + 360) % 360;

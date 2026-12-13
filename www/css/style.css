@@ -341,3 +341,4 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .cat-name { min-width: 0; } .cat-name h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cat-name .mini { flex: none; }
 .love b, .love span { flex: none; white-space: nowrap; } .love .bar { min-width: 40px; }
 .next-lv { flex-wrap: wrap; }
+canvas.title-art.intro-stage { width: 480px; height: 640px; background: #ffe9cf; }
