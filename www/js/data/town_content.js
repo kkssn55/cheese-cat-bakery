@@ -60,13 +60,13 @@ export const ZONE_STAGES = {
     { need: 4, name: '별관 3층',      props: ['lot_planters'],      hint: '가게를 4단계로 넓히면 별관 앞에 화분이 놓여요' }] },
   plaza:   { metric: 'cards', stages: [
     { need: 0, name: '분수 광장' },
-    { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds', 'plaza_waffle_bench'], hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생기고 분수가 고양이 발바닥 분수로 바뀌고 광장 안쪽에 와플 울타리 벤치가 놓여요' },
+    { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds', 'plaza_waffle_bench', 'plaza_macaron_lamp'], hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생기고 분수가 고양이 발바닥 분수로 바뀌고 광장 안쪽에 와플 울타리 벤치가 놓이고 광장 남쪽 입구에 마카롱 가로등이 켜져요' },
     { need: 5, name: '풍선 광장',     props: ['plaza_balloon_cart', 'plaza_notice_board', 'plaza_pancake_stage'], hint: '포토카드를 5장 모으면 풍선 수레가 오고 광장에 고양이 귀 마을 게시판이 서고 광장 안쪽에 팬케이크 무대가 열려요' },
     { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock', 'plaza_donut_parasol'], hint: '포토카드를 8장 모으면 꽃시계가 피고 광장 입구에 도넛 파라솔 테이블이 놓여요' }] },
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox', 'shops_milk_planter'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등과 우유병 우체통, 상점가 입구에 우유병 화분이 놓여요' },
-    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜지고 꽃수레 옆에 딸기잼 병 화분이 놓여요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter', 'shops_baguette_sign'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜지고 꽃수레 옆에 딸기잼 병 화분이 놓이고 상점가 서쪽 입구에 바게트 이정표가 서요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights', 'shops_pretzel_gate'], hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸리고 상점가 동쪽 끝에 프레첼 아치 문이 서요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
@@ -81,12 +81,12 @@ export const ZONE_STAGES = {
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
     { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch', 'park_roll_cake_swing'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생기고 공원 동쪽에 롤케이크 그네가 걸려요' },
-    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones', 'park_lighthouse', 'park_milk_fountain', 'park_strawberry_fountain'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌과 고양이 귀 등대가 놓이고 놀이터 아래에 우유병 분수가 솟고 공원 북동쪽에 딸기 케이크 분수가 생겨요' },
+    { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones', 'park_lighthouse', 'park_milk_fountain', 'park_strawberry_fountain', 'park_roll_tunnel'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌과 고양이 귀 등대가 놓이고 놀이터 아래에 우유병 분수가 솟고 공원 북동쪽에 딸기 케이크 분수가, 서쪽 끝에 롤케이크 터널이 생겨요' },
     { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue', 'park_croissant_swing', 'park_paw_bridge', 'park_cinnamon_lookout'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓이고 크로와상 그네가 걸리고 연못 끝에 발바닥 징검다리 다리가 놓이고 공원 남동쪽 끝에 시나몬 롤 전망대가 서요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes', 'homes_post_sign', 'homes_cheese_lamp', 'homes_muffin_mailbox'], hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생기고 골목 앞 집에 고양이 귀 우체국 간판이 서고 골목에 치즈 가로등이 켜지고 골목 입구에 블루베리 머핀 우체통이 놓여요' },
-    { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well', 'homes_flower_arch', 'homes_teapot_gazebo'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 그 건너편에 고양이 우물이 생기고 골목 끝 정원에 꽃 아치가 서고 골목 남쪽 끝에 찻주전자 정자가 생겨요' },
+    { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well', 'homes_flower_arch', 'homes_teapot_gazebo', 'homes_croissant_stop'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 그 건너편에 고양이 우물이 생기고 골목 끝 정원에 꽃 아치가 서고 골목 남쪽 끝에 찻주전자 정자가 생기고 큰길가에 크루아상 버스정류장이 서요' },
     { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline', 'homes_cat_gate', 'homes_butter_gazebo', 'homes_cupcake_topiary'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸리고 큰길 쪽 골목 입구에 고양이 귀 대문이 서고 골목 남쪽 끝에 버터 정자, 동쪽 끝 정원에 컵케이크 토피어리가 생겨요' }] },
 };
 
@@ -117,6 +117,7 @@ export const TOWN_PROPS = {
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
   plaza_waffle_bench: { zone: 'plaza',   name: '와플 울타리 벤치', at: [11.3, -13.0], rot: 0, mount: 'ground', foot: [1.5, 0.82], h: 1.06 }, // 광장 1단계(포토카드 2장, 꽃길과 같은 단계). 광장 안쪽(북쪽) 서편 — 팬케이크 무대 옆 객석. 와플 등받이 · 크림 방석 (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 폭 : 깊이 : 높이 = 1 : 0.55 : 0.71)
   plaza_pancake_stage: { zone: 'plaza',  name: '팬케이크 무대', at: [13.7, -12.8], rot: 0, mount: 'ground', foot: [2.0, 1.87], h: 1.44 }, // 광장 2단계(포토카드 5장, 풍선 수레 · 게시판과 같은 단계). 광장 안쪽(북쪽) 가운데 — 앞(+z) 계단 · 무대 위 팬케이크 탑 · 뒤 시럽 아치 · 버터. 2.2 판은 빈자리가 없어 실물 비율 그대로 2.0 (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 1 : 0.93 : 0.72)
+  plaza_macaron_lamp: { zone: 'plaza',   name: '마카롱 가로등', at: [15.2, -3.1], rot: 0, mount: 'ground', foot: [0.84, 0.8], h: 1.9 }, // 광장 1단계(포토카드 2장, 꽃길 · 와플 벤치와 같은 단계). 광장 남쪽 입구, 꽃길 뒤 · 게시판 앞 — 주황 기둥 · 노란 등 · 분홍 마카롱 갓(고양이 귀 같은 작은 돌기 셋) (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 폭 : 깊이 : 높이 = 0.44 : 0.42 : 1)
   plaza_notice_board: { zone: 'plaza',   name: '고양이 귀 마을 게시판', at: [16.5, -4.4], rot: 0, mount: 'ground', foot: [1.58, 0.41], h: 1.7 }, // 광장 2단계(포토카드 5장, 풍선 수레와 같은 단계). 광장 동쪽 앞, 꽃시계 앞 · 꽃길 뒤 — 분수 쪽 손님 길 밖 (Tripo 12-14 정기 체크 반입, 폭 : 깊이 : 높이 = 0.93 : 0.24 : 1)
   plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
   plaza_donut_parasol: { zone: 'plaza',  name: '도넛 파라솔 카페 테이블', at: [9.2, -3.7], rot: 0, mount: 'ground', foot: [1.84, 1.91], h: 2.0 }, // 광장 3단계(포토카드 8장, 꽃시계와 같은 단계). 광장 남서쪽 입구 — 도넛 파라솔 · 둥근 탁자 · 의자 셋 (Tripo 12-14 07:20 반입 재생성본, 폭 : 깊이 : 높이 = 0.92 : 0.95 : 1)
@@ -124,6 +125,7 @@ export const TOWN_PROPS = {
   shops_bread_stand:  { zone: 'shops',   name: '빵 가판대',      at: [28.4, -1.9],  rot: 0, mount: 'ground', foot: [1.4, 0.8], h: 1.8 }, // 큰길 쪽(전구 줄 아래를 피해 12-14 옮김)
   shops_flower_cart:  { zone: 'shops',   name: '꽃수레',         at: [28.6, -3.6],  rot: 0, mount: 'ground', foot: [1.7, 0.9], h: 1.4 },
   shops_pretzel_gate: { zone: 'shops',   name: '프레첼 아치 문', at: [29.3, -5.2], rot: 0, mount: 'ground', foot: [2.4, 0.68], h: 1.43 }, // 상점가 3단계(손님 1,500, 전구 줄과 같은 단계). 상점가 동쪽 끝 — 나무 기둥 둘에 걸린 프레첼 아치, 오른쪽 기둥에 작은 고양이 얼굴 장식(작은 점눈). 걸어 지나가지 않는 장식 (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 1 : 0.28 : 0.6)
+  shops_baguette_sign: { zone: 'shops',  name: '바게트 이정표', at: [22.1, -5.7], rot: 0, mount: 'ground', foot: [0.6, 0.56], h: 1.5 }, // 상점가 2단계(손님 600, 꽃수레와 같은 단계). 상점가 서쪽 입구, 과일 노점 뒤 — 바게트 기둥 · 앞 화살표 판 셋(빈 연보라 판, 글자 없음) · 작은 깃발 (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 0.4 : 0.37 : 1)
   shops_lights:       { zone: 'shops',   name: '전구 줄',        at: [25.5, -5.5],  rot: 0, mount: 'air',    y: 1.65, fit: [10.4, 0.3], h: 0.4 },
   shops_jam_stand:    { zone: 'shops',   name: '잼 가게 가판',   at: [25.0, -3.7],  rot: 0, mount: 'ground', foot: [1.6, 0.9], h: 1.9 }, // 과일 노점 · 꽃수레와 한 줄, 전구 줄(z -5.65~-5.35) 앞
   shops_jam_lamp:     { zone: 'shops',   name: '잼 병 가로등',   at: [23.4, -2.0],  rot: 0, mount: 'ground', foot: [0.75, 0.75], h: 2.5 }, // 상점가 2단계(잼 가게 가판과 같은 단계). 과일 노점 · 잼 가판 사이 큰길 쪽 (Tripo 12-14 04:48 반입, 폭 : 높이 = 0.3 : 1)
@@ -159,6 +161,7 @@ export const TOWN_PROPS = {
   park_flowerfield:   { zone: 'park',    name: '꽃밭',           at: [-8.4, 8.0],   rot: 0, mount: 'ground', foot: [2.4, 1.6], h: 0.5 },
   park_cat_statue:    { zone: 'park',    name: '고양이 동상',    at: [-6.4, 10.0],  rot: 0, mount: 'ground', foot: [1.0, 1.0], h: 1.8 }, // 작은 점눈 (동물 장식 검수)
   park_croissant_swing: { zone: 'park',  name: '크로와상 그네',  at: [-4.6, 15.5],  rot: 0, mount: 'ground', foot: [1.55, 1.1], h: 1.8 }, // 공원 3단계(시소 · 고양이 동상과 같은 단계). 공원 동쪽 놀이터, 연못 · 디딤돌과 떨어짐 (Tripo 12-14 05:15 반입, 폭 : 깊이 : 높이 = 0.85 : 0.6 : 1)
+  park_roll_tunnel: { zone: 'park',      name: '롤케이크 터널', at: [-17.5, 10.0], rot: 0, mount: 'ground', foot: [1.5, 1.03], h: 0.98 }, // 공원 2단계(놀이 5번, 오리배 · 딸기 케이크 분수와 같은 단계). 공원 서쪽 끝 — 누운 롤케이크(양 끝 소용돌이 단면 · 분홍 크림 · 장미 크림). 양 끝이 막혀 있어 지나가는 터널이 아니라 올라 노는 놀이 소품 (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 1 : 0.69 : 0.66)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   park_paw_bridge:    { zone: 'park',    name: '발바닥 징검다리 정원 다리', at: [-10.1, 15.0], rot: 0.2, mount: 'water', foot: [1.53, 3.0], h: 1.05 }, // 공원 3단계(놀이 15번). 연못 동쪽 끝(물이 좁은 곳)을 남북으로 건너는 아치 다리 — 양 끝이 연못 둘레돌 위 · 밖에 닿는다. 남쪽 끝을 동쪽으로 0.2 돌려 카메라 쪽 나무 갓에 안 가림, 걸어 지나가지 않는 장식 (Tripo 12-14 07:20 반입, 폭 : 길이 : 높이 = 0.51 : 1 : 0.35)
   park_cinnamon_lookout: { zone: 'park', name: '시나몬 롤 전망대', at: [-3.2, 18.4], rot: 0, mount: 'ground', foot: [1.5, 1.49], h: 2.8 }, // 공원 3단계(놀이 15번, 시소 · 크로와상 그네와 같은 단계). 공원 남동쪽 끝(카메라 쪽 가장자리라 뒤 소품을 안 가림) — 시나몬 롤 받침 · 나선 계단 · 난간 · 빈 깃발(글자 없음) (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 0.54 : 0.53 : 1)
@@ -171,6 +174,7 @@ export const TOWN_PROPS = {
   homes_flower_arch:  { zone: 'homes',   name: '정원 꽃 아치',   at: [29.1, 18.1],  rot: 0, mount: 'ground', foot: [2.6, 1.3], h: 2.3 }, // 이웃 마을 동쪽 끝 정원 입구. 안쪽 폭이 밑동 33% · 가운데 42% 라 길 위 꽃 아치(front_arch, 안쪽 3.6)에는 못 넣는다 → 걸어 지나가지 않는 정원 장식 (Tripo 12-14 04:48 반입)
   homes_cat_gate:     { zone: 'homes',   name: '고양이 귀 대문', at: [14.2, 11.4],  rot: 0, mount: 'ground', foot: [2.4, 0.92], h: 1.9 }, // 큰길 쪽 골목 입구 = 북쪽 줄 집 사이 틈(골목 → 큰길). 처음 자리(구역 북쪽 가장자리 17.25, 7.8, 3.0 × 1.15 · 2.4)는 카메라 쪽 집 · 지붕에 가려 틈에 들어가게 실물 비율 그대로 0.8 배. 안쪽 폭 30% 라 걸어 지나가지 않는 대문 장식 (Tripo 12-14 04:48 반입, 폭 : 깊이 : 높이 = 1 : 0.37 : 0.79)
   homes_teapot_gazebo: { zone: 'homes', name: '찻주전자 정자', at: [21.8, 18.2], rot: 0, mount: 'ground', foot: [2.0, 1.56], h: 1.35 }, // 이웃 마을 2단계(쓰다듬기 50번, 텃밭 · 우물과 같은 단계). 골목 남쪽 끝 — 찻주전자 모양 쉼터(문 · 창 · 안 벤치 · 주둥이 · 손잡이). 광택이 강해(거칠기 평균 0.09) town.json matte 로 읽을 때만 무광 (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 1 : 0.78 : 0.67)
+  homes_croissant_stop: { zone: 'homes', name: '크루아상 버스정류장', at: [22.4, 8.5], rot: 0, mount: 'ground', foot: [1.8, 0.8], h: 1.55 }, // 이웃 마을 2단계(쓰다듬기 50번, 텃밭 · 찻주전자 정자와 같은 단계). 큰길가 이웃 마을 동쪽 입구 — 크루아상 지붕 · 나무 틀 · 빵 벤치 · 고양이 얼굴 둥근 표지(작은 점눈). 정류장 구역의 고양이 귀 버스정류장(마을 입구)과 다른 이웃 마을 정류장 (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 1 : 0.45 : 0.86)
   homes_clothesline:  { zone: 'homes',   name: '빨랫줄',         at: [29.4, 13.6],  rot: 0, mount: 'ground', foot: [1.9, 0.3], h: 1.5 },
   homes_butter_gazebo: { zone: 'homes', name: '버터 정자', at: [14.3, 18.2], rot: 0, mount: 'ground', foot: [2.0, 1.93], h: 1.78 }, // 이웃 마을 3단계(쓰다듬기 150번, 빨랫줄 · 대문과 같은 단계). 골목 남쪽 끝 서편 — 녹은 버터 지붕 · 버터 덩어리 · 나무 기둥 넷 · 둥근 받침 · 안 작은 탁자. 예약은 공원이었지만 공원은 연못 밖 빈자리가 없어 이웃 마을로(슬롯 이름도 homes_). 2.2 판에서 실물 비율 그대로 2.0 (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 1 : 0.96 : 0.89)
   homes_cupcake_topiary: { zone: 'homes', name: '컵케이크 토피어리', at: [29.0, 11.6], rot: 0, mount: 'ground', foot: [0.61, 0.61], h: 1.0 }, // 이웃 마을 3단계. 골목 동쪽 끝 정원 — 컵케이크 받침 컵 · 잎 크림 · 줄기 · 둥근 잎 공 · 꼭대기 빨간 체리(앞 판은 네온 단색 · 뾰족 조각으로 탈락 → 재재생성본 rev 3) (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 0.61 : 0.61 : 1)
@@ -191,7 +195,8 @@ export const TOWN_PROPS = {
  * 지금 예약: 치즈 베이커리 키오스크 건물 · 도넛 파라솔 카페 테이블 세트 · 발바닥 징검다리 정원 다리(Tripo 스마트 메시 6,000면 생성 중).
  */
 export const TOWN_PROP_RESERVED = {
-  // 비어 있음 — 12-14 07:27 대기열 6종(버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대)은 Drive 업로드 + 링크 뷰어 확인(22:36 UTC) 뒤
+  // 비어 있음 — 08:16 대기열 4종(마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널)은 Drive 23:16 UTC 업로드 + 링크 뷰어 확인 뒤 바로 TOWN_PROPS 로 반입했다.
+  // 그 전 — 12-14 07:27 대기열 6종(버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대)은 Drive 업로드 + 링크 뷰어 확인(22:36 UTC) 뒤
   //   2차 대기열 6종(딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대, 22:58 UTC)과 함께 TOWN_PROPS 로 반입했다.
   //   다음 Tripo 소품도 Drive 에 없으면 여기(zone · name)만 잡는다 — 파일 이름으로 check_glb 가 슬롯을 안다.
 };
