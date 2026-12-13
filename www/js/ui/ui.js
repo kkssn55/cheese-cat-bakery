@@ -18,9 +18,12 @@ import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { createCat3D } from './cat3d.js';
 import * as Meta from '../game/meta.js';
+import { APP_VERSION } from '../game/online.js';
 import { ENERGY_MAX } from '../data/meta.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
 export { openShop, openExpand, openEvents, openMini };
+import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
+export { openSocial, openLogin, maybeNudgeLogin };
 import { dayState } from '../game/daynight.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
@@ -45,6 +48,7 @@ export function initHud() {
     // 오른쪽 위: 사진 모드 + 접히는 메뉴 하나만 둔다
     h('div', { class: 'hud-right' },
       h('button', { class: 'hud-round label', id: 'btn-events', onTap: () => openEvents() }, '선물', h('i', { class: 'dot', id: 'dot-events', hidden: true })),
+      h('button', { class: 'hud-round label', id: 'btn-social', onTap: () => openSocial() }, '이웃'),
       h('button', { class: 'hud-round label', id: 'btn-mini', onTap: () => openMini() }, '놀이'),
       h('button', { class: 'hud-round label', id: 'btn-shop2', onTap: () => openShop() }, '상점'),
       h('button', { class: 'hud-round', id: 'btn-photo', onTap: startPhoto }, h('i', { class: 'cam' })),
@@ -66,6 +70,14 @@ export function initHud() {
   on('card', showCardGet);
   on('catLevel', (lv, acc) => toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 보너스 UP'}`));
   on('purchased', (p) => { toast(`${p.name} 구매 완료!`); live?.update?.(); });
+  // 원격 설정(config/live): 점검이면 화면을 막고, 공지는 한 줄로 알린다
+  on('remote', (r) => {
+    const old = (a, b) => a.split('.').map(Number).reduce((res, n, i) => res || Math.sign((Number(b.split('.')[i]) || 0) - n), 0) > 0;
+    if (r.maintenance || old(APP_VERSION, String(r.minVersion || '0'))) {
+      modal(h('h2', {}, r.maintenance ? '잠시 점검 중이에요' : '업데이트가 필요해요'),
+        h('p', { class: 'modal-msg' }, r.notice || (r.maintenance ? '고양이들이 가게를 정리하고 있어요. 조금 뒤에 다시 와 주세요!' : '스토어에서 새 버전으로 업데이트해 주세요.')));
+    } else if (r.notice) toast(r.notice);
+  });
   on('needGems', (n) => { toast(`젤리가 ${n}개 부족해요`); openShop('gems'); });
   setInterval(() => live?.update?.(), 300);
 }
@@ -420,6 +432,7 @@ function showCardGet(card) {
 // ───────── 상점 (인앱결제 자리) / 설정 ─────────
 export function openSettings() {
   panel('설정', () => h('div', { class: 'settings' },
+    accountRow(),
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
     h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
       `낮밤: ${S.settings.clock === 'real' ? '실제 시간' : '게임 시간 (하루 10분)'}`),
@@ -427,7 +440,7 @@ export function openSettings() {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
     h('p', { class: 'fx-line' }, `누적 판매 ${fmt(S.stats.sold)}개 · 손님 ${fmt(S.stats.served)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-    h('p', { class: 'fx-line' }, '치즈냥 베이커리 v0.2.0'),
+    h('p', { class: 'fx-line' }, `치즈냥 베이커리 v${APP_VERSION}`),
   ), 'narrow');
 }
 

@@ -1,0 +1,11 @@
+{
+  "indexes": [
+    { "collectionGroup": "shops", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "weekKey", "order": "ASCENDING" }, { "fieldPath": "weekSold", "order": "DESCENDING" } ] },
+    { "collectionGroup": "logs", "queryScope": "COLLECTION",
+      "fields": [ { "fieldPath": "type", "order": "ASCENDING" }, { "fieldPath": "t", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "logs", "fieldPath": "expireAt", "ttl": true, "indexes": [] }
+  ]
+}

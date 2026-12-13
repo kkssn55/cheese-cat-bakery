@@ -265,3 +265,26 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .timing-bar .zone { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.75); border-left: 3px solid #6fb36a; border-right: 3px solid #6fb36a; }
 .timing-bar .mark { position: absolute; top: -2px; bottom: -2px; width: 8px; margin-left: -4px; background: #ff6f86; border-radius: 4px; }
 .timing-bread { height: 130px; } .timing-bread.bump { animation: pop .3s; }
+
+/* ── 이웃 · 랭킹 · 계정 ── */
+.shop-grid.three { grid-template-columns: repeat(3, 1fr); }
+.neighbor { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; font-family: inherit; color: inherit; background: #fff; border: 4px solid var(--line); border-radius: 24px; }
+.neighbor b, .me-art b { font-weight: normal; font-size: 21px; }
+.shop-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; border: 3px solid var(--line); }
+.tabs.sub { margin-bottom: 10px; } .mini.on { background: var(--pink); color: #fff; }
+.rank-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.rank-row { display: flex; align-items: center; gap: 14px; padding: 8px 18px; font-family: inherit; color: inherit; font-size: 20px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
+.rank-row b { flex: 1; text-align: left; font-weight: normal; } .rank-row.me { background: #fff0a8; }
+.rank-no { display: grid; place-items: center; width: 38px; height: 38px; font-style: normal; border-radius: 50%; background: #f3e6d8; }
+.rank-no.r1 { background: #ffd45e; } .rank-no.r2 { background: #dfe6ee; } .rank-no.r3 { background: #f3c19a; }
+.me-shop { display: flex; gap: 22px; text-align: left; }
+.me-art { flex: 0 0 400px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.me-side { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .me-side h3 { margin: 6px 0 0; }
+.me-side input { flex: 1; min-width: 300px; height: 48px; padding: 0 14px; font-size: 19px; border: 4px solid var(--line); border-radius: 18px; background: #fff; }
+.pick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick { width: 104px; padding: 0; border: 4px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.pick img { display: block; width: 100%; } .pick.on { border-color: #ff8fa0; box-shadow: 0 0 0 3px #ffd0d8; }
+.visit .modal { min-width: 560px; } .visit-art { width: 480px; margin: 0 auto; }
+.visit-msg { margin: 8px 0 0; font-size: 21px; color: #c0607c; }
+.login-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.btn.login { width: 320px; } .btn.login.apple { background: #3b3331; color: #fff; } .btn.login.google { background: #fff; }

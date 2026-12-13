@@ -19,6 +19,8 @@ export function defaultState() {
     themes: { classic: true }, theme: 'classic',
     pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
     daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+    account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
+    social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
     boostUntil: 0,      // 광고 부스트 종료 시각
     mini: { best: {}, plays: 0 },
     ingredients: 6,
@@ -66,6 +68,18 @@ export function saveState() {
   if (!S) return;
   S.lastSeen = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
+}
+
+/** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다) */
+export const exportSave = () => JSON.stringify({ ...S, photos: [] });
+/** 클라우드에서 받은 세이브로 교체 */
+export function importSave(json) {
+  const photos = S?.photos || [];
+  S = merge(defaultState(), JSON.parse(json));
+  S.photos = photos;
+  S.v = SAVE_VERSION;
+  saveState();
+  return S;
 }
 
 export function resetState() {

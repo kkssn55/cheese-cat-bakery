@@ -1,57 +1,59 @@
-# 치즈냥 베이커리 🐱🥐
+# 치즈냥 베이커리
 
-고양이 베이커리 타이쿤 + 내 고양이 육성 게임. 가로 16:9, 손그림 파스텔 스타일.
-웹 게임(HTML/JS, 빌드 도구 없음)으로 만들고 Capacitor로 안드로이드/iOS를 감싸는 구조입니다.
+고양이 베이커리 타이쿤 + 내 고양이 키우기. **iOS / Android 네이티브 앱**이다 (Capacitor 9).
+게임 화면은 `www/` 의 캔버스 씬이고, `ios/` · `android/` 네이티브 프로젝트가 이를 감싸 스토어 빌드를 만든다.
 
-## 실행
+- 메인 베이커리: 2.5D 손그림 파스텔 씬 (가로 16:9). 고양이 직원 · 동물 손님이 걸어 다니고, 오브젝트를 직접 탭한다.
+- 교감 화면: 실시간 3D 고양이. 쓰다듬으면 머리를 기울이고, 눈을 감고, 귀·꼬리가 움직이고, 골골거린다.
+- 방치형: 직원 · 아르바이트생, 가게 확장, 오프라인 보상(최대 4시간), 행동력(미니게임).
+- 수집/성장: 캐릭터는 처음에 잠겨 있고 골드 또는 젤리로 데려온다. 포토카드, 꾸미기, 테마.
+- BM: 스타터 팩, 냥패스, 광고 제거, 테마 팩, 젤리, 보상형 광고. **전면 광고 없음, 뽑기 없음.**
+- 소셜: 이웃 가게 놀러가기, 대표 사진 자랑, 좋아요, 주간 랭킹.
+- 계정/서버: 게스트로 시작 → Google/Apple 연결 권유, Firebase(세이브 · 소셜 · 랭킹 · 운영 로그 · 이상 플레이 알림).
 
-```bash
-npm run dev
-```
+## 폴더
 
-브라우저에서 http://localhost:8080 을 엽니다. (ES 모듈이라 `file://` 로는 열리지 않아요.)
-콘솔에서 `__game.S.gold += 10000` 처럼 상태를 바로 만져볼 수 있습니다.
+| 경로 | 내용 |
+| --- | --- |
+| `www/` | 게임 본체 (ES 모듈, 번들러 없음). `js/game` 씬 · `js/ui` 화면 · `js/data` 밸런스 표 · `js/platform` 네이티브/결제/광고/Firebase |
+| `ios/`, `android/` | 네이티브 프로젝트 (가로 고정, 아이콘/스플래시 포함) |
+| `firebase/` | Firestore 규칙 · 인덱스 · Cloud Functions(이상 플레이 감지, 알림, 일일 리포트) |
+| `.github/workflows/` | iOS TestFlight 업로드, Android 빌드/Play 내부 테스트 |
+| `tools/` | 테스트, 에셋 도구, CI 스크립트 |
+| `docs/` | [설계](docs/DESIGN.md) · [3D 소품/고양이 GLB](docs/3D_PROPS.md) · [Firebase](docs/FIREBASE.md) |
 
-## 폴더 구조
+## 개발
 
-```
-www/                    ← Capacitor webDir (이 폴더가 그대로 앱이 됨)
-  index.html            1280x720 스테이지 + 타이틀
-  css/style.css         HUD/팝오버/패널 스타일
-  assets/img/           cats/ breads/ icon.png keyart.jpg (레퍼런스에서 잘라낸 스프라이트)
-  assets/fonts/         Jua (OFL)
-  assets/models/        3D 소품 GLB + props.json 매니페스트
-  vendor/three/         three.js 0.187 (3D 소품이 있을 때만 로드)
-  js/
-    main.js             진입점: 화면 흐름, 스케일링, 게임 루프
-    data/               빵·직원·손님·고양이(간식/꾸미기/포토카드)·인앱 상품 테이블
-    core/               state(세이브) · rules(밸런스 공식) · bus · sfx
-    game/               layout(좌표) · world(시뮬레이션) · render(캔버스) · input(탭) · art(스프라이트)
-                        daynight(낮밤) · props3d(GLB → 2.5D 스프라이트)
-    ui/                 HUD · 말풍선 팝오버 · 패널 · photo(사진 모드)
-    platform/           billing(인앱결제) · ads(광고) · native(Capacitor 브리지) — 구조만
-art/reference/          원본 레퍼런스 이미지 (앱에 포함되지 않음)
-tools/slice_assets.py   스티커 시트 → 투명 스프라이트 변환
-tools/make_placeholder_glb.mjs  파이프라인 확인용 임시 GLB 생성
-docs/DESIGN.md          화면 흐름 · 데이터 설계 · 밸런스 · 다음 단계
-docs/3D_PROPS.md        트리포 GLB 를 씬에 얹는 방법
-```
-
-## 모바일 빌드 (Capacitor)
+Node 24 이상.
 
 ```bash
-npm install
+npm ci
 ```
+
 ```bash
-npm run cap:add
+npm test
 ```
+
+`npm test` 는 헤드리스 브라우저로 전체 흐름(코어 루프, 육성, BM, 미니게임, 세이브/오프라인, 온라인 모의 서버)과 서버 감지 규칙을 검사한다.
+`npm run preview` 는 개발 중 화면을 빨리 보기 위한 로컬 미리보기일 뿐이고, 배포 대상은 앱이다.
+
 ```bash
-npm run android
+npx cap sync
 ```
 
-`android/`, `ios/` 는 생성물이라 git 에 넣지 않았습니다. 생성 후 가로 고정을 해 주세요.
+## 빌드 · 배포 (GitHub Actions)
 
-- Android: `android/app/src/main/AndroidManifest.xml` 의 `<activity>` 에 `android:screenOrientation="sensorLandscape"`
-- iOS: Xcode › Target › Deployment Info 에서 Landscape Left/Right 만 체크
+| 워크플로우 | 하는 일 | 필요한 값 |
+| --- | --- | --- |
+| `iOS · TestFlight` | Xcode 27(iOS 27 SDK)로 아카이브 → 임시 배포 인증서/프로파일로 서명 → TestFlight 업로드 | 시크릿 `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_P8_BASE64`. 선택 변수 `IOS_BUNDLE_ID`, `APPLE_TEAM_ID` |
+| `Android · 빌드 / Play 내부 테스트` | 디버그 APK + 릴리스 AAB. 서명 키와 서비스 계정이 있으면 내부 테스트 트랙(초안) 업로드 | 선택: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`, 변수 `ANDROID_APPLICATION_ID` |
 
-인앱결제·광고는 `www/js/platform/billing.js`, `ads.js` 의 `TODO` 부분만 플러그인 호출로 채우면 됩니다.
+iOS 서명은 API 키로 그때그때 배포 인증서와 App Store 프로파일을 만들고 작업 끝에 지운다. 번들 ID 와 팀 ID 는 App Store Connect 에 등록된 앱에서 찾는다.
+스토어 심사 제출은 워크플로우에 없다 (TestFlight / 내부 테스트까지).
+
+## 아직 연결하지 않은 것
+
+- 스토어 결제(StoreKit / Play Billing): `www/js/platform/billing.js` 의 `nativePurchase` 자리. 지금 기기에서는 "준비 중" 안내.
+- 보상형 광고 SDK: `www/js/platform/ads.js` 의 `nativeRewarded` 자리.
+- Firebase 프로젝트 값과 Google/Apple 로그인 플러그인: [docs/FIREBASE.md](docs/FIREBASE.md) 의 순서대로.
+- 아르바이트생 5마리와 3D 고양이는 임시 아트(색을 바꾼 스프라이트 / 코드로 만든 모델). Tripo GLB 로 교체하는 방법은 [docs/3D_PROPS.md](docs/3D_PROPS.md).

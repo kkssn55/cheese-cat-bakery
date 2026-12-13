@@ -13,6 +13,7 @@ import { initProps3D, updateProps3D } from './game/props3d.js';
 import { inPhotoMode, exitPhoto } from './ui/photo.js';
 import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
+import * as Online from './game/online.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -39,7 +40,7 @@ canvas.addEventListener('pointerdown', (e) => {
   });
 });
 
-let last = 0, saveT = 0;
+let last = 0, saveT = 0, nudgeT = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -47,7 +48,7 @@ function frame(now) {
   G.world.hintHidden = UI.isOpen();
   render(ctx, canvas.width / W);
   UI.updateHud();
-  if ((saveT += dt) > 5) { saveT = 0; saveState(); }
+  if ((saveT += dt) > 5) { saveT = 0; saveState(); Online.syncNow(); if (++nudgeT % 12 === 0) UI.maybeNudgeLogin(UI.isOpen); }
   requestAnimationFrame(frame);
 }
 
@@ -66,7 +67,7 @@ function startGame() {
 
 // 앱이 백그라운드로 가면 저장, 돌아오면 오프라인 보상 계산. 안드로이드 뒤로 가기는 열린 창부터 닫는다.
 onLifecycle({
-  onPause: () => { if (running) saveState(); },
+  onPause: () => { if (running) { saveState(); Online.syncNow(true); } },
   onResume: () => {
     if (!running) return;
     if (Date.now() - S.lastSeen >= OFFLINE_MIN_SEC * 1000) {
@@ -88,6 +89,7 @@ async function boot() {
   loadState();
   await Promise.all([loadArt(), document.fonts.load('20px Jua').catch(() => {})]);
   await initProps3D(); // 3D 소품(GLB). 실패해도 2D 로 진행
+  Online.initOnline(); // Firebase(게스트 계정 · 원격 설정). 기다리지 않는다: 오프라인이어도 게임은 시작
   UI.initHud();
   $('#loading').remove();
   const title = $('#title');
@@ -104,4 +106,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI, Meta };
+window.__game = { get S() { return S; }, G, UI, Meta, Online };
