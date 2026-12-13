@@ -2,8 +2,8 @@
 
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **iOS / Android 네이티브 앱 (가로형 힐링 고양이 타이쿤)**
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **작성 기준**: 2026년 12월 기준 (Google Play API 36 / Apple Xcode 26+ / 가로형 고정 / 2.5D+3D 교감 / BM·Firebase 반영)
-> **역할 범위**: 메인 코딩 브랜치(`claude/zealous-brown-6gvs0c`) 및 게임 본체 코드는 수정하지 않고, 빌드 산출물(`dist/`)을 iOS/Android 앱으로 래핑·검증하기 위한 설정 문서 및 템플릿을 관리합니다.
+> **작성 기준**: 2026년 12월 기준 (`main @ 429d1ee` v0.5.0 / Capacitor 9 · Google Play API 36+ · Xcode 27 / 가로형 고정 / 2.5D Live2D식 + 3D 교감 + 인트로 3D / BM·Firebase 반영)
+> **역할 범위**: 게임 본체 코드(`www/**`, `android/**`, `ios/**`, `firebase/**`)는 수정하지 않고, `www/` 자산을 iOS/Android 앱으로 래핑·검증하기 위한 설정 문서 및 템플릿을 관리합니다.
 
 ---
 
@@ -11,8 +11,8 @@
 
 | 구분 | 확정 방향 | Capacitor / 네이티브 반영 포인트 |
 | :--- | :--- | :--- |
-| **앱 형태 · 화면 방향** | 웹게임이 아닌 **iOS/Android 앱**, **가로형 고정 (Landscape)** | Android `sensorLandscape`, iOS `LandscapeLeft` + `LandscapeRight`, `@capacitor/screen-orientation` 잠금 |
-| **렌더링 구성** | 메인 **2.5D** + 교감/호감도 탭 **3D 리깅 쓰다듬기** | 하드웨어 가속(`hardwareAccelerated="true"`), WebGL 컨텍스트 복구, 저사양 기기 메모리/발열 모니터링 |
+| **앱 형태 · 화면 방향** | 웹게임이 아닌 **iOS/Android 앱**, **가로형 고정 (Landscape)** | Android `sensorLandscape`, iOS `LandscapeLeft` + `LandscapeRight`, `UIRequiresFullScreen = true` |
+| **렌더링 구성** | 메인 **2.5D Live2D식 퍼펫(`puppet.js`)** + 교감/호감도 탭 **3D 리깅 쓰다듬기**(최종 리깅 GLB 대기 중 2.5D 폴백 · 기존 Tripo GLB 반려) + **인트로 3D** | 하드웨어 가속(`hardwareAccelerated="true"`), WebGL 컨텍스트 복구, 저사양 기기 메모리/발열 모니터링 |
 | **UI · Safe Area** | 메인 장면 중심 **최소 HUD**, 차분한 UI | `viewport-fit=cover`, `ios.contentInset: 'never'`, **가로형 좌·우 Safe Area**(Dynamic Island/펀치홀) 대응 |
 | **비주얼 스타일** | **아이콘만 파스텔톤**, 캐릭터·인게임은 **게임 에셋다운 색감/질감** | 스플래시/WebView 배경은 인게임 톤과 자연스럽게 연결되는 차분한 중립 웜톤(`#FAF3E8`) 권장 (전체 파스텔 고정 금지) |
 | **수익화 (BM)** | 초기부터 BM 포함: **선택형 보상광고만** + **캐릭터/유료 재화 IAP** | AdMob Rewarded API 전용(전면/배너 강제 금지), StoreKit 2 / Play Billing + 구매 복원(Restore Purchases), ATT(`NSUserTrackingUsageDescription`) |

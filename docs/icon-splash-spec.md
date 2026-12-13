@@ -2,9 +2,9 @@
 
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **가로형(Landscape) iOS/Android 힐링 고양이 타이쿤 앱**
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **타깃 & 톤**: 20대 여성 · 캣맘 타깃 / 아기 비율 귀여움 / 내 고양이 키우는 감성 / 메인 2.5D + 교감 탭 3D 리깅
-> **자동 생성 도구**: `@capacitor/assets` (v4.0.0 이상 권장 · npm 12 호환)
-> **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) · [스토어 등록 체크리스트](./store-release-checklist.md) · [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md)
+> **타깃 & 톤**: 20대 여성 · 캣맘 타깃 / 아기 비율 귀여움 / 내 고양이 키우는 감성 / **메인 2.5D Live2D식 + 교감 탭 3D 리깅 쓰다듬기(반려된 기존 Tripo GLB 제외) + 인트로 3D**
+> **자동 생성 도구**: `@capacitor/assets` (v4.0.0 이상 권장 · npm 12 호환) · 스토어 임시본 파이프라인: [`docs/scripts/build-store-graphics.py`](./scripts/build-store-graphics.py)
+> **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [빌드·식별자 감사 보고서](./build-and-id-audit.md) · [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) · [스토어 등록 체크리스트](./store-release-checklist.md) · [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md)
 
 ---
 
@@ -12,8 +12,9 @@
 
 > **핵심 원칙: 전체를 파스텔톤으로 고정하지 않습니다.**
 > - **앱 아이콘만 파스텔톤**: 스마트폰 홈 화면과 스토어 검색 목록에서 부드럽고 사랑스러운 인상을 주기 위해 **앱 아이콘 배경 및 프레임만 파스텔톤**으로 구성합니다.
-> - **캐릭터 · 2.5D 메인 장면 · 3D 교감 에셋 · 스플래시 · 스크린샷**: 파스텔톤으로 물 빠진 느낌을 강제하지 않고, **실제 게임 에셋다운 선명한 명암·질감·따뜻한 베이커리 조명과 입체감**을 살립니다.
+> - **캐릭터 · 2.5D Live2D식 메인 장면 · 3D 교감 · 인트로 3D · 스플래시 · 스크린샷**: 파스텔톤으로 물 빠진 느낌을 강제하지 않고, **실제 게임 에셋다운 선명한 명암·질감·따뜻한 베이커리 조명과 입체감**을 살립니다. *(기존 Tripo 고양이 GLB는 반려 상태이므로 최종 에셋·스크린샷으로 사용하지 않습니다.)*
 > - **화면 비율 기준**: 웹게임이 아닌 **가로형(Landscape) 네이티브 모바일 앱**이므로, 스플래시 가로 안전대역 및 스토어 스크린샷은 모두 **가로형**을 기본 규격으로 제작합니다.
+> - **현재 임시본 파이프라인**: 기존 `keyart.jpg` 및 `docs/screenshots/*.png`로 생성한 규격 점검용 임시본은 [`docs/store-assets/provisional/`](./store-assets/provisional/README.md)에 준비되어 있으며, 이슈 #7 최종 아트 합류 후 재실행해 교체합니다.
 
 ---
 
