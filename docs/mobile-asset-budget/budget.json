@@ -1,0 +1,21 @@
+{
+  "reference":"cbc4a99b4843062c5b4130f8c097f327cfbca1de",
+  "hardBytes":10485760,
+  "hardTriangles":300000,
+  "bundleBytes":83886080,
+  "cacheBytes":268435456,
+  "packBytes":33554432,
+  "scenes":{
+    "main":{"modelMiB":2,"triangles":12000,"edge":1024,"calls":4,"frameTriangles":40000,"frameCalls":60},
+    "town":{"modelMiB":2,"triangles":8000,"edge":1024,"calls":3,"frameTriangles":120000,"frameCalls":80},
+    "pet":{"modelMiB":5,"triangles":50000,"edge":2048,"calls":8,"frameTriangles":80000,"frameCalls":45},
+    "intro":{"modelMiB":5,"triangles":50000,"edge":2048,"calls":8,"frameTriangles":100000,"frameCalls":55}
+  },
+  "overrides":{
+    "town_farm_wheat":{"triangles":12000},
+    "town_bakery_building":{"modelMiB":3,"triangles":20000,"calls":5},
+    "town_plaza_fountain":{"triangles":10000,"calls":4}
+  },
+  "main":["pantry","oven","shelf","counter","cattower","cat_cheese","cat_milk","cat_choco","cat_calico"],
+  "pet":["pet_cat","pet_cat_milk","pet_cat_calico","pet_cat_choco","pet_cat_grey"]
+}
