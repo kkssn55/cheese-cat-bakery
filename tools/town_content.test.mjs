@@ -210,8 +210,9 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
     'homes_shortcake_cottage', 'park_lemon_boat', 'ground_cobblestone', 'ground_meadow', 'ground_flower_bed',
     'ground_clover', 'ground_grass_tuft', 'ground_stepping_stone', 'ground_dirt_path', 'park_stone_well', 'homes_picket_fence', 'park_picnic_set', 'park_mushroom_stools',
     'homes_rose_arch', 'farm_flower_barrow', 'ground_wooden_fence', 'ground_lily_pond', 'ground_hill_mound', 'ground_wooden_bridge', 'ground_lavender', 'ground_bird_bath', 'ground_stone_lantern',
-    'front_bench', 'front_flowerbed', 'lot_planters', 'ground_cobble_square', 'ground_mossy_path', 'ground_clover_round', 'ground_tulip', 'ground_flower_lane', 'ground_reed_pond', 'ground_lavender_round', 'ground_sunflower', 'ground_rose_bush', 'ground_shrub_cluster', 'ground_flower_hedge', 'ground_cherry_tree', 'ground_maple_tree', 'ground_shade_tree'],
-    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) + 07:27 대기열 6종(22:36 Drive) + 2차 대기열 6종(22:58 Drive) + 08:16 대기열 4종(23:16 Drive) + 08:29 대기열 4종(23:29 Drive) + 08:43 대기열 3종(23:43 Drive) + 09:00 확정 4종(00:00 Drive) — 실제 파일만(가짜 에셋 금지) + 12-14 정기 체크 5종(00:44 · 00:54 Drive, 오두막 · 레몬 타르트 배 + 지면 장식 3종) + 12-14 정기 체크 지면 2차 8종(01:24 · 01:39 Drive, 지면 장식 4종 + 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자) + 12-14 정기 체크 정원 풍경 3차 9종(02:02 · 02:18 · 02:36 Drive, 장미 아치 · 꽃 손수레 + 지면 장식 7종) + 12-14 정기 체크 정원 풍경 4차 17종(02:49 ~ 03:55 Drive, 벤치 · 발바닥 화단 · 토분 셋 + 지면 장식 11종 + 나무 3종, 수국 덤불 탈락)');
+    'front_bench', 'front_flowerbed', 'lot_planters', 'ground_cobble_square', 'ground_mossy_path', 'ground_clover_round', 'ground_tulip', 'ground_flower_lane', 'ground_reed_pond', 'ground_lavender_round', 'ground_sunflower', 'ground_rose_bush', 'ground_shrub_cluster', 'ground_flower_hedge', 'ground_cherry_tree', 'ground_maple_tree', 'ground_shade_tree',
+    'ground_daisy_meadow', 'ground_cosmos_meadow', 'ground_mushroom_grove', 'ground_pine_trees', 'ground_willow_pond', 'ground_bamboo_grove', 'ground_stone_well'],
+    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) + 07:27 대기열 6종(22:36 Drive) + 2차 대기열 6종(22:58 Drive) + 08:16 대기열 4종(23:16 Drive) + 08:29 대기열 4종(23:29 Drive) + 08:43 대기열 3종(23:43 Drive) + 09:00 확정 4종(00:00 Drive) — 실제 파일만(가짜 에셋 금지) + 12-14 정기 체크 5종(00:44 · 00:54 Drive, 오두막 · 레몬 타르트 배 + 지면 장식 3종) + 12-14 정기 체크 지면 2차 8종(01:24 · 01:39 Drive, 지면 장식 4종 + 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자) + 12-14 정기 체크 정원 풍경 3차 9종(02:02 · 02:18 · 02:36 Drive, 장미 아치 · 꽃 손수레 + 지면 장식 7종) + 12-14 정기 체크 정원 풍경 4차 17종(02:49 ~ 03:55 Drive, 벤치 · 발바닥 화단 · 토분 셋 + 지면 장식 11종 + 나무 3종, 수국 덤불 탈락) + 12-14 정기 체크 정원 풍경 5차 7종(04:01 · 04:16 Drive, 들꽃 들판 둘 · 버섯 숲 + 소나무 · 버드나무 연못 · 대나무 · 돌우물)');
   // Tripo 반입 상태: 탈락(rejected) · 재생성본 검수 대기(recheck) · 반입 대기 메모(_intake) 모두 실제 슬롯 이름
   assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
   assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart', 'homes_post_sign', 'homes_cheese_lamp', 'plaza_donut_parasol', 'farm_honey_beehive', 'homes_cupcake_topiary'], '꽃수레: rev 1 큰 타원 눈 탈락 → rev 2 검수 대기 · 우체국 간판: rev 1 글자 오류(ONE PI9E) 탈락 → 글자 없는 rev 2 검수 통과 · 치즈 가로등: rev 1 갈색(치즈 정체성 약함) 탈락 → 노란 치즈 rev 2 검수 통과 · 도넛 파라솔: rev 1 기둥 없이 뜬 도넛 탈락 → rev 2 검수 통과 · 꿀단지 벌통 · 컵케이크 토피어리: 앞 판 탈락 → 재생성본 Drive 업로드(22:36 UTC) 뒤 반입 때 눈 검수 통과');
@@ -579,7 +580,7 @@ test('12-14 정기 체크 후속: Drive 파일명 그대로 반입 기록 · 우
   // 색 보정: 우유병 분수 + 12-14 정기 체크 지면 장식 3종(들풀 꽃 패치 · 자갈 돌길 조각 · 둥근 꽃밭 — 마을 잔디 · 큰길 색에 맞춤) + 정원 풍경 3차 5종(풀 언덕 · 라벤더 · 석등 · 연못 · 새 물그릇) + 4차 9종 · 값은 범위 안 · 보정 기록
   assert.deepEqual(Object.keys(M.grade), ['park_milk_fountain', 'ground_meadow', 'ground_cobblestone', 'ground_flower_bed', 'ground_stepping_stone', 'ground_dirt_path', 'ground_clover', 'ground_grass_tuft',
     'ground_hill_mound', 'ground_lavender', 'ground_stone_lantern', 'ground_lily_pond', 'ground_bird_bath',
-    'ground_mossy_path', 'ground_cobble_square', 'ground_shade_tree', 'ground_cherry_tree', 'ground_rose_bush', 'ground_flower_hedge', 'ground_clover_round', 'front_bench', 'lot_planters'], '+ 정원 풍경 4차 9종(주황 돌 · 짙은 돌 · 짙은 잎 · 형광 연두 받침)');
+    'ground_mossy_path', 'ground_cobble_square', 'ground_shade_tree', 'ground_cherry_tree', 'ground_rose_bush', 'ground_flower_hedge', 'ground_clover_round', 'front_bench', 'lot_planters', 'ground_pine_trees'], '+ 정원 풍경 4차 9종(주황 돌 · 짙은 돌 · 짙은 잎 · 형광 연두 받침) + 5차 소나무(청록 잎)');
   for (const [id, g] of Object.entries(M.grade)) {
     assert.ok(M.ready.includes(id), `${id}: 반입한 GLB 만 보정`);
     assert.equal(townGradeCheck(g), null, `${id}: 보정 값이 범위 안`);
@@ -880,18 +881,19 @@ test('Tripo 12-14 정기 체크 지면 2차 소품 4종(꽃 두른 돌우물 · 
   assert.ok(!overlap(footBox(W, 0.3), footBox(P, 0.3)) && !overlap(footBox(W, 0.3), footBox(M, 0.3)) && !overlap(footBox(P, 0.3), footBox(TOWN_PROPS.park_cheese_slide, 0.3)));
 });
 
-test('지면 장식 GLB(TOWN_GROUND_GLB — 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 징검돌 판 · 흙길 조각 · 클로버 풀밭 · 풀 덤불 풀밭 + 정원 풍경 3차 나무 울타리 · 연잎 연못 · 풀 언덕 · 나무다리 · 라벤더 · 새 물그릇 · 석등 + 4차 11종 · 나무 3종): 74곳 · 구역 안 자리는 그 구역이 열려야 · 3차 16곳 · 4차 32곳은 가게 단계(shopLv)가 올라야 깔림(성장 연동) · 반입본 슬롯 · 납작함(나무만 2 m) · 소품 아님', () => {
+test('지면 장식 GLB(TOWN_GROUND_GLB — 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 징검돌 판 · 흙길 조각 · 클로버 풀밭 · 풀 덤불 풀밭 + 정원 풍경 3차 나무 울타리 · 연잎 연못 · 풀 언덕 · 나무다리 · 라벤더 · 새 물그릇 · 석등 + 4차 11종 · 나무 3종 + 5차 들꽃 둘 · 버섯 숲 · 나무 넷): 90곳 · 구역 안 자리는 그 구역이 열려야 · 3차 16곳 · 4차 32곳 · 5차 16곳은 가게 단계(shopLv)가 올라야 깔림(성장 연동) · 반입본 슬롯 · 납작함(나무만 2 m) · 소품 아님', () => {
   return import('../www/js/data/town_ground.js').then((G) => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
     assert.deepEqual(Object.keys(TOWN_GROUND_GLB), ['ground_cobblestone', 'ground_meadow', 'ground_flower_bed', 'ground_clover', 'ground_grass_tuft', 'ground_stepping_stone', 'ground_dirt_path',
       'ground_wooden_fence', 'ground_lily_pond', 'ground_hill_mound', 'ground_wooden_bridge', 'ground_lavender', 'ground_bird_bath', 'ground_stone_lantern',
-      'ground_cobble_square', 'ground_mossy_path', 'ground_clover_round', 'ground_tulip', 'ground_flower_lane', 'ground_reed_pond', 'ground_lavender_round', 'ground_sunflower', 'ground_rose_bush', 'ground_shrub_cluster', 'ground_flower_hedge', 'ground_cherry_tree', 'ground_maple_tree', 'ground_shade_tree']);
+      'ground_cobble_square', 'ground_mossy_path', 'ground_clover_round', 'ground_tulip', 'ground_flower_lane', 'ground_reed_pond', 'ground_lavender_round', 'ground_sunflower', 'ground_rose_bush', 'ground_shrub_cluster', 'ground_flower_hedge', 'ground_cherry_tree', 'ground_maple_tree', 'ground_shade_tree',
+      'ground_daisy_meadow', 'ground_cosmos_meadow', 'ground_mushroom_grove', 'ground_pine_trees', 'ground_willow_pond', 'ground_bamboo_grove', 'ground_stone_well']);
     for (const id of Object.keys(TOWN_GROUND_GLB)) {
       assert.ok(manifest.ready.includes(id) && !TOWN_PROPS[id] && !TOWN_SHAPES[id] && !TOWN_BASE[id], `${id}: 반입본 · 소품/모양/바닥 교체 아님`);
       assert.equal(TOWN_GROUND_GLB[id].minLevel, 1, `${id}: 화면에서는 LOD 1 단계부터`);
       assert.ok(fs.existsSync(path.join(ROOT, 'www/assets/models', `town_${id}.glb`)));
     }
-    assert.equal(G.GROUND_ACCENTS.length, 74);
+    assert.equal(G.GROUND_ACCENTS.length, 90);
     const count = (id) => G.GROUND_ACCENTS.filter(([k]) => k === id).length;
     assert.deepEqual([count('ground_meadow'), count('ground_cobblestone'), count('ground_flower_bed')], [5, 4, 5]);
     assert.deepEqual([count('ground_stepping_stone'), count('ground_dirt_path'), count('ground_clover'), count('ground_grass_tuft')], [3, 3, 3, 3], '지면 2차 4종 3곳씩');
@@ -904,22 +906,23 @@ test('지면 장식 GLB(TOWN_GROUND_GLB — 자갈 돌길 조각 · 들풀 꽃 �
       assert.ok(b[5] <= G.groundAccentMaxH(a[0]) && b[5] > 0.05, `${a[0]} (${a[1]}, ${a[2]}): 높이 ${b[5].toFixed(2)} — 낮게 깔림(나무만 ${G.GROUND_TREE_MAX_H} m)`);
       assert.ok(a[4] >= (a[0] === 'ground_sunflower' ? 0.8 : 0.85) && a[4] <= 1, '크기 0.85 ~ 1 (해바라기만 0.8)');
     }
-    // 가게 단계 문턱(6번째 값): 앞 26곳은 없음(늘), 3차 16곳은 가게 1 → 3곳 · 2 → 4곳 · 3 → 4곳 · 4 → 3곳 · 5 → 2곳, 4차 32곳은 1 → 10 · 2 → 7 · 3 → 6 · 4 → 6 · 5 → 3
+    // 가게 단계 문턱(6번째 값): 앞 26곳은 없음(늘), 3차 16곳은 가게 1 → 3곳 · 2 → 4곳 · 3 → 4곳 · 4 → 3곳 · 5 → 2곳, 4차 32곳은 1 → 10 · 2 → 7 · 3 → 6 · 4 → 6 · 5 → 3, 5차 16곳은 1 → 4 · 2 ~ 5 → 3
     const lvs = G.GROUND_ACCENTS.map((a) => a[5]);
     assert.ok(lvs.slice(0, 26).every((v) => v === undefined), '앞 26곳은 문턱 없음');
     assert.deepEqual([1, 2, 3, 4, 5].map((v) => lvs.slice(26, 42).filter((x) => x === v).length), [3, 4, 4, 3, 2], '3차 16곳이 가게 1 ~ 5단계로 나뉨');
-    assert.deepEqual([1, 2, 3, 4, 5].map((v) => lvs.slice(42).filter((x) => x === v).length), [10, 7, 6, 6, 3], '4차 32곳이 가게 1 ~ 5단계로 나뉨(처음부터 10곳)');
+    assert.deepEqual([1, 2, 3, 4, 5].map((v) => lvs.slice(42, 74).filter((x) => x === v).length), [10, 7, 6, 6, 3], '4차 32곳이 가게 1 ~ 5단계로 나뉨(처음부터 10곳)');
+    assert.deepEqual([1, 2, 3, 4, 5].map((v) => lvs.slice(74).filter((x) => x === v).length), [4, 3, 3, 3, 3], '5차 16곳이 가게 1 ~ 5단계로 나뉨(처음부터 4곳)');
     for (const a of G.GROUND_ACCENTS.slice(26)) assert.ok(TOWN_GROUND_GLB[a[0]] && !['ground_cobblestone', 'ground_meadow', 'ground_flower_bed', 'ground_clover', 'ground_grass_tuft', 'ground_stepping_stone', 'ground_dirt_path'].includes(a[0]), `${a[0]}: 3차 자리는 3차 GLB`);
     // 성장 연동: 구역 밖(구역 사이 잔디)은 문턱 없이 · 공원(3곳) · 이웃 마을(1곳) 안 자리는 그 구역이 열려야, 3차 자리는 가게 단계도
     const inZone = G.GROUND_ACCENTS.map(([, x, z]) => G.zoneAt(ZONE_RECT, x, z));
-    assert.deepEqual(inZone.filter(Boolean).sort(), ['homes', 'park', 'park', 'park'], '4차 32곳은 모두 구역 사이 잔디');
-    assert.equal(G.groundAccentsShown(fresh()).length, 37, '새 게임(가게 1단계): 구역 사이 24곳 + 3차 가게 1단계 3곳 + 4차 가게 1단계 10곳');
-    assert.equal(G.groundAccentsShown(late()).length, 74, '후반(가게 5단계): 74곳');
+    assert.deepEqual(inZone.filter(Boolean).sort(), ['homes', 'park', 'park', 'park'], '4차 32곳 · 5차 16곳은 모두 구역 사이 잔디');
+    assert.equal(G.groundAccentsShown(fresh()).length, 41, '새 게임(가게 1단계): 구역 사이 24곳 + 3차 가게 1단계 3곳 + 4차 가게 1단계 10곳 + 5차 가게 1단계 4곳');
+    assert.equal(G.groundAccentsShown(late()).length, 90, '후반(가게 5단계): 90곳');
     for (let lv = 1; lv <= 5; lv++) for (let i = 0; i <= 12; i++) {
       const S = { ...fresh(), shopLv: lv, goal: { i } }, shown = G.groundAccentsShown(S);
       for (const [k, a] of G.GROUND_ACCENTS.entries()) assert.equal(shown.includes(a), (!inZone[k] || zoneOpen(S, inZone[k])) && (!a[5] || lv >= a[5]), `가게 ${lv} · goal ${i}: ${a[0]} (${a[1]}, ${a[2]})`);
     }
-    assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [37, 48, 58, 67, 70], '가게 단계가 오를수록 마을 바닥이 풍성해진다(goal 0)');
+    assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [41, 55, 68, 80, 86], '가게 단계가 오를수록 마을 바닥이 풍성해진다(goal 0)');
     assert.equal(G.groundAccentsShown({ shopLv: 1 }).length, G.groundAccentsShown(fresh()).length, '예전 세이브(goal 없음)도 안전');
     assert.ok(UNLOCK_AT.mini > 0 && UNLOCK_AT.social > 0, '공원 · 이웃 마을은 처음엔 닫혀 있다');
   });
@@ -1239,7 +1242,7 @@ test('화면 예산 계산: 화면 밖은 안 그림 · 넘으면 먼 GLB 부터
   assert.deepEqual(['g10', 'g8', 'g6', 'g0'].map((k) => e2.level[k]), [3, 3, 3, 2], '먼 것부터 비상 단계 — 가운데는 2 단계');
 });
 
-test('화면 예산 실측(노드): 실제 반입본 GLB 99개를 단순화(단계 0/1/2 + 비상 3) · 후반 상태 소품 99종 + 바닥 교체 + 지면 장식 GLB 74곳으로 화면비 4 × 줌 1 · 1.9 를 마을 끝까지 훑어 이 층 ≤ 95,000 · 원본 그대로면 넘는다', async () => {
+test('화면 예산 실측(노드): 실제 반입본 GLB 106개를 단순화(단계 0/1/2 + 비상 3) · 후반 상태 소품 99종 + 바닥 교체 + 지면 장식 GLB 90곳으로 화면비 4 × 줌 1 · 1.9 를 마을 끝까지 훑어 이 층 ≤ 95,000 · 원본 그대로면 넘는다', async () => {
   const THREE = await import('../www/vendor/three/three.module.js');
   const { readGLBScene } = await import('./fixtures/town_glb_node.mjs');
   const T = await import('../www/js/game/town_props.js');
@@ -1249,16 +1252,17 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 99개를 단순화(단�
   for (const id of manifest.ready) { const sc = readGLBScene(THREE, path.join(ROOT, 'www/assets/models', townPropFile(id))); glbs.set(id, sc); lods[id] = await L.buildTownLODs(THREE, sc); }
   for (const [id, t] of Object.entries(lods)) assert.ok(t.length === 4 && t[1] <= t[0] * 0.5 && t[2] <= t[1] && t[3] <= t[2], `${id}: ${t.join(' / ')}`);
   const sum = (k) => Object.values(lods).reduce((n, t) => n + t[k], 0);
-  assert.equal(sum(0), 740623, '반입본 원본 합계 = 문서의 740,623 (08:56 배치 2종까지 503,330 + 12-14 정기 체크 5종 45,887 + 지면 2차 8종 45,197 + 정원 풍경 3차 9종 51,438 + 4차 17종 94,771)'); assert.ok(sum(1) < 240000 && sum(2) < 100000 && sum(3) < 50000, `단순한 판 합계 ${sum(1)} / ${sum(2)} / 비상 ${sum(3)} (4차 뒤 226,343 / 93,749 / 44,322)`);
+  assert.equal(sum(0), 780153, '반입본 원본 합계 = 문서의 780,153 (08:56 배치 2종까지 503,330 + 12-14 정기 체크 5종 45,887 + 지면 2차 8종 45,197 + 정원 풍경 3차 9종 51,438 + 4차 17종 94,771 + 5차 7종 39,530)'); // 합계 상한은 반입이 늘 때마다 같이 오른다(파일 전체 합) — 실제로 막는 것은 아래 화면 예산(이 층 ≤ 95,000 · 숨김 0)
+  assert.ok(sum(1) < 260000 && sum(2) < 110000 && sum(3) < 55000, `단순한 판 합계 ${sum(1)} / ${sum(2)} / 비상 ${sum(3)} (4차 뒤 226,343 / 93,749 / 44,322 → 5차 뒤 242,898 / 100,657 / 47,326)`);
   const kit = T.townPropKit(THREE);
   const { group } = T.buildTownProps(THREE, kit, Object.keys(TOWN_PROPS), glbs, TOWN_BASE.bakery_building.glbProps);
   const base = Object.keys(TOWN_BASE).map((id) => T.buildTownBase(THREE, id, glbs)).filter(Boolean);
   const lod = L.attachTownLOD(THREE, [...group.children, ...base]);
-  // 지면 장식 GLB(자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종): 구역이 다 열리고 가게 5단계인 후반 상태 = 74곳 전부. LOD 1 단계부터(minLevel) 센다
+  // 지면 장식 GLB(자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종 + 5차 7종): 구역이 다 열리고 가게 5단계인 후반 상태 = 90곳 전부. LOD 1 단계부터(minLevel) 센다
   const G = await import('../www/js/data/town_ground.js');
-  assert.deepEqual(G.groundAccentsShown(late()), G.GROUND_ACCENTS, '후반 상태: 지면 장식 74곳 모두');
+  assert.deepEqual(G.groundAccentsShown(late()), G.GROUND_ACCENTS, '후반 상태: 지면 장식 90곳 모두');
   const acc = G.GROUND_ACCENTS.map(([id, x, z, rot, s]) => lod.add(T.buildTownGroundGLB(THREE, id, glbs, x, z, rot, s)));
-  // 떠 보이지 않게(12-14 12:56 "지면 장식이 실제로 바닥에 깔려 보이게 납작하게"): 74곳 실제 도형(받은 GLB · tilt · sink · 크기)의 바닥은 땅(y 0) 이하,
+  // 떠 보이지 않게(12-14 12:56 "지면 장식이 실제로 바닥에 깔려 보이게 납작하게"): 90곳 실제 도형(받은 GLB · tilt · sink · 크기)의 바닥은 땅(y 0) 이하,
   // 위는 선언한 높이(groundAccentBox) · 0.65 안, 바닥 자리도 상자 안 — 받침(흙 테두리 · 풀밭 · 둘레돌)을 묻는 sink 가 실물과 맞는지
   for (const a of G.GROUND_ACCENTS) {
     const o = T.buildTownGroundGLB(THREE, a[0], glbs, a[1], a[2], a[3], a[4]); o.updateMatrixWorld(true);
@@ -1268,8 +1272,8 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 99개를 단순화(단�
     assert.ok(b.min.x >= box[0] - 0.02 && b.max.x <= box[2] + 0.02 && b.min.z >= box[1] - 0.02 && b.max.z <= box[3] + 0.02, `${tag}: 바닥 자리 상자 안`);
   }
   for (const [k, it] of acc.entries()) { const id = G.GROUND_ACCENTS[k][0]; assert.ok(it.key.startsWith(`ground:${id}:`) && !it.fixed, it.key); assert.equal(it.tris[0], lods[id][1], `${it.key}: 단계 1 부터 (${it.tris.join(' / ')})`); }
-  assert.equal(lod.items.length, 99 + 2 + 74, '소품 99 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수) + 지면 장식 74');
-  assert.equal(lod.items.filter((x) => !x.fixed).length, 69 + 2 + 74, 'GLB 145개만 끄고 바꾼다, 코드 도형 30개는 고정 몫(4차: 벤치 · 발바닥 화단 · 토분 셋이 GLB 로)');
+  assert.equal(lod.items.length, 99 + 2 + 90, '소품 99 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수) + 지면 장식 90');
+  assert.equal(lod.items.filter((x) => !x.fixed).length, 69 + 2 + 90, 'GLB 161개만 끄고 바꾼다, 코드 도형 30개는 고정 몫(4차: 벤치 · 발바닥 화단 · 토분 셋이 GLB 로)');
   const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN
   let before = 0, after = 0, views = 0, emergency = 0;
   for (const ar of [4 / 3, 16 / 9, 19.5 / 9, 21 / 9]) for (const zoom of [1, 1.9]) {
@@ -1280,7 +1284,7 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 99개를 단순화(단�
       const p = planTownLOD(lod.items, { cx, cz, zoom }, w, h); views++;
       before = Math.max(before, p.full); after = Math.max(after, p.tris);
       assert.ok(p.tris <= TOWN_LAYER_BUDGET && p.dropped === 0, `${w}×${h} 줌 ${zoom} (${cx}, ${cz}): ${p.tris} · 숨김 ${p.dropped}`);
-      // 비상 3 단계(텍스처가 조금 찢어지는 판)는 지면 장식 74곳이 다 들어오는 19.5:9 · 21:9 줌 1 전체 보기에서만 — 4:3 · 16:9 · 줌 1.9 는 2 단계까지로 예산 안
+      // 비상 3 단계(텍스처가 조금 찢어지는 판)는 지면 장식 90곳이 다 들어오는 19.5:9 · 21:9 줌 1 전체 보기에서만 — 4:3 · 16:9 · 줌 1.9 는 2 단계까지로 예산 안
       if (zoom === 1 && ar > 2) emergency = Math.max(emergency, p.byLevel[3]); else assert.equal(p.byLevel[3], 0, `${w}×${h} 줌 ${zoom} (${cx}, ${cz}): 비상 단계 ${p.byLevel[3]}`);
     }
   }
@@ -1298,7 +1302,7 @@ const groundDecor = (G) => [
   ...G.GROUND_BEDS.map(([x, z, w, d], i) => [`꽃밭 ${i}`, [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed]]),
   ...G.GROUND_BUSHES.map(([x, z, r], i) => [`풀숲 ${i}`, [x - r, z - r, x + r, z + r, 0, r * 1.35]]),
   ...G.GROUND_TUFTS.map(([x, z, k], i) => [`풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
-  ...G.GROUND_ACCENTS.map((a, i) => [`지면 장식 GLB ${i} ${a[0]}`, G.groundAccentBox(a)]), // 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종(후반 74곳 전부)
+  ...G.GROUND_ACCENTS.map((a, i) => [`지면 장식 GLB ${i} ${a[0]}`, G.groundAccentBox(a)]), // 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종 + 5차 7종(후반 90곳 전부)
 ];
 
 test('지면 길 띠: 마을 길(ROADS) 자리 그대로 · 큰길 두 띠(동서 · 남북)는 연석이 끊기지 않게 한 띠씩 · 포장 구역 샛길은 돌길, 잔디 구역은 흙길 · 횡단보도 7줄', async () => {
@@ -1332,10 +1336,10 @@ test('지면 길 띠: 마을 길(ROADS) 자리 그대로 · 큰길 두 띠(동�
   assert.ok(Y.base < Y.detail && Y.detail < Y.zoneEdge && Y.zoneEdge < Y.zone && Y.zone < Y.side && Y.side < Y.cap && Y.cap < Y.main && Y.main < Y.patch && Y.patch < Y.zebra && Y.zebra <= 0.08);
 });
 
-test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 42 · 풀포기 138 · 지면 장식 GLB 74 이 길 · 걷는 띠(차선 + 몸) · 쉬는 자리 · 포장 구역 · 소품(전 단계 · 예약 자리 · GLB 건물 자리) · 바닥 교체 · 마을 건물/장식(가게 1~5단계) · 연못과 안 겹친다', async () => {
+test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 42 · 풀포기 120 · 지면 장식 GLB 90 이 길 · 걷는 띠(차선 + 몸) · 쉬는 자리 · 포장 구역 · 소품(전 단계 · 예약 자리 · GLB 건물 자리) · 바닥 교체 · 마을 건물/장식(가게 1~5단계) · 연못과 안 겹친다', async () => {
   const G = await import('../www/js/data/town_ground.js');
   const P = G.groundPaths(G_MAP), decor = groundDecor(G);
-  assert.deepEqual([G.GROUND_BEDS.length, G.GROUND_BUSHES.length, G.GROUND_TUFTS.length, G.GROUND_ACCENTS.length], [15, 42, 138, 74]);
+  assert.deepEqual([G.GROUND_BEDS.length, G.GROUND_BUSHES.length, G.GROUND_TUFTS.length, G.GROUND_ACCENTS.length], [15, 42, 120, 90]);
   const grow = (b, p) => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
   const band = LANE_MAX + BODY_R + 0.1; // 걷는 것의 중심은 길 중심선에서 차선만큼 비킨다 + 몸 반지름
   const walk = ROADS.map(([a, b]) => { const A = NODES[a], B = NODES[b]; return [`길 ${a}-${b}`, [Math.min(A[0], B[0]) - band, Math.min(A[1], B[1]) - band, Math.max(A[0], B[0]) + band, Math.max(A[1], B[1]) + band]]; });
@@ -1398,6 +1402,8 @@ test('지면 장식 × 걷기: 손님 · 고양이 · 수레 · 알바생이 150
 const G4P = ['front_bench', 'front_flowerbed', 'lot_planters'];
 const G4G = ['ground_cobble_square', 'ground_mossy_path', 'ground_clover_round', 'ground_tulip', 'ground_flower_lane', 'ground_reed_pond', 'ground_lavender_round', 'ground_sunflower', 'ground_rose_bush', 'ground_shrub_cluster', 'ground_flower_hedge'];
 const G4T = ['ground_cherry_tree', 'ground_maple_tree', 'ground_shade_tree'];
+const G5G = ['ground_daisy_meadow', 'ground_cosmos_meadow', 'ground_mushroom_grove'];
+const G5T = ['ground_pine_trees', 'ground_willow_pond', 'ground_bamboo_grove', 'ground_stone_well'];
 
 test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이트 그대로 · 코드 소품 자리 3곳(벤치 · 발바닥 화단 · 토분 셋)을 GLB 로 · 지면 장식 11종 + 나무 3종 32곳(구역 사이 잔디 · 가게 단계 연동) · 납작함 · 나무는 장식 · 소품을 가리지 않음 · 수국 덤불 탈락 · 미등록 Drive 파일 반입 안 함', async () => {
   const G = await import('../www/js/data/town_ground.js');
@@ -1411,7 +1417,7 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이�
     ground_cherry_tree: ['cherry_blossom_tree.glb', 444480], ground_maple_tree: ['autumn_maple_tree.glb', 579512], ground_shade_tree: ['tree_shade_bench.glb', 513632],
   };
   assert.deepEqual(Object.keys(DRIVE), [...G4P, ...G4G, ...G4T]);
-  assert.deepEqual(manifest.ready.slice(-17), Object.keys(DRIVE), 'ready 끝 17개 = 4차');
+  assert.deepEqual(manifest.ready.slice(-24, -7), Object.keys(DRIVE), 'ready 5차 7개 앞 17개 = 4차');
   for (const [id, [name, bytes]] of Object.entries(DRIVE)) {
     assert.equal(fs.statSync(path.join(dir, `town_${id}.glb`)).size, bytes, `${id}: Drive ${name} 바이트 그대로`);
     assert.ok(manifest._intake[id].includes(name) && manifest._intake[id].includes(bytes.toLocaleString('en-US')), `${id}: 받은 이름 · 바이트 기록`);
@@ -1419,9 +1425,9 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이�
   }
   // 검수 탈락 · 미등록: 수국 덤불은 시각 검수 탈락(파일 · 자리 없음), 04:01 · 04:15 · 04:25 UTC 에 올라온 파일은 대기열 등록 전이라 받지 않음
   const files = fs.readdirSync(dir);
-  for (const n of ['hydrangea', 'daisy', 'bamboo', 'pine', 'willow', 'cosmos', 'stone_well_patch', 'mushroom_grove', 'fern', 'ivy', 'moss_rock', 'picnic_blanket_patch', 'vegetable']) assert.ok(!files.some((f) => f.includes(n)), `${n}: 저장소에 없음`);
-  assert.ok(!Object.keys(TOWN_GROUND_GLB).some((id) => /hydrangea|daisy|bamboo|pine|willow/.test(id)) && !Object.keys(TOWN_PROPS).some((id) => /hydrangea/.test(id)), '자리도 없음');
-  assert.match(manifest._pending.tripo_texture, /^12-14 정기 체크 정원 풍경 4차 17종 반입 완료.*수국 덤불\(hydrangea_bush_patch\.glb.*시각 검수 탈락.*반입 안 함.*daisy_meadow_patch · bamboo_grove_patch · pine_tree_cluster · willow_tree_pond.*받지 않음/);
+  for (const n of ['hydrangea']) assert.ok(!files.some((f) => f.includes(n)), `${n}: 저장소에 없음`); // 04:01 · 04:16 UTC 7종은 5차로 반입(아래)
+  assert.ok(!Object.keys(TOWN_GROUND_GLB).some((id) => /hydrangea/.test(id)) && !Object.keys(TOWN_PROPS).some((id) => /hydrangea/.test(id)), '자리도 없음');
+  assert.match(manifest._pending.tripo_texture, /12-14 정기 체크 정원 풍경 4차 17종 반입 완료.*수국 덤불\(hydrangea_bush_patch\.glb.*시각 검수 탈락.*반입 안 함.*daisy_meadow_patch · bamboo_grove_patch · pine_tree_cluster · willow_tree_pond.*받지 않음/);
   // 색 보정: 형광 연두 받침 · 짙은 잎 · 주황 돌만(파일은 그대로)
   for (const id of ['ground_mossy_path', 'ground_cobble_square', 'ground_shade_tree', 'ground_cherry_tree', 'ground_rose_bush', 'ground_flower_hedge', 'ground_clover_round', 'front_bench', 'lot_planters']) {
     assert.ok(manifest.grade[id]?._note.startsWith('12-14 정기 체크 정원 풍경 4차') && manifest.grade[id]._note.endsWith('파일은 바이트 그대로'), `${id}: grade`);
@@ -1448,9 +1454,9 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이�
   assert.equal(G.GROUND_TREE_MAX_H, 2);
   const cl = TOWN_GROUND_GLB.ground_clover_round;
   assert.ok(cl.tilt[0] < -0.8 && cl.tilt[0] > -0.95 && cl.tilt[1] === 0 && cl.tilt[2] === 0 && cl.sink > 0.25, '둥근 클로버: 눕히고 흙 받침을 묻음');
-  for (const id of Object.keys(TOWN_GROUND_GLB)) if (!G4T.includes(id)) assert.ok(!TOWN_GROUND_GLB[id].tree, `${id}: 낮은 장식`);
+  for (const id of Object.keys(TOWN_GROUND_GLB)) if (!G4T.includes(id) && !G5T.includes(id)) assert.ok(!TOWN_GROUND_GLB[id].tree, `${id}: 낮은 장식`);
   // 32곳: 모두 구역 사이 잔디(성장 = 가게 단계), 종류마다 2 ~ 3곳
-  const four = G.GROUND_ACCENTS.slice(42);
+  const four = G.GROUND_ACCENTS.slice(42, 74);
   assert.equal(four.length, 32);
   const count = (id) => four.filter(([k]) => k === id).length;
   assert.deepEqual([...G4G, ...G4T].map(count), [2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2]);
@@ -1464,7 +1470,7 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이�
   assert.ok(four.filter(([k]) => G4T.includes(k)).every((a) => a[5] >= 1) && four.filter((a) => a[5] === 1).length === 10, '처음(가게 1단계)부터 10곳 · 나머지는 가게 단계마다');
   // 나무(키 큰 지면 장식)는 카메라 쪽에서 다른 지면 장식 · 꽃밭 · 풀숲 · 소품을 가리지 않는다(나무를 꽉 찬 상자로 봐도)
   const trees = four.filter(([k]) => G4T.includes(k)).map((a) => viewShape([...G.groundAccentBox(a), '#tree']));
-  const low = groundDecor(G).filter(([n]) => !G4T.some((t) => n.endsWith(` ${t}`)));
+  const low = groundDecor(G).filter(([n]) => ![...G4T, ...G5T].some((t) => n.endsWith(` ${t}`))); // 5차 나무는 아래 5차 검사
   const hid = low.map(([n, b]) => [n, viewHidden(b, trees)]).filter(([, f]) => f > 0);
   assert.deepEqual(hid.map(([n, f]) => `${n} ${(f * 100).toFixed(0)}%`), [], '나무가 장식을 가림');
   const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
@@ -1472,6 +1478,75 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종: 받은 파일 바이�
   // 검사가 실제로 잡는지: 나무 바로 북쪽(카메라 반대쪽)에 둔 장식은 가려진다
   const t0 = four.find(([k]) => k === 'ground_cherry_tree');
   assert.ok(viewHidden(G.groundAccentBox(['ground_tulip', t0[1], t0[2] - 1.6, 0, 0.85]), trees) > 0.3, '나무 뒤 장식은 잡힌다');
+});
+
+// ───────── 12-14 정원 풍경 5차(정기 체크 13:02 · 13:13 · 13:17 대기열 7종) ─────────
+test('Tripo 12-14 정기 체크 정원 풍경 5차 7종: 받은 파일 바이트 그대로 · 지면 장식 3종(데이지 · 코스모스 들판 · 빨간 버섯 숲) + 키 큰 지면 장식 4종(소나무 · 버드나무 연못 · 대나무 · 돌우물) 16곳(구역 사이 잔디 · 가게 단계 연동) · 꽃 들판은 납작 · 나무는 장식 · 소품을 가리지 않음 · 풀포기 18개 정리 · 다음 대기열은 아직 없음', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const dir = path.join(ROOT, 'www/assets/models'), manifest = JSON.parse(fs.readFileSync(path.join(dir, 'town.json'), 'utf8'));
+  const DRIVE = {
+    ground_daisy_meadow: ['daisy_meadow_patch.glb', 663988], ground_cosmos_meadow: ['cosmos_meadow_patch.glb', 688492], ground_mushroom_grove: ['mushroom_grove_patch.glb', 637132],
+    ground_pine_trees: ['pine_tree_cluster.glb', 575448], ground_willow_pond: ['willow_tree_pond.glb', 539516], ground_bamboo_grove: ['bamboo_grove_patch.glb', 527780], ground_stone_well: ['stone_well_patch.glb', 566600],
+  };
+  assert.deepEqual(Object.keys(DRIVE), [...G5G, ...G5T]);
+  assert.deepEqual(manifest.ready.slice(-7), Object.keys(DRIVE), 'ready 끝 7개 = 5차');
+  assert.deepEqual(Object.keys(TOWN_GROUND_GLB).slice(-7), Object.keys(DRIVE), 'TOWN_GROUND_GLB 끝 7개 = 5차');
+  for (const [id, [name, bytes]] of Object.entries(DRIVE)) {
+    assert.equal(fs.statSync(path.join(dir, `town_${id}.glb`)).size, bytes, `${id}: Drive ${name} 바이트 그대로`);
+    assert.ok(manifest._intake[id].includes(name) && manifest._intake[id].includes(bytes.toLocaleString('en-US')), `${id}: 받은 이름 · 바이트 기록`);
+    assert.ok(manifest._upload.includes(name), `${id}: Drive 업로드 기록`);
+    assert.ok(!TOWN_PROPS[id] && !TOWN_SHAPES[id] && !TOWN_BASE[id] && TOWN_GROUND_GLB[id].minLevel === 1, `${id}: 지면 장식 · LOD 1 단계부터`);
+  }
+  // 다음 대기열(13:25 · 13:39 · 13:50 · 14:00 · 14:13)은 아직 반입 전 — 저장소 파일 · 자리 없음. 위스테리아는 불합격 폐기라 반입 안 함
+  const files = fs.readdirSync(dir);
+  for (const n of ['fern', 'ivy', 'moss_rock', 'picnic_blanket_patch', 'vegetable', 'pumpkin', 'birdhouse', 'apple', 'signpost', 'stone_pond', 'daffodil', 'poppy', 'wisteria', 'hydrangea']) assert.ok(!files.some((f) => f.includes(n)), `${n}: 저장소에 없음`);
+  assert.match(manifest._pending.tripo_texture, /^12-14 정기 체크 정원 풍경 5차 7종 반입 완료.*아직 저장소에 없음.*wisteria_trellis_patch 는 불합격 폐기.*반입 안 함/);
+  // 색 보정: 소나무만(청록 잎 → 밝은 숲 초록), 파일은 그대로. 실제 텍스처 대표색(청록 잎 69, 129, 105)이 초록 쪽으로 — 파랑이 초록보다 확실히 아래
+  for (const id of Object.keys(DRIVE)) assert.equal(!!manifest.grade[id], id === 'ground_pine_trees', `${id}: grade`);
+  const pg = manifest.grade.ground_pine_trees;
+  assert.ok(pg._note.startsWith('12-14 정기 체크 정원 풍경 5차') && pg._note.endsWith('파일은 바이트 그대로') && townGradeCheck(pg) === null);
+  const px = new Uint8ClampedArray([69, 129, 105, 255]); townGradePixels(px, pg);
+  assert.ok(px[1] > px[2] + 40 && px[1] > px[0] + 40, `청록 잎 → 초록 (${[...px.slice(0, 3)]})`);
+  assert.ok(!Object.keys(DRIVE).some((id) => manifest.matte?.[id]), '금속 채널 0.5 넘는 픽셀 0% → matte 없음');
+  // 종류: 소나무 · 버드나무 · 대나무 · 돌우물은 tree(높이 상한 2 m), 꽃 들판 · 버섯 숲은 0.65 m. 코스모스 들판은 세로 원반이라 눕힘(-1.53 rad) · 풀 받침을 묻음
+  for (const id of [...G5G, ...G5T]) {
+    assert.equal(!!TOWN_GROUND_GLB[id].tree, G5T.includes(id), `${id}: tree`);
+    assert.equal(G.groundAccentMaxH(id), G5T.includes(id) ? G.GROUND_TREE_MAX_H : G.GROUND_DECOR_MAX_H);
+  }
+  const co = TOWN_GROUND_GLB.ground_cosmos_meadow;
+  assert.ok(co.tilt[0] < -1.45 && co.tilt[0] > -1.6 && co.tilt[1] === 0 && Math.abs(co.tilt[2]) < 0.1 && co.sink > 0.1, '코스모스 들판: 눕히고 풀 받침을 묻음');
+  assert.ok(!TOWN_GROUND_GLB.ground_daisy_meadow.tilt, '데이지 들판은 원래 납작한 판');
+  // 16곳: 모두 구역 사이 잔디(성장 = 가게 단계), 꽃 들판 3곳씩 · 나머지 2곳씩, 처음(가게 1단계)부터 4곳
+  const five = G.GROUND_ACCENTS.slice(74);
+  assert.equal(five.length, 16);
+  const count = (id) => five.filter(([k]) => k === id).length;
+  assert.deepEqual([...G5G, ...G5T].map(count), [3, 3, 2, 2, 2, 2, 2]);
+  for (const a of five) {
+    assert.ok([...G5G, ...G5T].includes(a[0]) && a[5] >= 1 && a[5] <= 5, `${a[0]}: 5차 GLB · 가게 단계 문턱`);
+    assert.equal(G.zoneAt(ZONE_RECT, a[1], a[2]), null, `${a[0]} (${a[1]}, ${a[2]}): 구역 사이 잔디`);
+    const h = G.groundAccentBox(a)[5];
+    if (a[0] === 'ground_daisy_meadow' || a[0] === 'ground_cosmos_meadow') assert.ok(h > 0.05 && h <= 0.12, `${a[0]}: 꽃 들판은 납작하게 ${h.toFixed(2)}`);
+    else if (G5T.includes(a[0])) assert.ok(h > 0.7 && h < 1.4, `${a[0]}: 키 큰 장식 ${h.toFixed(2)}`);
+    else assert.ok(h > 0.3 && h <= 0.65, `${a[0]}: 버섯 숲 ${h.toFixed(2)}`);
+  }
+  assert.equal(five.filter((a) => a[5] === 1).length, 4, '처음(가게 1단계)부터 4곳');
+  // 공원 소품 꽃 두른 돌우물 · 빨간 버섯 의자 · 이웃 마을 고양이 귀 우물과 비슷한 모양은 8 m 넘게 띄움(같은 것이 붙어 보이지 않게)
+  for (const [id, near] of [['ground_stone_well', ['park_stone_well', 'homes_cat_well']], ['ground_mushroom_grove', ['park_mushroom_stools']]])
+    for (const a of five.filter(([k]) => k === id)) for (const p of near) assert.ok(Math.hypot(a[1] - TOWN_PROPS[p].at[0], a[2] - TOWN_PROPS[p].at[1]) > 8, `${id} (${a[1]}, ${a[2]}) ↔ ${p}`);
+  // 풀포기 138 → 120: 5차 자리와 키 큰 장식 바로 뒤의 18개를 지웠다(지운 자리는 다시 안 생김)
+  assert.equal(G.GROUND_TUFTS.length, 120);
+  for (const [x, z] of [[19.83, -18.08], [3.09, -20.6], [-26.41, -15.08], [23.46, 0.45], [-20.99, -16.55], [-12.24, -18.36], [14.78, -17.88], [-15.63, -20.21], [-7.54, -18.68], [8.16, -18.46], [-5.01, -19.66], [-24.38, -14.79], [20.39, -16.81], [6.81, -17.79], [-26.03, -16.57], [-8.75, -17.5], [21.82, -17.16], [-0.5, 20.75]])
+    assert.ok(!G.GROUND_TUFTS.some((t) => t[0] === x && t[1] === z), `풀포기 (${x}, ${z}) 지움`);
+  // 키 큰 지면 장식(4차 나무 3종 + 5차 4종)은 카메라 쪽에서 다른 지면 장식 · 꽃밭 · 풀숲 · 풀포기 · 소품을 가리지 않는다(꽉 찬 상자로 봐도)
+  const TT = [...G4T, ...G5T];
+  const trees = G.GROUND_ACCENTS.filter(([k]) => TT.includes(k)).map((a) => viewShape([...G.groundAccentBox(a), '#tree']));
+  assert.equal(trees.length, 6 + 8, '4차 나무 6곳 + 5차 키 큰 장식 8곳');
+  const low = groundDecor(G).filter(([n]) => !TT.some((t) => n.endsWith(` ${t}`)));
+  assert.deepEqual(low.map(([n, b]) => [n, viewHidden(b, trees)]).filter(([, f]) => f > 0).map(([n, f]) => `${n} ${(f * 100).toFixed(0)}%`), [], '키 큰 장식이 낮은 장식을 가림');
+  const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
+  assert.deepEqual(props, [], '키 큰 장식이 소품을 가림');
+  // 성장: 가게 단계가 오를수록 마을 북쪽 띠가 채워진다(5차 몫 4 → 7 → 10 → 13 → 16)
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => five.includes(a)).length), [4, 7, 10, 13, 16]);
 });
 
 test('지면 그림 힌트: 마을 상자에서 나무 그늘(초록 공 갓) · 큰 건물 둘레 그림자 자리를 고른다 · 삼각형 상한은 마을 코드 도형 몫 안', async () => {

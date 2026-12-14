@@ -311,6 +311,17 @@ export const TOWN_GROUND_GLB = {
   ground_cherry_tree:    { name: '벚나무',        foot: [1.78, 1.67], h: 1.9, sink: 0.11, tree: true, minLevel: 1 },
   ground_maple_tree:     { name: '단풍나무',      foot: [1.83, 1.81], h: 1.9, sink: 0.13, tree: true, minLevel: 1 },
   ground_shade_tree:     { name: '그늘나무 벤치', foot: [1.78, 1.78], h: 1.9, sink: 0.11, tree: true, minLevel: 1 },
+  // 정원 풍경 5차(12-14 정기 체크 13:02 · 13:13 대기열 + 13:17 Drive 업로드 7종): 꽃 들판 둘은 받침 윗면까지 묻어 꽃만 0.1 m 남짓 —
+  // 코스모스 들판은 세로 원반(앞면 +z)이라 -1.53 rad · z -0.07 rad 눕혀 가장 납작하게(높이 0.138). 빨간 버섯 숲은 낮은 장식(0.65 m 안),
+  // 소나무 셋 · 버드나무 연못 · 대나무 숲 · 빨간 지붕 돌우물은 키 큰 지면 장식(tree — 높이 상한 2 m, 소품 · 장식을 가리지 않는 자리만).
+  // 돌우물 · 버섯 숲은 공원 소품(꽃 두른 돌우물 · 빨간 버섯 의자)과 다른 파일 · 다른 모양이지만 같은 종류라 공원에서 멀리 둔다
+  ground_daisy_meadow:   { name: '데이지 들판',    foot: [1.6, 1.59], h: 0.17, sink: 0.07, minLevel: 1 },
+  ground_cosmos_meadow:  { name: '코스모스 들판',  foot: [1.6, 1.59], h: 0.23, tilt: [-1.53, 0, -0.07], sink: 0.136, minLevel: 1 },
+  ground_mushroom_grove: { name: '빨간 버섯 숲',   foot: [1.05, 1.04], h: 0.74, sink: 0.1, minLevel: 1 },
+  ground_pine_trees:     { name: '소나무 셋',      foot: [1.79, 1.8], h: 1.63, sink: 0.122, tree: true, minLevel: 1 },
+  ground_willow_pond:    { name: '버드나무 연못',  foot: [1.8, 1.65], h: 1.24, sink: 0.05, tree: true, minLevel: 1 },
+  ground_bamboo_grove:   { name: '대나무 숲',      foot: [1.4, 1.08], h: 1.44, sink: 0.109, tree: true, minLevel: 1 },
+  ground_stone_well:     { name: '빨간 지붕 돌우물', foot: [1.2, 1.2], h: 1.02, sink: 0.065, tree: true, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
