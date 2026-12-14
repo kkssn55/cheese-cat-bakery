@@ -5,13 +5,14 @@ import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import * as I from '../core/idle.js';
-import { activeEvents, MINI_COST } from '../data/meta.js';
+import { activeEvents, MINI_COST, AD_ENERGY, ENERGY_REGEN_SEC } from '../data/meta.js';
 import { BREAD_BY_ID } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { haptic } from '../platform/native.js';
+import { owns } from '../platform/billing.js';
 import { img } from '../game/art.js';
 import { fmt } from '../game/render.js';
-import { grant, addPassXp, useEnergy } from '../game/meta.js';
+import { grant, addPassXp, useEnergy, energyWait, adLeft, adReward } from '../game/meta.js';
 import * as R from '../core/rules.js';
 import { RUSH_SEC, RUSH_CELLS, RUSH_ING, RUSH_GEMS, newRush, stepRush, tapCell as rushTap, rushGems } from '../core/rush.js';
 import { h, coin } from './dom.js';
@@ -41,8 +42,11 @@ export function openOvenRush() {
       h('span', {}, '1점당 ', coin(fmt(rushUnit()))),
       h('span', { class: 'cost' }, `${RUSH_GEMS.at(-1)[0]}점부터 `, h('i', { class: 'gem' })),
       S.mini.best.rush ? h('span', {}, `최고 ${S.mini.best.rush}점`) : null),
+    // 행동력이 모자라면 막다른 창이 되지 않게: 다음 판까지 남은 시간 + 원할 때만 보는 보상 광고(하루 한도 안)
+    !can && h('p', { class: 'fx-line rush-wait', id: 'rush-wait' }, `${Math.max(1, Math.ceil(((MINI_COST - S.energy - 1) * ENERGY_REGEN_SEC + energyWait()) / 60))}분 뒤에 한 판 할 수 있어요`),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', onTap: () => el.remove() }, '다음에'),
+      !can && adLeft('energy') > 0 && h('button', { class: 'btn ghost', id: 'rush-ad', onTap: async () => { if (await adReward('energy')) { el.remove(); openOvenRush(); } } }, owns('removeAds') ? `무료 충전 +${AD_ENERGY}` : `광고 보고 행동력 +${AD_ENERGY}`),
       h('button', { class: 'btn', id: 'rush-start', disabled: !can, onTap: () => {
         if (!useEnergy(MINI_COST)) return toast('행동력이 부족해요');
         el.remove(); playRush();

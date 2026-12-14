@@ -192,8 +192,8 @@ function paintMeadow(map, paths, hints, seed) {
   for (const [x, z, rad] of [...GROUND_BUSHES, ...GROUND_FILL_BUSHES]) shadow(x, z, rad, 0.2);
   for (const [x, z, k] of GROUND_FILL_TREES) shadow(x, z, FILL_TREE.crownR * k * 1.1, 0.24);
   for (const [x, z, k] of [...GROUND_TUFTS, ...GROUND_FILL_TUFTS, ...GROUND_FILL_FLOWERS]) shadow(x, z, 0.2 * k, 0.12);
-  // 2-3) 들꽃 띠(12-15 2차 "여전히 초라함"): 한 빛깔 꽃이 길쭉하게 몰려 핀 띠 150 줄기 — 멀리서도 색 덩어리로 보이게(구역 테마 색)
-  for (let i = 0; i < 150; i++) {
+  // 2-3) 들꽃 띠(12-15 2차 "여전히 초라함"): 한 빛깔 꽃이 길쭉하게 몰려 핀 띠 220 줄기(12-15 02:14: 150 → 220) — 멀리서도 색 덩어리로 보이게(구역 테마 색)
+  for (let i = 0; i < 220; i++) {
     const cx = M.x0 + 1 + r() * (M.x1 - M.x0 - 2), cz = M.z0 + 1 + r() * (M.z1 - M.z0 - 2);
     if (blocked(cx, cz, 0.6)) continue;
     const col = themeCol(cx, cz), L = 1.6 + r() * 2.2, W = 0.45 + r() * 0.4, a = r() * 3.14, ca = Math.cos(a), sa = Math.sin(a);
@@ -283,7 +283,7 @@ function paintDirtStrip(seed) {
   g.save(); g.clip();
   for (let i = 0; i < 140; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 22; wrap(W, x, y, s, (X) => blob(g, X, y, s, s * 0.6, r() < 0.5 ? 'rgba(216,190,140,A)' : 'rgba(242,224,182,A)', 0.5)); }
   g.strokeStyle = 'rgba(180,146,100,0.2)'; g.lineWidth = 9; for (const y of [H * 0.36, H * 0.64]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  for (let i = 0; i < 150; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
+  for (let i = 0; i < 220; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
   g.restore();
   grassFringe(g, r, W, H, top, bot);
   return c;
@@ -379,7 +379,7 @@ function paintBeds(seed) {
     rrect(g, m, m, CW - 2 * m, CH - 2 * m, 44); g.fillStyle = '#b78a5f'; g.fill();            // 나무 테두리
     rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.fillStyle = '#8f6244'; g.fill(); // 흙
     g.save(); rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.clip();
-    for (let i = 0; i < 150; i++) { // 잎 덤불(흙이 거의 안 보이게)
+    for (let i = 0; i < 220; i++) { // 잎 덤불(흙이 거의 안 보이게)
       const x = 14 + r() * (CW - 28), y = 14 + r() * (CH - 28);
       g.fillStyle = pick(r, ['#6fae4f', '#82c060', '#5f9f45', '#77b857']); g.beginPath(); g.ellipse(x, y, 11 + r() * 8, 8 + r() * 5, r() * 3, 0, Math.PI * 2); g.fill();
     }

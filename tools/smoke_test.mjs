@@ -116,6 +116,14 @@ try {
   assert.ok(Math.abs(ratio.nat - ratio.shown) < 0.02 && ratio.h > 60, `결과 그림 비율 원본 ${ratio.nat.toFixed(3)} / 화면 ${ratio.shown.toFixed(3)}`);
   await tap('#rush-done');
   s0 = await S(); assert.equal(s0.energy, 25); assert.equal(s0.stats.rush, 1); assert.equal(s0.gold - goldR, Math.round(100 * unit));
+  // 행동력이 모자랄 때 러시 안내 창: 막다른 창이 아니라 다음 판까지 남은 시간 + 원할 때만 보는 보상 광고(12-15)
+  await p.evaluate(() => { __game.S.energy = 2; __game.S.energyAt = Date.now(); __game.UI.openOvenRush(); });
+  await p.waitForSelector('#rush-wait');
+  const low = await p.evaluate(() => ({ dis: document.querySelector('#rush-start').disabled, wait: document.querySelector('#rush-wait').textContent, ad: !!document.querySelector('#rush-ad') }));
+  assert.ok(low.dis && /^\d+분 뒤에 한 판/.test(low.wait) && low.ad, '행동력 부족: 시작 잠김 · 남은 시간 · 선택형 광고: ' + JSON.stringify(low));
+  await tap('#rush-ad');
+  await p.waitForFunction(() => __game.S.energy >= 12 && document.querySelector('#rush-start') && !document.querySelector('#rush-start').disabled, null, { timeout: 5000 });
+  await p.evaluate(() => { document.querySelector('.rush-intro')?.remove(); __game.S.energy = 25; __game.S.daily.ads.energy = 0; });
   step(`오븐 러시: 1분 스테이지 미니게임 · 결과 그림 비율 유지 (100점 → ${Math.round(100 * unit)}코인)`);
   await dismissCards();
 
