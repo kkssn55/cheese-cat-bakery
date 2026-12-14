@@ -65,6 +65,46 @@ function paintGroundMap(map, paths, hints, seed) {
       g.restore();
     }
   }
+  // 마을 밖 들판(12-15 11차): 줌 1 에서 큰 화면 가장자리(동 · 서 x 34 너머, 남 z 22 너머)가 한 색 풀밭으로 비어 보였다 →
+  // 파스텔 꽃밭 · 밭 조각보(라벤더 · 유채 · 튤립 · 밀 · 새싹 이랑) + 산울타리 · 흙길. 땅 색 지도에 그리므로 삼각형 · draw call 그대로
+  {
+    const FIELDS = [ // [바탕, 이랑 줄, 점 꽃]
+      ['#e4d8f8', '#c9b3f0', '#b49be8'], ['#fbf0a8', '#f4dc6a', '#ffffff'], ['#ffdbe6', '#ffb8cc', '#ffffff'],
+      ['#f6e6b4', '#ecd08c', '#f9f1d2'], ['#d6f2b0', '#b4e486', '#fff6b8'], ['#ffe6c8', '#ffcd96', '#fff4e4'],
+    ];
+    const M = 1, inTown = (x0, z0, x1, z1) => x1 > T.x0 - M && x0 < T.x1 + M && z1 > T.z0 - M && z0 < T.z1 + M;
+    // 밭 사이 · 나무줄 바깥 풀밭: 들꽃 점 · 클로버(밭이 위에 덮인다)
+    for (let i = 0; i < 22000; i++) {
+      const x = E.x0 + r() * (E.x1 - E.x0), z = E.z0 + r() * (E.z1 - E.z0); if (inTown(x, z, x, z)) continue;
+      if (r() < 0.35) { g.fillStyle = 'rgba(118,204,74,0.6)'; g.beginPath(); g.arc(X(x), Z(z), 1.8, 0, Math.PI * 2); g.fill(); continue; }
+      g.fillStyle = pick(r, ['#ffffff', '#ffe45a', '#ff9fbb', '#c3a6ff', '#ffc070']); g.beginPath(); g.arc(X(x), Z(z), 1 + r() * 0.6, 0, Math.PI * 2); g.fill();
+    }
+    // 나무줄 밑 띠(마을 테두리 바깥 4칸): 밭이 닿지 않아 맨 풀로 남던 곳 → 클로버 · 들꽃을 더 촘촘히
+    for (let i = 0; i < 9000; i++) {
+      const x = T.x0 - M - 4 + r() * (T.x1 - T.x0 + 2 * M + 8), z = T.z0 - M - 4 + r() * (T.z1 - T.z0 + 2 * M + 8); if (inTown(x, z, x, z)) continue;
+      if (r() < 0.45) { g.fillStyle = pick(r, ['rgba(118,204,74,0.6)', 'rgba(104,192,66,0.55)']); g.beginPath(); g.arc(X(x), Z(z), 1.6 + r() * 0.8, 0, Math.PI * 2); g.fill(); continue; }
+      g.fillStyle = pick(r, ['#ffe45a', '#ff9fbb', '#c3a6ff', '#ffc070', '#ffffff']); g.beginPath(); g.arc(X(x), Z(z), 1 + r() * 0.7, 0, Math.PI * 2); g.fill();
+    }
+    for (let fz = E.z0; fz < E.z1; fz += 7) for (let fx = E.x0; fx < E.x1; fx += 9) {
+      const x0 = fx + r() * 0.8, z0 = fz + r() * 0.8, x1 = fx + 9 - 0.6 - r() * 0.8, z1 = fz + 7 - 0.6 - r() * 0.8;
+      if (inTown(x0, z0, x1, z1)) continue;
+      const [base, row, dot] = pick(r, FIELDS), w = (x1 - x0) * PX, h = (z1 - z0) * PX, vert = r() < 0.5;
+      // 산울타리(짙은 풀색 테) → 밭
+      g.save(); g.shadowColor = 'rgba(90,150,70,0.35)'; g.shadowBlur = 0.4 * PX; g.fillStyle = '#9fd27c'; rrect(g, X(x0) - 3, Z(z0) - 3, w + 6, h + 6, 1.2 * PX); g.fill(); g.restore();
+      g.save(); rrect(g, X(x0), Z(z0), w, h, PX); g.clip();
+      g.fillStyle = base; g.fillRect(X(x0), Z(z0), w, h);
+      g.fillStyle = row; const step = 0.7 * PX;
+      if (vert) for (let x = X(x0) + 2; x < X(x1); x += step) g.fillRect(x, Z(z0), step * 0.45, h);
+      else for (let y = Z(z0) + 2; y < Z(z1); y += step) g.fillRect(X(x0), y, w, step * 0.45);
+      g.fillStyle = dot; for (let k = 0; k < (x1 - x0) * (z1 - z0) * 3; k++) { g.beginPath(); g.arc(X(x0) + r() * w, Z(z0) + r() * h, 1 + r() * 0.8, 0, Math.PI * 2); g.fill(); }
+      g.restore();
+    }
+    // 밭 사이 흙길(마을 큰길 높이에서 바깥으로 이어지는 듯 동서 · 남북 한 줄씩)
+    g.strokeStyle = 'rgba(236,214,168,0.85)'; g.lineWidth = 0.55 * PX; g.lineCap = 'round';
+    // 나무줄 밑 띠(4칸)는 들꽃 풀밭으로 남긴다
+    for (const zz of [-6.5, 10.5]) for (const [xa, xb] of [[E.x0, T.x0 - M - 4], [T.x1 + M + 4, E.x1]]) { g.beginPath(); g.moveTo(X(xa), Z(zz)); g.lineTo(X(xb), Z(zz)); g.stroke(); }
+    for (const xx of [-9.5, 12.5]) { g.beginPath(); g.moveTo(X(xx), Z(T.z1 + M)); g.lineTo(X(xx), Z(E.z1)); g.stroke(); g.beginPath(); g.moveTo(X(xx), Z(E.z0)); g.lineTo(X(xx), Z(T.z0 - M)); g.stroke(); }
+  }
   // 연못 둘레는 촉촉한 짙은 잔디
   if (map.pond) blob(g, X(map.pond.x), Z(map.pond.z), (map.pond.rx + 1.6) * PX, (map.pond.rz + 1.4) * PX, 'rgba(142,202,108,A)', 0.45);
   // 길가: 사람이 다녀 살짝 밟힌 풀(길보다 양쪽 0.5 넓게, 흐리게)
