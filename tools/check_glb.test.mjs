@@ -222,13 +222,24 @@ test('저장소 GLB(12-14 02:30 반입): 모두 슬롯 이름 · check_glb 반�
   // + 12-14 정기 체크 정원 풍경 3차 같은 폴더 9종(02:02 · 02:18 · 02:36 UTC): 장미 아치 · 꽃 손수레 + 지면 장식 나무 울타리 · 연잎 작은 연못 · 풀 언덕 · 개울 나무다리 · 라벤더 꽃밭 · 새 물그릇 돌대 · 돌 석등
   // + 12-14 정기 체크 정원 풍경 5차 같은 폴더 7종(04:01 · 04:16 UTC): 지면 장식 데이지 들판 · 코스모스 들판(세로 원반 → 눕힘) · 빨간 버섯 숲 + 키 큰 지면 장식 소나무 셋 · 버드나무 연못 · 대나무 숲 · 빨간 지붕 돌우물
   // + 12-14 정기 체크 정원 풍경 4차 같은 폴더 17종(02:49 · 03:05 · 03:19 · 03:35 · 03:47 · 03:55 UTC): 공원 나무 벤치 · 고양이 발바닥 화단 · 토분 셋(코드 소품 자리를 GLB 로) + 지면 장식 돌 포장 조각 · 이끼 돌길 굽이 · 둥근 클로버 잔디(세로 원반 → 눕힘) · 튤립 · 꽃길 · 갈대 웅덩이 · 둥근 라벤더 · 해바라기 · 장미 덤불 · 동글 관목 · 꽃 산울타리 공 + 키 큰 지면 장식 벚나무 · 단풍나무 · 그늘나무 (수국 덤불은 검수 탈락 — 파일 없음)
-  assert.deepEqual(files, ['cattower.glb', 'pet_cat.glb', 'pet_cat_grey.glb', 'town_bakery_building.glb', 'town_bakery_cheese_bench.glb',
-    'town_farm_cheese_bed.glb', 'town_farm_cheese_windmill.glb', 'town_farm_croissant_arch.glb', 'town_farm_egg_cart.glb', 'town_farm_flour_sacks.glb', 'town_farm_flower_barrow.glb', 'town_farm_honey_beehive.glb', 'town_farm_pretzel_fence.glb', 'town_front_bench.glb', 'town_front_bread_bench.glb', 'town_front_flowerbed.glb', 'town_ground_bamboo_grove.glb', 'town_ground_bird_bath.glb', 'town_ground_cherry_tree.glb', 'town_ground_clover.glb', 'town_ground_clover_round.glb', 'town_ground_cobble_square.glb', 'town_ground_cobblestone.glb', 'town_ground_cosmos_meadow.glb', 'town_ground_daisy_meadow.glb', 'town_ground_dirt_path.glb', 'town_ground_flower_bed.glb', 'town_ground_flower_hedge.glb', 'town_ground_flower_lane.glb', 'town_ground_grass_tuft.glb', 'town_ground_hill_mound.glb', 'town_ground_lavender.glb', 'town_ground_lavender_round.glb', 'town_ground_lily_pond.glb', 'town_ground_maple_tree.glb', 'town_ground_meadow.glb', 'town_ground_mossy_path.glb', 'town_ground_mushroom_grove.glb', 'town_ground_pine_trees.glb', 'town_ground_reed_pond.glb', 'town_ground_rose_bush.glb', 'town_ground_shade_tree.glb', 'town_ground_shrub_cluster.glb', 'town_ground_stepping_stone.glb', 'town_ground_stone_lantern.glb', 'town_ground_stone_well.glb', 'town_ground_sunflower.glb', 'town_ground_tulip.glb', 'town_ground_willow_pond.glb', 'town_ground_wooden_bridge.glb', 'town_ground_wooden_fence.glb',
-    'town_homes_butter_gazebo.glb', 'town_homes_cat_gate.glb', 'town_homes_cat_well.glb', 'town_homes_cheese_lamp.glb', 'town_homes_cookie_clock.glb', 'town_homes_croissant_stop.glb', 'town_homes_cupcake_balloon.glb', 'town_homes_cupcake_topiary.glb', 'town_homes_flower_arch.glb', 'town_homes_gingerbread_windmill.glb', 'town_homes_honey_house.glb', 'town_homes_milk_tower.glb', 'town_homes_muffin_mailbox.glb', 'town_homes_picket_fence.glb', 'town_homes_post_sign.glb', 'town_homes_rose_arch.glb', 'town_homes_shortcake_cottage.glb', 'town_homes_teapot_gazebo.glb',
-    'town_lot_cafe_sign.glb', 'town_lot_planters.glb', 'town_park_acorn_library.glb', 'town_park_cat_ear_arch.glb', 'town_park_cheese_slide.glb', 'town_park_cinnamon_lookout.glb', 'town_park_croissant_swing.glb', 'town_park_jam_greenhouse.glb', 'town_park_lemon_boat.glb',
-    'town_park_lighthouse.glb', 'town_park_milk_fountain.glb', 'town_park_mushroom_stools.glb', 'town_park_paw_bridge.glb', 'town_park_paw_stones.glb', 'town_park_picnic_set.glb', 'town_park_pudding_pond.glb', 'town_park_roll_cake_swing.glb', 'town_park_roll_tunnel.glb', 'town_park_stone_well.glb', 'town_park_strawberry_fountain.glb', 'town_park_waffle_wheel.glb',
-    'town_plaza_donut_carousel.glb', 'town_plaza_donut_parasol.glb', 'town_plaza_fountain.glb', 'town_plaza_macaron_lamp.glb', 'town_plaza_meringue_lookout.glb', 'town_plaza_notice_board.glb', 'town_plaza_pancake_stage.glb', 'town_plaza_popcorn_cart.glb', 'town_plaza_waffle_bench.glb', 'town_shops_baguette_sign.glb', 'town_shops_jam_lamp.glb', 'town_shops_jam_planter.glb',
-    'town_shops_milk_lamp.glb', 'town_shops_milk_mailbox.glb', 'town_shops_milk_planter.glb', 'town_shops_pretzel_gate.glb', 'town_station_bakery_kiosk.glb', 'town_station_bus_stop.glb', 'town_station_clock.glb']);
+  // + 12-14 정기 체크 정원 풍경 6차 같은 폴더 24종(04:25 ~ 05:22 UTC): 납작한 지면 장식 16종 + 키 큰 지면 장식 8종 — 클로버 · 해바라기는 같은 슬롯 새 판으로 덮어씀(파일 수 그대로)
+  assert.deepEqual(files, ['cattower.glb', 'pet_cat.glb', 'pet_cat_grey.glb', 'town_bakery_building.glb', 'town_bakery_cheese_bench.glb', 'town_farm_cheese_bed.glb', 'town_farm_cheese_windmill.glb', 'town_farm_croissant_arch.glb',
+    'town_farm_egg_cart.glb', 'town_farm_flour_sacks.glb', 'town_farm_flower_barrow.glb', 'town_farm_honey_beehive.glb', 'town_farm_pretzel_fence.glb', 'town_front_bench.glb', 'town_front_bread_bench.glb', 'town_front_flowerbed.glb',
+    'town_ground_apple_tree.glb', 'town_ground_arch_bridge.glb', 'town_ground_bamboo_grove.glb', 'town_ground_beehive.glb', 'town_ground_bird_bath.glb', 'town_ground_birdhouse.glb', 'town_ground_cherry_tree.glb', 'town_ground_clover.glb',
+    'town_ground_clover_round.glb', 'town_ground_cobble_square.glb', 'town_ground_cobblestone.glb', 'town_ground_cosmos_meadow.glb', 'town_ground_daffodil.glb', 'town_ground_daisy_meadow.glb', 'town_ground_dirt_path.glb', 'town_ground_fern_grove.glb',
+    'town_ground_flat_stones.glb', 'town_ground_flower_bed.glb', 'town_ground_flower_hedge.glb', 'town_ground_flower_lane.glb', 'town_ground_flower_wagon.glb', 'town_ground_garden_fence.glb', 'town_ground_garden_lantern.glb', 'town_ground_grass_tuft.glb',
+    'town_ground_hill_mound.glb', 'town_ground_ivy_wall.glb', 'town_ground_lavender.glb', 'town_ground_lavender_round.glb', 'town_ground_lavender_stalks.glb', 'town_ground_lily_pond.glb', 'town_ground_log_bench.glb', 'town_ground_maple_tree.glb',
+    'town_ground_market_stall.glb', 'town_ground_meadow.glb', 'town_ground_moss_rock.glb', 'town_ground_mossy_path.glb', 'town_ground_mushroom_grove.glb', 'town_ground_pine_trees.glb', 'town_ground_poppy_meadow.glb', 'town_ground_pumpkin.glb',
+    'town_ground_reed_pond.glb', 'town_ground_rose_bush.glb', 'town_ground_rose_shrub.glb', 'town_ground_shade_tree.glb', 'town_ground_shrub_cluster.glb', 'town_ground_signpost.glb', 'town_ground_stepping_stone.glb', 'town_ground_stone_lantern.glb',
+    'town_ground_stone_pond.glb', 'town_ground_stone_well.glb', 'town_ground_strawberry.glb', 'town_ground_sunflower.glb', 'town_ground_tulip.glb', 'town_ground_tulip_meadow.glb', 'town_ground_vegetable_garden.glb', 'town_ground_wheelbarrow.glb',
+    'town_ground_willow_pond.glb', 'town_ground_wooden_bridge.glb', 'town_ground_wooden_fence.glb', 'town_homes_butter_gazebo.glb', 'town_homes_cat_gate.glb', 'town_homes_cat_well.glb', 'town_homes_cheese_lamp.glb', 'town_homes_cookie_clock.glb',
+    'town_homes_croissant_stop.glb', 'town_homes_cupcake_balloon.glb', 'town_homes_cupcake_topiary.glb', 'town_homes_flower_arch.glb', 'town_homes_gingerbread_windmill.glb', 'town_homes_honey_house.glb', 'town_homes_milk_tower.glb', 'town_homes_muffin_mailbox.glb',
+    'town_homes_picket_fence.glb', 'town_homes_post_sign.glb', 'town_homes_rose_arch.glb', 'town_homes_shortcake_cottage.glb', 'town_homes_teapot_gazebo.glb', 'town_lot_cafe_sign.glb', 'town_lot_planters.glb', 'town_park_acorn_library.glb',
+    'town_park_cat_ear_arch.glb', 'town_park_cheese_slide.glb', 'town_park_cinnamon_lookout.glb', 'town_park_croissant_swing.glb', 'town_park_jam_greenhouse.glb', 'town_park_lemon_boat.glb', 'town_park_lighthouse.glb', 'town_park_milk_fountain.glb',
+    'town_park_mushroom_stools.glb', 'town_park_paw_bridge.glb', 'town_park_paw_stones.glb', 'town_park_picnic_set.glb', 'town_park_pudding_pond.glb', 'town_park_roll_cake_swing.glb', 'town_park_roll_tunnel.glb', 'town_park_stone_well.glb',
+    'town_park_strawberry_fountain.glb', 'town_park_waffle_wheel.glb', 'town_plaza_donut_carousel.glb', 'town_plaza_donut_parasol.glb', 'town_plaza_fountain.glb', 'town_plaza_macaron_lamp.glb', 'town_plaza_meringue_lookout.glb', 'town_plaza_notice_board.glb',
+    'town_plaza_pancake_stage.glb', 'town_plaza_popcorn_cart.glb', 'town_plaza_waffle_bench.glb', 'town_shops_baguette_sign.glb', 'town_shops_jam_lamp.glb', 'town_shops_jam_planter.glb', 'town_shops_milk_lamp.glb', 'town_shops_milk_mailbox.glb',
+    'town_shops_milk_planter.glb', 'town_shops_pretzel_gate.glb', 'town_station_bakery_kiosk.glb', 'town_station_bus_stop.glb', 'town_station_clock.glb']);
   const cheese = inspectGLB(path.join(dir, 'pet_cat.glb'), { slot: 'pet_cat' }), grey = inspectGLB(path.join(dir, 'pet_cat_grey.glb'), { slot: 'pet_cat_grey' });
   for (const r of [cheese, grey]) { assert.ok(r.info.bones.head, '머리 본(mixamorig:Head)을 찾는다'); assert.ok(r.info.tris <= 50000, '교감 탭 권장 5만 삼각형 이하'); }
   assert.deepEqual([props.pet_cat.bones.head, props.pet_cat_grey.bones.head], ['mixamorig:Head', 'mixamorig:Head'], '받은 이름 그대로 적어도 cat3d 가 찾는다(three.js 는 : 를 지움)');
@@ -628,11 +639,16 @@ test('Tripo 12-14 정기 체크 지면 2차 8종 반입(Drive 01:24 · 01:39 UTC
   for (const [id, [bytes, tris, drive, kb, small, at]] of Object.entries(GOT)) {
     const slot = `town_${id}`, r = inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES[slot]), { slot });
     assert.deepEqual(r.errors, [], `${slot}: ${r.errors.join(' / ')}`);
-    assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`);
-    assert.equal(Math.round(bytes / 1024), kb, `${slot}: 전달 ${kb}KB`);
-    assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
-    assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
-    assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안(5,244~5,894 삼각형)`);
+    // 같은 슬롯 새 판으로 덮어쓴 것(6차 클로버 · 해바라기)은 이 받은 판의 기록만 _intake "(이전 판: …)" 에 남는다 — 지금 파일 검사는 6차 표
+    const replaced = /^6차 덮어씀/.test(town._intake[id]);
+    if (replaced) assert.ok(town._intake[id].includes('(이전 판: '), `${id}: 이전 판 기록`);
+    else {
+      assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`);
+      assert.equal(Math.round(bytes / 1024), kb, `${slot}: 전달 ${kb}KB`);
+      assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
+      assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
+      assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안(5,244~5,894 삼각형)`);
+    }
     assert.ok(town.ready.includes(id) && !TOWN_PROP_RESERVED[id], `${id}: ready`);
     assert.equal(id in town.matte, id === 'ground_stepping_stone', `${id}: matte 는 징검돌 판만`);
     assert.ok(id.startsWith('ground_') ? TOWN_GROUND_GLB[id] && !TOWN_PROPS[id] : TOWN_PROPS[id] && !TOWN_GROUND_GLB[id], `${id}: ${id.startsWith('ground_') ? '지면 장식' : '마을 소품'}`);
@@ -722,11 +738,17 @@ test('Tripo 12-14 정기 체크 정원 풍경 4차 17종 반입(대기열 12:21 
   for (const [id, [bytes, tris, drive, kb, small, at, metal]] of Object.entries(GOT)) {
     const slot = `town_${id}`, r = inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES[slot]), { slot });
     assert.deepEqual(r.errors, [], `${slot}: ${r.errors.join(' / ')}`);
-    assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`); sum += tris;
-    assert.equal(Math.round(bytes / 1024), kb, `${slot}: 전달 ${kb}KB`);
-    assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
-    assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
-    assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안(5,068~5,956 삼각형)`);
+    // 같은 슬롯 새 판으로 덮어쓴 것(6차 클로버 · 해바라기)은 이 받은 판의 기록만 _intake "(이전 판: …)" 에 남는다 — 지금 파일 검사는 6차 표
+    const replaced = /^6차 덮어씀/.test(town._intake[id]);
+    sum += tris;
+    if (replaced) assert.ok(town._intake[id].includes('(이전 판: '), `${id}: 이전 판 기록`);
+    else {
+      assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`);
+      assert.equal(Math.round(bytes / 1024), kb, `${slot}: 전달 ${kb}KB`);
+      assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
+      assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
+      assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안(5,068~5,956 삼각형)`);
+    }
     assert.ok(town.ready.includes(id) && !TOWN_PROP_RESERVED[id] && !(id in town.matte), `${id}: ready · matte 없음`);
     assert.ok(id.startsWith('ground_') ? TOWN_GROUND_GLB[id] && !TOWN_PROPS[id] : TOWN_PROPS[id] && !TOWN_GROUND_GLB[id], `${id}: ${id.startsWith('ground_') ? '지면 장식' : '마을 소품'}`);
     const note = town._intake[id];
@@ -773,14 +795,70 @@ test('Tripo 12-14 정기 체크 정원 풍경 5차 7종 반입(대기열 13:02 �
     assert.ok(drive !== SLOT_FILES[slot], `${slot}: 받은 이름 → 슬롯 이름으로만 바꿈`);
   }
   assert.equal(sum, 39530, '5차 7종 원본 합계 39,530 삼각형');
-  assert.deepEqual(town.ready.slice(-7), Object.keys(GOT), 'ready 끝 7개 = 5차');
+  const i5 = town.ready.indexOf('ground_daisy_meadow');
+  assert.deepEqual(town.ready.slice(i5, i5 + 7), Object.keys(GOT), 'ready 의 5차 7개(6차 앞)');
   // 색 보정: 탑뷰에서 짙은 청록 덩어리로 읽히던 소나무만(파일은 그대로) — 나머지 6종은 받은 색 그대로
   for (const id of Object.keys(GOT)) assert.equal(!!town.grade[id], id === 'ground_pine_trees', `${id}: grade`);
   assert.match(town.grade.ground_pine_trees._note, /^12-14 정기 체크 정원 풍경 5차: pine_tree_cluster 의 청록 잎.*파일은 바이트 그대로$/);
-  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 5차 7종(") && town._upload.includes('stone_well_patch.glb') && town._upload.includes('04:16 UTC'), 'Drive 업로드 기록');
-  // 다음 대기열(13:25 · 13:39 · 13:50 · 14:00 · 14:13)은 아직 저장소에 없음 — 6차에서 Drive 확인 · 검수 후 반입. 위스테리아는 불합격이라 반입 안 함
-  assert.match(town._pending.tripo_texture, /^12-14 정기 체크 정원 풍경 5차 7종 반입 완료\(.*Drive 04:01 · 04:16 UTC\)\. 아직 저장소에 없음.*13:25 대기열 5종.*14:13 대기열 4종.*wisteria_trellis_patch 는 불합격/);
-  for (const n of ['fern', 'ivy', 'moss_rock', 'picnic_blanket_patch', 'vegetable', 'wisteria', 'daffodil', 'poppy']) assert.ok(!Object.values(SLOT_FILES).some((f) => f.includes(n)), `${n}: 슬롯 없음`);
+  assert.ok(town._upload.includes("Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 5차 7종(") && town._upload.includes('stone_well_patch.glb') && town._upload.includes('04:16 UTC'), 'Drive 업로드 기록');
+  // 그때 다음 대기열(13:25 · 13:39 · 13:50 · 14:00 · 14:13)은 저장소에 없었다 — 6차에서 Drive 확인 · 검수 후 반입(아래). 위스테리아는 불합격이라 끝까지 반입 안 함
+  assert.match(town._pending.tripo_texture, /12-14 정기 체크 정원 풍경 5차 7종 반입 완료\(.*Drive 04:01 · 04:16 UTC\)\. 아직 저장소에 없음.*13:25 대기열 5종.*14:13 대기열 4종.*wisteria_trellis_patch 는 불합격/);
+  for (const n of ['picnic_blanket', 'wisteria', 'hydrangea']) assert.ok(!Object.values(SLOT_FILES).some((f) => f.includes(n)), `${n}: 슬롯 없음`);
+});
+
+test('Tripo 12-14 정기 체크 정원 풍경 6차 24종 반입(대기열 13:25 ~ 14:22 — Drive 04:25 ~ 05:22 UTC): 납작한 지면 장식 16종 + 키 큰 지면 장식 8종 — 받은 크기 그대로 · 반입 가능 · 예산 안 · matte 없음 · 색 보정 5종 + 같은 슬롯 새 판 클로버 · 해바라기(덮어씀) · 수국 v2 · 새 피크닉 돗자리는 반입 안 함', () => {
+  const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  // [바이트, 삼각형, Drive 원래 파일명, 전달 KB, 떨어진 작은 조각(check_glb), 업로드 시각] — Drive 'cheese-cat tripo' 업로드본 그대로(cmp 일치), 텍스처 1024 × 3
+  const GOT = {
+    ground_flat_stones: [583992, 5240, 'stepping_stone_patch.glb', 570, 0, '04:50 UTC'], ground_stone_pond: [584728, 5635, 'stone_pond_patch.glb', 571, 0, '04:58 UTC'],
+    ground_vegetable_garden: [627592, 5847, 'vegetable_garden_patch.glb', 612, 0, '04:25 UTC'], ground_garden_lantern: [620556, 5116, 'garden_lantern_patch.glb', 606, 0, '04:37 UTC'],
+    ground_strawberry: [657144, 5266, 'strawberry_patch.glb', 641, 0, '05:22 UTC'], ground_arch_bridge: [578040, 5342, 'wooden_bridge_patch.glb', 564, 0, '05:22 UTC'],
+    ground_log_bench: [602380, 5610, 'wooden_bench_patch.glb', 588, 1, '04:50 UTC'], ground_poppy_meadow: [527104, 5577, 'poppy_meadow_patch.glb', 514, 2, '05:12 UTC'],
+    ground_garden_fence: [647932, 5460, 'wooden_fence_patch.glb', 632, 0, '04:37 UTC'], ground_moss_rock: [561232, 5637, 'moss_rock_patch.glb', 548, 0, '04:25 UTC'],
+    ground_rose_shrub: [586848, 5484, 'rose_bush_patch.glb', 573, 0, '04:58 UTC'], ground_beehive: [582420, 5660, 'beehive_patch.glb', 568, 0, '05:12 UTC'],
+    ground_tulip_meadow: [536028, 5688, 'tulip_meadow_patch.glb', 523, 0, '05:22 UTC'], ground_pumpkin: [559736, 5306, 'pumpkin_patch.glb', 546, 19, '04:37 UTC'],
+    ground_ivy_wall: [709376, 5558, 'ivy_wall_patch.glb', 692, 0, '04:25 UTC'], ground_birdhouse: [564324, 5554, 'birdhouse_patch.glb', 551, 0, '04:37 UTC'],
+    ground_wheelbarrow: [563896, 5394, 'wooden_wheelbarrow_patch.glb', 550, 0, '05:12 UTC'], ground_signpost: [530672, 5758, 'wooden_signpost_patch.glb', 518, 0, '04:58 UTC'],
+    ground_market_stall: [597408, 5656, 'market_stall_patch.glb', 583, 1, '05:22 UTC'], ground_lavender_stalks: [640576, 5785, 'lavender_patch.glb', 625, 0, '04:50 UTC'],
+    ground_daffodil: [542860, 5784, 'daffodil_patch.glb', 530, 0, '05:12 UTC'], ground_fern_grove: [550656, 5748, 'fern_grove_patch.glb', 537, 0, '04:25 UTC'],
+    ground_apple_tree: [523292, 5732, 'apple_tree_patch.glb', 511, 9, '04:50 UTC'], ground_flower_wagon: [621020, 5410, 'flower_cart_patch.glb', 606, 1, '04:50 UTC'],
+  };
+  let sum = 0;
+  for (const [id, [bytes, tris, drive, kb, small, at]] of Object.entries(GOT)) {
+    const slot = `town_${id}`, r = inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES[slot]), { slot });
+    assert.deepEqual(r.errors, [], `${slot}: ${r.errors.join(' / ')}`);
+    assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`); sum += tris;
+    assert.ok(Math.abs(bytes / 1024 - kb) < 1, `${slot}: 전달 ${kb}KB`);
+    assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
+    assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
+    assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안(5,116~5,847 삼각형)`);
+    assert.ok(town.ready.includes(id) && !TOWN_PROP_RESERVED[id] && !(id in town.matte) && TOWN_GROUND_GLB[id] && !TOWN_PROPS[id], `${id}: ready · 지면 장식 · matte 없음`);
+    const note = town._intake[id];
+    for (const k of [drive, `${at} 업로드`, '링크가 있는 모든 사용자 뷰어', tris.toLocaleString() + '면', bytes.toLocaleString() + ' B', `${kb}KB`, '바이트 그대로', '시각 검수', '얼굴 · 글자 없음', '정원 풍경 6차']) assert.ok(note.includes(k), `${id}: 반입 기록에 "${k}"`);
+    if (small) assert.ok(note.includes(`떨어진 작은 조각 ${small}개`), `${id}: 반입 기록의 작은 조각 수 = check_glb`);
+    assert.ok(drive !== SLOT_FILES[slot], `${slot}: 받은 이름 → 슬롯 이름으로만 바꿈`);
+  }
+  assert.equal(sum, 133247, '6차 24종 원본 합계 133,247 삼각형');
+  const i6 = town.ready.indexOf('ground_flat_stones');
+  assert.deepEqual(town.ready.slice(i6), Object.keys(GOT), 'ready 끝 24개 = 6차');
+  // 같은 슬롯 새 판: 클로버(13:39 clover_patch 새 판) · 해바라기(14:00 sunflower_patch_v2) — 파일 이름에 _v2 없이 같은 슬롯에 덮어씀, 이전 판 기록은 _intake 에
+  for (const [id, [bytes, tris, drive]] of Object.entries({ ground_clover: [601728, 5646, 'clover_patch.glb'], ground_sunflower: [572528, 5482, 'sunflower_patch_v2.glb'] })) {
+    const slot = `town_${id}`, r = inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES[slot]), { slot });
+    assert.deepEqual(r.errors, []); assert.deepEqual(r.info.budgetWarnings, []);
+    assert.equal(r.info.bytes, bytes, `${slot}: 새 판 ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris);
+    assert.equal(SLOT_FILES[slot], `${slot}.glb`, `${slot}: 슬롯 파일 이름 그대로`);
+    const note = town._intake[id];
+    assert.ok(note.startsWith('6차 덮어씀') && note.includes(drive) && note.includes(bytes.toLocaleString() + ' B') && note.includes('cmp 일치') && note.includes('(이전 판: '), `${id}: 덮어쓴 기록`);
+  }
+  // 색 보정 5종(파일은 그대로): 샛노란 울타리 · 거친 돌등 · 라벤더 꽃 채도 · 형광 주황 벌통 · 새빨간 딸기 — 나머지 19종은 받은 색 그대로
+  const GR = ['ground_garden_lantern', 'ground_strawberry', 'ground_garden_fence', 'ground_beehive', 'ground_lavender_stalks'];
+  for (const id of Object.keys(GOT)) assert.equal(!!town.grade[id], GR.includes(id), `${id}: grade ${GR.includes(id) ? '있음' : '없음'}`);
+  for (const [id, re] of [['ground_garden_fence', /강한 노랑/], ['ground_garden_lantern', /거친 돌/], ['ground_lavender_stalks', /꽃 채도/], ['ground_beehive', /탈채도/], ['ground_strawberry', /탈채도/]])
+    assert.match(town.grade[id]._note, re, `${id}: 보정 까닭(지시 그대로)`);
+  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 6차 24종") && town._upload.includes('market_stall_patch.glb') && town._upload.includes('(이전: '), 'Drive 업로드 기록');
+  // 반입 안 함: 수국 v2(탑뷰 파란 덩어리 — 기록만) · 새 피크닉 돗자리(14:29 폐기) · 위스테리아(v1 ~ v3 불합격 포기) — 슬롯 · 파일 없음
+  for (const n of ['hydrangea', 'picnic_blanket', 'wisteria']) assert.ok(!Object.values(SLOT_FILES).some((f) => f.includes(n)), `${n}: 슬롯 없음`);
+  assert.match(town._pending.tripo_texture, /^12-14 정기 체크 정원 풍경 6차 24종 반입 완료.*hydrangea_bush_patch_v2\.glb.*기록만.*14:29 지시로 폐기.*포기/);
 });
 
 test('Tripo 12-14 08:56 배치 반입(Drive 00:18 UTC): 진저브레드 풍차 · 컵케이크 열기구 받은 크기 그대로 · 반입 가능 · 금속 아님(픽셀 기록) · 예산 안 · 마을 소품 — 프레첼 아치 문은 기존 소품과 중복 · 보류', () => {

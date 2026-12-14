@@ -278,7 +278,8 @@ export const TOWN_GROUND_GLB = {
   ground_flower_bed:  { name: '둥근 꽃밭',      foot: [1.4, 1.4],  h: 0.2,  minLevel: 1 },
   // 지면 2차(12-14 정기 체크 "기존 지면 GLB 4종과 함께 반입"): 둥근 풀밭 두 가지는 흙 테두리(크기 1 기준 0.1 남짓)를 땅에 묻어 풀만 보이게,
   // 징검돌 판 · 흙길 조각은 세워진 판이라 눕힌다. 흙길 조각은 앞면이 10.6° 비탈(쐐기)이라 -90° 대신 -79.4° 눕혀 길 윗면을 수평으로 맞추고 쐐기 밑은 묻는다
-  ground_clover:         { name: '클로버 풀밭',   foot: [1.3, 1.3],  h: 0.36, sink: 0.14, minLevel: 1 },
+  // 클로버 풀밭은 정원 풍경 6차에 Drive 같은 파일(clover_patch.glb)의 새 판(04:37 UTC — 흙 테두리 원판 → 클로버 잎 수북한 원판)으로 덮어씀: 크기 · 높이 · 묻는 깊이 다시 잼
+  ground_clover:         { name: '클로버 풀밭', foot: [1.3, 1.29], h: 0.65, sink: 0.079, minLevel: 1 },
   ground_grass_tuft:     { name: '풀 덤불 풀밭',  foot: [1.2, 1.2],  h: 0.42, sink: 0.12, minLevel: 1 },
   ground_stepping_stone: { name: '징검돌 판',     foot: [1.6, 1.6],  h: 0.21, tilt: [-Math.PI / 2, 0, 0], sink: 0.13, minLevel: 1 },
   ground_dirt_path:      { name: '흙길 조각',     foot: [1.8, 1.77], h: 0.94, tilt: [-1.3858, 0, 0], sink: 0.77, minLevel: 1 },
@@ -302,7 +303,8 @@ export const TOWN_GROUND_GLB = {
   ground_flower_lane:    { name: '꽃길 조각',     foot: [1.44, 1.6], h: 0.56, sink: 0.19, minLevel: 1 },
   ground_reed_pond:      { name: '갈대 웅덩이',   foot: [1.5, 1.36], h: 0.43, sink: 0.045, minLevel: 1 },
   ground_lavender_round: { name: '둥근 라벤더 밭', foot: [1.2, 1.2],  h: 0.66, sink: 0.145, minLevel: 1 },
-  ground_sunflower:      { name: '해바라기 풀밭', foot: [1.3, 1.25], h: 0.69, sink: 0.125, minLevel: 1 },
+  // 해바라기 풀밭은 정원 풍경 6차에 다시 만든 판(sunflower_patch_v2 — 뾰족 풀 치마 없이 큰 해바라기 셋)으로 같은 파일명에 덮어씀: 꽃대가 0.65 m 를 넘어 키 큰 지면 장식(tree)
+  ground_sunflower:      { name: '해바라기 풀밭', foot: [1.2, 1.2], h: 0.98, sink: 0.143, tree: true, minLevel: 1 },
   ground_rose_bush:      { name: '장미 덤불',     foot: [1.1, 1.1],  h: 0.67, sink: 0.065, minLevel: 1 },
   ground_shrub_cluster:  { name: '동글 관목 셋',  foot: [1.1, 1.08], h: 0.73, sink: 0.125, minLevel: 1 },
   ground_flower_hedge:   { name: '꽃 산울타리 공', foot: [0.8, 0.78], h: 0.65, sink: 0.03, minLevel: 1 },
@@ -322,6 +324,35 @@ export const TOWN_GROUND_GLB = {
   ground_willow_pond:    { name: '버드나무 연못',  foot: [1.8, 1.65], h: 1.24, sink: 0.05, tree: true, minLevel: 1 },
   ground_bamboo_grove:   { name: '대나무 숲',      foot: [1.4, 1.08], h: 1.44, sink: 0.109, tree: true, minLevel: 1 },
   ground_stone_well:     { name: '빨간 지붕 돌우물', foot: [1.2, 1.2], h: 1.02, sink: 0.065, tree: true, minLevel: 1 },
+  // 정원 풍경 6차(12-14 정기 체크 13:25 · 13:39 · 13:50 · 14:00 · 14:13 · 14:22 대기열 — Drive 04:25 ~ 05:22 UTC): 납작한 장식 15종 + 키 큰 지면 장식 8종(새 피크닉 돗자리는 14:29 폐기 — 반입 안 함).
+  // 모두 풀밭 원판 위 모형이라 원판 윗면(위에서 쏜 광선 높이 지도의 아래 분위)을 땅 높이에 맞춰 묻는다. 키 큰 라벤더는 보라 흙더미 받침까지 묻어 꽃대만(받침이 마을 잔디색).
+  // tree: true 는 나무만이 아니라 '키 큰 지면 장식'(높이 상한 2 m — 새집 · 수레 · 안내판 · 노점 · 꽃대) — 소품 · 다른 장식을 가리지 않는 자리만
+  ground_flat_stones:      { name: '넓적 징검돌 넷', foot: [1.5, 1.5], h: 0.3, sink: 0.141, minLevel: 1 },
+  ground_stone_pond:       { name: '돌 두른 연못', foot: [1.5, 1.48], h: 0.34, sink: 0.131, minLevel: 1 },
+  ground_vegetable_garden: { name: '채소 텃밭', foot: [1.6, 1.49], h: 0.46, sink: 0.118, minLevel: 1 },
+  ground_garden_lantern:   { name: '정원 돌등 둘', foot: [1.2, 1.2], h: 0.62, sink: 0.156, minLevel: 1 },
+  ground_strawberry:       { name: '딸기 밭', foot: [1.2, 1.2], h: 0.61, sink: 0.154, minLevel: 1 },
+  ground_arch_bridge:      { name: '아치 나무다리', foot: [1.4, 1.39], h: 0.6, sink: 0.129, minLevel: 1 },
+  ground_log_bench:        { name: '통나무 벤치', foot: [1.2, 1.12], h: 0.64, sink: 0.128, minLevel: 1 },
+  ground_poppy_meadow:     { name: '양귀비 들판', foot: [1.4, 1.4], h: 0.69, sink: 0.169, minLevel: 1 },
+  ground_garden_fence:     { name: '뾰족 나무 울타리', foot: [1.4, 1.37], h: 0.7, sink: 0.161, minLevel: 1 },
+  ground_moss_rock:        { name: '이끼 바위', foot: [1.2, 1.17], h: 0.7, sink: 0.143, minLevel: 1 },
+  ground_rose_shrub:       { name: '살구빛 장미 덤불', foot: [1.1, 1.09], h: 0.68, sink: 0.114, minLevel: 1 },
+  ground_beehive:          { name: '꿀벌 통', foot: [1.0, 0.96], h: 0.7, sink: 0.07, minLevel: 1 },
+  ground_tulip_meadow:     { name: '튤립 들판', foot: [1.3, 1.29], h: 0.77, sink: 0.13, minLevel: 1 },
+  ground_pumpkin:          { name: '호박 셋', foot: [0.98, 0.94], h: 0.73, sink: 0.096, minLevel: 1 },
+  ground_ivy_wall:         { name: '담쟁이 돌담', foot: [1.4, 1.36], h: 0.77, sink: 0.125, minLevel: 1 },
+  ground_birdhouse:        { name: '새집 기둥', foot: [1.0, 1.0], h: 0.9, sink: 0.075, tree: true, minLevel: 1 },
+  ground_wheelbarrow:      { name: '꽃 외바퀴 수레', foot: [1.0, 1.0], h: 0.81, sink: 0.108, tree: true, minLevel: 1 },
+  ground_signpost:         { name: '나무 길 안내판', foot: [1.0, 1.0], h: 0.8, sink: 0.086, tree: true, minLevel: 1 },
+  ground_market_stall:     { name: '줄무늬 차양 노점', foot: [1.3, 1.29], h: 0.96, sink: 0.1, tree: true, minLevel: 1 },
+  ground_lavender_stalks:  { name: '키 큰 라벤더', foot: [1.1, 1.1], h: 1.21, sink: 0.341, tree: true, minLevel: 1 },
+  ground_daffodil:         { name: '수선화', foot: [1.0, 0.97], h: 1.03, sink: 0.095, tree: true, minLevel: 1 },
+  ground_fern_grove:       { name: '고사리 숲', foot: [1.2, 1.2], h: 1.13, sink: 0.121, tree: true, minLevel: 1 },
+  ground_apple_tree:       { name: '사과나무', foot: [1.8, 1.79], h: 2.03, sink: 0.184, tree: true, minLevel: 1 },
+  // 13:50 대기열 flower_cart_patch.glb = 네 바퀴 꽃 짐수레(풀밭 원판). 가게 구역 '꽃수레'(shops_flower_cart — 포장 바닥 · 1.7 × 0.9 상자 · 재생성본 rev 2 검수 대기) 슬롯과는
+  // 받침 · 비율이 달라 따로 지면 장식으로. 외바퀴 꽃 수레 둘(farm_flower_barrow · ground_wheelbarrow)과는 8 m 넘게 띄움
+  ground_flower_wagon:     { name: '꽃 짐수레', foot: [1.0, 1.0], h: 0.71, sink: 0.08, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
