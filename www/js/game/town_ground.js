@@ -369,8 +369,11 @@ function paintSurface(kind, seed) {
   }
   return c;
 }
-/** 포장 구역 꾸밈(12-15 4차): 구역 판 위에 얹는 투명 그림(1 단위 = 24 px). 어느 구역을 꾸미는지는 ZONE_DRESS */
-export const ZONE_DRESS = { station: 'station', lot: 'lot' };
+/** 포장 구역 꾸밈(12-15 4차 · 5차): 구역 판 위에 얹는 투명 그림(1 단위 = 24 px, 구역당 삼각형 2). 어느 구역을 꾸미는지는 ZONE_DRESS.
+ *  4차 정류장 · 확장 예정지, 5차 분수 광장 · 문 앞 마당(구역별 맨바닥 실측 상위). 글자 없음 */
+export const ZONE_DRESS = { station: 'station', lot: 'lot', plaza: 'plaza', front: 'front' };
+/** 꾸밈 판 높이(기본 구역 판 + 0.002). 분수 광장은 마을 화면(ui/town.js)이 광장 원판(원기둥, 윗면 0.14)을 구역 판 위에 얹으므로 그 위로 */
+export const ZONE_DRESS_Y = { plaza: 0.15 };
 function paintZoneDress(id, rect, seed) {
   const [x0, z0, x1, z1] = rect, PX = 24, W = Math.round((x1 - x0) * PX), H = Math.round((z1 - z0) * PX);
   const c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
@@ -410,6 +413,48 @@ function paintZoneDress(id, rect, seed) {
       for (let k = 0; k < 9; k++) leaf(cx + (r() - 0.5) * R * 1.2, cy + (r() - 0.5) * R * 1.2, 3.5 + r() * 2.5, pick(r, leafCols));
       for (let k = 0; k < 6; k++) flower(cx + (r() - 0.5) * R * 1.1, cy + (r() - 0.5) * R * 1.1, 2.6, col);
     }
+  } else if (id === 'plaza') {
+    // 축제 광장: 분수 둘레 무지개 타일 고리 · 분수에서 뻗는 따뜻한 돌 줄 · 꽃잎 · 색종이 · 분필 고양이 얼굴 · 둘레 꽃
+    const fx = X(12.5), fy = Z(-7.5);
+    for (let i = 0; i < 20; i++) blob(g, r() * W, r() * H, (1 + r() * 1.5) * PX, (0.8 + r() * 1.1) * PX, 'rgba(255,240,214,A)', 0.3);
+    g.lineCap = 'round';
+    for (let k = 0; k < 12; k++) { // 바큇살 줄(분수 → 둘레), 연한 살구빛
+      const a = k * Math.PI / 6 + 0.26; g.strokeStyle = 'rgba(236,196,160,0.38)'; g.lineWidth = 0.32 * PX;
+      g.beginPath(); g.moveTo(fx + Math.cos(a) * 3.5 * PX, fy + Math.sin(a) * 3.5 * PX); g.lineTo(fx + Math.cos(a) * 6.4 * PX, fy + Math.sin(a) * 6.4 * PX); g.stroke();
+    }
+    const rainbow = ['#ffb3c7', '#ffcf9e', '#fff07a', '#bfe8a6', '#a9dcff', '#d9c6ff'];
+    for (const [rad, n] of [[2.75, 46], [3.2, 54]]) for (let k = 0; k < n; k++) { // 무지개 타일 고리 두 줄
+      const a = k / n * Math.PI * 2 + rad, x = fx + Math.cos(a) * rad * PX, y = fy + Math.sin(a) * rad * PX;
+      g.fillStyle = rainbow[k % rainbow.length]; g.globalAlpha = 0.72; rrect(g, x - 4.2, y - 4.2, 8.4, 8.4, 2.6); g.fill();
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 520; i++) { // 꽃잎 · 색종이
+      const x = r() * W, y = r() * H, d = Math.hypot(x - fx, y - fy) / PX; if (d < 2.5) continue;
+      g.fillStyle = pick(r, rainbow); g.globalAlpha = 0.55 + r() * 0.3;
+      g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.6, 1 + r(), r() * 3.14, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+    { // 분필 고양이 얼굴(글자 없음) — 분수 남서쪽 빈 돌판
+      const cx = X(9.9), cy = Z(-11.4), R = 0.5 * PX; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(cx - R * 0.85, cy - R * 0.45); g.lineTo(cx - R * 0.7, cy - R * 1.25); g.lineTo(cx - R * 0.25, cy - R * 0.95); g.stroke();
+      g.beginPath(); g.moveTo(cx + R * 0.85, cy - R * 0.45); g.lineTo(cx + R * 0.7, cy - R * 1.25); g.lineTo(cx + R * 0.25, cy - R * 0.95); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (const dx of [-0.35, 0.35]) { g.beginPath(); g.arc(cx + dx * R, cy - R * 0.1, 1.8, 0, Math.PI * 2); g.fill(); }
+      g.beginPath(); g.arc(cx - R * 0.12, cy + R * 0.25, R * 0.14, 0, Math.PI); g.arc(cx + R * 0.12, cy + R * 0.25, R * 0.14, 0, Math.PI); g.stroke();
+      g.fillStyle = 'rgba(255,170,190,0.6)'; for (const dx of [-0.6, 0.6]) { g.beginPath(); g.ellipse(cx + dx * R, cy + R * 0.25, 3, 2, 0, 0, Math.PI * 2); g.fill(); }
+    }
+    edge(620, 0.8);
+  } else if (id === 'front') {
+    // 손님 맞이 데크: 햇살 · 분홍 · 흰 꽃잎 · 큰길에서 가게 문으로 들어오는 발자국 · 둘레 꽃
+    for (let i = 0; i < 16; i++) blob(g, r() * W, r() * H, (0.9 + r() * 1.3) * PX, (0.7 + r()) * PX, 'rgba(255,244,222,A)', 0.3);
+    for (let i = 0; i < 300; i++) { const x = r() * W, y = r() * H; g.fillStyle = pick(r, ['#ffb3c7', '#ffffff', '#ffd0dc']); g.globalAlpha = 0.6 + r() * 0.3; g.beginPath(); g.ellipse(x, y, 1.8 + r() * 1.5, 1.1 + r() * 0.8, r() * 3.14, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    for (let k = 0; k < 8; k++) {
+      const px = X(-7.4) + (k % 2 ? 5 : -5), y = Z(0.4 - k * 0.55);
+      g.fillStyle = 'rgba(196,140,104,0.55)'; g.beginPath(); g.ellipse(px, y, 3.8, 3.2, 0, 0, Math.PI * 2); g.fill();
+      for (const [dx, dy] of [[-3.6, -4.6], [0, -6], [3.6, -4.6]]) { g.beginPath(); g.arc(px + dx, y + dy, 1.5, 0, Math.PI * 2); g.fill(); }
+    }
+    edge(480, 0.85);
   } else if (id === 'lot') {
     // 다진 흙 위: 수레바퀴 자국 두 줄(출입구 → 공사 자리)
     g.strokeStyle = 'rgba(176,140,96,0.42)'; g.lineWidth = 0.16 * PX; g.lineCap = 'round';
@@ -531,14 +576,26 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
     mesh(roundedPlate(THREE, [x0 + e, z0 + e, x1 - e, z1 - e], 0.5, GROUND_Y.zone), lambert({ map: t }), `zone_${zn.id}`);
   }
 
-  // 2-1) 포장 구역 꾸밈 판(12-15 4차 "다음으로 성긴 구역"): 맨 바닥이 넓게 비어 보이던 정류장(돌판) · 확장 예정지(흙)에 투명 그림 판 한 장씩(삼각형 2).
+  // 2-1) 포장 구역 꾸밈 판(12-15 4차 · 5차 "다음으로 성긴 구역"): 맨 바닥이 넓게 비어 보이던 정류장(돌판) · 확장 예정지(흙) · 분수 광장 · 문 앞 마당에 투명 그림 판 한 장씩(삼각형 2).
   //   글자 없이 화분 · 꽃 테두리 · 이끼 · 발자국 / 바퀴 자국 · 짚 · 모래 더미 · 울타리 밑 풀. 땅에 붙은 그림이라 아무것도 가리지 않는다
-  for (const zn of zoneListOf(map.zones)) {
-    if (!ZONE_DRESS[zn.id] || !GROUND_SURFACE[zn.id]) continue;
-    const [x0, z0, x1, z1] = zn.rect;
-    const dm = tex(paintZoneDress(zn.id, zn.rect, seed + 40 + zn.id.length)); dm.wrapS = dm.wrapT = THREE.ClampToEdgeWrapping;
-    const dress = mesh(quads(THREE, [{ x0, z0, x1, z1, u0: 0, v0: 0, u1: 1, v1: 1, y: GROUND_Y.zone + 0.002 }]), lambert({ map: dm, transparent: true, depthWrite: false }), `zoneDress_${zn.id}`);
-    dress.renderOrder = 0.5;
+  //   네 구역 그림은 세로로 이어 붙인 한 장(구역 사이 4 px 투명 띠)에 그리고 한 도형(zoneDress, 사각형 하나씩)으로 그린다 → draw call 1
+  {
+    const tiles = zoneListOf(map.zones).filter((zn) => ZONE_DRESS[zn.id] && GROUND_SURFACE[zn.id])
+      .map((zn) => ({ zn, cv: paintZoneDress(zn.id, zn.rect, seed + 40 + zn.id.length) }));
+    if (tiles.length) {
+      const GAP = 4, AW = Math.max(...tiles.map((t) => t.cv.width)), AH = tiles.reduce((a, t) => a + t.cv.height + GAP, -GAP);
+      const atlas = canvas(AW, AH), ag = atlas.getContext('2d'); let oy = 0; const qs = [];
+      for (const { zn, cv } of tiles) {
+        ag.drawImage(cv, 0, oy);
+        const [x0, z0, x1, z1] = zn.rect;
+        qs.push({ x0, z0, x1, z1, u0: 0.5 / AW, v0: (oy + 0.5) / AH, u1: (cv.width - 0.5) / AW, v1: (oy + cv.height - 0.5) / AH, y: ZONE_DRESS_Y[zn.id] ?? GROUND_Y.zone + 0.002 });
+        oy += cv.height + GAP;
+      }
+      const dm = tex(atlas); dm.wrapS = dm.wrapT = THREE.ClampToEdgeWrapping;
+      const dress = mesh(quads(THREE, qs), lambert({ map: dm, transparent: true, depthWrite: false }), 'zoneDress');
+      dress.renderOrder = 0.5;
+      dress.userData.zones = tiles.map((t) => t.zn.id);
+    }
   }
 
   // 3) 길: 띠 하나 = 사각형 하나(u 는 길 방향 · 한 장 = 큰길 4 · 샛길 3.6 단위, v 는 폭 0 ~ 1)
