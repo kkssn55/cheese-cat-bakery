@@ -102,11 +102,11 @@ gh issue list --label status:in-progress
 | --- | --- | --- |
 | `ci.yml` | 모든 PR, `main` 푸시 | 충돌 표식 · 큰 파일 · 시크릿 파일 검사, 문서 검증, `npm test`, 웹 번들 아티팩트 |
 | `android.yml` (PR 1 머지 후) | `main` 푸시(앱 경로), 수동 | APK/AAB 빌드, 시크릿이 있으면 Play 내부 테스트 |
-| `ios-testflight.yml` (PR 1 머지 후) | `main` 푸시(앱 경로), 수동 | TestFlight 업로드 |
+| `ios-testflight.yml` (PR 1 머지 후) | `main` 푸시(앱 경로), 수동, 작업 브랜치 커밋 메시지 `[testflight]` · `[build]` | TestFlight 업로드. 수동 실행에서 업로드를 끄거나 커밋 메시지가 `[build]` 면 **빌드만**(서명 없는 아카이브, App Store Connect 접속 없음). 심사 제출 단계는 없다 |
 
 - PR 을 올리기 전에 로컬에서 `npm test` 를 돌린다.
 - CI 가 빨갛면 테스트를 끄거나 건너뛰지 말고 원인을 고친다.
-- 네이티브 빌드(특히 macOS 러너)는 비싸다. 브랜치에서 확인이 필요하면 Actions 탭에서 `workflow_dispatch` 로 수동 실행한다.
+- 네이티브 빌드(특히 macOS 러너)는 비싸다. 브랜치에서 확인이 필요하면 Actions 탭에서 `workflow_dispatch` 로 수동 실행한다. iOS 는 컴파일만 확인하려면 "TestFlight 에 업로드" 체크를 끈다.
 - 워크플로우 파일을 바꾸는 PR 은 `area:ci` 라벨을 붙이고 단독으로 올린다.
 
 ## 10. 프로젝트 요약
