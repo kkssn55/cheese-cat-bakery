@@ -369,6 +369,66 @@ function paintSurface(kind, seed) {
   }
   return c;
 }
+/** 포장 구역 꾸밈(12-15 4차): 구역 판 위에 얹는 투명 그림(1 단위 = 24 px). 어느 구역을 꾸미는지는 ZONE_DRESS */
+export const ZONE_DRESS = { station: 'station', lot: 'lot' };
+function paintZoneDress(id, rect, seed) {
+  const [x0, z0, x1, z1] = rect, PX = 24, W = Math.round((x1 - x0) * PX), H = Math.round((z1 - z0) * PX);
+  const c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
+  const X = (x) => (x - x0) * PX, Z = (z) => (z - z0) * PX;
+  const flower = (x, y, rad, col) => { g.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.beginPath(); g.arc(x + Math.cos(a) * rad, y + Math.sin(a) * rad, rad * 0.8, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(x, y, rad * 0.55, 0, Math.PI * 2); g.fill(); };
+  const leaf = (x, y, rad, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rad, rad * 0.55, r() * 3.14, 0, Math.PI * 2); g.fill(); };
+  const leafCols = ['rgba(132,196,96,0.9)', 'rgba(150,208,106,0.9)', 'rgba(118,184,86,0.9)'];
+  const petal = ['#ffb3c7', '#fff07a', '#ffffff', '#d9c6ff', '#ffcf9e'];
+  // 둘레 꽃 테두리: 판 안쪽 0.25 ~ 0.6 단위 띠에 잎 · 꽃이 드문드문 이어진다(가운데 출입구 쪽은 성기게)
+  const edge = (n, dens) => {
+    for (let i = 0; i < n; i++) {
+      const side = Math.floor(r() * 4), t = r(), d = (0.25 + r() * 0.35) * PX;
+      const [x, y] = side === 0 ? [t * W, d] : side === 1 ? [t * W, H - d] : side === 2 ? [d, t * H] : [W - d, t * H];
+      if (r() > dens) continue;
+      leaf(x, y, 4 + r() * 4, pick(r, leafCols));
+      if (r() < 0.55) flower(x + (r() - 0.5) * 6, y + (r() - 0.5) * 6, 2.4 + r() * 1.6, pick(r, petal));
+    }
+  };
+  if (id === 'station') {
+    // 햇살 얼룩(돌판을 따뜻하게 밝힌다)
+    for (let i = 0; i < 26; i++) blob(g, r() * W, r() * H, (1 + r() * 1.6) * PX, (0.8 + r() * 1.2) * PX, 'rgba(255,246,220,A)', 0.32);
+    // 돌 틈 이끼 · 클로버
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 8, y + (r() - 0.5) * 5, 2 + r() * 2.5, 'rgba(140,196,104,0.55)'); }
+    edge(520, 0.8);
+    // 큰길에서 정류장 안으로 들어오는 고양이 발자국(시계 자리 앞 빈 돌판 — 지붕 · 버스에 안 가리는 곳)
+    for (let k = 0; k < 6; k++) {
+      const px = X(-23.0) + (k % 2 ? 6 : -6), y = Z(6.35 + k * 0.3);
+      g.fillStyle = 'rgba(214,160,120,0.8)'; g.beginPath(); g.ellipse(px, y, 4.2, 3.6, 0, 0, Math.PI * 2); g.fill();
+      for (const [dx, dy] of [[-4, 5], [0, 6.5], [4, 5]]) { g.beginPath(); g.arc(px + dx, y + dy, 1.7, 0, Math.PI * 2); g.fill(); }
+    }
+    // 둥근 화분 둘(위에서 본 테라코타 화분 + 잎 + 꽃) — 발자국 양옆 빈 돌판
+    for (const [x, z, col] of [[-21.85, 7.2, '#ffb3c7'], [-24.1, 6.95, '#fff07a']]) {
+      const cx = X(x), cy = Z(z), R = 0.42 * PX;
+      g.fillStyle = 'rgba(90,110,80,0.25)'; g.beginPath(); g.ellipse(cx + 3, cy - 2, R * 1.15, R * 1.05, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d98b5f'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#8f6244'; g.beginPath(); g.arc(cx, cy, R * 0.78, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 9; k++) leaf(cx + (r() - 0.5) * R * 1.2, cy + (r() - 0.5) * R * 1.2, 3.5 + r() * 2.5, pick(r, leafCols));
+      for (let k = 0; k < 6; k++) flower(cx + (r() - 0.5) * R * 1.1, cy + (r() - 0.5) * R * 1.1, 2.6, col);
+    }
+  } else if (id === 'lot') {
+    // 다진 흙 위: 수레바퀴 자국 두 줄(출입구 → 공사 자리)
+    g.strokeStyle = 'rgba(176,140,96,0.42)'; g.lineWidth = 0.16 * PX; g.lineCap = 'round';
+    for (const off of [-0.42, 0.42]) { g.beginPath(); g.moveTo(X(1 + off), Z(-2.2)); g.bezierCurveTo(X(1.6 + off), Z(-3.6), X(0.6 + off), Z(-4.8), X(1 + off), Z(-6.4)); g.stroke(); }
+    // 모래 · 자갈 더미
+    for (const [x, z, s] of [[3.7, -5.6, 0.75], [-1.9, -6.2, 0.6], [4.2, -2.9, 0.45]]) {
+      blob(g, X(x + 0.12), Z(z - 0.1), s * 1.25 * PX, s * 1.0 * PX, 'rgba(150,118,80,A)', 0.3);
+      blob(g, X(x), Z(z), s * PX, s * 0.8 * PX, 'rgba(246,226,180,A)', 0.95);
+      for (let k = 0; k < 14; k++) { g.fillStyle = pick(r, ['#c4b294', '#e2d6c0', '#b7a585']); g.beginPath(); g.ellipse(X(x) + (r() - 0.5) * s * PX, Z(z) + (r() - 0.5) * s * 0.7 * PX, 1.6 + r() * 2, 1.2 + r() * 1.4, r(), 0, Math.PI * 2); g.fill(); }
+    }
+    // 흩어진 짚
+    g.lineWidth = 1.6;
+    for (let i = 0; i < 160; i++) { const x = r() * W, y = H * (0.45 + r() * 0.55), a = r() * 3.14, l = 4 + r() * 7; g.strokeStyle = pick(r, ['rgba(240,206,110,0.8)', 'rgba(226,186,92,0.75)', 'rgba(250,224,150,0.8)']); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    // 울타리 밑 풀 · 들꽃(흙 판이 잔디와 이어져 보이게)
+    edge(700, 0.9);
+    for (let i = 0; i < 40; i++) { const x = r() * W, y = H * (0.5 + r() * 0.5); leaf(x, y, 3 + r() * 3, 'rgba(150,204,104,0.6)'); }
+  }
+  return c;
+}
 /** 꽃밭 그림 네 칸(256 × 128 씩, 2 × 2): 나무 테두리 · 흙 · 잎 덤불 · 꽃(잎 위로 빽빽하게). 테두리 밖은 투명(오려 냄) */
 export const BED_STYLES = [['#ff9fb6', '#ffffff', '#ffc4d2'], ['#ffd34d', '#ffa64d', '#fff1a6'], ['#b9a2ff', '#ffffff', '#d8cbff'], ['#ff6f6f', '#ff9a8a', '#ffd0c4']];
 function paintBeds(seed) {
@@ -469,6 +529,16 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
     mesh(roundedPlate(THREE, [x0, z0, x1, z1], 0.7, GROUND_Y.zoneEdge, [x0 + e, z0 + e, x1 - e, z1 - e]), lambert({ color: SURFACE_EDGE[kind] }), `zoneEdge_${zn.id}`);
     const t = tex(paintSurface(kind, seed + 10 + kind.length), [1 / SURFACE_TILE[kind], 1 / SURFACE_TILE[kind]]);
     mesh(roundedPlate(THREE, [x0 + e, z0 + e, x1 - e, z1 - e], 0.5, GROUND_Y.zone), lambert({ map: t }), `zone_${zn.id}`);
+  }
+
+  // 2-1) 포장 구역 꾸밈 판(12-15 4차 "다음으로 성긴 구역"): 맨 바닥이 넓게 비어 보이던 정류장(돌판) · 확장 예정지(흙)에 투명 그림 판 한 장씩(삼각형 2).
+  //   글자 없이 화분 · 꽃 테두리 · 이끼 · 발자국 / 바퀴 자국 · 짚 · 모래 더미 · 울타리 밑 풀. 땅에 붙은 그림이라 아무것도 가리지 않는다
+  for (const zn of zoneListOf(map.zones)) {
+    if (!ZONE_DRESS[zn.id] || !GROUND_SURFACE[zn.id]) continue;
+    const [x0, z0, x1, z1] = zn.rect;
+    const dm = tex(paintZoneDress(zn.id, zn.rect, seed + 40 + zn.id.length)); dm.wrapS = dm.wrapT = THREE.ClampToEdgeWrapping;
+    const dress = mesh(quads(THREE, [{ x0, z0, x1, z1, u0: 0, v0: 0, u1: 1, v1: 1, y: GROUND_Y.zone + 0.002 }]), lambert({ map: dm, transparent: true, depthWrite: false }), `zoneDress_${zn.id}`);
+    dress.renderOrder = 0.5;
   }
 
   // 3) 길: 띠 하나 = 사각형 하나(u 는 길 방향 · 한 장 = 큰길 4 · 샛길 3.6 단위, v 는 폭 0 ~ 1)
