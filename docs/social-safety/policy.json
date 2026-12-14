@@ -1,0 +1,17 @@
+{
+  "game":"9f7b046e345ea661d8e55e6a971f452f6795eb21",
+  "economy":"450fc61c11bb32c92ae1dc3ea3398a1fb4b88a8c",
+  "visibility":"private",
+  "providers":["google.com","apple.com"],
+  "catalogFixture":{
+    "alias":["따뜻한식빵","졸린모찌"],
+    "caption":["fresh","resting"],
+    "theme":["default","strawberry"],
+    "coat":["cheese","grey"],
+    "layout":["counter","garden"]
+  },
+  "slaMinutes":{"P0":[15,60],"P1":[60,1440],"P2":[1440,4320],"appeal":[1440,10080]},
+  "visit":{"dayStart":1,"dwell":15,"ttl":300,"gap":90,"targets":3,"seconds":40,"maxGold":300,"capBps":100,"likeGold":0,"hostGold":0,"gems":0},
+  "risk":{"invalidTickets10m":3,"newAccounts24h":4,"sharedTargets":3,"reciprocalDays7":5,"pairShare":0.8,"regularDays7":4,"holdHours":24},
+  "retentionDays":{"receipt":35,"edges":7,"report":30,"audit":90}
+}
