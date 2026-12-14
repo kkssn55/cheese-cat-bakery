@@ -233,6 +233,7 @@ iOS/Android 네이티브 앱(Capacitor). 메인 베이커리는 2.5D, 교감 화
 | + | 치즈 3D 가 원화처럼 살아 움직이게 (20:23 정기 체크 뒤 추가 지시) | 완료 | `f7c7c5f` `ui/cat3d.js` `applyLiveRig` · `makeLids`, `props.json` `pet_cat.live` | `coat_glb_test` 3번 · 5번 (위 "살아 있는 치즈") | 없음(에셋 동결) |
 | + | 회색 태비에도 같은 리그 (21:13 정기 체크) | 완료 | 이번 커밋 `props.json` `pet_cat_grey.live` | `coat_glb_test` 3번 · 5번 회색: 쉬는 자세 1.7e-7 · 손 쪽 귀 0.70 / 0.61 rad · 꼬리 0.19 / 0.31 rad, 6번 안경 회색 0% | 없음(에셋 동결) |
 | + | 3D 눈 감기가 혐오스럽다 → 눈 감기 연출 제거 (21:13 뒤 추가 지적 · 정정) | 완료 | 이번 커밋 `ui/cat3d.js` 눈꺼풀 덮개(`makeLids`) · 셰이더 · `props.json` `eyeR` 삭제, 깜빡임은 GLB 모프가 있을 때만 | `coat_glb_test` 3번 `blink: false` · 5번 쓰다듬기 · 몸 · 폴짝 내내 그려진 눈 진한 픽셀 ≥ 뜬 눈 80%(실측 85% · 85%) | 없음(에셋 동결) |
+| + | 마을이 너무 초라함 → 잔디 · 바닥 · 길 · 꽃밭 · 나무 · 소품을 풍성하게 (12-14 사용자 피드백) | 완료(코드만, 새 에셋 0). 게임 노출은 마을 브랜치 통합 뒤 | 이번 커밋 `game/town_ground.js` 꽃밭 덮개(`groundMeadow`) · `data/town_ground.js` 채움 풀숲 35 · 풀포기 60(`tools/gen_ground_fill.mjs`) · 지면 장식 단계 당김 `ACCENT_SHOW_LV`(새 게임 57 → 105곳) | `town_content.test`(겹침 · 걷기 · 가림 · 키 큰 장식 가림) · `town_props_test` 11번(지면 3,216 ≤ 5,500 · 장식 105곳 · 잔디 밝기/채도 ≥ 옛 땅) | `town_meadow_before_after.png` |
 
 ## v0.6: 귀 레이어 · 인트로 연출 · 빌드 트리거
 

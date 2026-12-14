@@ -931,13 +931,14 @@ test('지면 장식 GLB(TOWN_GROUND_GLB — 자갈 돌길 조각 · 들풀 꽃 �
     // 성장 연동: 구역 밖(구역 사이 잔디)은 문턱 없이 · 공원(3곳) · 이웃 마을(1곳) 안 자리는 그 구역이 열려야, 3차 자리는 가게 단계도
     const inZone = G.GROUND_ACCENTS.map(([, x, z]) => G.zoneAt(ZONE_RECT, x, z));
     assert.deepEqual(inZone.filter(Boolean).sort(), ['homes', 'park', 'park', 'park'], '4차 32곳 · 5차 16곳 · 6차 36곳 · 7차 12곳 · 8차 7곳은 모두 구역 사이 잔디');
-    assert.equal(G.groundAccentsShown(fresh()).length, 57, '새 게임(가게 1단계): 구역 사이 24곳 + 3차 가게 1단계 3곳 + 4차 가게 1단계 10곳 + 5차 가게 1단계 4곳 + 6차 가게 1단계 10곳 + 7차 가게 1단계 4곳 + 8차 가게 1단계 2곳');
+    assert.equal(G.groundAccentsShown(fresh()).length, 105, '12-14 "마을이 초라함" 뒤 새 게임(가게 1단계) = 기록 단계 1~3 모두 · 그 전 57: 구역 사이 24곳 + 3차 가게 1단계 3곳 + 4차 가게 1단계 10곳 + 5차 가게 1단계 4곳 + 6차 가게 1단계 10곳 + 7차 가게 1단계 4곳 + 8차 가게 1단계 2곳');
     assert.equal(G.groundAccentsShown(late()).length, 145, '후반(가게 5단계): 145곳');
     for (let lv = 1; lv <= 5; lv++) for (let i = 0; i <= 12; i++) {
       const S = { ...fresh(), shopLv: lv, goal: { i } }, shown = G.groundAccentsShown(S);
-      for (const [k, a] of G.GROUND_ACCENTS.entries()) assert.equal(shown.includes(a), (!inZone[k] || zoneOpen(S, inZone[k])) && (!a[5] || lv >= a[5]), `가게 ${lv} · goal ${i}: ${a[0]} (${a[1]}, ${a[2]})`);
+      for (const [k, a] of G.GROUND_ACCENTS.entries()) assert.equal(shown.includes(a), (!inZone[k] || zoneOpen(S, inZone[k])) && (!a[5] || lv >= G.ACCENT_SHOW_LV[a[5]]), `가게 ${lv} · goal ${i}: ${a[0]} (${a[1]}, ${a[2]})`);
     }
-    assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [57, 82, 105, 126, 141], '가게 단계가 오를수록 마을 바닥이 풍성해진다(goal 0)');
+    assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [105, 126, 141, 141, 141], '가게 단계가 오를수록 마을 바닥이 풍성해진다(goal 0) — 12-14 당김: 기록 1~3 → 1단계, 4 → 2단계, 5 → 3단계 (전: 57 · 82 · 105 · 126 · 141)');
+    assert.deepEqual(G.ACCENT_SHOW_LV, { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 }); assert.ok([1, 2, 3, 4, 5].every((l) => G.ACCENT_SHOW_LV[l] <= l), '당기기만 하고 늦추지 않는다');
     assert.equal(G.groundAccentsShown({ shopLv: 1 }).length, G.groundAccentsShown(fresh()).length, '예전 세이브(goal 없음)도 안전');
     assert.ok(UNLOCK_AT.mini > 0 && UNLOCK_AT.social > 0, '공원 · 이웃 마을은 처음엔 닫혀 있다');
   });
@@ -1322,6 +1323,8 @@ const groundDecor = (G) => [
   ...G.GROUND_BEDS.map(([x, z, w, d], i) => [`꽃밭 ${i}`, [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed]]),
   ...G.GROUND_BUSHES.map(([x, z, r], i) => [`풀숲 ${i}`, [x - r, z - r, x + r, z + r, 0, r * 1.35]]),
   ...G.GROUND_TUFTS.map(([x, z, k], i) => [`풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
+  ...G.GROUND_FILL_BUSHES.map(([x, z, r], i) => [`채움 풀숲 ${i}`, [x - r, z - r, x + r, z + r, 0, r * 1.35]]), // 12-14 "마을이 초라함" 채움(tools/gen_ground_fill.mjs)
+  ...G.GROUND_FILL_TUFTS.map(([x, z, k], i) => [`채움 풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
   ...G.GROUND_ACCENTS.map((a, i) => [`지면 장식 GLB ${i} ${a[0]}`, G.groundAccentBox(a)]), // 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종 + 5차 7종(후반 90곳 전부)
 ];
 
@@ -1360,6 +1363,7 @@ test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 18 · 풀포기 72 · 지면 �
   const G = await import('../www/js/data/town_ground.js');
   const P = G.groundPaths(G_MAP), decor = groundDecor(G);
   assert.deepEqual([G.GROUND_BEDS.length, G.GROUND_BUSHES.length, G.GROUND_TUFTS.length, G.GROUND_ACCENTS.length], [15, 18, 72, 145], '6차: 지면 장식 36곳을 깔고 그 자리 풀숲 16 · 풀포기 33 을 걷음, 7차: 12곳 · 풀숲 5 · 풀포기 8, 8차: 7곳 · 풀숲 3 · 풀포기 7');
+  assert.deepEqual([G.GROUND_FILL_BUSHES.length, G.GROUND_FILL_TUFTS.length], [35, 60], '12-14 "마을이 초라함": 채움 풀숲 37 · 풀포기 60 (tools/gen_ground_fill.mjs, 같은 규칙)');
   const grow = (b, p) => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
   const band = LANE_MAX + BODY_R + 0.1; // 걷는 것의 중심은 길 중심선에서 차선만큼 비킨다 + 몸 반지름
   const walk = ROADS.map(([a, b]) => { const A = NODES[a], B = NODES[b]; return [`길 ${a}-${b}`, [Math.min(A[0], B[0]) - band, Math.min(A[1], B[1]) - band, Math.max(A[0], B[0]) + band, Math.max(A[1], B[1]) + band]]; });
@@ -1581,7 +1585,7 @@ test('Tripo 12-14 정기 체크 정원 풍경 5차 7종: 받은 파일 바이트
   const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
   assert.deepEqual(props, [], '키 큰 장식이 소품을 가림');
   // 성장: 가게 단계가 오를수록 마을 북쪽 띠가 채워진다(5차 몫 4 → 7 → 10 → 13 → 16)
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => five.includes(a)).length), [4, 7, 10, 13, 16]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => five.includes(a)).length), [10, 13, 16, 16, 16]); // 12-14 당김 전 4 · 7 · 10 · 13 · 16
 });
 
 // ───────── 12-14 정원 풍경 6차(정기 체크 13:25 · 13:39 · 13:50 · 14:00 · 14:13 · 14:22 대기열 24종 + 같은 슬롯 새 판 2종) ─────────
@@ -1686,7 +1690,7 @@ test('Tripo 12-14 정기 체크 정원 풍경 6차 24종: 받은 파일 바이�
   const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
   assert.deepEqual(props, [], '키 큰 장식이 소품을 가림');
   // 성장: 6차 몫 10 → 18 → 25 → 30 → 36
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => six.includes(a)).length), [10, 18, 25, 30, 36]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => six.includes(a)).length), [25, 30, 36, 36, 36]); // 12-14 당김 전 10 · 18 · 25 · 30 · 36
   // LOD 비상 단계는 텍스처 찢어지는 Permissive 대신 꼭짓점 색 굽기
   assert.ok(TOWN_LOD_LEVELS[3].bake && !TOWN_LOD_LEVELS.some((l) => l.permissive));
 });
@@ -1776,9 +1780,9 @@ test('Tripo 12-14 정기 체크 정원 풍경 7차 8종: 받은 파일 바이트
   const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
   assert.deepEqual(props, [], '키 큰 장식이 소품을 가림');
   // 성장: 7차 몫 4 → 6 → 8 → 10 → 12 (8차 전 전체 55 → 79 → 101 → 120 → 134, 후반 138)
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => seven.includes(a)).length), [4, 6, 8, 10, 12]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => seven.includes(a)).length), [8, 10, 12, 12, 12]); // 12-14 당김 전 4 · 6 · 8 · 10 · 12
   const upTo7 = G.GROUND_ACCENTS.slice(0, 138);
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => upTo7.includes(a)).length), [55, 79, 101, 120, 134]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => upTo7.includes(a)).length), [101, 120, 134, 134, 134]); // 12-14 당김 전 55 · 79 · 101 · 120 · 134
 });
 
 test('Tripo 12-14 정기 체크 정원 풍경 8차 5종: 받은 파일 바이트 그대로 · 납작한 지면 장식 3종 + 키 큰 지면 장식 2종 7곳(구역 사이 잔디 · 가게 단계 2 → 3 → 4 → 6 → 7) · 같은 종류 슬롯(벚나무 · 석등 · 농장 화덕 · 그네 · 우유병)과 다른 파일 · 다른 모양이라 중복 아님 · 벚꽃 캐노피 · 화덕 테라코타만 탈채도 · 벚꽃나무는 회색 원판 · 풀잎까지 묻음 · 그네 밧줄은 단계 2 까지 남음 · 같은 종류와 8 m · 같은 장식끼리 10 m · 키 큰 장식은 낮은 장식 · 소품을 가리지 않음 · 풀포기 7 · 덤불 3 정리', async () => {
@@ -1882,8 +1886,8 @@ test('Tripo 12-14 정기 체크 정원 풍경 8차 5종: 받은 파일 바이트
   const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
   assert.deepEqual(props, [], '키 큰 장식이 소품을 가림');
   // 성장: 8차 몫 2 → 3 → 4 → 6 → 7 (전체 57 → 82 → 105 → 126 → 141, 후반 145)
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => eight.includes(a)).length), [2, 3, 4, 6, 7]);
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [57, 82, 105, 126, 141]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).filter((a) => eight.includes(a)).length), [4, 6, 7, 7, 7]); // 12-14 당김 전 2 · 3 · 4 · 6 · 7
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.groundAccentsShown({ ...fresh(), shopLv: lv }).length), [105, 126, 141, 141, 141]);
   assert.equal(G.groundAccentsShown(late()).length, 145);
 });
 

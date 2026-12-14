@@ -654,7 +654,7 @@ try {
       const out = {
         tris: g.tris, max: G.GROUND_TRIS_MAX, dyn: g.group.userData.dyn, name: g.group.name, meshes, ...placed,
         hints: { shade: hints.shade.length, contact: hints.contact.length }, paths: { main: g.paths.main.length, side: g.paths.side.map((s) => s.kind), zebra: g.paths.zebra.length },
-        after, before, counts: { beds: G.GROUND_BEDS.length, bushes: G.GROUND_BUSHES.length, tufts: G.GROUND_TUFTS.length }, acc,
+        after, before, counts: { beds: G.GROUND_BEDS.length, bushes: G.GROUND_BUSHES.length + G.GROUND_FILL_BUSHES.length, tufts: G.GROUND_TUFTS.length + G.GROUND_FILL_TUFTS.length }, acc,
       };
       layer.dispose();
       out.disposed = g.group.parent === null; out.afterDispose = layer.ground(map, village); out.acc.itemsAfterDispose = layer.lod.items.length;
@@ -674,7 +674,7 @@ try {
     { // 지면 장식 GLB: 새 게임(goal 0 · 가게 1단계)이면 공원 · 이웃 마을 안 자리와 가게 2단계 이상 자리(정원 풍경 3차 · 4차)는 빠지고 구역 사이 잔디 24곳 + 3차 가게 1단계 3곳 + 4차 가게 1단계 10곳 + 5차 가게 1단계 4곳 + 6차 가게 1단계 10곳 + 7차 가게 1단계 4곳 + 8차 가게 1단계 2곳만, 한 곳 = draw call 하나(프리미티브 1)
       const a = r.acc, { GROUND_ACCENTS, GROUND_DECOR_MAX_H, groundAccentMaxH } = await import('../www/js/data/town_ground.js'), { TOWN_GROUND_GLB: GG } = await import('../www/js/data/town_content.js');
       assert.equal(a.name, 'townGroundGLB'); assert.ok(a.parent, '지면 묶음(townGround) 안에 든다 — 다시 짓기/풀기를 같이 탄다');
-      assert.equal(a.ids.length, 57, `새 게임 지면 장식 ${a.ids.length}곳`); assert.equal(GROUND_ACCENTS.length, 145); assert.deepEqual(a.ids, a.want, 'groundAccentsShown(S) 그대로 깐다');
+      assert.equal(a.ids.length, 105, `새 게임 지면 장식 ${a.ids.length}곳(12-14 "마을이 초라함": ACCENT_SHOW_LV 로 가게 4 · 5단계 자리를 2 · 3단계로 당김)`); assert.equal(GROUND_ACCENTS.length, 145); assert.deepEqual(a.ids, a.want, 'groundAccentsShown(S) 그대로 깐다');
       const dc = r.after.overview.calls - r.after.codeOnly.calls;
       assert.ok(dc >= 6 && dc <= a.ids.length, `마을 전체 화면(1280 × 720, 줌 1)에 든 장식 ${dc}곳 = draw call ${dc} (한 곳 = 프리미티브 1, 화면 밖은 절두체 컬링)`);
       assert.equal(a.items[1] - a.items[0], a.ids.length, '장식은 lod 예산 계획에 들어간다'); assert.equal(a.items[2], a.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
