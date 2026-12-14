@@ -72,7 +72,7 @@ const decor = [
   ...G.GROUND_ACCENTS.map((a) => G.groundAccentBox(a)),
   // MORE=1(12-15 2차 채움): 1차 채움 · 채움 나무도 이미 깔린 장식으로 본다
   ...(process.env.MORE ? [...G.GROUND_FILL_BUSHES.map(([x, z, r]) => [x - r, z - r, x + r, z + r, 0, r * 1.35]), ...G.GROUND_FILL_TUFTS.map(([x, z, k]) => [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]),
-    ...(G.GROUND_FILL_TREES || []).map((t) => G.fillTreeBox(t)), ...(G.GROUND_FILL_FLOWERS || []).map((f) => G.fillFlowerBox(f))] : []),
+    ...(G.GROUND_FILL_TREES || []).map((t) => G.fillTreeBox(t)), ...(G.GROUND_FILL_FLOWERS || []).map((f) => G.fillFlowerBox(f)), ...(G.GROUND_FILL_PATCHES || []).map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed])] : []),
 ];
 const scene = [...['1', '2', '3', '4', '5'].flatMap((l) => VILLAGE.shopLv[l]), ...VILLAGE.all].map(viewShape).concat(EDGE_FOREST)
   .concat(Object.values(TOWN_PROPS).map((p) => viewShape([...propBox3(p), '#prop'])));
@@ -142,6 +142,7 @@ if (process.env.MORE) tryPlace(+(process.env.FLOWERS || 0), 60000, (x, z) => {
 tryPlace(+(process.env.PATCHES || 0), 200000, (x, z) => {
   const w = round(1.1 + r() * 1.0), d = round(w * (0.6 + r() * 0.3)), b = [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed];
   if (!free(b, 0.3)) return null;
+  if (process.env.MORE) { const v = [...b.slice(0, 5), 0.12]; if (viewHidden(v, scene) > 0 || viewHidden(v, accentViews) > 0 || viewHidden(v, treeViews) > 0) return null; } // 2차: 땅 판도 화면에서 안 가려지는 자리만
   const it = [round(x), round(z), w, d, Math.floor(r() * 16)]; out.patches.push(it); decor.push([it[0] - w / 2, it[1] - d / 2, it[0] + w / 2, it[1] + d / 2, 0, G.GROUND_Y.bed]); return it;
 });
 const fmt = (a) => a.map((it) => `[${it.join(', ')}]`).reduce((acc, s) => { const last = acc[acc.length - 1]; if (last && last.length + s.length < 150) acc[acc.length - 1] = last + ', ' + s; else acc.push(s); return acc; }, []).map((l) => '  ' + l + ',').join('\n');

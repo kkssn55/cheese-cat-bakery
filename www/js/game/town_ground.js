@@ -138,7 +138,7 @@ function paintMeadow(map, paths, hints, seed) {
     g.fillStyle = petal === '#ffffff' || petal === '#a9d8ff' ? '#ffd23f' : center; g.beginPath(); g.arc(cx, cy, R * 0.3, 0, 6.3); g.fill();
   };
   const leaf = (x, z, len, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Z(z), len * PX * 0.5, len * PX * 0.22, r() * 3.14, 0, 6.3); g.fill(); };
-  const leafCols = ['rgba(140,208,100,0.75)', 'rgba(156,216,108,0.75)', 'rgba(128,200,92,0.7)'];
+  const leafCols = ['rgba(150,216,104,0.75)', 'rgba(164,224,112,0.75)', 'rgba(138,208,96,0.7)'];
   const theme = (x, z) => themeAt(map.zones, x, z);
   const themeCol = (x, z) => MEADOW_COLORS[pick(r, theme(x, z).flowers)]; // 그 자리 구역의 꽃 색 하나
   // 1) 풀잎 결(밝은 잎 위주 — 잔디가 어두워지지 않게)
@@ -187,12 +187,28 @@ function paintMeadow(map, paths, hints, seed) {
       }
     }
   }
-  // 3) 들꽃 무리: 잎 + 한 빛깔 꽃(무리마다 색 하나 — 섞으면 얼룩처럼 보였다). 색 · 밀도는 그 자리 구역 테마(구역 사이 잔디는 모든 색 · 1100 무리 그대로,
+  // 2-2) 입체 장식 밑 그늘(12-15 2차: 풀숲 · 채움 나무 · 꽃무더기 · 풀포기가 땅에 붙어 보이게 — 해가 서남쪽 위라 동북쪽으로 조금 밀림)
+  const shadow = (x, z, rad, a) => blob(g, X(x + rad * 0.2), Z(z - rad * 0.25), rad * 1.25 * PX, rad * 0.95 * PX, 'rgba(110,170,78,A)', a);
+  for (const [x, z, rad] of [...GROUND_BUSHES, ...GROUND_FILL_BUSHES]) shadow(x, z, rad, 0.2);
+  for (const [x, z, k] of GROUND_FILL_TREES) shadow(x, z, FILL_TREE.crownR * k * 1.1, 0.24);
+  for (const [x, z, k] of [...GROUND_TUFTS, ...GROUND_FILL_TUFTS, ...GROUND_FILL_FLOWERS]) shadow(x, z, 0.2 * k, 0.12);
+  // 2-3) 들꽃 띠(12-15 2차 "여전히 초라함"): 한 빛깔 꽃이 길쭉하게 몰려 핀 띠 150 줄기 — 멀리서도 색 덩어리로 보이게(구역 테마 색)
+  for (let i = 0; i < 150; i++) {
+    const cx = M.x0 + 1 + r() * (M.x1 - M.x0 - 2), cz = M.z0 + 1 + r() * (M.z1 - M.z0 - 2);
+    if (blocked(cx, cz, 0.6)) continue;
+    const col = themeCol(cx, cz), L = 1.6 + r() * 2.2, W = 0.45 + r() * 0.4, a = r() * 3.14, ca = Math.cos(a), sa = Math.sin(a);
+    for (let k = 0; k < 90 * L * W + 16; k++) {
+      const u = (r() - 0.5) * L, v = (r() - 0.5) * W * (1 - Math.abs(u) / L * 1.2), x = cx + u * ca - v * sa, z = cz + u * sa + v * ca;
+      if (blocked(x, z, 0.05)) continue;
+      if (r() < 0.2) leaf(x, z, 0.2 + r() * 0.1, pick(r, leafCols)); else flower(x, z, 0.2 + r() * 0.09, col);
+    }
+  }
+  // 3) 들꽃 무리: 잎 + 한 빛깔 꽃(무리마다 색 하나 — 섞으면 얼룩처럼 보였다). 색 · 밀도는 그 자리 구역 테마(구역 사이 잔디는 모든 색 · 1600 무리(12-15 2차: 1100 → 1600),
   //    테마 구역은 덧 무리 900 번 중 (밀도 - 1) / 0.9 만큼 더 — 공원 1.9 배 · 축제 광장 1.5 배)
-  for (let i = 0; i < 2000; i++) {
+  for (let i = 0; i < 2500; i++) {
     const cx = M.x0 + r() * (M.x1 - M.x0), cz = M.z0 + r() * (M.z1 - M.z0), rad = 0.3 + r() * 0.7;
     if (blocked(cx, cz, 0.25)) continue;
-    if (i >= 1100 && r() > (theme(cx, cz).density - 1) / 0.9) continue;
+    if (i >= 1600 && r() > (theme(cx, cz).density - 1) / 0.9) continue;
     const col = themeCol(cx, cz), n = 5 + Math.floor(r() * 12 * rad);
     for (let k = 0; k < n + 3; k++) { const x = cx + (r() - 0.5) * 2.2 * rad, z = cz + (r() - 0.5) * 1.8 * rad; if (!blocked(x, z)) leaf(x, z, 0.22 + r() * 0.14, pick(r, leafCols)); }
     for (let k = 0; k < n; k++) { const x = cx + (r() - 0.5) * 2 * rad, z = cz + (r() - 0.5) * 1.6 * rad; if (!blocked(x, z, 0.05)) flower(x, z, 0.16 + r() * 0.1, col); }
@@ -267,7 +283,7 @@ function paintDirtStrip(seed) {
   g.save(); g.clip();
   for (let i = 0; i < 140; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 22; wrap(W, x, y, s, (X) => blob(g, X, y, s, s * 0.6, r() < 0.5 ? 'rgba(216,190,140,A)' : 'rgba(242,224,182,A)', 0.5)); }
   g.strokeStyle = 'rgba(180,146,100,0.2)'; g.lineWidth = 9; for (const y of [H * 0.36, H * 0.64]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  for (let i = 0; i < 70; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
+  for (let i = 0; i < 150; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
   g.restore();
   grassFringe(g, r, W, H, top, bot);
   return c;
@@ -363,7 +379,7 @@ function paintBeds(seed) {
     rrect(g, m, m, CW - 2 * m, CH - 2 * m, 44); g.fillStyle = '#b78a5f'; g.fill();            // 나무 테두리
     rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.fillStyle = '#8f6244'; g.fill(); // 흙
     g.save(); rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.clip();
-    for (let i = 0; i < 70; i++) { // 잎 덤불(흙이 거의 안 보이게)
+    for (let i = 0; i < 150; i++) { // 잎 덤불(흙이 거의 안 보이게)
       const x = 14 + r() * (CW - 28), y = 14 + r() * (CH - 28);
       g.fillStyle = pick(r, ['#6fae4f', '#82c060', '#5f9f45', '#77b857']); g.beginPath(); g.ellipse(x, y, 11 + r() * 8, 8 + r() * 5, r() * 3, 0, Math.PI * 2); g.fill();
     }

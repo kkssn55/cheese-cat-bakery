@@ -242,22 +242,26 @@ try {
         heads.sort((a, b) => a[0] - b[0]);
         const L = heads[0], Rt = heads.at(-1);
         const drift = () => c.glassesTrack().reduce((m, t, i) => Math.max(m, Math.hypot(...t.off.map((v, j) => v - base[i].off[j]))), 0);
-        let mx = 0;
-        const run = (n, fn) => { for (let i = 0; i < n; i++) { fn?.(i); c.step(1 / 30, false); if (i % 3 === 0) mx = Math.max(mx, drift()); } c.release(); for (let i = 0; i < 20; i++) c.step(1 / 30, false); };
+        let mx = 0, shut = 0, sy = 9, steps = 0;
+        const eye = () => { const e = c.eyeInfo(); steps++; if (e.closed) shut++; sy = Math.min(sy, e.sy); }; // 12-15: 3D 눈 감기 0 — 쉬기 · 둘러보기 · 쓰다듬기 · 폴짝 내내
+        const run = (n, fn) => { for (let i = 0; i < n; i++) { fn?.(i); c.step(1 / 30, false); eye(); if (i % 3 === 0) mx = Math.max(mx, drift()); } c.release(); for (let i = 0; i < 20; i++) { c.step(1 / 30, false); eye(); } };
+        run(240); // 8초 쉬기(예전 깜빡임 간격 2.2 ~ 5.4초가 두 번 넘게 지나도록)
         run(45, (i) => c.look(R.left + R.width * (i < 22 ? 0.1 : 0.9), R.top + R.height * (i % 2 ? 0.1 : 0.9)));
         run(45, () => c.pet(R.left + R.width * L[0], R.top + R.height * L[1]));
         run(45, () => c.pet(R.left + R.width * Rt[0], R.top + R.height * Rt[1]));
         c.cheer(); run(40);
+        run(90, () => c.pet(R.left + R.width * L[0], R.top + R.height * L[1])); // 오래 쓰다듬기(골골 0.55 넘김 — 예전엔 스르르 감김)
         c.setAccessory(null); c.step(0); // 마지막 한 장만 그린다
-        return { drift: mx / r, found: !!(L && Rt) };
+        return { drift: mx / r, found: !!(L && Rt), shut, sy, steps };
       });
       assert.ok(r.found, `${coat}: 머리 자리를 찾았다`);
       assert.ok(r.drift <= 0.05, `${coat}: 움직여도 안경이 얼굴에 붙어 있다 (렌즈 반지름의 ${(r.drift * 100).toFixed(1)}%)`);
+      assert.ok(r.steps > 600 && r.shut === 0 && r.sy >= 0.99, `${coat}: 3D 눈 감기 없음 — ${r.steps} 걸음 중 감긴 눈 ${r.shut} · 뜬 눈 세로/가로 최소 ${r.sy.toFixed(2)}`);
       rows.push(`${{ cheese: '치즈', grey: '회색', milk: '흰', calico: '삼색', choco: '검은' }[coat]} ${(r.drift * 100).toFixed(1)}%`);
     }
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
-    step(`안경 고정: 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안 렌즈 ↔ 얼굴 차이 ≤ 렌즈 반지름 5% (${rows.join(' · ')})`);
+    step(`3D 눈 감기 0(털색 5 × 쉬기 8초 · 둘러보기 · 쓰다듬기 · 폴짝 · 오래 쓰다듬기) · 안경 고정: 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안 렌즈 ↔ 얼굴 차이 ≤ 렌즈 반지름 5% (${rows.join(' · ')})`);
   }
 
   console.log('PASS');

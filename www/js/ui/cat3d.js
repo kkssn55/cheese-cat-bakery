@@ -120,7 +120,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   };
   const st = {
     t: 0, purr: 0, zone: null, handX: 0, handY: 0, lastPet: -9, look: { x: 0, y: 0 },
-    blinkAt: 2, blinkEnd: 0, earTwitchAt: 3, twitch: 0, flick: 0, happyUntil: 0, running: true,
+    earTwitchAt: 3, twitch: 0, flick: 0, happyUntil: 0, running: true,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3();
   const qTmp = new THREE.Quaternion(), eTmp = new THREE.Euler();
@@ -168,10 +168,10 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     st.purr = clamp(st.purr + (petting ? dt * 0.75 : -dt * 0.3), 0, 1);
     onPurr(st.purr, petting);
 
-    // 눈: 깜빡임 + 쓰다듬으면 스르르 감김
-    if (t > st.blinkAt) { st.blinkEnd = t + 0.13; st.blinkAt = t + 2.2 + Math.random() * 3.2; }
+    // 눈: 3D 에서는 감지 않는다(12-15 사용자 지시 "3D 눈 감기 효과 완전히 제거" — 깜빡임 · 쓰다듬을 때 스르르 감김 · 기쁠 때 ^^ 눈 모두 없음).
+    //     꼬리를 만질 때만 눈이 동그랗게 커진다(감기는 방향 0 초과 값은 쓰지 않음). 기쁨 · 골골은 귀 · 꼬리 · 머리 비비기 · 하트로
+    sp.eye.t = st.zone === 'tail' && petting ? -0.25 : 0;
     const happy = t < st.happyUntil;
-    sp.eye.t = onHead || happy || t < st.blinkEnd ? 1 : st.zone === 'tail' && petting ? -0.25 : st.purr > 0.55 ? 0.75 : 0;
 
     // 머리: 손 쪽으로 기울이며 비빈다
     const nuzzle = Math.sin(t * 2.6) * 0.06 * st.purr;
@@ -217,7 +217,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
       if (rig.tailAxis === 'y') addRot(seg, -sp.tailLift.v * (0.3 - i * 0.08), w, 0); // 바닥에 누운 꼬리: 좌우 살랑 + 뿌리부터 들어올림
       else addRot(seg, 0, 0, w + sp.tailLift.v * 0.16);
     });
-    rig.setEye(clamp(sp.eye.v, -0.3, 1));
+    rig.setEye(clamp(sp.eye.v, -0.3, 0));
 
     const breath = Math.sin(t * (1.9 + st.purr * 1.6)) * (0.012 + st.purr * 0.008);
     rig.breathe?.(breath * 1.6); // GLB: 배 · 가슴만 부풀고 머리 크기는 그대로
@@ -247,6 +247,8 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     coat,
     /** 반입 확인 · 테스트용: GLB 리그에서 찾아 쓰는 본 · 클립 이름 (코드 고양이면 null) */
     rigInfo: rig.isGLB ? { neck: rig.neck?.name || null, earL: rig.earL?.name || null, earR: rig.earR?.name || null, tail: rig.tail.map((b) => b.name), clips: rig.clips, idle: rig.idleClip, blink: !!rig.hasBlink, live: rig.live } : null,
+    /** 테스트용 눈 상태: closed = 감긴 눈(코드 고양이 ^^ 눈 · GLB 깜빡임 모프)이 보이나, sy = 뜬 눈 세로/가로 비(1 = 둥근 눈 그대로) */
+    eyeInfo: () => rig.eyeState(),
     /** 테스트용 안경 맞춤: 렌즈 가운데 ↔ 눈 거리, 테 굵기 · 반지름, 카메라에서 보이는 테 비율(얼굴 속에 묻히지 않았나) */
     glassesInfo() {
       const gl = accGroup?.userData.glasses;
@@ -454,15 +456,15 @@ function buildProceduralCat(THREE, kit, C = COAT_COLORS.cheese) {
     face: { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, // 눈(머리 구 표면) · 코 — 안경 맞춤 기준
     zoneOf: (hit) => hit.object.userData.zone,
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
-    /** c: 0 뜬 눈 ~ 1 감은 눈(웃는 눈), 음수면 동그랗게 커진 눈 */
-    setEye(c) {
-      const shut = c > 0.72;
+    /** c: 0 뜬 눈, 음수면 동그랗게 커진 눈(양수 = 감기는 3D 에서 쓰지 않음 — 12-15 사용자 지시) */
+    setEye(c) { // 눈은 늘 뜬다 — 감긴 눈(closed)은 쓰지 않고, 음수(놀람)만 동그랗게 키운다
       for (const e of eyes) {
-        e.open.visible = !shut; e.closed.visible = shut;
+        e.open.visible = true; e.closed.visible = false;
         const k = c < 0 ? 1 - c * 0.35 : 1;
-        e.open.scale.set(k, k * Math.max(0.12, 1 - Math.max(0, c) * 1.15), 1);
+        e.open.scale.set(k, k, 1);
       }
     },
+    eyeState: () => ({ closed: eyes.some((e) => e.closed.visible || !e.open.visible), sy: Math.min(...eyes.map((e) => e.open.scale.y / e.open.scale.x)) }),
   };
 }
 
@@ -579,6 +581,7 @@ async function buildGLBCat(THREE, kit, cfg) {
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
     hasBlink: blinkTargets.length > 0,
     setEye(c) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); },
+    eyeState: () => ({ closed: blinkTargets.some(([m, i]) => m.morphTargetInfluences[i] > 0.01), sy: 1 }),
     // 코드로 보탠 꼬리는 바닥에 누운 꼬리라 좌우 살랑(로컬 y) · 들어올림(-x), 귀는 조금 덜 젖힌다. 숨쉬기는 배 · 가슴 본으로
     tailAxis: live?.tail?.length ? 'y' : null, tailAmp: live?.tail?.length ? 0.9 : 1, earAmp: live?.earL ? 0.8 : 1,
     breathe: live?.breathe || null, live: live?.info || null,
