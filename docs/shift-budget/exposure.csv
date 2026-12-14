@@ -1,0 +1,7 @@
+accounts,pattern,paidBeforeReview,heldBeforeReview,ownerIncome
+1,sameTargets,900,0,0
+1,plusRepeat,900,0,0
+4,sameTargets,3600,0,0
+4,plusRepeat,0,3600,0
+8,sameTargets,7200,0,0
+8,plusRepeat,0,7200,0
