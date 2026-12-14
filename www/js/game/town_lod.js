@@ -147,32 +147,46 @@ export function disposeTownLODs(scene) {
 }
 
 /**
- * 마을에 놓인 물체들(소품 · 바닥 교체 · 모양 교체 Group)을 예산 계획에 올린다.
- * 반환: { items, add(obj), update(cam, w, h, opts) → planTownLOD 결과 }. update 는 단계에 맞춰 도형을 바꾸고 안 그릴 것은 visible = false.
+ * 마을에 놓인 물체들(소품 · 바닥 교체 · 모양 교체 · 지면 장식 Group)을 예산 계획에 올린다.
+ * 반환: { items, add(obj), remove(obj), update(cam, w, h, opts) → planTownLOD 결과 }. update 는 단계에 맞춰 도형을 바꾸고 안 그릴 것은 visible = false.
+ * userData.minLevel(지면 장식 = 1): 그 단계부터 그린다 — 납작한 땅 조각은 받은 원본(9,000~10,000)과 1 단계(2,000~4,000)가 화면에서 차이가 안 난다.
+ * remove(obj): 다시 지은 지면의 앞 장식처럼 장면에서 빠진 물체를 계획에서 뺀다.
  * (물체는 놓인 뒤 움직이지 않는다고 본다 — 자리 상자는 붙일 때 한 번 잰다)
  */
 export function attachTownLOD(THREE, objs = []) {
   const items = [];
   const box = new THREE.Box3();
+  let seq = 0; // 열쇠 번호: 빼고 다시 붙여도 겹치지 않게 늘기만 한다
   const add = (obj) => {
     obj.updateWorldMatrix(true, true);
-    const meshes = [];
-    obj.traverse((o) => { if (o.isMesh && o.geometry) meshes.push([o, LODS.get(o.geometry) || [o.geometry]]); });
+    const meshes = [], u = obj.userData || {}, min = u.src === 'glb' ? u.minLevel || 0 : 0;
+    obj.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const l = LODS.get(o.geometry) || [o.geometry], ls = l.slice(Math.min(min, l.length - 1));
+      o.geometry = ls[0]; meshes.push([o, ls]);
+    });
     const depth = Math.max(1, ...meshes.map(([, l]) => l.length));
     const tris = [...Array(depth)].map((_, k) => meshes.reduce((n, [, l]) => n + triCount(l[Math.min(k, l.length - 1)]), 0));
     while (tris.length > 1 && tris[tris.length - 1] >= tris[tris.length - 2]) tris.pop(); // 줄지 않는 단계는 없는 셈
     box.setFromObject(obj);
-    const u = obj.userData || {}, i = items.length;
-    const key = u.townProp || (u.townBase && `base:${u.townBase}`) || (u.townShape && `shape:${u.townShape}:${i}`) || `obj:${i}`;
+    const i = seq++;
+    const key = u.townProp || (u.townBase && `base:${u.townBase}`) || (u.townShape && `shape:${u.townShape}:${i}`) || (u.townGround && `ground:${u.townGround}:${i}`) || `obj:${i}`;
     const fixed = u.src !== 'glb'; // 코드 도형은 마을의 mergeStatic 이 합친다 → 고정 몫
     const it = { key, obj, meshes, tris: fixed ? [tris[0]] : tris, fixed, cur: 0, box: [box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z] };
     items.push(it);
     return it;
   };
   objs.forEach(add);
+  const remove = (obj) => {
+    const k = items.findIndex((it) => it.obj === obj);
+    if (k < 0) return false;
+    items.splice(k, 1);
+    return true;
+  };
   return {
     items,
     add,
+    remove,
     update(cam, w, h, opts) {
       const plan = planTownLOD(items, cam, w, h, opts);
       for (const it of items) {

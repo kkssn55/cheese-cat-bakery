@@ -7,7 +7,7 @@
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
-import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, townPropFile } from '../data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, townPropFile } from '../data/town_content.js';
 import { buildTownLODs, disposeTownLODs } from './town_lod.js';
 
 export const TOWN_MANIFEST = 'town.json';
@@ -663,6 +663,26 @@ const RECIPES = {
     for (const r of [Math.PI / 4, -Math.PI / 4]) P.block(0, 0.48, 0.14, 0.04, 0.9, '#b8662a', 0.5, [0, 0, r]);
     P.ball(0, 0.95, 0.5, 0.07, '#e8b878');
   },
+  homes_shortcake_cottage: (P) => { // 딸기 쇼트케이크 오두막: 풀밭 받침 + 크림 스펀지 몸통 · 분홍 크림 띠 + 분홍 크림 둥근 지붕 + 꼭대기 · 처마 딸기 + 앞(+z) 아치 나무 문 · 창 — 실물 GLB 처럼 1.2 × 1.18 · 1.11 안
+    P.add(P.kitCyl, '#8fcf6a', [0, 0.03, 0], [0.58, 0.06, 0.58]);
+    P.add(P.kitCyl, '#f8e6c6', [0, 0.36, 0], [0.42, 0.6, 0.42]);
+    P.add(P.kitCyl, '#ff9fb6', [0, 0.38, 0], [0.43, 0.06, 0.43]);
+    P.add(P.kitBall, '#ffb3c6', [0, 0.68, 0], [0.48, 0.3, 0.48]);
+    P.ball(0, 1.02, 0, 0.08, '#e8384f');
+    for (const [x, z] of [[0.3, 0.22], [-0.3, 0.22], [0.3, -0.22], [-0.3, -0.22]]) P.ball(x, 0.82, z, 0.05, '#e8384f');
+    P.block(0, 0.42, 0.2, 0.03, 0.28, '#a8643a', 0.06);
+    for (const s of [-1, 1]) P.block(s * 0.25, 0.34, 0.1, 0.03, 0.1, '#bfe3f2', 0.4);
+  },
+  park_lemon_boat: (P0) => { // 레몬 타르트 배: 둥근 나무 배 + 초록 테 · 노란 타르트 속 + 돛대 + 배 길이(z) 쪽을 보는 레몬 조각 돛 + 꼭대기 노란 깃발 — 0.62 × 1.05 · 0.99 로 그린 것을 1.25 배로 키워 자리 상자 0.78 × 1.31 · 1.24 안(오리배와 비슷한 크기)
+    const P = shrink(P0, 1.25);
+    P.add(P.kitBall, '#a8643a', [0, 0.2, 0], [0.29, 0.2, 0.5]);
+    P.add(P.kitCyl, '#6cc04a', [0, 0.34, 0], [0.27, 0.03, 0.46]);
+    P.add(P.kitCyl, '#ffd84a', [0, 0.36, 0], [0.22, 0.03, 0.4]);
+    P.add(P.kitCyl, '#8a4a22', [0, 0.6, -0.02], [0.025, 0.5, 0.025]);
+    P.add(P.kitCyl, '#8a4a22', [0, 0.66, -0.02], [0.25, 0.04, 0.25], [Math.PI / 2, 0, 0]);
+    P.add(P.kitCyl, '#ffd84a', [0, 0.66, -0.015], [0.21, 0.046, 0.21], [Math.PI / 2, 0, 0]);
+    P.add(P.kitCone, '#ffd84a', [0.05, 0.93, -0.02], [0.03, 0.08, 0.02], [0, 0, -Math.PI / 2]);
+  },
 };
 export const TOWN_RECIPES = Object.keys(RECIPES);
 
@@ -674,9 +694,13 @@ function buildCode(THREE, kit, id) {
   return root;
 }
 
-/** GLB 장면을 소품 자리에 맞춘다: 바닥 가운데를 원점에, foot(땅 소품) 또는 fit(벽 · 공중 소품)의 폭 · 깊이와 h 안에 들어가게 같은 비율로 줄인다 */
+/**
+ * GLB 장면을 소품 자리에 맞춘다: 바닥 가운데를 원점에, foot(땅 소품) 또는 fit(벽 · 공중 소품)의 폭 · 깊이와 h 안에 들어가게 같은 비율로 줄인다.
+ * tilt: 재기 전에 모델을 돌리는 각 [x, y, z](세워진 판을 눕힐 때), sink: 맞춘 뒤 땅에 묻는 깊이(지면 장식 TOWN_GROUND_GLB)
+ */
 function fitGLB(THREE, scene, def) {
   const model = scene.clone(true);
+  if (def.tilt) { model.rotation.set(...def.tilt); model.updateMatrixWorld(true); }
   const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
   const wd = def.foot || def.fit;
   const lim = [wd?.[0] ?? Infinity, def.h ?? Infinity, wd?.[1] ?? Infinity];
@@ -684,7 +708,7 @@ function fitGLB(THREE, scene, def) {
   const k = Number.isFinite(s) && s > 0 ? s : 1;
   model.scale.multiplyScalar(k);
   const c = box.getCenter(new THREE.Vector3());
-  model.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+  model.position.set(-c.x * k, -box.min.y * k - (def.sink || 0), -c.z * k);
   const root = new THREE.Group(); root.add(model);
   return root;
 }
@@ -729,6 +753,22 @@ export function buildTownShape(THREE, id, glbs = new Map(), x = 0, z = 0, s = 1,
   obj.position.set(x, 0, z);
   obj.rotation.y = rot;
   obj.userData = { townShape: id, src: 'glb' };
+  return obj;
+}
+
+/**
+ * 지면 장식(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭) 복제본 하나: 크기 s 자리(foot × s · h × s)에 맞추고 tilt · sink 를 적용.
+ * 도형 · 재질은 받은 장면과 공유. GLB 가 없으면 null — 코드 대체 없음(그 자리는 지면 묶음의 코드 잔디 그대로).
+ */
+export function buildTownGroundGLB(THREE, id, glbs = new Map(), x = 0, z = 0, rot = 0, s = 1) {
+  const def = TOWN_GROUND_GLB[id];
+  if (!def) throw new Error(`알 수 없는 지면 장식 슬롯: ${id}`);
+  const g = glbs.get(id);
+  if (!g) return null;
+  const obj = fitGLB(THREE, g, { foot: [def.foot[0] * s, def.foot[1] * s], h: def.h * s, tilt: def.tilt, sink: (def.sink || 0) * s });
+  obj.position.set(x, 0, z);
+  obj.rotation.y = rot;
+  obj.userData = { townGround: id, src: 'glb', minLevel: def.minLevel || 0 };
   return obj;
 }
 
@@ -895,7 +935,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
     return out;
   }
   await Promise.all(list.map(async (id) => {
-    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
       const gltf = await loader.loadAsync(base + townPropFile(id));
       let meshes = 0;
