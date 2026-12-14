@@ -63,7 +63,8 @@ for (const [n, [rx, rz]] of Object.entries(REST)) { const [x, z] = NODES[n]; wal
 const RESERVED_AT = Object.fromEntries(Object.entries(TOWN_PROP_RESERVED).filter(([, r]) => r.at));
 const props = [...Object.entries(TOWN_PROPS), ...Object.entries(RESERVED_AT), ...Object.entries(TOWN_BASE).filter(([, b]) => b.at)].map(([, p]) => footBox({ ...p, foot: p.foot || p.fit }, 0.3));
 for (const b of Object.values(TOWN_BASE)) for (const [id, o] of Object.entries(b.glbProps || {})) if (o.at) props.push(footBox({ ...TOWN_PROPS[id], at: o.at, foot: TOWN_PROPS[id].foot || TOWN_PROPS[id].fit }, 0.3));
-const solids = ['1', '2', '3', '4', '5'].flatMap((l) => [...VILLAGE.all, ...VILLAGE.shopLv[l]]).map((v) => grow(v, 0.3));
+// 마을 건물/장식은 높이까지(12-15 3차, 테스트와 같음): 장식 꼭대기보다 높이 뜬 상자(지붕 등)는 부딪히지 않는다 — 가림은 visibleOk 가 본다
+const solids = ['1', '2', '3', '4', '5'].flatMap((l) => [...VILLAGE.all, ...VILLAGE.shopLv[l]]).map((v) => Object.assign(grow(v, 0.3), { y0: v[4] }));
 const blocks = [...[...P.main, ...P.side].map((s) => grow(s.rect, 0.2)), ...Object.keys(G.GROUND_SURFACE).map((id) => grow(ZONE_RECT[id], 0.2)), ...walk, ...props, ...solids];
 const decor = [
   ...G.GROUND_BEDS.map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed]),
@@ -82,7 +83,7 @@ const propViews = Object.values(TOWN_PROPS).filter((p) => p.mount !== 'air').map
 
 const free = (b, gap) => {
   if (b[0] < -32 || b[2] > 32 || b[1] < -22 || b[3] > 22) return false;
-  if (blocks.some((r) => overlap(b, r))) return false;
+  if (blocks.some((r) => overlap(b, r) && !(r.y0 >= b[5]))) return false;
   const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, ex = (b[2] - b[0]) / 2 + 0.3, ez = (b[3] - b[1]) / 2 + 0.3;
   if (((cx - G_POND.x) / (G_POND.rx + ex)) ** 2 + ((cz - G_POND.z) / (G_POND.rz + ez)) ** 2 < 1) return false;
   const g = grow(b, gap);
@@ -115,7 +116,7 @@ const out2 = { trees: [] };
 // 0) 채움 나무(MORE=1 일 때만): 작은 동그란 나무(G.fillTreeBox) — 서로 2.6 m 이상, 다른 장식과 0.4 m 띄움
 if (process.env.MORE) tryPlace(+(process.env.TREES || 30), 60000, (x, z) => {
   const k = round(0.6 + r() * 0.35), it = [round(x), round(z), k], b = G.fillTreeBox(it);
-  if (!free(b, 0.3) || out2.trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 2.0) || !treeOk(b)) return null;
+  if (!free(b, 0.3) || [...out2.trees, ...(G.GROUND_FILL_TREES || [])].some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 2.0) || !treeOk(b)) return null;
   out2.trees.push(it); decor.push(b); treeViews.push(viewShape([...b, '#tree'])); return it;
 });
 const visibleOk0 = visibleOk;

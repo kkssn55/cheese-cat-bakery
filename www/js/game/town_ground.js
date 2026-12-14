@@ -513,7 +513,8 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
   inst(new THREE.IcosahedronGeometry(1, 0), bushes, ([x, z, rad]) => ({ p: [x, rad * 0.62, z], s: [rad, rad * 0.72, rad], r: [0, r() * 3, 0], c: pick(r, zt(x, z)?.bush || bushCols) }), 'groundBushes');
   const flowers = bushes.filter((b) => b[3]).flatMap(([x, z, rad], i) => [0, 1, 2].map((k) => [x + Math.cos(k * 2.1 + i) * rad * 0.5, rad * (1.02 + (k % 2) * 0.1), z + Math.sin(k * 2.1 + i) * rad * 0.42,
     zt(x, z) ? MEADOW_COLORS[pick(r, zt(x, z).flowers)][0] : pick(r, ['#ff9db0', '#fff2a8', '#ffffff', '#cdb6ff'])]));
-  inst(new THREE.OctahedronGeometry(1, 0), flowers, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.075, 0.06, 0.075], c }), 'groundBushFlowers');
+  // 꽃송이(7 cm 점)는 사면체(삼각형 4) — 이 거리에서 팔면체(8)와 구별되지 않아, 아낀 삼각형으로 이웃 마을에 나무 · 꽃무더기를 더 심었다(12-15 3차)
+  inst(new THREE.TetrahedronGeometry(1, 0), flowers, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.085, 0.07, 0.085], c }), 'groundBushFlowers');
   // 풀포기: 바깥으로 기운 가는 잎 세 장(열린 삼각뿔 = 잎 하나 3 삼각형)
   const blade = new THREE.ConeGeometry(0.05, 0.42, 3, 1, true); blade.translate(0, 0.21, 0);
   const tuftGeo = (() => {
@@ -526,11 +527,11 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
   blade.dispose();
   inst(tuftGeo, [...GROUND_TUFTS, ...GROUND_FILL_TUFTS], ([x, z, k]) => ({ p: [x, 0, z], s: [k, k, k], r: [0, r() * 3, 0], c: pick(r, zt(x, z)?.tuft || ['#86c062', '#79b557', '#93ca6d']) }), 'groundTufts');
 
-  // 꽃무더기(GROUND_FILL_FLOWERS): 풀포기 잎 셋 + 꽃송이 셋(구역 테마 꽃 색) — 한 무더기 삼각형 33
+  // 꽃무더기(GROUND_FILL_FLOWERS): 풀포기 잎 셋 + 꽃송이 셋(구역 테마 꽃 색) — 한 무더기 삼각형 21
   inst(tuftGeo.clone(), GROUND_FILL_FLOWERS, ([x, z, k]) => ({ p: [x, 0, z], s: [k * 0.8, k * 0.8, k * 0.8], r: [0, r() * 3, 0], c: pick(r, ['#86c062', '#93ca6d']) }), 'groundFlowerLeaves');
   const heads = GROUND_FILL_FLOWERS.flatMap(([x, z, k], i) => { const col = MEADOW_COLORS[pick(r, themeAt(map.zones, x, z).flowers)][0];
     return [0, 1, 2].map((j) => [x + Math.cos(j * 2.09 + i) * 0.1 * k, (0.3 + (j % 2) * 0.08) * k, z + Math.sin(j * 2.09 + i) * 0.1 * k, col]); });
-  inst(new THREE.OctahedronGeometry(1, 0), heads, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.07, 0.055, 0.07], c }), 'groundFlowerHeads');
+  inst(new THREE.TetrahedronGeometry(1, 0), heads, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.08, 0.065, 0.08], c }), 'groundFlowerHeads');
   // 채움 나무(GROUND_FILL_TREES): 줄기 · 동그란 갓 두 인스턴스(나무 한 그루 = 삼각형 30). 갓 색은 구역 테마(tree), 구역 사이는 봄 연두 · 몇 그루는 꽃나무
   const T = FILL_TREE, treeCols = ['#86cf68', '#7cc463', '#94d36d', '#ffc4d6'];
   const trunk = new THREE.CylinderGeometry(T.trunkR * 0.8, T.trunkR, T.trunkH, 5, 1, true); trunk.translate(0, T.trunkH / 2, 0);
