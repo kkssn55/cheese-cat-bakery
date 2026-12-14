@@ -33,50 +33,53 @@ function blob(g, x, y, rx, ry, color, a0) {
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
 
 // ── 텍스처 그림 ──
+/** 잔디 바탕색(마을 브랜치 땅 상자 #bfe09a 보다 조금 밝고 맑은 봄 연두) */
+export const GRASS_BASE = '#cbeea2';
 /** 땅 색 지도: 땅 전체(GROUND_EXTENT)를 한 장에. 낮은 주파수만(얼룩 · 그늘 · 길가) — 잔디 결은 풀결 판이 맡는다 */
 function paintGroundMap(map, paths, hints, seed) {
   const E = GROUND_EXTENT, PX = 8, W = Math.round((E.x1 - E.x0) * PX), H = Math.round((E.z1 - E.z0) * PX);
   const c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
   const X = (x) => (x - E.x0) * PX, Z = (z) => (z - E.z0) * PX;
-  g.fillStyle = '#b6da8e'; g.fillRect(0, 0, W, H);
+  // 12-14 20:23 사용자 피드백 "마을 잔디 · 바닥 색 밝게": 바탕 · 얼룩 · 그늘을 한 톤씩 밝고 맑게(전: 잔디 밝기가 옛 한 색 땅 상자보다 10% 어두웠다)
+  g.fillStyle = GRASS_BASE; g.fillRect(0, 0, W, H);
   // 마을 밖은 조금 짙은 들판
   const T = map.town || GROUND_TOWN;
-  g.fillStyle = 'rgba(150,196,112,0.55)'; g.fillRect(0, 0, W, H);
-  g.save(); g.shadowColor = '#b6da8e'; g.shadowBlur = 9 * PX; g.fillStyle = '#b6da8e'; rrect(g, X(T.x0 - 1), Z(T.z0 - 1), (T.x1 - T.x0 + 2) * PX, (T.z1 - T.z0 + 2) * PX, 8 * PX); g.fill(); g.restore();
+  g.fillStyle = 'rgba(172,218,126,0.4)'; g.fillRect(0, 0, W, H);
+  g.save(); g.shadowColor = GRASS_BASE; g.shadowBlur = 9 * PX; g.fillStyle = GRASS_BASE; rrect(g, X(T.x0 - 1), Z(T.z0 - 1), (T.x1 - T.x0 + 2) * PX, (T.z1 - T.z0 + 2) * PX, 8 * PX); g.fill(); g.restore();
   // 색 얼룩: 연두 · 풀색 · 노란기 도는 잔디가 크게 섞인다
-  const tints = ['rgba(204,232,160,A)', 'rgba(168,208,128,A)', 'rgba(214,230,150,A)', 'rgba(156,200,118,A)', 'rgba(196,228,152,A)', 'rgba(222,234,166,A)'];
+  const tints = ['rgba(212,240,166,A)', 'rgba(182,224,136,A)', 'rgba(224,240,156,A)', 'rgba(174,218,128,A)', 'rgba(204,238,158,A)', 'rgba(230,242,172,A)'];
   for (let i = 0; i < 420; i++) {
     const x = r() * W, y = r() * H, rad = (1.8 + r() * 5.5) * PX;
     blob(g, x, y, rad, rad * (0.6 + r() * 0.5), pick(r, tints), 0.3 + r() * 0.32);
   }
   // 구역 결: 공원은 더 싱그럽게, 농장은 노란기, 이웃 마을은 밝게
-  const zoneTint = { park: 'rgba(150,206,112,A)', farm: 'rgba(214,222,140,A)', homes: 'rgba(196,232,150,A)' };
+  const zoneTint = { park: 'rgba(168,222,122,A)', farm: 'rgba(226,232,146,A)', homes: 'rgba(206,240,156,A)' };
   for (const zn of zoneListOf(map.zones)) {
     const t = zoneTint[zn.id]; if (!t) continue;
     const [x0, z0, x1, z1] = zn.rect;
     blob(g, X((x0 + x1) / 2), Z((z0 + z1) / 2), (x1 - x0) * 0.62 * PX, (z1 - z0) * 0.62 * PX, t, 0.45);
   }
   // 연못 둘레는 촉촉한 짙은 잔디
-  if (map.pond) blob(g, X(map.pond.x), Z(map.pond.z), (map.pond.rx + 1.6) * PX, (map.pond.rz + 1.4) * PX, 'rgba(120,184,96,A)', 0.5);
+  if (map.pond) blob(g, X(map.pond.x), Z(map.pond.z), (map.pond.rx + 1.6) * PX, (map.pond.rz + 1.4) * PX, 'rgba(142,202,108,A)', 0.45);
   // 길가: 사람이 다녀 살짝 밟힌 풀(길보다 양쪽 0.5 넓게, 흐리게)
   for (const s of [...paths.main, ...paths.side]) {
     const [x0, z0, x1, z1] = s.rect, p = 0.55;
-    g.save(); g.shadowColor = 'rgba(150,170,100,0.55)'; g.shadowBlur = 0.6 * PX; g.fillStyle = 'rgba(176,196,122,0.55)';
+    g.save(); g.shadowColor = 'rgba(170,190,112,0.5)'; g.shadowBlur = 0.6 * PX; g.fillStyle = 'rgba(198,214,140,0.5)';
     rrect(g, X(x0 - p), Z(z0 - p), (x1 - x0 + 2 * p) * PX, (z1 - z0 + 2 * p) * PX, 0.8 * PX); g.fill(); g.restore();
   }
   // 포장 구역 둘레 그림자(판이 떠 보이지 않게)
   for (const zn of zoneListOf(map.zones)) {
     if (!GROUND_SURFACE[zn.id]) continue;
     const [x0, z0, x1, z1] = zn.rect;
-    g.save(); g.shadowColor = 'rgba(70,110,60,0.45)'; g.shadowBlur = 0.5 * PX; g.fillStyle = 'rgba(120,150,90,0.4)';
+    g.save(); g.shadowColor = 'rgba(84,128,68,0.38)'; g.shadowBlur = 0.5 * PX; g.fillStyle = 'rgba(132,166,98,0.34)';
     rrect(g, X(x0 - 0.12), Z(z0 - 0.12), (x1 - x0 + 0.24) * PX, (z1 - z0 + 0.24) * PX, 0.75 * PX); g.fill(); g.restore();
   }
   // 나무 그늘: 해가 서남쪽 위(마을 해 -8, 20, 12)라 그늘은 갓 아래에서 동북쪽으로 조금 밀린다
-  for (const [x, z, rad] of hints.shade) blob(g, X(x + rad * 0.28), Z(z - rad * 0.36), rad * 1.6 * PX, rad * 1.3 * PX, 'rgba(46,96,42,A)', 0.58);
+  for (const [x, z, rad] of hints.shade) blob(g, X(x + rad * 0.28), Z(z - rad * 0.36), rad * 1.6 * PX, rad * 1.3 * PX, 'rgba(66,126,56,A)', 0.42);
   // 건물 바닥 둘레 그림자
   for (const [x0, z0, x1, z1] of hints.contact) {
-    g.save(); g.shadowColor = 'rgba(48,84,42,0.5)'; g.shadowBlur = 0.9 * PX; g.shadowOffsetX = 0.25 * PX; g.shadowOffsetY = -0.18 * PX;
-    g.fillStyle = 'rgba(60,96,52,0.35)'; g.fillRect(X(x0), Z(z0), (x1 - x0) * PX, (z1 - z0) * PX); g.restore();
+    g.save(); g.shadowColor = 'rgba(62,104,52,0.4)'; g.shadowBlur = 0.9 * PX; g.shadowOffsetX = 0.25 * PX; g.shadowOffsetY = -0.18 * PX;
+    g.fillStyle = 'rgba(74,116,62,0.26)'; g.fillRect(X(x0), Z(z0), (x1 - x0) * PX, (z1 - z0) * PX); g.restore();
   }
   return c;
 }
@@ -87,14 +90,14 @@ function paintGrassDetail(seed) {
   const S = 512, c = canvas(S, S), g = c.getContext('2d'), r = rng(seed);
   g.lineCap = 'round';
   for (let i = 0; i < 2600; i++) {
-    const x = r() * S, y = r() * S, len = 5 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 0.9, dark = r() < 0.62;
-    g.strokeStyle = dark ? `rgba(70,128,56,${0.26 + r() * 0.24})` : `rgba(236,248,198,${0.22 + r() * 0.22})`;
+    const x = r() * S, y = r() * S, len = 5 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 0.9, dark = r() < 0.52;
+    g.strokeStyle = dark ? `rgba(92,152,68,${0.22 + r() * 0.2})` : `rgba(240,250,204,${0.24 + r() * 0.22})`;
     g.lineWidth = 1.1 + r() * 1.1;
     wrap(S, x, y, 14, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 2, Y + Math.sin(ang) * len * 0.5, X + Math.cos(ang) * len, Y + Math.sin(ang) * len); g.stroke(); });
   }
   for (let i = 0; i < 60; i++) { // 클로버
     const x = r() * S, y = r() * S;
-    wrap(S, x, y, 8, (X, Y) => { g.fillStyle = 'rgba(98,156,72,0.34)'; for (let k = 0; k < 3; k++) { const a = k * 2.1; g.beginPath(); g.arc(X + Math.cos(a) * 2.6, Y + Math.sin(a) * 2.6, 2.4, 0, Math.PI * 2); g.fill(); } });
+    wrap(S, x, y, 8, (X, Y) => { g.fillStyle = 'rgba(112,174,82,0.32)'; for (let k = 0; k < 3; k++) { const a = k * 2.1; g.beginPath(); g.arc(X + Math.cos(a) * 2.6, Y + Math.sin(a) * 2.6, 2.4, 0, Math.PI * 2); g.fill(); } });
   }
   const petals = ['#ffffff', '#fff3a8', '#ffc9d6', '#dccbff'];
   for (let i = 0; i < 16; i++) { // 작은 꽃 (드문드문)

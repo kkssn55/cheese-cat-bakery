@@ -630,11 +630,14 @@ try {
       const canvas = document.getElementById('c'), W = 1280, H = 720;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xbfe09a); renderer.setSize(W, H, false);
       const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), P = (55 * Math.PI) / 180, D = 60;
-      const stats = () => { // 화면 색: 4비트로 줄인 색 가짓수 · 밝기 표준편차
+      const stats = () => { // 화면 색: 4비트로 줄인 색 가짓수 · 밝기 표준편차 · 평균 밝기 · 평균 채도(HSV)
         const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c2 = cv.getContext('2d'); c2.drawImage(canvas, 0, 0);
-        const px = c2.getImageData(0, 0, W, H).data, seen = new Set(); let n = 0, sum = 0, sq = 0;
-        for (let i = 0; i < px.length; i += 4 * 7) { seen.add((px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4)); const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++; sum += l; sq += l * l; }
-        return { colors: seen.size, sd: Math.sqrt(sq / n - (sum / n) ** 2) };
+        const px = c2.getImageData(0, 0, W, H).data, seen = new Set(); let n = 0, sum = 0, sq = 0, sat = 0;
+        for (let i = 0; i < px.length; i += 4 * 7) {
+          seen.add((px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4)); const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++; sum += l; sq += l * l;
+          const mx = Math.max(px[i], px[i + 1], px[i + 2]); sat += mx ? (mx - Math.min(px[i], px[i + 1], px[i + 2])) / mx : 0;
+        }
+        return { colors: seen.size, sd: Math.sqrt(sq / n - (sum / n) ** 2), L: sum / n, S: sat / n };
       };
       const draw = (cx, cz, zoom) => {
         const ppu = (H / 22) * zoom;
@@ -697,7 +700,11 @@ try {
     assert.ok(r.before.grass.colors <= 3 && r.before.grass.sd < 1, `전(땅 상자 한 색): 색 ${r.before.grass.colors} · 밝기 편차 ${r.before.grass.sd.toFixed(1)}`);
     assert.ok(r.after.grass.colors >= 25 && r.after.grass.sd >= 4, `후(잔디만 확대): 색 ${r.after.grass.colors}가지 · 밝기 편차 ${r.after.grass.sd.toFixed(1)} — 한 가지 색이 아니다`);
     assert.ok(r.after.overview.colors >= 60, `후(마을 전체): 색 ${r.after.overview.colors}가지`);
-    step(`지면(layer.ground): 삼각형 ${r.tris.toLocaleString()} ≤ ${r.max.toLocaleString()} · draw call ${r.after.codeOnly.calls} + 지면 장식 GLB ${r.acc.ids.length}곳(새 게임, 후반 145곳 · 1 단계부터 · 들풀 판 · 지면 2차 4종 · 정원 풍경 3차 · 4차 · 5차 · 6차는 밑을 땅에 묻음 · 4차 나무 3종 · 5차 나무 넷 · 6차 키 큰 장식 8종 · 해바라기만 2 m · 다시 지어도 lod 안 쌓임) · 꽃밭 ${r.counts.beds} · 풀숲 ${r.counts.bushes} · 풀포기 ${r.counts.tufts} · 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 편차 ${r.before.grass.sd.toFixed(1)} → ${r.after.grass.sd.toFixed(1)}) · 다시 짓기/풀기 · 오류 0`);
+    // 12-14 20:23 사용자 피드백 "마을 잔디 · 바닥 색 밝게": 결 · 얼룩 · 그늘을 넣으며 잔디가 옛 한 색 땅 상자보다 10% 어두워졌었다(마을 조명에서 잔디 밝기 188 vs 207).
+    // 잔디 확대 화면이 옛 땅 상자보다 어둡지 않고 덜 맑지 않게(평균 밝기 · 채도) 지킨다
+    assert.ok(r.after.grass.L >= r.before.grass.L, `잔디 밝기가 옛 한 색 땅 상자 이상 (${r.after.grass.L.toFixed(1)} ≥ ${r.before.grass.L.toFixed(1)})`);
+    assert.ok(r.after.grass.S >= r.before.grass.S, `잔디 채도가 옛 땅 상자 이상 — 칙칙하지 않게 (${r.after.grass.S.toFixed(3)} ≥ ${r.before.grass.S.toFixed(3)})`);
+    step(`지면(layer.ground): 삼각형 ${r.tris.toLocaleString()} ≤ ${r.max.toLocaleString()} · draw call ${r.after.codeOnly.calls} + 지면 장식 GLB ${r.acc.ids.length}곳(새 게임, 후반 145곳 · 1 단계부터 · 들풀 판 · 지면 2차 4종 · 정원 풍경 3차 · 4차 · 5차 · 6차는 밑을 땅에 묻음 · 4차 나무 3종 · 5차 나무 넷 · 6차 키 큰 장식 8종 · 해바라기만 2 m · 다시 지어도 lod 안 쌓임) · 꽃밭 ${r.counts.beds} · 풀숲 ${r.counts.bushes} · 풀포기 ${r.counts.tufts} · 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 편차 ${r.before.grass.sd.toFixed(1)} → ${r.after.grass.sd.toFixed(1)}, 평균 밝기 ${r.before.grass.L.toFixed(0)} → ${r.after.grass.L.toFixed(0)} · 채도 ${r.before.grass.S.toFixed(2)} → ${r.after.grass.S.toFixed(2)}) · 다시 짓기/풀기 · 오류 0`);
   }
   console.log('PASS');
 } catch (e) {

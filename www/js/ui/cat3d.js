@@ -190,12 +190,12 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     }
 
     // 귀: 쓰다듬으면 눕고, 가끔 쫑긋
-    if (t > st.earTwitchAt) { st.twitch = 1; st.earTwitchAt = t + 2.5 + Math.random() * 4; }
+    if (t > st.earTwitchAt) { st.twitch = 1; st.twitchR = Math.random() < 0.4; st.earTwitchAt = t + 2.5 + Math.random() * 4; } // 가끔은 오른쪽 귀
     st.twitch = Math.max(0, st.twitch - dt * 7);
     const flat = onHead ? 0.55 : st.purr * 0.2;
     const perk = (st.zone === 'tail' && petting) || happy ? -0.35 : 0;
-    sp.earL.t = flat + perk + (onHead ? clamp(-st.handX, 0, 1) * 0.45 : 0) + st.twitch * 0.5;
-    sp.earR.t = flat + perk + (onHead ? clamp(st.handX, 0, 1) * 0.45 : 0);
+    sp.earL.t = flat + perk + (onHead ? clamp(-st.handX, 0, 1) * 0.45 : 0) + (st.twitchR ? 0 : st.twitch * 0.5);
+    sp.earR.t = flat + perk + (onHead ? clamp(st.handX, 0, 1) * 0.45 : 0) + (st.twitchR ? st.twitch * 0.5 : 0);
 
     // 몸: 숨쉬기 + 눌림 + 폴짝
     sp.squash.t = petting && st.zone === 'body' ? 0.09 : 0;
@@ -208,15 +208,20 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     rig.reset();
     rig.mixer?.update(dt);
     addRot(rig.neck, sp.pitch.v, sp.yaw.v, sp.roll.v);
-    addRot(rig.earL, -sp.earL.v * 0.5, 0, sp.earL.v * 0.75);
-    addRot(rig.earR, -sp.earR.v * 0.5, 0, -sp.earR.v * 0.75);
-    const amp = 0.1 + st.purr * 0.2 + st.flick * 0.5, speed = 2.1 + st.purr * 3.2 + st.flick * 9;
-    rig.tail.forEach((seg, i) => addRot(seg, 0, 0,
-      Math.sin(t * speed - i * 0.75) * amp * (0.45 + i * 0.16) + sp.tailLift.v * 0.16));
+    const ea = rig.earAmp || 1;
+    addRot(rig.earL, -sp.earL.v * 0.5 * ea, 0, sp.earL.v * 0.75 * ea);
+    addRot(rig.earR, -sp.earR.v * 0.5 * ea, 0, -sp.earR.v * 0.75 * ea);
+    const amp = (0.1 + st.purr * 0.2 + st.flick * 0.5) * (rig.tailAmp || 1), speed = 2.1 + st.purr * 3.2 + st.flick * 9;
+    rig.tail.forEach((seg, i) => {
+      const w = Math.sin(t * speed - i * 0.75) * amp * (0.45 + i * 0.16);
+      if (rig.tailAxis === 'y') addRot(seg, -sp.tailLift.v * (0.3 - i * 0.08), w, 0); // 바닥에 누운 꼬리: 좌우 살랑 + 뿌리부터 들어올림
+      else addRot(seg, 0, 0, w + sp.tailLift.v * 0.16);
+    });
     rig.setEye(clamp(sp.eye.v, -0.3, 1));
 
     const breath = Math.sin(t * (1.9 + st.purr * 1.6)) * (0.012 + st.purr * 0.008);
-    const sq = sp.squash.v - breath;
+    rig.breathe?.(breath * 1.6); // GLB: 배 · 가슴만 부풀고 머리 크기는 그대로
+    const sq = sp.squash.v - (rig.breathe ? 0 : breath);
     const hop = Math.max(0, sp.hop.v);
     rig.body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
     rig.root.position.y = hop * 0.5;
@@ -240,7 +245,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     isGLB: !!rig.isGLB,
     coat,
     /** 반입 확인 · 테스트용: GLB 리그에서 찾아 쓰는 본 · 클립 이름 (코드 고양이면 null) */
-    rigInfo: rig.isGLB ? { neck: rig.neck?.name || null, earL: rig.earL?.name || null, earR: rig.earR?.name || null, tail: rig.tail.map((b) => b.name), clips: rig.clips, idle: rig.idleClip, blink: !!rig.hasBlink } : null,
+    rigInfo: rig.isGLB ? { neck: rig.neck?.name || null, earL: rig.earL?.name || null, earR: rig.earR?.name || null, tail: rig.tail.map((b) => b.name), clips: rig.clips, idle: rig.idleClip, blink: !!rig.hasBlink, live: rig.live } : null,
     /** 테스트용 안경 맞춤: 렌즈 가운데 ↔ 눈 거리, 테 굵기 · 반지름, 카메라에서 보이는 테 비율(얼굴 속에 묻히지 않았나) */
     glassesInfo() {
       const gl = accGroup?.userData.glasses;
@@ -257,6 +262,31 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
         n++; if (!hit || hit.distance > d - 0.02) seen++;
       }
       return { r: gl.r, tube: gl.tube, visible: seen / n, off: gl.lenses.map((L, i) => Math.hypot(L.mesh.position.x - rig.face.eyes[i][0], L.mesh.position.y - rig.face.eyes[i][1])), face: rig.face };
+    },
+    /** 테스트용: 코드로 보탠 귀 · 꼬리 · 눈꺼풀 · 숨쉬기 상태 (live 가 없는 리그면 null) */
+    liveState() { return rig.liveState?.() ?? null; },
+    /** 테스트용 안경 고정: 처음 부를 때(쉬는 자세) 렌즈마다 가장 가까운 얼굴 겉면 정점을 고르고, 그 뒤로는 그 정점을 스킨(뼈)까지 따라가
+     *  렌즈 가운데와의 차이를 머리 기준점 좌표로 돌려준다. 안경이 얼굴에 붙어 움직이면 고개를 돌리고 · 기울이고 · 뛰어도 값이 그대로다 */
+    glassesTrack() {
+      const gl = accGroup?.userData.glasses;
+      if (!gl) return null;
+      scene.updateMatrixWorld(true);
+      const P = new THREE.Vector3(), Q = new THREE.Vector3(), head = rig.anchors.head;
+      gl.track ||= gl.lenses.map((L) => {
+        L.mesh.getWorldPosition(P);
+        let best = null;
+        for (const m of rig.pickables) for (let i = 0, n = m.geometry.attributes.position.count; i < n; i++) {
+          const d = m.localToWorld(m.getVertexPosition(i, Q)).distanceToSquared(P);
+          if (!best || d < best.d) best = { m, i, d };
+        }
+        return best;
+      });
+      return gl.lenses.map((L, k) => {
+        const { m, i } = gl.track[k];
+        head.worldToLocal(L.mesh.getWorldPosition(P));
+        head.worldToLocal(m.localToWorld(m.getVertexPosition(i, Q)));
+        return { off: P.sub(Q).toArray(), gap: Math.sqrt(gl.track[k].d) };
+      });
     },
     /** 반입용: 화면 좌표의 겉면 점을 머리 기준점 좌표로 — 새 GLB 의 face(두 눈 · 코)를 잴 때 콘솔에서 쓴다 (docs/3D_PROPS.md "안경 · 꾸미기 맞춤") */
     headPoint(clientX, clientY) {
@@ -531,19 +561,270 @@ async function buildGLBCat(THREE, kit, cfg) {
   };
   play('idle');
 
-  const nodes = [...new Set([neck, earL, earR, ...tail].filter(Boolean))];
+  const face = cfg.face?.eyes?.length === 2 && cfg.face.nose ? cfg.face : GLB_FACE;
+  // 귀 · 꼬리 뼈 · 눈꺼풀이 없는 리깅본은 props.json 의 live 로 코드에서 보탠다(원본 GLB 그대로). 리깅본에 이미 있는 귀 · 꼬리 · 깜빡임은 그것을 쓴다
+  const live = cfg.live ? applyLiveRig(THREE, model, { ...cfg.live, ears: earL || earR ? [] : cfg.live.ears, tail: tail.length ? null : cfg.live.tail, eyeR: blinkTargets.length ? 0 : cfg.live.eyeR }, { anchor: head, face }) : null;
+  const ears2 = [earL || live?.earL || null, earR || live?.earR || null], tail2 = tail.length ? tail : live?.tail || [];
+  const nodes = [...new Set([neck, ...ears2, ...tail2].filter(Boolean))];
   const rest = nodes.map((n) => n.quaternion.clone());
   const top = 3.3;
   return {
-    isGLB: true, root, body, neck, earL, earR, tail, pickables, mixer, play,
+    isGLB: true, root, body, neck, earL: ears2[0], earR: ears2[1], tail: tail2, pickables, mixer, play,
     clips: gltf.animations.map((a) => a.name), idleClip: actions?.idle?.name || null,
-    anchors: { head, chest }, fitAccessory,
-    face: cfg.face?.eyes?.length === 2 && cfg.face.nose ? cfg.face : GLB_FACE,
+    anchors: { head, chest }, fitAccessory, face,
     zoneOf: (hit) => (hit.point.y > top * 0.52 ? 'head' : hit.point.y < top * 0.14 ? 'paw' : 'body'),
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
-    hasBlink: blinkTargets.length > 0,
-    setEye(c) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); },
+    hasBlink: blinkTargets.length > 0 || !!live?.lids,
+    setEye(c) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); live?.lids?.set(c); },
+    // 코드로 보탠 꼬리는 바닥에 누운 꼬리라 좌우 살랑(로컬 y) · 들어올림(-x), 귀는 조금 덜 젖힌다. 숨쉬기는 배 · 가슴 본으로
+    tailAxis: live?.tail?.length ? 'y' : null, tailAmp: live?.tail?.length ? 0.9 : 1, earAmp: live?.earL ? 0.8 : 1,
+    breathe: live?.breathe || null, live: live?.info || null,
+    // 테스트용: 쉬는 자세에서 귀 · 꼬리 마디가 돌아간 각도(라디안) + 눈꺼풀 · 숨
+    liveState: live ? () => {
+      const ang = (b) => { const i = nodes.indexOf(b); return i < 0 ? 0 : +(2 * Math.acos(Math.min(1, Math.abs(rest[i].clone().invert().multiply(b.quaternion).w)))).toFixed(3); };
+      return { earL: ang(ears2[0]), earR: ang(ears2[1]), tail: tail2.map(ang), ...live.state() };
+    } : null,
   };
+}
+
+// ───────── 살아 있는 GLB: 귀 · 꼬리 뼈 · 눈꺼풀 · 숨쉬기를 코드로 보탠다 ─────────
+// Tripo 자동 리깅(mixamo 65 본)은 귀 · 꼬리 뼈도, 눈 깜빡임 모프도, 클립도 없어서 쓰다듬어도 고개만 기울고 귀 · 꼬리 · 눈은 그대로였다.
+// GLB 파일은 그대로 두고(새 에셋 없음) 불러온 뒤 메모리에서만
+//   ① 귀 L/R 뼈(머리 본 아래) · 꼬리 3마디(엉덩이 본 아래)를 보태고 그 자리 정점에 가중치를 나눠 준다.
+//      새 뼈는 쉬는 자세에서 원래 맡던 본과 똑같이 정점을 옮기므로(역행렬 = 새 본⁻¹ · 원래 본 · 원래 역행렬) 쉬는 모습은 원본 그대로다
+//   ② 두 눈 위에 눈꺼풀: 눈 둘레 겉면을 그대로 뜬 덮개(둘레 털색)가 위에서 내려와 덮고, 다 감으면 원화처럼 ⌒ 웃는 눈 선
+//   ③ 숨쉬기: 몸 전체를 늘이는 대신 배 · 가슴 본(Spine1)만 살짝 부풀리고 목 · 어깨는 되돌려 머리 크기 · 얼굴 비율이 그대로다
+// 자리(귀 밑선 · 꼬리 길 · 눈 크기)는 props.json 슬롯의 live 에 GLB 마다 잰 값(키 3.3 · 가운데 맞춘 좌표)으로 적는다(docs/3D_PROPS.md "살아 있는 치즈").
+const smooth = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export function applyLiveRig(THREE, model, live, { anchor = null, face = null } = {}) {
+  let meshes = [];
+  model.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  if (!meshes.length || !live) return null;
+  model.updateMatrixWorld(true);
+  const sk = meshes[0].skeleton, bones = sk.bones;
+  meshes = meshes.filter((m) => m.skeleton === sk); // 뼈대가 다른 스킨 메시는 건드리지 않는다(새 뼈 번호가 그 뼈대와 안 맞음)
+  const byName = (re) => bones.find((b) => re.test(b.name));
+  const hips = byName(/hips$/i) || bones[0], head = byName(/head$/i);
+  const mq = model.getWorldQuaternion(new THREE.Quaternion());
+  const added = [], inv = [];
+  const addBone = (name, parent, ref, pos, q) => {
+    const b = new THREE.Bone();
+    b.name = name;
+    parent.add(b);
+    b.quaternion.copy(parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+    b.position.copy(parent.worldToLocal(pos.clone()));
+    b.updateMatrixWorld(true);
+    inv.push(b.matrixWorld.clone().invert().multiply(ref.matrixWorld).multiply(sk.boneInverses[bones.indexOf(ref)]));
+    added.push(b);
+    return b;
+  };
+  // 귀: 밑선(안쪽 뿌리 → 바깥 뿌리) 위쪽 · 귀 두께(z) 안의 정점. 회전축은 모델 축 그대로(x 옆 · z 앞) — 프레임의 귀 회전이 코드 고양이와 같은 뜻
+  const ears = head ? (live.ears || []).map((e) => {
+    const s = e.side, [A, B] = e.base, ax0 = Math.abs(A[0]), bx0 = Math.abs(B[0]), [z0, z1] = e.z;
+    const dx = bx0 - ax0, dy = B[1] - A[1], len = Math.hypot(dx, dy);
+    const piv = new THREE.Vector3(...(e.pivot || [s * (ax0 + bx0) / 2, (A[1] + B[1]) / 2, (z0 + z1) / 2]));
+    const bone = addBone(s < 0 ? 'liveEarL' : 'liveEarR', head, head, piv, mq);
+    const w = (p) => {
+      const ax = s * p.x;
+      if (ax < ax0 - 0.08 || ax > bx0 + 0.1) return 0;
+      const d = ((ax - ax0) * -dy + (p.y - A[1]) * dx) / len; // 밑선 위로 얼마나
+      return smooth(d, -0.02, 0.1) * smooth(p.z, z0 - 0.08, z0 + 0.04) * (1 - smooth(p.z, z1 - 0.04, z1 + 0.08));
+    };
+    return { s, bone, w };
+  }) : [];
+  // 꼬리: 꼬리 길(점 4개 → 3마디) 둘레 반지름 r 안의 정점. 마디 축 z = 꼬리 방향 · y = 위 → 로컬 y 회전 = 바닥에서 좌우 살랑, -x 회전 = 들어올림
+  const path = (live.tail?.path || []).map((q) => new THREE.Vector3(...q)), tail = [], segL = [];
+  if (path.length >= 2) {
+    let parent = hips;
+    for (let i = 0; i < path.length - 1; i++) {
+      segL.push(path[i].distanceTo(path[i + 1]));
+      const z = path[i + 1].clone().sub(path[i]).normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x);
+      parent = addBone('liveTail' + i, parent, hips, path[i], new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)));
+      tail.push(parent);
+    }
+  }
+  const L = segL.reduce((a, b) => a + b, 0), R = live.tail?.r || 0.22;
+  const onTail = (p) => {
+    let best = null, acc = 0;
+    for (let i = 0; i < segL.length; i++) {
+      const a = path[i], ab = path[i + 1].clone().sub(a), u = clamp(p.clone().sub(a).dot(ab) / (segL[i] ** 2), 0, 1);
+      const d = p.distanceTo(a.clone().addScaledVector(ab, u));
+      if (!best || d < best.d) best = { d, i, u, t: (acc + u * segL[i]) / L };
+      acc += segL[i];
+    }
+    return best;
+  };
+  const N0 = bones.length, idx = (b) => N0 + added.indexOf(b);
+  const counts = { earL: 0, earR: 0, tail: 0 }, changed = [];
+  const v = new THREE.Vector3();
+  for (const m of meshes) {
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count;
+    for (let i = 0; i < n; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      let adds = [];
+      for (const e of ears) { const w = e.w(v); if (w > 0.01) { adds.push([idx(e.bone), w]); counts[e.s < 0 ? 'earL' : 'earR']++; } }
+      if (!adds.length && tail.length && v.y < 1.1) {
+        const h = onTail(v), W = h.d < R ? smooth(h.t, 0.03, 0.2) * (1 - smooth(h.d, R * 0.7, R)) : 0;
+        if (W > 0.01) {
+          const k = tail.length, ws = [[h.i, 1]];
+          if (h.i > 0) ws.push([h.i - 1, 1 - smooth(h.u, 0, 0.3)]);
+          if (h.i < k - 1) ws.push([h.i + 1, smooth(h.u, 0.7, 1)]);
+          const top = ws.filter(([, w]) => w > 0.002).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = top.reduce((a, [, w]) => a + w, 0);
+          adds = top.map(([j, w]) => [idx(tail[j]), (W * w) / sum]);
+          counts.tail++;
+        }
+      }
+      if (!adds.length) continue;
+      changed.push([m, i, v.clone()]);
+      const Wn = Math.min(1, adds.reduce((a, [, w]) => a + w, 0));
+      const orig = [0, 1, 2, 3].map((j) => [si.getComponent(i, j), sw.getComponent(i, j)]).sort((a, b) => b[1] - a[1]).slice(0, 4 - adds.length);
+      const os = orig.reduce((a, [, w]) => a + w, 0) || 1;
+      [...orig.map(([b, w]) => [b, (w / os) * (1 - Wn)]), ...adds].forEach(([b, w], j) => { si.setComponent(i, j, b); sw.setComponent(i, j, w); });
+    }
+    si.needsUpdate = sw.needsUpdate = true;
+  }
+  if (added.length) {
+    const nsk = new THREE.Skeleton([...bones, ...added], [...sk.boneInverses, ...inv]);
+    for (const m of meshes) m.bind(nsk, m.bindMatrix);
+    model.updateMatrixWorld(true); // bind() 가 bindMatrixInverse 를 원래 bindMatrix 로 되돌려 둔다 → 지금 자리(키 맞춤 · 가운데 맞춤)로 다시
+  }
+  // 쉬는 자세 그대로인지: 가중치를 바꾼 정점이 원래 자리에서 얼마나 움직였나(0 이어야 한다)
+  let restDelta = 0;
+  for (const [m, i, p0] of changed) restDelta = Math.max(restDelta, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).distanceTo(p0));
+  // 숨쉬기: Spine1 만 부풀리고 그 아래로 이어지는 목 · 어깨는 되돌린다(머리 · 팔 크기 그대로, 숨 쉴 때 머리가 살짝 오르내림)
+  const spine = byName(/spine1$/i), keep = spine ? [/neck$/i, /leftshoulder$/i, /rightshoulder$/i].map(byName).filter(Boolean) : [];
+  const s0 = [spine, ...keep].map((b) => b?.scale.clone());
+  const breathe = spine ? (b) => {
+    const s = 1 + b;
+    spine.scale.copy(s0[0]).multiplyScalar(s);
+    keep.forEach((k, i) => k.scale.copy(s0[i + 1]).multiplyScalar(1 / s));
+  } : null;
+  const lids = anchor && face && live.eyeR ? makeLids(THREE, meshes[0], anchor, face, live.eyeR) : null;
+  const hs0 = head?.getWorldScale(new THREE.Vector3()).x / model.getWorldScale(new THREE.Vector3()).x;
+  return {
+    earL: ears.find((e) => e.s < 0)?.bone || null, earR: ears.find((e) => e.s > 0)?.bone || null, tail, breathe, lids,
+    info: { ...counts, bones: added.map((b) => b.name), lids: lids ? lids.lids.length : 0, eyeR: lids ? lids.lids.map((L) => L.r) : null, lidTris: lids ? lids.lids.map((L) => L.tris) : null, restDelta: +restDelta.toExponential(1) },
+    /** 테스트용: 눈꺼풀(0 뜸 ~ 1 감음) · ⌒ 선 · 배 부풀기 비율 · 머리 크기 비율(숨쉬어도 1) */
+    state() {
+      const L0 = lids?.lids[0];
+      return {
+        lid: L0 && L0.cap.visible ? +lids.closed.toFixed(3) : 0, arc: !!L0?.arc.visible,
+        belly: spine ? +(spine.scale.x / s0[0].x).toFixed(4) : 1,
+        head: head ? +(head.getWorldScale(v).x / model.getWorldScale(new THREE.Vector3()).x / hs0).toFixed(4) : 1,
+      };
+    },
+  };
+}
+// 눈꺼풀: 눈 둘레 겉면 삼각형을 그대로 떠서(얼굴 곡면 · 볼록한 눈동자에 딱 맞게) 겉면 노멀 쪽으로 살짝 띄운 덮개.
+// 색은 정점마다 눈 바깥 털(눈동자 반지름의 1.55 ~ 1.8 배 고리, 같은 방향)의 텍스처 색을 뽑아 칠한다(UV 섬 경계와 무관하게 둘레 털색과 이어진다).
+// 감는 정도는 셰이더에서 위 → 아래로 잘라 보여 준다(가장자리는 가운데가 아래로 볼록한 눈꺼풀 선). 다 감으면 ⌒ 웃는 눈 선
+function makeLids(THREE, mesh, anchor, face, R) {
+  const g = mesh.geometry, uv = g.attributes.uv, nrm = g.attributes.normal, n = g.attributes.position.count;
+  if (!uv || !nrm) return null;
+  const P = new Float32Array(n * 3), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; }
+  const d2 = (i, q) => (P[i * 3] - q.x) ** 2 + (P[i * 3 + 1] - q.y) ** 2 + (P[i * 3 + 2] - q.z) ** 2;
+  const nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  // 눈동자(어두운 텍스처) 정점: 텍스처를 512 로 줄여 한 번 읽는다. 눈 자리 · 크기를 다듬고, 덮개 색은 어두운 정점을 피해 털에서 고른다
+  let dark = () => false, colOf = null;
+  try {
+    const im = mesh.material.map?.image, S = 512, cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(im, 0, 0, S, S);
+    const D = cx.getImageData(0, 0, S, S).data;
+    const px = (i, dx = 0, dy = 0) => (Math.min(S - 1, Math.max(0, Math.floor(uv.getY(i) * S) + dy)) * S + Math.min(S - 1, Math.max(0, Math.floor(uv.getX(i) * S) + dx))) * 4;
+    dark = (i) => { const o = px(i); return 0.3 * D[o] + 0.59 * D[o + 1] + 0.11 * D[o + 2] < 70; };
+    colOf = (i) => { const c = [0, 0, 0]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = px(i, dx, dy); c[0] += D[o] / 9; c[1] += D[o + 1] / 9; c[2] += D[o + 2] / 9; } return c; };
+  } catch { /* 텍스처를 못 읽음 → 아래에서 눈꺼풀 없이 */ }
+  if (!colOf) return null; // 텍스처를 못 읽으면 눈꺼풀 없이(깜빡임만 빠지고 나머지는 그대로)
+  const tri = g.index ? (k) => g.index.getX(k) : (k) => k, nt = (g.index ? g.index.count : n) / 3;
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+  const uEdge = { value: 1 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uEdge = uEdge;
+    sh.vertexShader = 'attribute vec2 lidXY;\nvarying vec2 vLid;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = lidXY;');
+    sh.fragmentShader = 'uniform float uEdge;\nvarying vec2 vLid;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (dot(vLid, vLid) > 1.0 || vLid.y < uEdge - 0.3 * (1.0 - vLid.x * vLid.x)) discard;');
+  };
+  mat.customProgramCacheKey = () => 'catLid';
+  const line = new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.85 });
+  anchor.updateMatrixWorld(true);
+  const toLocal = anchor.matrixWorld.clone().invert(), rotLocal = new THREE.Matrix3().getNormalMatrix(toLocal);
+  const aq = anchor.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const lids = face.eyes.map((e) => {
+    const C = anchor.localToWorld(new THREE.Vector3(...e));
+    let r = R;
+    const Dk = [];
+    for (let i = 0; i < n; i++) if (d2(i, C) < (R * 2) ** 2 && dark(i)) Dk.push(i);
+    if (Dk.length >= 5) {
+      const M = new THREE.Vector3();
+      for (const i of Dk) M.add(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+      C.copy(M.divideScalar(Dk.length));
+      r = clamp(Math.max(...Dk.map((i) => Math.hypot(P[i * 3] - C.x, P[i * 3 + 1] - C.y))), R * 0.7, R * 1.4);
+    }
+    const lr = r * 1.35, N = new THREE.Vector3();
+    for (let i = 0; i < n; i++) if (d2(i, C) < (r * 1.5) ** 2) N.add(v.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize());
+    if (N.lengthSq() < 1e-6) N.set(0, 0, 1);
+    N.normalize();
+    const Y = new THREE.Vector3(0, 1, 0).addScaledVector(N, -N.y).normalize(), X = Y.clone().cross(N);
+    // 덮개 삼각형: 꼭짓점 하나라도 lr 안
+    const map = new Map(), pos = [], nor = [], cols = [], lid = [], idx = [], q = new THREE.Vector3(), w = new THREE.Vector3(), cc = new THREE.Color();
+    let out = 0;
+    // 털로 쓸 정점: 눈동자 · 그 갈색 테두리(밝기 < 120)는 빼고 고른다(주황 털 ≈ 178 · 줄무늬 ≈ 137 · 크림 ≈ 220)
+    const fur = (i) => { const c = colOf(i); return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] >= 120; };
+    const furNear = (qq) => { let bi = -1, bd = Infinity; for (let i = 0; i < n; i++) { const dd = d2(i, qq); if (dd < bd && dd < (r * 1.2) ** 2 && fur(i)) { bd = dd; bi = i; } } return bi; };
+    const vert = (i) => {
+      if (map.has(i)) return map.get(i);
+      const x = ((P[i * 3] - C.x) * X.x + (P[i * 3 + 1] - C.y) * X.y + (P[i * 3 + 2] - C.z) * X.z) / lr;
+      const y = ((P[i * 3] - C.x) * Y.x + (P[i * 3 + 1] - C.y) * Y.y + (P[i * 3 + 2] - C.z) * Y.z) / lr;
+      out = Math.max(out, (P[i * 3] - C.x) * N.x + (P[i * 3 + 1] - C.y) * N.y + (P[i * 3 + 2] - C.z) * N.z);
+      const nn = w.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
+      q.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).addScaledVector(nn, 0.004).applyMatrix4(toLocal);
+      pos.push(q.x, q.y, q.z);
+      const ln = nn.clone().applyMatrix3(rotLocal).normalize();
+      nor.push(ln.x, ln.y, ln.z);
+      const rho = Math.hypot(x, y), dx = rho > 1e-4 ? x / rho : 0, dy = rho > 1e-4 ? y / rho : 1, rr = r * (1.55 + 0.25 * Math.min(1, rho));
+      const j = furNear(q.copy(C).addScaledVector(X, dx * rr).addScaledVector(Y, dy * rr));
+      const c = colOf(j < 0 ? i : j);
+      cc.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+      cols.push(cc.r, cc.g, cc.b);
+      lid.push(x, y);
+      map.set(i, pos.length / 3 - 1);
+      return map.get(i);
+    };
+    for (let k = 0; k < nt; k++) {
+      const a = tri(k * 3), b = tri(k * 3 + 1), c = tri(k * 3 + 2), L2 = lr * lr;
+      if (d2(a, C) < L2 || d2(b, C) < L2 || d2(c, C) < L2) idx.push(vert(a), vert(b), vert(c));
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    geo.setAttribute('lidXY', new THREE.Float32BufferAttribute(lid, 2));
+    geo.setIndex(idx);
+    const cap = new THREE.Mesh(geo, mat);
+    cap.renderOrder = 1;
+    anchor.add(cap);
+    const grp = new THREE.Group();
+    grp.quaternion.copy(aq).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, N)));
+    grp.position.copy(anchor.worldToLocal(C.clone().addScaledVector(N, out + 0.01)));
+    anchor.add(grp);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(r * 0.78, r * 0.14, 6, 20, 2.3), line);
+    arc.rotation.z = (Math.PI - 2.3) / 2;
+    arc.position.set(0, -r * 0.42, 0);
+    grp.add(arc);
+    return { cap, arc, r: +r.toFixed(3), tris: idx.length / 3 };
+  });
+  let k0 = 0;
+  const set = (c) => {
+    const k = clamp(c, 0, 1);
+    k0 = k;
+    uEdge.value = 1 - 2.3 * k; // 0 → 위 끝(안 보임) · 1 → 아래 끝 너머(다 덮음)
+    for (const L of lids) { L.cap.visible = k > 0.03; L.arc.visible = k > 0.8; }
+  };
+  set(0);
+  return { lids, set, get closed() { return k0; } };
 }
 
 // ───────── 꾸미기 맞춤 (GLB) ─────────
