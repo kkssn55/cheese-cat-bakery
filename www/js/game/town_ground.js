@@ -369,9 +369,9 @@ function paintSurface(kind, seed) {
   }
   return c;
 }
-/** 포장 구역 꾸밈(12-15 4차 · 5차): 구역 판 위에 얹는 투명 그림(1 단위 = 24 px, 구역당 삼각형 2). 어느 구역을 꾸미는지는 ZONE_DRESS.
- *  4차 정류장 · 확장 예정지, 5차 분수 광장 · 문 앞 마당(구역별 맨바닥 실측 상위). 글자 없음 */
-export const ZONE_DRESS = { station: 'station', lot: 'lot', plaza: 'plaza', front: 'front' };
+/** 구역 꾸밈(12-15 4차 · 5차 · 6차): 구역 판(잔디 구역은 잔디) 위에 얹는 투명 그림(1 단위 = 24 px, 구역당 삼각형 2). 어느 구역을 꾸미는지는 ZONE_DRESS.
+ *  4차 정류장 · 확장 예정지, 5차 분수 광장 · 문 앞 마당, 6차 베이커리 · 상점가 · 재료 농장 · 이웃 마을(실빌드 구역별 맨바닥 실측 상위). 글자 없음 */
+export const ZONE_DRESS = { station: 'station', lot: 'lot', plaza: 'plaza', front: 'front', bakery: 'bakery', shops: 'shops', farm: 'farm', homes: 'homes' };
 /** 꾸밈 판 높이(기본 구역 판 + 0.002). 분수 광장은 마을 화면(ui/town.js)이 광장 원판(원기둥, 윗면 0.14)을 구역 판 위에 얹으므로 그 위로 */
 export const ZONE_DRESS_Y = { plaza: 0.15 };
 function paintZoneDress(id, rect, seed) {
@@ -383,12 +383,12 @@ function paintZoneDress(id, rect, seed) {
   const leafCols = ['rgba(132,196,96,0.9)', 'rgba(150,208,106,0.9)', 'rgba(118,184,86,0.9)'];
   const petal = ['#ffb3c7', '#fff07a', '#ffffff', '#d9c6ff', '#ffcf9e'];
   // 둘레 꽃 테두리: 판 안쪽 0.25 ~ 0.6 단위 띠에 잎 · 꽃이 드문드문 이어진다(가운데 출입구 쪽은 성기게)
-  const edge = (n, dens) => {
+  const edge = (n, dens, lc = leafCols) => {
     for (let i = 0; i < n; i++) {
       const side = Math.floor(r() * 4), t = r(), d = (0.25 + r() * 0.35) * PX;
       const [x, y] = side === 0 ? [t * W, d] : side === 1 ? [t * W, H - d] : side === 2 ? [d, t * H] : [W - d, t * H];
       if (r() > dens) continue;
-      leaf(x, y, 4 + r() * 4, pick(r, leafCols));
+      leaf(x, y, 4 + r() * 4, pick(r, lc));
       if (r() < 0.55) flower(x + (r() - 0.5) * 6, y + (r() - 0.5) * 6, 2.4 + r() * 1.6, pick(r, petal));
     }
   };
@@ -455,6 +455,72 @@ function paintZoneDress(id, rect, seed) {
       for (const [dx, dy] of [[-3.6, -4.6], [0, -6], [3.6, -4.6]]) { g.beginPath(); g.arc(px + dx, y + dy, 1.5, 0, Math.PI * 2); g.fill(); }
     }
     edge(480, 0.85);
+  } else if (id === 'bakery') {
+    // 베이커리 타일: 밀가루 발자국 · 따뜻한 햇살 · 빵 부스러기 · 문 앞 화분 둘 · 둘레 꽃
+    for (let i = 0; i < 10; i++) blob(g, r() * W, r() * H, (0.7 + r()) * PX, (0.5 + r() * 0.8) * PX, 'rgba(255,244,222,A)', 0.14); // 타일 무늬가 비치게 연하게
+    for (let i = 0; i < 160; i++) { g.fillStyle = pick(r, ['rgba(255,250,240,0.85)', 'rgba(240,206,140,0.8)', 'rgba(222,170,110,0.7)']); g.beginPath(); g.ellipse(r() * W, r() * H, 1.2 + r() * 1.6, 1 + r(), r() * 3.14, 0, Math.PI * 2); g.fill(); }
+    for (let k = 0; k < 7; k++) { // 가게 문 → 문 앞 마당으로 나가는 하얀 밀가루 발자국
+      const px = X(-11.2) + (k % 2 ? 5 : -5), y = Z(-6.9 + k * 0.28);
+      g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.ellipse(px, y, 3.6, 3, 0, 0, Math.PI * 2); g.fill();
+      for (const [dx, dy] of [[-3.4, 4.4], [0, 5.8], [3.4, 4.4]]) { g.beginPath(); g.arc(px + dx, y + dy, 1.4, 0, Math.PI * 2); g.fill(); }
+    }
+    for (const [x, z, col] of [[-14.3, -5.6, '#ffb3c7'], [-4.7, -5.6, '#fff07a'], [-14.3, -12.4, '#d9c6ff'], [-4.7, -12.4, '#ffcf9e']]) {
+      const cx = X(x), cy = Z(z), R = 0.36 * PX;
+      g.fillStyle = 'rgba(90,110,80,0.22)'; g.beginPath(); g.ellipse(cx + 3, cy - 2, R * 1.15, R * 1.05, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d98b5f'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#8f6244'; g.beginPath(); g.arc(cx, cy, R * 0.78, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 8; k++) leaf(cx + (r() - 0.5) * R * 1.2, cy + (r() - 0.5) * R * 1.2, 3 + r() * 2.5, pick(r, leafCols));
+      for (let k = 0; k < 5; k++) flower(cx + (r() - 0.5) * R * 1.1, cy + (r() - 0.5) * R * 1.1, 2.4, col);
+    }
+    edge(520, 0.8);
+  } else if (id === 'shops') {
+    // 상점가 벽돌: 전구 줄 그림자 띠 · 꽃잎 · 과일 · 바구니 · 물 뿌린 얼룩 · 둘레 꽃
+    for (let i = 0; i < 18; i++) blob(g, r() * W, r() * H, (0.9 + r() * 1.4) * PX, (0.7 + r()) * PX, 'rgba(255,240,226,A)', 0.3);
+    for (let i = 0; i < 10; i++) blob(g, r() * W, H * (0.5 + r() * 0.5), (0.4 + r() * 0.5) * PX, (0.3 + r() * 0.3) * PX, 'rgba(176,120,120,A)', 0.12);
+    g.strokeStyle = 'rgba(170,110,110,0.16)'; g.lineWidth = 0.18 * PX; g.lineCap = 'round';
+    for (const zz of [-4.9, -3.0]) { g.beginPath(); g.moveTo(X(20.4), Z(zz)); for (let x = 20.4; x <= 30.6; x += 1.3) g.quadraticCurveTo(X(x + 0.65), Z(zz + 0.35), X(x + 1.3), Z(zz)); g.stroke(); }
+    const fruitCols = ['#ff6f6f', '#ffb347', '#ffe066', '#9be37a', '#c89bff'];
+    for (let i = 0; i < 220; i++) { const x = r() * W, y = H * (0.45 + r() * 0.55); g.fillStyle = pick(r, ['#ffb3c7', '#ffffff', '#fff07a', '#ffd0dc']); g.globalAlpha = 0.55 + r() * 0.3; g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.4, 1 + r() * 0.8, r() * 3.14, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    for (const [x, z] of [[21.0, -1.5], [24.2, -1.5], [26.9, -2.2], [30.4, -1.6], [27.4, -5.4]]) { // 위에서 본 과일 바구니(엮은 테두리 + 과일 알)
+      const cx = X(x), cy = Z(z), R = 0.3 * PX;
+      g.fillStyle = 'rgba(110,80,70,0.2)'; g.beginPath(); g.ellipse(cx + 2, cy - 2, R * 1.15, R, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c9925c'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#a8703f'; g.lineWidth = 1.2; g.beginPath(); g.arc(cx, cy, R * 0.8, 0, Math.PI * 2); g.stroke();
+      const fc = pick(r, fruitCols); for (let k = 0; k < 7; k++) { g.fillStyle = fc; g.beginPath(); g.arc(cx + (r() - 0.5) * R * 1.1, cy + (r() - 0.5) * R * 1.1, 2.3, 0, Math.PI * 2); g.fill(); }
+    }
+    edge(560, 0.8);
+  } else if (id === 'farm') {
+    // 재료 농장 잔디: 채소 이랑 · 흩어진 짚 · 닭 발자국 · 클로버 · 둘레 들꽃(밀밭 · 헛간 둘레 빈 풀밭)
+    for (const [x0r, z0r, n] of [[-30.4, -4.2, 3], [-21.0, -13.2, 3]]) for (let k = 0; k < n; k++) { // 이랑(흙 줄 + 초록 싹)
+      const yy = Z(z0r + k * 0.55), xa = X(x0r), xb = X(x0r + 2.6);
+      g.strokeStyle = 'rgba(170,128,88,0.55)'; g.lineWidth = 0.28 * PX; g.lineCap = 'round'; g.beginPath(); g.moveTo(xa, yy); g.lineTo(xb, yy); g.stroke();
+      for (let x = xa + 4; x < xb - 2; x += 7) { leaf(x, yy - 1, 3 + r() * 1.6, pick(r, leafCols)); if (r() < 0.35) { g.fillStyle = pick(r, ['#ff8a5c', '#ff6f6f', '#ffe066']); g.beginPath(); g.arc(x + 1.5, yy + 1, 1.6, 0, Math.PI * 2); g.fill(); } }
+    }
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 180; i++) { const x = r() * W, y = r() * H, a = r() * 3.14, l = 4 + r() * 6; g.strokeStyle = pick(r, ['rgba(240,206,110,0.75)', 'rgba(226,186,92,0.7)', 'rgba(250,224,150,0.75)']); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    g.strokeStyle = 'rgba(190,150,110,0.6)'; g.lineWidth = 1.2;
+    for (let k = 0; k < 10; k++) { const x = X(-21.5 + Math.sin(k * 0.9) * 0.4), y = Z(-3.2 - k * 0.32); for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * 4, y - Math.cos(a) * 4); g.stroke(); } }
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 7, y + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(120,190,90,0.5)'); }
+    edge(600, 0.85);
+  } else if (id === 'homes') {
+    // 이웃 마을 잔디: 집 여섯 채(ui/town.js: x 10.5 + 7.5k, z 10.2 · 16.8) 문 앞 디딤돌 · 마당 꽃무리 · 두 줄 사이 골목 디딤돌 · 클로버 · 둘레 꽃
+    const brightLeaf = ['rgba(176,228,124,0.9)', 'rgba(190,236,138,0.9)', 'rgba(168,222,116,0.9)']; // 잔디 밝기 기준(193.2)을 지키게 밝은 잎만
+    const stone = (x, y, rad) => { g.fillStyle = 'rgba(150,160,130,0.14)'; g.beginPath(); g.ellipse(x + 1.5, y + 1.2, rad, rad * 0.78, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = pick(r, ['#f1e7d6', '#e8dcc6', '#f6eee0']); g.beginPath(); g.ellipse(x, y, rad, rad * 0.78, r(), 0, Math.PI * 2); g.fill(); };
+    for (let i = 0; i < 6; i++) {
+      const hx = 10.5 + (i % 3) * 7.5, hz = 10.2 + ((i / 3) | 0) * 6.6;
+      for (let k = 0; k < 3; k++) stone(X(hx - 0.7 + (k % 2 ? 0.12 : -0.12)), Z(hz + 1.95 + k * 0.3), 4.6);
+      for (const sx of [-1, 1]) { // 마당 양쪽 꽃무리
+        const cx = X(hx + sx * 2.2), cy = Z(hz + 2.1), col = pick(r, petal);
+        for (let k = 0; k < 10; k++) leaf(cx + (r() - 0.5) * 18, cy + (r() - 0.5) * 10, 3 + r() * 2.5, pick(r, brightLeaf));
+        for (let k = 0; k < 9; k++) flower(cx + (r() - 0.5) * 16, cy + (r() - 0.5) * 9, 2.4 + r(), col);
+      }
+    }
+    for (let x = 8.2; x < 30.2; x += 0.62) stone(X(x), Z(13.55 + Math.sin(x * 0.9) * 0.12), 3.8 + r() * 1.2); // 두 줄 사이 골목
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 7, y + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(184,232,132,0.55)'); }
+    for (let i = 0; i < 240; i++) { const x = r() * W, y = r() * H; g.fillStyle = pick(r, petal); g.globalAlpha = 0.6 + r() * 0.3; g.beginPath(); g.arc(x, y, 1.3 + r() * 1.2, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    edge(700, 0.85, brightLeaf);
   } else if (id === 'lot') {
     // 다진 흙 위: 수레바퀴 자국 두 줄(출입구 → 공사 자리)
     g.strokeStyle = 'rgba(176,140,96,0.42)'; g.lineWidth = 0.16 * PX; g.lineCap = 'round';
@@ -580,7 +646,7 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
   //   글자 없이 화분 · 꽃 테두리 · 이끼 · 발자국 / 바퀴 자국 · 짚 · 모래 더미 · 울타리 밑 풀. 땅에 붙은 그림이라 아무것도 가리지 않는다
   //   네 구역 그림은 세로로 이어 붙인 한 장(구역 사이 4 px 투명 띠)에 그리고 한 도형(zoneDress, 사각형 하나씩)으로 그린다 → draw call 1
   {
-    const tiles = zoneListOf(map.zones).filter((zn) => ZONE_DRESS[zn.id] && GROUND_SURFACE[zn.id])
+    const tiles = zoneListOf(map.zones).filter((zn) => ZONE_DRESS[zn.id])
       .map((zn) => ({ zn, cv: paintZoneDress(zn.id, zn.rect, seed + 40 + zn.id.length) }));
     if (tiles.length) {
       const GAP = 4, AW = Math.max(...tiles.map((t) => t.cv.width)), AH = tiles.reduce((a, t) => a + t.cv.height + GAP, -GAP);

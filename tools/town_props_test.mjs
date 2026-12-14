@@ -669,10 +669,10 @@ try {
     const names = r.meshes.map((m) => m.name);
     for (const n of ['groundBase', 'groundDetail', 'roadMain', 'roadPatch', 'roadZebra', 'path_dirt', 'path_stone', 'flowerBeds', 'groundBushes', 'groundTufts', 'groundTreeTrunks', 'groundTreeCrowns', 'groundFlowerLeaves', 'groundFlowerHeads',
       'zone_bakery', 'zone_front', 'zone_lot', 'zone_plaza', 'zone_shops', 'zone_station', 'zoneDress']) assert.ok(names.includes(n), `지면 메시 ${n}`);
-    // 12-15 4차 · 5차: 꾸밈 판은 맨바닥이 넓던 정류장 · 확장 예정지 · 분수 광장 · 문 앞 마당에만(투명 그림 판 한 장 = 삼각형 2)
+    // 12-15 4차 · 5차 · 6차: 꾸밈 판은 맨바닥이 넓던 정류장 · 확장 예정지 · 분수 광장 · 문 앞 마당 · 베이커리 · 상점가 · 재료 농장 · 이웃 마을에만(투명 그림 판 한 장 = 삼각형 2)
     assert.deepEqual(names.filter((n) => n.startsWith('zoneDress')), ['zoneDress']);
     const dress = r.meshes.find((m) => m.name === 'zoneDress'); // 한 도형 · 구역당 사각형 하나(삼각형 2)
-    assert.deepEqual([...dress.zones].sort(), ['front', 'lot', 'plaza', 'station']); assert.equal(dress.tri, 2 * dress.zones.length);
+    assert.deepEqual([...dress.zones].sort(), ['bakery', 'farm', 'front', 'homes', 'lot', 'plaza', 'shops', 'station']); assert.equal(dress.tri, 2 * dress.zones.length);
     for (const z of ['farm', 'park', 'homes']) assert.ok(!names.includes(`zone_${z}`), `${z} 는 잔디 그대로(판 없음)`);
     assert.equal(r.meshes.find((m) => m.name === 'groundBushes').count, r.counts.bushes); assert.equal(r.meshes.find((m) => m.name === 'groundTreeCrowns').count, r.counts.trees); assert.equal(r.meshes.find((m) => m.name === 'groundTreeTrunks').count, r.counts.trees); assert.equal(r.meshes.find((m) => m.name === 'groundFlowerHeads').count, r.counts.flowers * 3); assert.equal(r.meshes.find((m) => m.name === 'groundTufts').count, r.counts.tufts);
     assert.ok(r.after.codeOnly.calls <= 30, `코드 지면 draw call ${r.after.codeOnly.calls} ≤ 30 (재질별 한 도형 · 풀숲은 인스턴스)`);
