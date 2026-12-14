@@ -334,7 +334,8 @@ try {
   const afterAd = await S();
   assert.equal(afterAd.gems, beforeAd.gems, '미시청 시 젤리 미지급');
   assert.deepEqual(afterAd.daily.ads, beforeAd.daily.ads, '미시청 시 횟수 유지');
-  assert.ok(await p.getByText('보상형 광고는 준비 중이에요').isVisible());
+  // 알림은 한 번에 하나씩 줄을 서서 뜬다(ui.js toast) — 앞선 알림이 끝날 때까지 기다린다
+  await p.getByText('보상형 광고는 준비 중이에요').waitFor({ state: 'visible', timeout: 12000 });
   await p.evaluate(() => { delete window.Capacitor; __game.UI.closeLive(); });
   step('네이티브 광고 미연동 안내 · 보상 미지급');
 
