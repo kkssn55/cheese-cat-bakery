@@ -324,6 +324,20 @@ try {
   assert.equal((await S()).photos.length, 1); step('사진 모드 촬영');
   await dismissCards();
 
+  // 광고 제거 구매 전, SDK가 없는 네이티브 앱에서는 보상과 일일 횟수가 그대로여야 한다.
+  const beforeAd = await S();
+  await p.evaluate(() => {
+    window.Capacitor = { isNativePlatform: () => true };
+    __game.UI.openShop('free');
+  });
+  await tap('[data-ad=gems]');
+  const afterAd = await S();
+  assert.equal(afterAd.gems, beforeAd.gems, '미시청 시 젤리 미지급');
+  assert.deepEqual(afterAd.daily.ads, beforeAd.daily.ads, '미시청 시 횟수 유지');
+  assert.ok(await p.getByText('보상형 광고는 준비 중이에요').isVisible());
+  await p.evaluate(() => { delete window.Capacitor; __game.UI.closeLive(); });
+  step('네이티브 광고 미연동 안내 · 보상 미지급');
+
   // 상점(테스트 결제). 메뉴는 목표를 진행하면 열린다.
   assert.equal(await p.locator('#btn-shop').isHidden(), (await S()).goal.i < 5);
   await p.evaluate(() => { __game.S.goal.i = 20; }); await p.waitForTimeout(100);
