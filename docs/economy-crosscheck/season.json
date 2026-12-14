@@ -1,0 +1,358 @@
+{
+  "laterGoals": [
+    3620,
+    55
+  ],
+  "offline": [
+    0,
+    7,
+    75,
+    441,
+    841,
+    1537,
+    2887,
+    2887
+  ],
+  "happyTower": 3176,
+  "passLabel": "₩4,400",
+  "happy": [
+    {
+      "hour": 15,
+      "tick": 1,
+      "delay": 8.152016668580472
+    },
+    {
+      "hour": 19,
+      "tick": 1.2,
+      "delay": 8.152016668580472
+    }
+  ],
+  "offlinePass": [
+    2887,
+    2887
+  ],
+  "bothTracks": [
+    74000,
+    575,
+    60
+  ],
+  "themeCopies": 1,
+  "rollover": [
+    {
+      "monthEnd": "2029-02-28",
+      "tickFirst": true,
+      "gems": 0,
+      "theme": false
+    },
+    {
+      "monthEnd": "2029-02-28",
+      "tickFirst": false,
+      "gems": 150,
+      "theme": true
+    },
+    {
+      "monthEnd": "2032-02-29",
+      "tickFirst": true,
+      "gems": 0,
+      "theme": false
+    },
+    {
+      "monthEnd": "2032-02-29",
+      "tickFirst": false,
+      "gems": 150,
+      "theme": true
+    },
+    {
+      "monthEnd": "2029-04-30",
+      "tickFirst": true,
+      "gems": 0,
+      "theme": false
+    },
+    {
+      "monthEnd": "2029-04-30",
+      "tickFirst": false,
+      "gems": 150,
+      "theme": true
+    },
+    {
+      "monthEnd": "2029-12-31",
+      "tickFirst": true,
+      "gems": 0,
+      "theme": false
+    },
+    {
+      "monthEnd": "2029-12-31",
+      "tickFirst": false,
+      "gems": 150,
+      "theme": true
+    }
+  ],
+  "closeout": {
+    "gems": 575,
+    "gold": 73500,
+    "energy": 60,
+    "themes": [
+      "starnight"
+    ]
+  },
+  "plaza": {
+    "normal": [
+      7,
+      2,
+      1.8125
+    ],
+    "starter": [
+      8,
+      3,
+      1.8125
+    ],
+    "tower": [
+      8,
+      3,
+      1.8125
+    ]
+  },
+  "opening": 112,
+  "calendar": [
+    {
+      "month": "2029-02",
+      "days": 28,
+      "plan": "full",
+      "visits": 28,
+      "passDay": 25,
+      "bonus": 110,
+      "naive": 110,
+      "wallet": 1007,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-02",
+      "days": 28,
+      "plan": "late8",
+      "visits": 21,
+      "passDay": null,
+      "bonus": 80,
+      "naive": 85,
+      "wallet": 772,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-02",
+      "days": 28,
+      "plan": "late21",
+      "visits": 8,
+      "passDay": null,
+      "bonus": 35,
+      "naive": 55,
+      "wallet": 352,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2029-02",
+      "days": 28,
+      "plan": "skip7",
+      "visits": 27,
+      "passDay": 26,
+      "bonus": 85,
+      "naive": 90,
+      "wallet": 967,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-02",
+      "days": 28,
+      "plan": "weekends",
+      "visits": 8,
+      "passDay": null,
+      "bonus": 30,
+      "naive": 20,
+      "wallet": 307,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "plan": "full",
+      "visits": 29,
+      "passDay": 25,
+      "bonus": 110,
+      "naive": 110,
+      "wallet": 1022,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "plan": "late8",
+      "visits": 22,
+      "passDay": null,
+      "bonus": 80,
+      "naive": 85,
+      "wallet": 787,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "plan": "late21",
+      "visits": 9,
+      "passDay": null,
+      "bonus": 40,
+      "naive": 60,
+      "wallet": 382,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "plan": "skip7",
+      "visits": 28,
+      "passDay": 26,
+      "bonus": 95,
+      "naive": 85,
+      "wallet": 992,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "plan": "weekends",
+      "visits": 9,
+      "passDay": null,
+      "bonus": 70,
+      "naive": 110,
+      "wallet": 362,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "plan": "full",
+      "visits": 30,
+      "passDay": 25,
+      "bonus": 110,
+      "naive": 110,
+      "wallet": 1057,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "plan": "late8",
+      "visits": 23,
+      "passDay": null,
+      "bonus": 80,
+      "naive": 85,
+      "wallet": 812,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "plan": "late21",
+      "visits": 10,
+      "passDay": null,
+      "bonus": 40,
+      "naive": 60,
+      "wallet": 397,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "plan": "skip7",
+      "visits": 29,
+      "passDay": 26,
+      "bonus": 95,
+      "naive": 85,
+      "wallet": 1017,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "plan": "weekends",
+      "visits": 9,
+      "passDay": null,
+      "bonus": 70,
+      "naive": 110,
+      "wallet": 362,
+      "day400": null,
+      "day475": null
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "plan": "full",
+      "visits": 31,
+      "passDay": 25,
+      "bonus": 110,
+      "naive": 110,
+      "wallet": 1072,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "plan": "late8",
+      "visits": 24,
+      "passDay": null,
+      "bonus": 80,
+      "naive": 85,
+      "wallet": 827,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "plan": "late21",
+      "visits": 11,
+      "passDay": null,
+      "bonus": 35,
+      "naive": 55,
+      "wallet": 407,
+      "day400": 31,
+      "day475": null
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "plan": "skip7",
+      "visits": 30,
+      "passDay": 26,
+      "bonus": 100,
+      "naive": 90,
+      "wallet": 1037,
+      "day400": 21,
+      "day475": 21
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "plan": "weekends",
+      "visits": 9,
+      "passDay": null,
+      "bonus": 30,
+      "naive": 20,
+      "wallet": 322,
+      "day400": null,
+      "day475": null
+    }
+  ]
+}
