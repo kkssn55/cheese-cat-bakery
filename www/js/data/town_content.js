@@ -365,6 +365,15 @@ export const TOWN_GROUND_GLB = {
   ground_mailbox:          { name: '우체통 기둥', foot: [0.99, 1.0], h: 0.62, sink: 0.077, minLevel: 1 },
   ground_herb_garden:      { name: '허브 상자 텃밭', foot: [1.19, 1.2], h: 0.59, sink: 0.094, minLevel: 1 },
   ground_clothesline:      { name: '빨랫줄', foot: [1.3, 1.28], h: 0.72, sink: 0.133, minLevel: 1 },
+  // 정원 풍경 8차(12-14 정기 체크 14:53 대기열 — Drive 05:52 UTC): 풀밭 원판 위 모형 5종. 이미 있는 슬롯과 같은 종류지만 다른 파일 · 다른 모양이라 새 지면 장식으로 —
+  // 어린 벚꽃나무는 4차 벚나무(cherry_blossom_tree.glb — 큰 나무 · 형광 연두 받침)와 달리 작은 나무 · 회색 원판이라, 회색 윗면과 그 위 라임빛 풀잎 덩어리(캐노피 밖 높이 지도 q95)까지 묻어 줄기 · 캐노피만 남긴다.
+  // 흙 빵 화덕은 농장 '실외 빵 화덕'(farm_bread_oven — 1.4 × 1.2 · 높이 1.8 굴뚝 화덕, 아직 반입 전) 슬롯과 비율(높이 : 폭 0.64 대 1.3)이 달라 지면 장식으로(풀밭 고양이 조각과 같은 원칙).
+  // 같은 종류 소품(벚나무 · 석등 둘 · 빵 화덕 · 그네 둘 · 우유병 소품)과 8 m · 같은 장식끼리 10 m 넘게
+  ground_blossom_tree:     { name: '어린 벚꽃나무', foot: [1.8, 1.8], h: 1.26, sink: 0.28, tree: true, minLevel: 1 },
+  ground_lantern_rocks:    { name: '돌 두른 석등', foot: [1.05, 0.95], h: 0.64, sink: 0.06, minLevel: 1 },
+  ground_clay_oven:        { name: '흙 빵 화덕', foot: [1.15, 1.15], h: 0.73, sink: 0.107, minLevel: 1 },
+  ground_wooden_swing:     { name: '나무 그네', foot: [1.1, 1.09], h: 0.9, sink: 0.08, tree: true, minLevel: 1 },
+  ground_milk_crate:       { name: '우유병 나무 상자', foot: [1.1, 1.09], h: 0.54, sink: 0.1, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
