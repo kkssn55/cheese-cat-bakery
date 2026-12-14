@@ -62,7 +62,7 @@ export const ZONE_STAGES = {
     { need: 0, name: '분수 광장' },
     { need: 2, name: '꽃길 광장',     props: ['plaza_flowerbeds', 'plaza_waffle_bench', 'plaza_macaron_lamp'], hint: '포토카드를 2장 모으면 광장 입구에 꽃길이 생기고 분수가 고양이 발바닥 분수로 바뀌고 광장 안쪽에 와플 울타리 벤치가 놓이고 광장 남쪽 입구에 마카롱 가로등이 켜져요' },
     { need: 5, name: '풍선 광장',     props: ['plaza_balloon_cart', 'plaza_notice_board', 'plaza_pancake_stage'], hint: '포토카드를 5장 모으면 풍선 수레가 오고 광장에 고양이 귀 마을 게시판이 서고 광장 안쪽에 팬케이크 무대가 열려요' },
-    { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock', 'plaza_donut_parasol'], hint: '포토카드를 8장 모으면 꽃시계가 피고 광장 입구에 도넛 파라솔 테이블이 놓여요' }] },
+    { need: 8, name: '꽃시계 광장',   props: ['plaza_flower_clock', 'plaza_donut_parasol', 'plaza_meringue_lookout'], hint: '포토카드를 8장 모으면 꽃시계가 피고 광장 입구에 도넛 파라솔 테이블이 놓이고 광장 서쪽에 머랭 구름 전망대가 서요' }] },
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox', 'shops_milk_planter'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등과 우유병 우체통, 상점가 입구에 우유병 화분이 놓여요' },
@@ -80,9 +80,9 @@ export const ZONE_STAGES = {
     { need: 5, name: '자전거 정류장', props: ['station_bike_rack'], hint: '알바생을 5명 모두 모집하면 자전거 거치대가 생겨요' }] },
   park:    { metric: 'plays', stages: [
     { need: 0, name: '냥냥 공원' },
-    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch', 'park_roll_cake_swing', 'park_cheese_slide'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생기고 공원 동쪽에 롤케이크 그네가 걸리고 공원 남쪽에 치즈 웨지 미끄럼틀이 놓여요' },
+    { need: 1,  name: '모래 놀이터',   props: ['park_sandbox', 'park_flowerfield', 'park_cat_ear_arch', 'park_roll_cake_swing', 'park_cheese_slide', 'park_acorn_library'], hint: '놀이를 한 번 하면 공원 입구에 고양이 귀 아치가 서고 모래 놀이터와 꽃밭이 생기고 공원 동쪽에 롤케이크 그네가 걸리고 공원 남쪽에 치즈 웨지 미끄럼틀이 놓이고 공원 북쪽 가장자리에 도토리 도서관이 문을 열어요' },
     { need: 5,  name: '오리배 공원',   props: ['park_duck_boat', 'park_paw_stones', 'park_lighthouse', 'park_milk_fountain', 'park_strawberry_fountain', 'park_roll_tunnel', 'park_jam_greenhouse'], hint: '놀이를 5번 하면 연못에 오리배가 뜨고 연못가에 발바닥 디딤돌과 고양이 귀 등대가 놓이고 놀이터 아래에 우유병 분수가 솟고 공원 북동쪽에 딸기 케이크 분수가, 서쪽 끝에 롤케이크 터널이 생기고 북동쪽 모퉁이에 딸기잼 병 온실이 서요' },
-    { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue', 'park_croissant_swing', 'park_paw_bridge', 'park_cinnamon_lookout'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓이고 크로와상 그네가 걸리고 연못 끝에 발바닥 징검다리 다리가 놓이고 공원 남동쪽 끝에 시나몬 롤 전망대가 서요' }] },
+    { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue', 'park_croissant_swing', 'park_paw_bridge', 'park_cinnamon_lookout', 'park_waffle_wheel'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓이고 크로와상 그네가 걸리고 연못 끝에 발바닥 징검다리 다리가 놓이고 공원 남동쪽 끝에 시나몬 롤 전망대가 서고 공원 서쪽에 와플 대관람차가 서요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
     { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes', 'homes_post_sign', 'homes_cheese_lamp', 'homes_muffin_mailbox', 'homes_cookie_clock'], hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생기고 골목 앞 집에 고양이 귀 우체국 간판이 서고 골목에 치즈 가로등이 켜지고 골목 입구에 블루베리 머핀 우체통이 놓이고 큰길가 동쪽 끝에 쿠키 시계탑이 서요' },
@@ -118,6 +118,7 @@ export const TOWN_PROPS = {
   plaza_waffle_bench: { zone: 'plaza',   name: '와플 울타리 벤치', at: [11.3, -13.0], rot: 0, mount: 'ground', foot: [1.5, 0.82], h: 1.06 }, // 광장 1단계(포토카드 2장, 꽃길과 같은 단계). 광장 안쪽(북쪽) 서편 — 팬케이크 무대 옆 객석. 와플 등받이 · 크림 방석 (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 폭 : 깊이 : 높이 = 1 : 0.55 : 0.71)
   plaza_pancake_stage: { zone: 'plaza',  name: '팬케이크 무대', at: [13.7, -12.8], rot: 0, mount: 'ground', foot: [2.0, 1.87], h: 1.44 }, // 광장 2단계(포토카드 5장, 풍선 수레 · 게시판과 같은 단계). 광장 안쪽(북쪽) 가운데 — 앞(+z) 계단 · 무대 위 팬케이크 탑 · 뒤 시럽 아치 · 버터. 2.2 판은 빈자리가 없어 실물 비율 그대로 2.0 (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 1 : 0.93 : 0.72)
   plaza_macaron_lamp: { zone: 'plaza',   name: '마카롱 가로등', at: [15.2, -3.1], rot: 0, mount: 'ground', foot: [0.84, 0.8], h: 1.9 }, // 광장 1단계(포토카드 2장, 꽃길 · 와플 벤치와 같은 단계). 광장 남쪽 입구, 꽃길 뒤 · 게시판 앞 — 주황 기둥 · 노란 등 · 분홍 마카롱 갓(고양이 귀 같은 작은 돌기 셋) (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 폭 : 깊이 : 높이 = 0.44 : 0.42 : 1)
+  plaza_meringue_lookout: { zone: 'plaza', name: '머랭 구름 전망대', at: [7.8, -10.7], rot: 0, mount: 'ground', foot: [1.03, 0.95], h: 2.2 }, // 광장 3단계(포토카드 8장, 꽃시계 · 도넛 파라솔과 같은 단계). 광장 서쪽 — 머랭 받침 · 크림 기둥을 감는 나선 계단 · 위 구름 머랭 전망대 · 작은 망원경, 글자 · 얼굴 없음 (Tripo 08:43 대기열 → Drive 23:43 UTC 반입, 폭 : 깊이 : 높이 = 0.47 : 0.43 : 1)
   plaza_notice_board: { zone: 'plaza',   name: '고양이 귀 마을 게시판', at: [16.5, -4.4], rot: 0, mount: 'ground', foot: [1.58, 0.41], h: 1.7 }, // 광장 2단계(포토카드 5장, 풍선 수레와 같은 단계). 광장 동쪽 앞, 꽃시계 앞 · 꽃길 뒤 — 분수 쪽 손님 길 밖 (Tripo 12-14 정기 체크 반입, 폭 : 깊이 : 높이 = 0.93 : 0.24 : 1)
   plaza_flower_clock: { zone: 'plaza',   name: '꽃시계',         at: [15.9, -7.5],  rot: 0, mount: 'ground', foot: [1.6, 1.6], h: 0.6 },
   plaza_donut_parasol: { zone: 'plaza',  name: '도넛 파라솔 카페 테이블', at: [9.2, -3.7], rot: 0, mount: 'ground', foot: [1.84, 1.91], h: 2.0 }, // 광장 3단계(포토카드 8장, 꽃시계와 같은 단계). 광장 남서쪽 입구 — 도넛 파라솔 · 둥근 탁자 · 의자 셋 (Tripo 12-14 07:20 반입 재생성본, 폭 : 깊이 : 높이 = 0.92 : 0.95 : 1)
@@ -164,6 +165,8 @@ export const TOWN_PROPS = {
   park_roll_tunnel: { zone: 'park',      name: '롤케이크 터널', at: [-17.5, 10.0], rot: 0, mount: 'ground', foot: [1.5, 1.03], h: 0.98 }, // 공원 2단계(놀이 5번, 오리배 · 딸기 케이크 분수와 같은 단계). 공원 서쪽 끝 — 누운 롤케이크(양 끝 소용돌이 단면 · 분홍 크림 · 장미 크림). 양 끝이 막혀 있어 지나가는 터널이 아니라 올라 노는 놀이 소품 (Tripo 08:16 대기열 → Drive 23:16 UTC 반입, 1 : 0.69 : 0.66)
   park_cheese_slide: { zone: 'park',     name: '치즈 웨지 미끄럼틀', at: [-7.7, 19.1], rot: Math.PI / 2, mount: 'ground', foot: [0.88, 2.0], h: 1.22 }, // 공원 1단계(놀이 1번, 모래 놀이터와 같은 단계). 공원 남쪽 — 구멍 뚫린 치즈 조각 옆판 · 노란 미끄럼판 · 뒤 나무 계단. 옆판(치즈 구멍)이 카메라 쪽을 보게 90° 돌려 미끄럼판이 동쪽으로 (Tripo 08:29 대기열 → Drive 23:29 UTC 반입, 0.44 : 1 : 0.61)
   park_jam_greenhouse: { zone: 'park',   name: '딸기잼 병 온실', at: [-1.1, 8.3], rot: 0, mount: 'ground', foot: [1.42, 1.45], h: 1.6 }, // 공원 2단계(놀이 5번, 딸기 케이크 분수와 같은 단계). 공원 북동쪽 모퉁이 — 유리 잼 병(라벨 글자 없음) 안 딸기 모종 · 체크무늬 천 뚜껑 · 앞 아치 문. 농장의 딸기 온실과 다른 공원 온실 (Tripo 08:29 대기열 → Drive 23:29 UTC 반입, 0.89 : 0.91 : 1)
+  park_acorn_library: { zone: 'park',    name: '도토리 도서관', at: [-5.2, 7.9], rot: 0, mount: 'ground', foot: [1.35, 1.23], h: 1.2 }, // 공원 1단계(놀이 1번, 모래 놀이터와 같은 단계). 공원 북쪽 가장자리 — 도토리 몸통 작은 집 · 도토리 모자 지붕 · 아치 문 · 창 · 앞 펼친 책 받침대(빈 쪽, 글자 없음) (Tripo 08:43 대기열 → Drive 23:43 UTC 반입, 1 : 0.91 : 0.89)
+  park_waffle_wheel: { zone: 'park',     name: '와플 대관람차', at: [-15.7, 11.65], rot: 0, mount: 'ground', foot: [2.0, 0.88], h: 2.0 }, // 공원 3단계(놀이 15번, 시소 · 시나몬 롤 전망대와 같은 단계). 공원 서쪽 — 와플 바퀴 · A자 다리 · 작은 곤돌라 6, 바퀴 면이 카메라(남쪽)를 본다 (Tripo 08:43 대기열 → Drive 23:43 UTC 반입, 1.01 : 0.44 : 1)
   park_seesaw:        { zone: 'park',    name: '시소',           at: [-1.7, 10.4],  rot: 0, mount: 'ground', foot: [2.2, 0.5], h: 0.8 },
   park_paw_bridge:    { zone: 'park',    name: '발바닥 징검다리 정원 다리', at: [-10.1, 15.0], rot: 0.2, mount: 'water', foot: [1.53, 3.0], h: 1.05 }, // 공원 3단계(놀이 15번). 연못 동쪽 끝(물이 좁은 곳)을 남북으로 건너는 아치 다리 — 양 끝이 연못 둘레돌 위 · 밖에 닿는다. 남쪽 끝을 동쪽으로 0.2 돌려 카메라 쪽 나무 갓에 안 가림, 걸어 지나가지 않는 장식 (Tripo 12-14 07:20 반입, 폭 : 길이 : 높이 = 0.51 : 1 : 0.35)
   park_cinnamon_lookout: { zone: 'park', name: '시나몬 롤 전망대', at: [-3.2, 18.4], rot: 0, mount: 'ground', foot: [1.5, 1.49], h: 2.8 }, // 공원 3단계(놀이 15번, 시소 · 크로와상 그네와 같은 단계). 공원 남동쪽 끝(카메라 쪽 가장자리라 뒤 소품을 안 가림) — 시나몬 롤 받침 · 나선 계단 · 난간 · 빈 깃발(글자 없음) (Tripo 2차 대기열 → Drive 22:58 UTC 반입, 0.54 : 0.53 : 1)
@@ -199,7 +202,8 @@ export const TOWN_PROPS = {
  * 지금 예약: 치즈 베이커리 키오스크 건물 · 도넛 파라솔 카페 테이블 세트 · 발바닥 징검다리 정원 다리(Tripo 스마트 메시 6,000면 생성 중).
  */
 export const TOWN_PROP_RESERVED = {
-  // 비어 있음 — 08:29 대기열 4종(쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀 · 딸기잼 병 온실)은 Drive 23:29 UTC 업로드 + 링크 뷰어 확인 뒤 바로 TOWN_PROPS 로 반입했다.
+  // 비어 있음 — 08:43 대기열 3종(와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대)은 Drive 23:43 UTC 업로드 + 링크 뷰어 확인 뒤 바로 TOWN_PROPS 로 반입했다(푸딩 연못 스푼다리는 얼굴이 생겨 불합격 · 재생성 중 — 자리 없음).
+  // 08:29 대기열 4종(쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀 · 딸기잼 병 온실)은 Drive 23:29 UTC 업로드 + 링크 뷰어 확인 뒤 바로 TOWN_PROPS 로 반입했다.
   // 08:16 대기열 4종(마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널)은 Drive 23:16 UTC 업로드 + 링크 뷰어 확인 뒤 바로 TOWN_PROPS 로 반입했다.
   // 그 전 — 12-14 07:27 대기열 6종(버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대)은 Drive 업로드 + 링크 뷰어 확인(22:36 UTC) 뒤
   //   2차 대기열 6종(딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대, 22:58 UTC)과 함께 TOWN_PROPS 로 반입했다.

@@ -214,12 +214,13 @@ test('저장소 GLB(12-14 02:30 반입): 모두 슬롯 이름 · check_glb 반�
   // + 2차 대기열 같은 폴더 6종(22:58 UTC): 딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대
   // + 08:16 대기열 같은 폴더 4종(23:16 UTC, 받은 이름은 하이픈): 마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널
   // + 08:29 대기열 같은 폴더 4종(23:29 UTC): 쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀 · 딸기잼 병 온실
+  // + 08:43 대기열 같은 폴더 3종(23:43 UTC): 와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대 (푸딩 연못 스푼다리는 불합격 · 재생성 중이라 없음)
   assert.deepEqual(files, ['cattower.glb', 'pet_cat.glb', 'pet_cat_grey.glb', 'town_bakery_building.glb', 'town_bakery_cheese_bench.glb',
     'town_farm_cheese_bed.glb', 'town_farm_cheese_windmill.glb', 'town_farm_croissant_arch.glb', 'town_farm_egg_cart.glb', 'town_farm_flour_sacks.glb', 'town_farm_honey_beehive.glb', 'town_farm_pretzel_fence.glb', 'town_front_bread_bench.glb',
     'town_homes_butter_gazebo.glb', 'town_homes_cat_gate.glb', 'town_homes_cat_well.glb', 'town_homes_cheese_lamp.glb', 'town_homes_cookie_clock.glb', 'town_homes_croissant_stop.glb', 'town_homes_cupcake_topiary.glb', 'town_homes_flower_arch.glb', 'town_homes_milk_tower.glb', 'town_homes_muffin_mailbox.glb', 'town_homes_post_sign.glb', 'town_homes_teapot_gazebo.glb',
-    'town_lot_cafe_sign.glb', 'town_park_cat_ear_arch.glb', 'town_park_cheese_slide.glb', 'town_park_cinnamon_lookout.glb', 'town_park_croissant_swing.glb', 'town_park_jam_greenhouse.glb',
-    'town_park_lighthouse.glb', 'town_park_milk_fountain.glb', 'town_park_paw_bridge.glb', 'town_park_paw_stones.glb', 'town_park_roll_cake_swing.glb', 'town_park_roll_tunnel.glb', 'town_park_strawberry_fountain.glb',
-    'town_plaza_donut_parasol.glb', 'town_plaza_fountain.glb', 'town_plaza_macaron_lamp.glb', 'town_plaza_notice_board.glb', 'town_plaza_pancake_stage.glb', 'town_plaza_waffle_bench.glb', 'town_shops_baguette_sign.glb', 'town_shops_jam_lamp.glb', 'town_shops_jam_planter.glb',
+    'town_lot_cafe_sign.glb', 'town_park_acorn_library.glb', 'town_park_cat_ear_arch.glb', 'town_park_cheese_slide.glb', 'town_park_cinnamon_lookout.glb', 'town_park_croissant_swing.glb', 'town_park_jam_greenhouse.glb',
+    'town_park_lighthouse.glb', 'town_park_milk_fountain.glb', 'town_park_paw_bridge.glb', 'town_park_paw_stones.glb', 'town_park_roll_cake_swing.glb', 'town_park_roll_tunnel.glb', 'town_park_strawberry_fountain.glb', 'town_park_waffle_wheel.glb',
+    'town_plaza_donut_parasol.glb', 'town_plaza_fountain.glb', 'town_plaza_macaron_lamp.glb', 'town_plaza_meringue_lookout.glb', 'town_plaza_notice_board.glb', 'town_plaza_pancake_stage.glb', 'town_plaza_waffle_bench.glb', 'town_shops_baguette_sign.glb', 'town_shops_jam_lamp.glb', 'town_shops_jam_planter.glb',
     'town_shops_milk_lamp.glb', 'town_shops_milk_mailbox.glb', 'town_shops_milk_planter.glb', 'town_shops_pretzel_gate.glb', 'town_station_bakery_kiosk.glb', 'town_station_bus_stop.glb', 'town_station_clock.glb']);
   const cheese = inspectGLB(path.join(dir, 'pet_cat.glb'), { slot: 'pet_cat' }), grey = inspectGLB(path.join(dir, 'pet_cat_grey.glb'), { slot: 'pet_cat_grey' });
   for (const r of [cheese, grey]) { assert.ok(r.info.bones.head, '머리 본(mixamorig:Head)을 찾는다'); assert.ok(r.info.tris <= 50000, '교감 탭 권장 5만 삼각형 이하'); }
@@ -333,6 +334,8 @@ test('모바일 에셋 예산: 넘으면 경고만(막지 않음), 10 MB · 30�
   for (const f of ['town_plaza_macaron_lamp.glb', 'town_homes_croissant_stop.glb', 'town_shops_baguette_sign.glb', 'town_park_roll_tunnel.glb']) assert.deepEqual(rows[f].info.budgetWarnings, [], `${f}: 예산 안`);
   // 08:29 대기열 4종: 5,586~5,902 삼각형 · 0.49~0.58 MB 로 모두 예산 안(경고 수 그대로 30)
   for (const f of ['town_homes_cookie_clock.glb', 'town_homes_milk_tower.glb', 'town_park_cheese_slide.glb', 'town_park_jam_greenhouse.glb']) assert.deepEqual(rows[f].info.budgetWarnings, [], `${f}: 예산 안`);
+  // 08:43 대기열 3종: 5,578~5,870 삼각형 · 0.54~0.61 MB 로 모두 예산 안(경고 수 그대로 30)
+  for (const f of ['town_park_waffle_wheel.glb', 'town_park_acorn_library.glb', 'town_plaza_meringue_lookout.glb']) assert.deepEqual(rows[f].info.budgetWarnings, [], `${f}: 예산 안`);
   assert.match(ci.stdout, /PASS 반입 불가 0 · 예산 경고 30/);
 });
 
@@ -491,7 +494,8 @@ test('Tripo 12-14 정기 체크 반입 5종(빵 모양 벤치 · 우유병 분�
 test('예약 슬롯 비움: 12-14 07:27 대기열 6종은 Drive 업로드(22:36 UTC) 뒤 · 2차 대기열 6종은 22:58 UTC 업로드 뒤 반입 — 예약에 남은 이름 없음, 받지 않은 슬롯 파일 없음', () => {
   const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
   assert.deepEqual(Object.keys(TOWN_PROP_RESERVED), [], '대기열이 비었다');
-  assert.match(town._pending.tripo_texture, /^12-14 08:29 대기열 4종 반입 완료\(쿠키 시계탑 5,586 · 우유병 급수탑 5,834 · 치즈 웨지 미끄럼틀 5,902 · 딸기잼 병 온실 5,643면, Drive 23:29 UTC\)/);
+  assert.match(town._pending.tripo_texture, /^12-14 08:43 대기열 3종 반입 완료\(와플 대관람차 5,870 · 도토리 도서관 5,578 · 머랭 구름 전망대 5,688면, Drive 23:43 UTC\)\. 남은 것: 푸딩 연못 스푼다리 — 얼굴이 생겨 불합격 · 재생성 중/);
+  assert.match(town._pending.tripo_texture, /12-14 08:29 대기열 4종 반입 완료\(쿠키 시계탑 5,586 · 우유병 급수탑 5,834 · 치즈 웨지 미끄럼틀 5,902 · 딸기잼 병 온실 5,643면, Drive 23:29 UTC\)/);
   assert.match(town._pending.tripo_texture, /푸딩 연못 스푼다리는 얼굴이 생겨 불합격 · 재생성 중이라 제외/);
   assert.match(town._pending.tripo_texture, /12-14 08:16 대기열 4종 반입 완료\(마카롱 가로등 5,788 · 크루아상 버스정류장 5,778 · 바게트 이정표 5,870 · 롤케이크 터널 5,720면, Drive 23:16 UTC\)/);
   assert.match(town._pending.tripo_texture, /12-14 Tripo 12종 반입 완료 — 대기열 비어 있음.*버터 정자 5,799 · 꿀단지 벌통 재생성본 5,746 · 컵케이크 토피어리 재재생성본 5,542 · 롤케이크 그네 5,668 · 치즈 바퀴 풍차 5,684 · 팬케이크 무대 5,708면.*22:36 UTC.*딸기 케이크 분수 5,788 · 프레첼 아치 문 5,752 · 블루베리 머핀 우체통 5,648 · 찻주전자 정자 5,710 · 와플 울타리 벤치 5,618 · 시나몬 롤 전망대 5,764면.*22:58 UTC/);
@@ -539,7 +543,7 @@ test('Tripo 12-14 07:27 대기열 6종 · 2차 대기열 6종 반입(Drive 22:36
     for (const k of [drive, `${utc} UTC 업로드`, '링크가 있는 모든 사용자 뷰어', tris.toLocaleString() + '면', bytes.toLocaleString() + ' B', '바이트 그대로', '시각 검수', '실물 비율', '화면 가림 0%']) assert.ok(note.includes(k), `${id}: 반입 기록에 "${k}"`);
     if (tex === 3) assert.match(note, /금속 채널 평균 0\.0\d+ · 최대 0\.\d+\(0\.5 넘는 픽셀 [\d.]+%?\)/, `${id}: 금속 채널 픽셀 측정 기록`);
   }
-  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 08:29 대기열 4종") && town._upload.includes('12-14 08:16 대기열 4종') && town._upload.includes('12-14 2차 대기열 6종') && town._upload.includes('12-14 07:27 대기열 6종') && town._upload.includes('22:58 UTC') && town._upload.includes('22:36 UTC'), 'Drive 업로드 기록');
+  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 08:43 대기열 3종") && town._upload.includes('12-14 08:29 대기열 4종') && town._upload.includes('12-14 08:16 대기열 4종') && town._upload.includes('12-14 2차 대기열 6종') && town._upload.includes('12-14 07:27 대기열 6종') && town._upload.includes('22:58 UTC') && town._upload.includes('22:36 UTC'), 'Drive 업로드 기록');
   // 앞 판 탈락 → 재생성본: 반입 때 눈 검수로 예전 탈락 이유를 확인하고 passed 를 적었다. 기록을 지우면 같은 파일도 다시 막힌다
   for (const [id, rev, why] of [['farm_honey_beehive', 2, /떨어진 조각 0 — 예전 탈락 이유 해소/], ['homes_cupcake_topiary', 3, /네온 단색 아님.*뾰족한 조각 없음.*예전 탈락 이유 해소/]]) {
     const re = town.recheck[id];
@@ -552,6 +556,41 @@ test('Tripo 12-14 07:27 대기열 6종 · 2차 대기열 6종 반입(Drive 22:36
   // 광택: 찻주전자 정자만 거칠기 평균 0.09 → 읽을 때만 무광(matte). 다른 GLB 는 받은 재질 그대로
   assert.deepEqual(Object.keys(town.matte), ['homes_teapot_gazebo']);
   assert.match(town._intake.homes_teapot_gazebo, /거칠기 평균 0\.09.*matte.*바이트 그대로/);
+});
+
+test('Tripo 12-14 08:43 대기열 3종 반입(Drive 23:43 UTC): 받은 크기 그대로 · 반입 가능 · 금속 아님(픽셀 기록) · 예산 안 · 마을 소품 · 도서관 안 바닥 조각 · 대관람차 곤돌라 점 기록', () => {
+  const town = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/assets/models/town.json'), 'utf8'));
+  // [바이트, 삼각형, Drive 원래 파일명, 전달 면 수, 전달 KB, 떨어진 작은 조각] — Drive 'cheese-cat tripo' 23:43 UTC 업로드본 그대로(cmp 일치)
+  //   전달 KB: 대관람차 555 = 568,244 / 1024 반올림. 도서관 553 · 전망대 621 은 전달 메모 값으로 바이트를 1024 로 나누면 552.2 · 620.2 (1KB 차이 기록)
+  const GOT = {
+    park_waffle_wheel: [568244, 5870, 'waffle_ferris_wheel.glb', 5870, 555, 0],
+    park_acorn_library: [565496, 5578, 'acorn_library_house.glb', 5578, 553, 17],
+    plaza_meringue_lookout: [635112, 5688, 'meringue_cloud_lookout_tower.glb', 5688, 621, 0],
+  };
+  for (const [id, [bytes, tris, drive, faces, kb, small]] of Object.entries(GOT)) {
+    const slot = `town_${id}`, r = inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES[slot]), { slot });
+    assert.deepEqual(r.errors, [], `${slot}: ${r.errors.join(' / ')}`);
+    assert.equal(r.info.bytes, bytes, `${slot}: ${bytes.toLocaleString()} B 그대로`); assert.equal(r.info.tris, tris, `${slot}: 삼각형`);
+    assert.equal(tris, faces, `${slot}: 전달 면 ${faces} = 삼각형`); assert.ok(Math.abs(bytes / 1024 - kb) <= 1, `${slot}: 전달 ${kb}KB (1KB 안)`);
+    assert.ok(r.info.textures.length === 3 && r.info.textures.every((t) => Math.max(...t.size) <= 1024), `${slot}: 텍스처 1024 × 3`);
+    assert.equal(r.info.islands.small, small, `${slot}: 떨어진 작은 조각 ${small}`);
+    assert.equal(r.warnings.filter((w) => w.startsWith('재질')).length, 1, `${slot}: 재질 경고 1(픽셀로 금속 아님 기록)`);
+    assert.deepEqual(r.info.budgetWarnings, [], `${slot}: 예산 안`);
+    assert.ok(TOWN_PROPS[id] && town.ready.includes(id) && !TOWN_PROP_RESERVED[id], `${id}: 마을 소품 · ready → 게임이 GLB 를 읽는다`);
+    const note = town._intake[id];
+    for (const k of [drive, '23:43 UTC 업로드', '링크가 있는 모든 사용자 뷰어', tris.toLocaleString() + '면', bytes.toLocaleString() + ' B', '바이트 그대로', '시각 검수', '실물 비율', '화면 가림 0%']) assert.ok(note.includes(k), `${id}: 반입 기록에 "${k}"`);
+    assert.ok(small ? note.includes(`떨어진 작은 조각 ${small}개(삼각형 158)`) : note.includes('한 덩어리'), `${id}: 조각 기록`);
+    assert.match(note, /금속 채널 평균 0\.0\d+ · 최대 0\.\d+\(0\.5 넘는 픽셀 0(\.00%)?\)/, `${id}: 금속 채널 픽셀 측정 기록`);
+    assert.ok(!(id in (town.matte || {})), `${id}: matte 안 씀`);
+    assert.ok(!/-/.test(drive) && drive !== SLOT_FILES[slot], `${slot}: 받은 이름은 snake_case 지만 슬롯 이름이 아니라 슬롯 이름으로만 바꿈`);
+  }
+  assert.equal(inspectGLB(path.join(ROOT, 'www/assets/models', SLOT_FILES.town_park_acorn_library), { slot: 'town_park_acorn_library' }).info.islands.smallTris, 158, '도서관 안 바닥 조각 삼각형 158');
+  assert.match(town._intake.park_acorn_library, /집 안 뒤쪽 바닥.*밖에서 안 보임/);
+  assert.match(town._intake.park_acorn_library, /책 받침대\(빈 쪽, 글자 없음\)/);
+  assert.match(town._intake.park_waffle_wheel, /작은 오목 점 두 개.*얼굴로 보이지 않음.*town_tripo_0843\.png.*사람 확인 메모/, '대관람차 곤돌라 점: 그림 · 사람 확인 메모');
+  assert.match(town._intake.plaza_meringue_lookout, /park_cinnamon_lookout/);
+  for (const id of Object.keys(GOT)) assert.match(town._intake[id], /얼굴 없음|얼굴로 보이지 않음/, `${id}: 얼굴 검수 기록`);
+  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 08:43 대기열 3종") && town._upload.includes('23:43 UTC') && town._upload.includes('푸딩 연못 스푼다리는 얼굴이 생겨 불합격 · 재생성 중이라 제외'), 'Drive 업로드 기록 · 푸딩 제외');
 });
 
 test('Tripo 12-14 08:29 대기열 4종 반입(Drive 23:29 UTC): 받은 크기 그대로 · 반입 가능 · 금속 아님(픽셀 기록) · 예산 안 · 마을 소품 · 시계판 숫자 · 라벨 글자 없음 · 잼 병 안 잎 조각 기록', () => {
@@ -583,7 +622,7 @@ test('Tripo 12-14 08:29 대기열 4종 반입(Drive 23:29 UTC): 받은 크기 �
   for (const id of ['homes_milk_tower', 'park_jam_greenhouse']) assert.match(town._intake[id], /라벨 · 글자 없음|라벨 · 글자 · 얼굴 없음/, `${id}: 라벨 글자 없음`);
   assert.match(town._intake.park_jam_greenhouse, /거칠기 평균 0\.18\(유리 병이라 반들거림 — 마을 카메라 그림에서 금속처럼 보이지 않아 matte 안 씀\)/);
   assert.match(town._intake.homes_cookie_clock, /station_clock/); assert.match(town._intake.park_jam_greenhouse, /farm_greenhouse/);
-  assert.ok(town._upload.startsWith("Google Drive 'cheese-cat tripo' 폴더: 12-14 08:29 대기열 4종") && town._upload.includes('23:29 UTC'), 'Drive 업로드 기록');
+  assert.ok(town._upload.includes("12-14 08:29 대기열 4종") && town._upload.includes('23:29 UTC'), 'Drive 업로드 기록');
 });
 
 test('Tripo 12-14 08:16 대기열 4종 반입(Drive 23:16 UTC, 받은 이름은 하이픈): 받은 크기 그대로 · 반입 가능 · 금속 아님(픽셀 기록) · 예산 안 · 마을 소품 · 바게트 이정표는 글자 없음', () => {
