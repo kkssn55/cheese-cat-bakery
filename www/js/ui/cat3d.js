@@ -255,7 +255,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
       if (!gl) return null;
       scene.updateMatrixWorld(true);
       const rc = new THREE.Raycaster(), P = new THREE.Vector3();
-      let seen = 0, n = 0;
+      let seen = 0, n = 0; const gaps = [];
       for (const L of gl.lenses) for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2;
         L.mesh.localToWorld(P.set(Math.cos(a) * gl.r, Math.sin(a) * gl.r, 0));
@@ -263,8 +263,11 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
         rc.set(camera.position, P.clone().sub(camera.position).normalize());
         const hit = rc.intersectObjects(rig.pickables, false)[0];
         n++; if (!hit || hit.distance > d - 0.02) seen++;
+        if (hit && hit.distance > d - 0.02) { gaps.push(hit.distance - d); } // 테 뒤 얼굴 겉면까지 (떠 보이는 틈)
       }
-      return { r: gl.r, tube: gl.tube, visible: seen / n, off: gl.lenses.map((L, i) => Math.hypot(L.mesh.position.x - rig.face.eyes[i][0], L.mesh.position.y - rig.face.eyes[i][1])), face: rig.face };
+      const head = rig.anchors.head.getWorldScale(new THREE.Vector3()).x || 1;
+      const gap = gaps.length ? +(gaps.reduce((a, b) => a + b, 0) / gaps.length / head).toFixed(3) : null;
+      return { r: gl.r, tube: gl.tube, visible: seen / n, gap, gapMax: gaps.length ? +(Math.max(...gaps) / head).toFixed(3) : null, off: gl.lenses.map((L, i) => Math.hypot(L.mesh.position.x - rig.face.eyes[i][0], L.mesh.position.y - rig.face.eyes[i][1])), face: rig.face };
     },
     /** 테스트용: 코드로 보탠 귀 · 꼬리 · 숨쉬기 상태 (live 가 없는 리그면 null) */
     liveState() { return rig.liveState?.() ?? null; },
@@ -765,9 +768,10 @@ function fitter(THREE, meshes, headAt, chestAt, s) {
 // 렌즈는 바깥쪽이 뒤로 가게 살짝 돌려 둥근 얼굴을 따라가고, 다리(브리지)는 콧등 위로 얕게 휜다. 유리면 없이 작은 반짝임 호만.
 // 테 색: 기본은 진한 밤색. 검은 털(초코)에서는 밤색이 털에 묻혀 안 보여서 밝은 캐러멜색
 const GLASSES_FRAME = { choco: 0xe9b27c };
+let YAW = 0.42, FWD = 0.035; globalThis.__glassesTune = (y, f) => { YAW = y; FWD = f; };
 function makeGlasses(THREE, kit, g, face = { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, color = 0x7c4a36) {
   const [eL, eR] = face.eyes[0][0] < face.eyes[1][0] ? face.eyes : [face.eyes[1], face.eyes[0]];
-  const gap = eR[0] - eL[0], r = Math.min(0.2, Math.max(0.12, gap * 0.22)), tube = 0.014, yaw = 0.32, fwd = 0.06;
+  const gap = eR[0] - eL[0], r = Math.min(0.3, Math.max(0.22, gap * 0.34)), tube = 0.018, yaw = YAW, fwd = FWD;
   const frame = kit.flat(color), shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
   const ringGeo = new THREE.TorusGeometry(r, tube, 8, 40), glintGeo = new THREE.TorusGeometry(r * 0.7, tube * 0.8, 6, 12, 0.85);
   const lenses = [eL, eR].map((e, i) => {

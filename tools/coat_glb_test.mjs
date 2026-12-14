@@ -125,7 +125,8 @@ try {
 
   // 4) 꾸미기 맞춤(사용자 피드백: 안경이 얼굴에서 따로 놀았다 · 회색 태비는 리본 · 별이 몸속, 베레모 · 왕관이 머리에 박혔다).
   //    털색 5 × 꾸미기 6 = 30 가지를 실제 화면에서 다 씌워 본다:
-  //    · 안경: 렌즈 가운데가 그 고양이의 눈 자리(rig.face)에서 0.02 안, 반지름 ≤ 0.2 · 테 ≤ 0.016(작고 얇게), 테가 85% 이상 보인다
+  //    · 안경(사용자 피드백 2차: 동글 안경은 크게, 얼굴에 딱 붙게): 렌즈 가운데가 눈 자리(rig.face)에서 0.02 안, 반지름 ≥ 0.22 · 테 ≤ 0.022,
+//      테 뒤 얼굴 겉면까지 틈 ≤ 0.12(머리 반지름 1 기준, 떠 보이지 않게), 테가 85% 이상 보인다
   //    · 나머지: 카메라에서 꾸미기 정점까지 몸에 먼저 닿지 않는 비율 ≥ 0.6 (얹힌 베레의 아랫면만큼은 가려진다. 고치기 전 회색 리본 0.04 · 별 0 · 베레 0)
   //    · GLB 는 잰 머리 꼭대기가 있다. props.json 의 GLB 털색 슬롯은 모두 눈 2 + 코 자리(face)를 적는다
   {
@@ -141,7 +142,9 @@ try {
         assert.ok(r.a.visible >= 0.6, `${coat} ${acc}: 몸에 묻히지 않고 보인다 (${r.a.visible.toFixed(2)})`);
         if (r.glb && (acc === 'beret' || acc === 'crown')) assert.ok(r.a.fit?.top > 0.5, `${coat} ${acc}: 머리 꼭대기를 쟀다`);
         if (acc === 'glasses') {
-          assert.ok(r.g.r <= 0.2 && r.g.tube <= 0.016, `${coat}: 안경이 작고 얇다 (r ${r.g.r}, 테 ${r.g.tube})`);
+          console.log('GLASSES', coat, JSON.stringify({ r: r.g.r, tube: r.g.tube, vis: r.g.visible, gap: r.g.gap, gapMax: r.g.gapMax, off: r.g.off }));
+          assert.ok(r.g.r >= 0.22 && r.g.tube <= 0.022, `${coat}: 동글 안경은 크게(반지름 ≥ 0.22) · 테는 가늘게 (r ${r.g.r}, 테 ${r.g.tube})`);
+          assert.ok(r.g.gapMax <= 0.12, `${coat}: 안경테가 얼굴에 붙어 떠 보이지 않는다 (틈 평균 ${r.g.gap} · 최대 ${r.g.gapMax})`);
           assert.ok(r.g.off.every((d) => d < 0.02), `${coat}: 렌즈가 눈 위에 (${r.g.off})`);
           assert.ok(r.g.visible >= 0.85, `${coat}: 안경테가 얼굴에 묻히지 않는다 (${r.g.visible})`);
         }
@@ -150,7 +153,7 @@ try {
     }
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
-    step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 작고 얇게 · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
+    step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 크게 · 얼굴에 붙게 · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
   }
 
   // 5) 살아 있는 치즈 · 회색 태비(사용자 피드백: 원화의 얼굴 · 비율 · 표정 그대로 숨 쉬고, 귀 · 꼬리가 움직이고, 쓰다듬으면 반응).
