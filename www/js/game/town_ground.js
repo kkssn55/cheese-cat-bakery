@@ -33,8 +33,8 @@ function blob(g, x, y, rx, ry, color, a0) {
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
 
 // ── 텍스처 그림 ──
-/** 잔디 바탕색(마을 브랜치 땅 상자 #bfe09a 보다 조금 밝고 맑은 봄 연두) */
-export const GRASS_BASE = '#cbeea2';
+/** 잔디 바탕색(마을 브랜치 땅 상자 #bfe09a 보다 밝고 맑은 봄 연두 — 12-14 실제 마을 화면 재검증 뒤 한 톤 더 밝게) */
+export const GRASS_BASE = '#d4f5aa';
 /** 땅 색 지도: 땅 전체(GROUND_EXTENT)를 한 장에. 낮은 주파수만(얼룩 · 그늘 · 길가) — 잔디 결은 풀결 판이 맡는다 */
 function paintGroundMap(map, paths, hints, seed) {
   const E = GROUND_EXTENT, PX = 8, W = Math.round((E.x1 - E.x0) * PX), H = Math.round((E.z1 - E.z0) * PX);
@@ -47,13 +47,13 @@ function paintGroundMap(map, paths, hints, seed) {
   g.fillStyle = 'rgba(172,218,126,0.4)'; g.fillRect(0, 0, W, H);
   g.save(); g.shadowColor = GRASS_BASE; g.shadowBlur = 9 * PX; g.fillStyle = GRASS_BASE; rrect(g, X(T.x0 - 1), Z(T.z0 - 1), (T.x1 - T.x0 + 2) * PX, (T.z1 - T.z0 + 2) * PX, 8 * PX); g.fill(); g.restore();
   // 색 얼룩: 연두 · 풀색 · 노란기 도는 잔디가 크게 섞인다
-  const tints = ['rgba(212,240,166,A)', 'rgba(182,224,136,A)', 'rgba(224,240,156,A)', 'rgba(174,218,128,A)', 'rgba(204,238,158,A)', 'rgba(230,242,172,A)'];
+  const tints = ['rgba(216,244,170,A)', 'rgba(196,236,148,A)', 'rgba(228,244,162,A)', 'rgba(190,232,142,A)', 'rgba(210,242,162,A)', 'rgba(234,246,178,A)'];
   for (let i = 0; i < 420; i++) {
     const x = r() * W, y = r() * H, rad = (1.8 + r() * 5.5) * PX;
     blob(g, x, y, rad, rad * (0.6 + r() * 0.5), pick(r, tints), 0.3 + r() * 0.32);
   }
   // 구역 결: 공원은 더 싱그럽게, 농장은 노란기, 이웃 마을은 밝게
-  const zoneTint = { park: 'rgba(168,222,122,A)', farm: 'rgba(226,232,146,A)', homes: 'rgba(206,240,156,A)' };
+  const zoneTint = { park: 'rgba(182,234,132,A)', farm: 'rgba(232,238,154,A)', homes: 'rgba(212,244,162,A)' };
   for (const zn of zoneListOf(map.zones)) {
     const t = zoneTint[zn.id]; if (!t) continue;
     const [x0, z0, x1, z1] = zn.rect;
@@ -64,7 +64,7 @@ function paintGroundMap(map, paths, hints, seed) {
   // 길가: 사람이 다녀 살짝 밟힌 풀(길보다 양쪽 0.5 넓게, 흐리게)
   for (const s of [...paths.main, ...paths.side]) {
     const [x0, z0, x1, z1] = s.rect, p = 0.55;
-    g.save(); g.shadowColor = 'rgba(170,190,112,0.5)'; g.shadowBlur = 0.6 * PX; g.fillStyle = 'rgba(198,214,140,0.5)';
+    g.save(); g.shadowColor = 'rgba(190,212,132,0.4)'; g.shadowBlur = 0.6 * PX; g.fillStyle = 'rgba(214,232,158,0.42)';
     rrect(g, X(x0 - p), Z(z0 - p), (x1 - x0 + 2 * p) * PX, (z1 - z0 + 2 * p) * PX, 0.8 * PX); g.fill(); g.restore();
   }
   // 포장 구역 둘레 그림자(판이 떠 보이지 않게)
@@ -91,7 +91,7 @@ function paintGrassDetail(seed) {
   g.lineCap = 'round';
   for (let i = 0; i < 2600; i++) {
     const x = r() * S, y = r() * S, len = 5 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 0.9, dark = r() < 0.52;
-    g.strokeStyle = dark ? `rgba(92,152,68,${0.22 + r() * 0.2})` : `rgba(240,250,204,${0.24 + r() * 0.22})`;
+    g.strokeStyle = dark ? `rgba(104,168,76,${0.18 + r() * 0.16})` : `rgba(244,252,210,${0.26 + r() * 0.22})`;
     g.lineWidth = 1.1 + r() * 1.1;
     wrap(S, x, y, 14, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 2, Y + Math.sin(ang) * len * 0.5, X + Math.cos(ang) * len, Y + Math.sin(ang) * len); g.stroke(); });
   }
@@ -109,8 +109,8 @@ function paintGrassDetail(seed) {
 
 /** 둥근 돌 채우기 (x0, y0) ~ (x1, y1) 칸에. 반복 방향(wrapX)이면 이음매 없이 */
 function cobbles(g, r, x0, y0, x1, y1, size, wrapX, W) {
-  const stones = ['#e3d4b4', '#d7c5a2', '#ebdfc6', '#cdb995', '#dccaa8', '#e6d7b9'];
-  g.fillStyle = '#b8a37f'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const stones = ['#f4e8cc', '#eedcba', '#f8efdc', '#e9d5b0', '#f2e2c2', '#f6ebd3']; // 12-14 재검증: 회색 돌 → 따뜻하고 밝은 크림 돌(옛 큰길 #d8c4a2 보다 밝게)
+  g.fillStyle = '#d9c59e'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let y = y0 + size * 0.5, row = 0; y < y1 + size * 0.2; y += size * 0.86, row++) {
     for (let x = x0 + (row % 2 ? size * 0.5 : 0); x < x1 + size; x += size * (0.9 + r() * 0.25)) {
       const w = size * (0.78 + r() * 0.2), h = size * (0.66 + r() * 0.16), col = pick(r, stones);
@@ -119,7 +119,7 @@ function cobbles(g, r, x0, y0, x1, y1, size, wrapX, W) {
         g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
         rrect(g, X - w / 2, y - h / 2, w, h, h * 0.45); g.fillStyle = col; g.fill();
         g.fillStyle = 'rgba(255,255,255,0.22)'; rrect(g, X - w / 2 + 2, y - h / 2 + 1.5, w * 0.7, h * 0.35, h * 0.2); g.fill();
-        g.fillStyle = 'rgba(120,92,58,0.16)'; rrect(g, X - w / 2 + w * 0.15, y + h * 0.12, w * 0.8, h * 0.32, h * 0.2); g.fill();
+        g.fillStyle = 'rgba(150,112,64,0.1)'; rrect(g, X - w / 2 + w * 0.15, y + h * 0.12, w * 0.8, h * 0.32, h * 0.2); g.fill();
         g.restore();
       };
       draw(x); if (wrapX) { draw(x - W); draw(x + W); }
@@ -131,10 +131,10 @@ function paintMainStrip(seed) {
   const W = 512, H = 512, c = canvas(W, H), g = c.getContext('2d'), r = rng(seed), curb = H * 0.07;
   cobbles(g, r, 0, curb, W, H - curb, 40, true, W);
   for (const y of [0, H - curb]) { // 연석: 밝은 돌 블록, 0.5 단위마다 틈
-    g.fillStyle = '#c9b996'; g.fillRect(0, y, W, curb);
+    g.fillStyle = '#dccca8'; g.fillRect(0, y, W, curb);
     for (let x = 0; x < W; x += W / 4) { g.fillStyle = r() < 0.5 ? '#f3ebda' : '#ece2cd'; rrect(g, x + 2, y + 2, W / 4 - 4, curb - 4, 4); g.fill(); }
   }
-  g.fillStyle = 'rgba(140,116,80,0.25)'; g.fillRect(0, curb, W, 3); g.fillRect(0, H - curb - 3, W, 3); // 연석 안쪽 물길 그늘
+  g.fillStyle = 'rgba(150,120,80,0.16)'; g.fillRect(0, curb, W, 3); g.fillRect(0, H - curb - 3, W, 3); // 연석 안쪽 물길 그늘
   return c;
 }
 /** 교차로 판: 연석 없는 둥근 돌만(양쪽 반복, 512 px = 4 단위 — 큰길과 같은 돌 크기) */
@@ -155,10 +155,10 @@ function paintDirtStrip(seed) {
   g.beginPath(); g.moveTo(0, top(0));
   for (let x = 0; x <= W; x += 8) g.lineTo(x, top(x % W));
   for (let x = W; x >= 0; x -= 8) g.lineTo(x, H - bot(x % W));
-  g.closePath(); g.fillStyle = '#dcc191'; g.fill();
+  g.closePath(); g.fillStyle = '#e8d2a2'; g.fill();
   g.save(); g.clip();
-  for (let i = 0; i < 140; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 22; wrap(W, x, y, s, (X) => blob(g, X, y, s, s * 0.6, r() < 0.5 ? 'rgba(200,170,120,A)' : 'rgba(234,214,170,A)', 0.5)); }
-  g.strokeStyle = 'rgba(170,138,96,0.28)'; g.lineWidth = 9; for (const y of [H * 0.36, H * 0.64]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let i = 0; i < 140; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 22; wrap(W, x, y, s, (X) => blob(g, X, y, s, s * 0.6, r() < 0.5 ? 'rgba(216,190,140,A)' : 'rgba(242,224,182,A)', 0.5)); }
+  g.strokeStyle = 'rgba(180,146,100,0.2)'; g.lineWidth = 9; for (const y of [H * 0.36, H * 0.64]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   for (let i = 0; i < 70; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
   g.restore();
   grassFringe(g, r, W, H, top, bot);
@@ -197,8 +197,8 @@ function paintCap(kind, seed) {
   if (kind === 'dirt') {
     g.beginPath();
     for (let a = 0; a <= Math.PI * 2 + 0.01; a += Math.PI / 18) { const rad = S * (0.4 + r() * 0.06); g.lineTo(S / 2 + Math.cos(a) * rad, S / 2 + Math.sin(a) * rad); }
-    g.closePath(); g.fillStyle = '#dcc191'; g.fill();
-    g.save(); g.clip(); for (let i = 0; i < 30; i++) blob(g, r() * S, r() * S, 10 + r() * 20, 8 + r() * 10, r() < 0.5 ? 'rgba(200,170,120,A)' : 'rgba(234,214,170,A)', 0.5); g.restore();
+    g.closePath(); g.fillStyle = '#e8d2a2'; g.fill();
+    g.save(); g.clip(); for (let i = 0; i < 30; i++) blob(g, r() * S, r() * S, 10 + r() * 20, 8 + r() * 10, r() < 0.5 ? 'rgba(216,190,140,A)' : 'rgba(242,224,182,A)', 0.5); g.restore();
   } else {
     for (const [x, y, w, h] of [[S * 0.2, S * 0.18, S * 0.6, S * 0.3], [S * 0.16, S * 0.52, S * 0.68, S * 0.3]]) { rrect(g, x, y, w, h, 18); g.fillStyle = pick(r, ['#efe5d0', '#e7dcc4', '#f4ecdb']); g.fill(); }
   }
@@ -239,7 +239,7 @@ function paintSurface(kind, seed) {
       const off = r() * S; g.fillStyle = '#c49a70'; g.fillRect(0, i * h, S, 3); for (const x of [off % S, (off + S / 2) % S]) { g.fillRect(x, i * h, 3, h); g.beginPath(); g.arc(x + 9, i * h + h / 2, 2.2, 0, Math.PI * 2); g.fill(); }
     }
   } else { // dirt: 다진 흙 + 자갈
-    g.fillStyle = '#dcc597'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#e6d1a4'; g.fillRect(0, 0, S, S);
     for (let i = 0; i < 160; i++) { const x = r() * S, y = r() * S, s = 8 + r() * 26; wrap(S, x, y, s, (X, Y) => blob(g, X, Y, s, s * 0.7, r() < 0.5 ? 'rgba(204,176,128,A)' : 'rgba(236,220,180,A)', 0.5)); }
     for (let i = 0; i < 120; i++) { const x = r() * S, y = r() * S, s = 2 + r() * 4; wrap(S, x, y, 6, (X, Y) => { g.fillStyle = pick(r, ['#c4b294', '#e2d6c0', '#b7a585']); g.beginPath(); g.ellipse(X, Y, s, s * 0.7, r(), 0, Math.PI * 2); g.fill(); }); }
   }

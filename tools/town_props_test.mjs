@@ -646,10 +646,11 @@ try {
         renderer.render(scene, camera); return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ...stats() };
       };
       g.accents.visible = false; const codeOnly = draw(0, 0, 1); g.accents.visible = true; // 코드 지면만의 draw call
-      const after = { overview: draw(0, 0, 1), grass: draw(24, 14, 1.9), codeOnly }; // 이웃 마을 잔디(포장 없음) 확대
+      const after = { overview: draw(0, 0, 1), grass: draw(24, 14, 1.9), road: draw(-24, 3, 7), codeOnly }; // 이웃 마을 잔디(포장 없음) 확대 · 큰길(정류장 앞, 길 폭만 보이게) 확대
       // 전: 마을 브랜치 e8c4f24 의 땅 상자(#bfe09a 한 색) — 같은 카메라로
       scene.remove(g.group); const flat = new THREE.Mesh(new THREE.PlaneGeometry(124, 94).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xbfe09a })); scene.add(flat);
-      const before = { grass: draw(24, 14, 1.9) }; scene.remove(flat); flat.geometry.dispose(); flat.material.dispose();
+      const before = { grass: draw(24, 14, 1.9) }; flat.material.color.set(0xd8c4a2); before.road = draw(-24, 3, 7); // 옛 큰길 상자 색(e8c4f24 town.js #d8c4a2)
+      scene.remove(flat); flat.geometry.dispose(); flat.material.dispose();
       const out = {
         tris: g.tris, max: G.GROUND_TRIS_MAX, dyn: g.group.userData.dyn, name: g.group.name, meshes, ...placed,
         hints: { shade: hints.shade.length, contact: hints.contact.length }, paths: { main: g.paths.main.length, side: g.paths.side.map((s) => s.kind), zebra: g.paths.zebra.length },
@@ -704,7 +705,10 @@ try {
     // 잔디 확대 화면이 옛 땅 상자보다 어둡지 않고 덜 맑지 않게(평균 밝기 · 채도) 지킨다
     assert.ok(r.after.grass.L >= r.before.grass.L, `잔디 밝기가 옛 한 색 땅 상자 이상 (${r.after.grass.L.toFixed(1)} ≥ ${r.before.grass.L.toFixed(1)})`);
     assert.ok(r.after.grass.S >= r.before.grass.S, `잔디 채도가 옛 땅 상자 이상 — 칙칙하지 않게 (${r.after.grass.S.toFixed(3)} ≥ ${r.before.grass.S.toFixed(3)})`);
-    step(`지면(layer.ground): 삼각형 ${r.tris.toLocaleString()} ≤ ${r.max.toLocaleString()} · draw call ${r.after.codeOnly.calls} + 지면 장식 GLB ${r.acc.ids.length}곳(새 게임, 후반 145곳 · 1 단계부터 · 들풀 판 · 지면 2차 4종 · 정원 풍경 3차 · 4차 · 5차 · 6차는 밑을 땅에 묻음 · 4차 나무 3종 · 5차 나무 넷 · 6차 키 큰 장식 8종 · 해바라기만 2 m · 다시 지어도 lod 안 쌓임) · 꽃밭 ${r.counts.beds} · 풀숲 ${r.counts.bushes} · 풀포기 ${r.counts.tufts} · 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 편차 ${r.before.grass.sd.toFixed(1)} → ${r.after.grass.sd.toFixed(1)}, 평균 밝기 ${r.before.grass.L.toFixed(0)} → ${r.after.grass.L.toFixed(0)} · 채도 ${r.before.grass.S.toFixed(2)} → ${r.after.grass.S.toFixed(2)}) · 다시 짓기/풀기 · 오류 0`);
+    // 12-14 실제 마을 화면 재검증(휴대폰 가로): 둥근 돌 큰길이 회색이라 옛 큰길(#d8c4a2)보다 어두웠다(화면 197 vs 201, 마을 전체 199.5 vs 203.7) → 큰길도 옛 길보다 밝게 · 잔디는 옛 땅보다 1.5% 이상 밝게
+    assert.ok(r.after.road.L >= r.before.road.L + 4, `큰길 밝기가 옛 큰길 상자보다 밝다 (${r.after.road.L.toFixed(1)} ≥ ${r.before.road.L.toFixed(1)} + 4)`);
+    assert.ok(r.after.grass.L >= r.before.grass.L * 1.015, `잔디 밝기가 옛 땅 상자보다 1.5% 이상 밝다 (${r.after.grass.L.toFixed(1)} ≥ ${(r.before.grass.L * 1.015).toFixed(1)})`);
+    step(`지면(layer.ground): 삼각형 ${r.tris.toLocaleString()} ≤ ${r.max.toLocaleString()} · draw call ${r.after.codeOnly.calls} + 지면 장식 GLB ${r.acc.ids.length}곳(새 게임, 후반 145곳 · 1 단계부터 · 들풀 판 · 지면 2차 4종 · 정원 풍경 3차 · 4차 · 5차 · 6차는 밑을 땅에 묻음 · 4차 나무 3종 · 5차 나무 넷 · 6차 키 큰 장식 8종 · 해바라기만 2 m · 다시 지어도 lod 안 쌓임) · 꽃밭 ${r.counts.beds} · 풀숲 ${r.counts.bushes} · 풀포기 ${r.counts.tufts} · 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 편차 ${r.before.grass.sd.toFixed(1)} → ${r.after.grass.sd.toFixed(1)}, 평균 밝기 ${r.before.grass.L.toFixed(0)} → ${r.after.grass.L.toFixed(0)} · 채도 ${r.before.grass.S.toFixed(2)} → ${r.after.grass.S.toFixed(2)} · 큰길 밝기 ${r.before.road.L.toFixed(0)} → ${r.after.road.L.toFixed(0)}) · 다시 짓기/풀기 · 오류 0`);
   }
   console.log('PASS');
 } catch (e) {
