@@ -1,0 +1,640 @@
+{
+  "revision": "66cb05889c3871b72c1f66dd17996240e9171378",
+  "actual": {
+    "starDelta8h": 2658,
+    "staleReissued": 10,
+    "naturalVisits": [
+      47,
+      100,
+      121
+    ],
+    "repeat90": {
+      "gold": 4500,
+      "gems": 30,
+      "duplicateVisits": 87
+    },
+    "unverifiedNative": 10,
+    "dayReplay": 50,
+    "concurrentCount": 4
+  },
+  "costs": [
+    {
+      "id": "milk",
+      "cost": 150,
+      "spend": 150,
+      "rate": 1,
+      "delta": 574,
+      "intervals": 0.26
+    },
+    {
+      "id": "calico",
+      "cost": 400,
+      "spend": 550,
+      "rate": 1.2,
+      "delta": 717,
+      "intervals": 0.56
+    },
+    {
+      "id": "choco",
+      "cost": 900,
+      "spend": 1450,
+      "rate": 1.45,
+      "delta": 861,
+      "intervals": 1.05
+    },
+    {
+      "id": "latte",
+      "cost": 1500,
+      "spend": 4150,
+      "rate": 2.625,
+      "delta": 645,
+      "intervals": 2.33
+    },
+    {
+      "id": "mocha",
+      "cost": 4000,
+      "spend": 8150,
+      "rate": 2.85,
+      "delta": 861,
+      "intervals": 4.65
+    },
+    {
+      "id": "berry",
+      "cost": 9000,
+      "spend": 23150,
+      "rate": 4.2,
+      "delta": 1317,
+      "intervals": 6.83
+    },
+    {
+      "id": "mint",
+      "cost": 20000,
+      "spend": 68150,
+      "rate": 5.5,
+      "delta": 1898,
+      "intervals": 10.54
+    }
+  ],
+  "results": {
+    "liveOnly": {
+      "plan": {
+        "hours": 0
+      },
+      "timeline": {
+        "milk": 3,
+        "calico": 7,
+        "choco": 16,
+        "shop2": 25,
+        "latte": 33,
+        "mocha": 52,
+        "shop3": 78,
+        "star": 78
+      },
+      "d30": {
+        "day": 30,
+        "gold": 1026,
+        "gems": 780,
+        "auto": 3676,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 2650,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1976,
+        "gems": 1550,
+        "auto": 10126,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 8150,
+        "gemsSpent": 0
+      },
+      "d90": {
+        "day": 90,
+        "gold": 4518,
+        "gems": 1440,
+        "auto": 18668,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 14150,
+        "gemsSpent": 900
+      }
+    },
+    "short": {
+      "plan": {
+        "hours": 1
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 4,
+        "shop2": 5,
+        "latte": 6,
+        "mocha": 9,
+        "shop3": 13,
+        "berry": 18,
+        "shop4": 29,
+        "star": 35,
+        "mint": 36
+      },
+      "d30": {
+        "day": 30,
+        "gold": 4131,
+        "gems": 780,
+        "auto": 52281,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 48150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 86347,
+        "gems": 650,
+        "auto": 154497,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 192676,
+        "gems": 1440,
+        "auto": 260826,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "normal": {
+      "plan": {},
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8,
+        "star": 35
+      },
+      "d30": {
+        "day": 30,
+        "gold": 415192,
+        "gems": 780,
+        "auto": 483342,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1038149,
+        "gems": 650,
+        "auto": 1106299,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1674360,
+        "gems": 1440,
+        "auto": 1742510,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "long": {
+      "plan": {
+        "hours": 24
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8,
+        "star": 35
+      },
+      "d30": {
+        "day": 30,
+        "gold": 415192,
+        "gems": 780,
+        "auto": 483342,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1038149,
+        "gems": 650,
+        "auto": 1106299,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1674360,
+        "gems": 1440,
+        "auto": 1742510,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "decor": {
+      "plan": {
+        "decorate": true
+      },
+      "timeline": {
+        "plant1": 1,
+        "croissant": 2,
+        "melon_pan": 2,
+        "plant2": 2,
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 3,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 6,
+        "mint": 7,
+        "star": 35
+      },
+      "d30": {
+        "day": 30,
+        "gold": 637297,
+        "gems": 780,
+        "auto": 706447,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 69150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1544326,
+        "gems": 650,
+        "auto": 1613476,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 69150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 2470654,
+        "gems": 1440,
+        "auto": 2539804,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 69150,
+        "gemsSpent": 900
+      }
+    },
+    "light": {
+      "plan": {
+        "ads": "light"
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8,
+        "star": 35
+      },
+      "d30": {
+        "day": 30,
+        "gold": 427192,
+        "gems": 810,
+        "auto": 483342,
+        "adGold": 12000,
+        "adGems": 30,
+        "free": 780,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1065401,
+        "gems": 710,
+        "auto": 1106299,
+        "adGold": 27252,
+        "adGems": 60,
+        "free": 1550,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1717122,
+        "gems": 1530,
+        "auto": 1742510,
+        "adGold": 42762,
+        "adGems": 90,
+        "free": 2340,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "full": {
+      "plan": {
+        "ads": "full"
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 2,
+        "mocha": 3,
+        "shop3": 3,
+        "berry": 4,
+        "shop4": 5,
+        "mint": 5,
+        "star": 17
+      },
+      "d30": {
+        "day": 30,
+        "gold": 988917,
+        "gems": 750,
+        "auto": 535016,
+        "adGold": 522051,
+        "adGems": 870,
+        "free": 780,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d60": {
+        "day": 60,
+        "gold": 2246037,
+        "gems": 2420,
+        "auto": 1171226,
+        "adGold": 1142961,
+        "adGems": 1770,
+        "free": 1550,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 3503158,
+        "gems": 4110,
+        "auto": 1807437,
+        "adGold": 1763871,
+        "adGems": 2670,
+        "free": 2340,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "noEvents": {
+      "plan": {
+        "events": false
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8
+      },
+      "d30": {
+        "day": 30,
+        "gold": 415192,
+        "gems": 0,
+        "auto": 483342,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 0,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 971880,
+        "gems": 0,
+        "auto": 1040030,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 0,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1528568,
+        "gems": 0,
+        "auto": 1596718,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 0,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      }
+    },
+    "gemFirst": {
+      "plan": {
+        "helperGems": true
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 6,
+        "mocha": 14,
+        "shop3": 14,
+        "berry": 25,
+        "shop4": 25,
+        "mint": 42,
+        "star": 76
+      },
+      "d30": {
+        "day": 30,
+        "gold": 282546,
+        "gems": 160,
+        "auto": 316196,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 780,
+        "goldSpent": 33650,
+        "gemsSpent": 620
+      },
+      "d60": {
+        "day": 60,
+        "gold": 816511,
+        "gems": 480,
+        "auto": 850161,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1550,
+        "goldSpent": 33650,
+        "gemsSpent": 1070
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1410310,
+        "gems": 370,
+        "auto": 1443960,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2340,
+        "goldSpent": 33650,
+        "gemsSpent": 1970
+      }
+    },
+    "dex": {
+      "plan": {
+        "dexDay": 10
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8,
+        "star": 34
+      },
+      "d30": {
+        "day": 30,
+        "gold": 415192,
+        "gems": 820,
+        "auto": 483342,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 820,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1040799,
+        "gems": 690,
+        "auto": 1108949,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1590,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1677010,
+        "gems": 1480,
+        "auto": 1745160,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2380,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    },
+    "bonus": {
+      "plan": {
+        "dexDay": 10,
+        "completion": 40
+      },
+      "timeline": {
+        "milk": 2,
+        "calico": 2,
+        "choco": 2,
+        "shop2": 2,
+        "latte": 3,
+        "mocha": 3,
+        "shop3": 4,
+        "berry": 5,
+        "shop4": 7,
+        "mint": 8,
+        "star": 33
+      },
+      "d30": {
+        "day": 30,
+        "gold": 415192,
+        "gems": 860,
+        "auto": 483342,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 860,
+        "goldSpent": 68150,
+        "gemsSpent": 0
+      },
+      "d60": {
+        "day": 60,
+        "gold": 1043450,
+        "gems": 730,
+        "auto": 1111600,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 1630,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      },
+      "d90": {
+        "day": 90,
+        "gold": 1679661,
+        "gems": 1520,
+        "auto": 1747811,
+        "adGold": 0,
+        "adGems": 0,
+        "free": 2420,
+        "goldSpent": 68150,
+        "gemsSpent": 900
+      }
+    }
+  }
+}
