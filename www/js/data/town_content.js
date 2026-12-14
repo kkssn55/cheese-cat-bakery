@@ -353,6 +353,18 @@ export const TOWN_GROUND_GLB = {
   // 13:50 대기열 flower_cart_patch.glb = 네 바퀴 꽃 짐수레(풀밭 원판). 가게 구역 '꽃수레'(shops_flower_cart — 포장 바닥 · 1.7 × 0.9 상자 · 재생성본 rev 2 검수 대기) 슬롯과는
   // 받침 · 비율이 달라 따로 지면 장식으로. 외바퀴 꽃 수레 둘(farm_flower_barrow · ground_wheelbarrow)과는 8 m 넘게 띄움
   ground_flower_wagon:     { name: '꽃 짐수레', foot: [1.0, 1.0], h: 0.71, sink: 0.08, minLevel: 1 },
+  // 정원 풍경 7차(12-14 정기 체크 14:29 · 14:38 대기열 — Drive 05:29 · 05:38 UTC): 풀밭 원판 위 모형 8종, 원판 윗면(높이 지도 아래 분위)까지 묻음.
+  // 구역 사이에 1.5 m 빈 잔디가 거의 없어 키 큰 정자 · 풍차는 앞 장식과 1.9 m(다른 키 큰 장식은 2.5 m)까지 붙여 북쪽 잔디 띠에 — 정자 + 분수는 북동 모퉁이
+  // 정원 한 장면으로, 풍차는 북쪽 띠 가운데 눈표로. 같은 종류 소품(정자 · 풍차 · 분수 · 우체통 · 화분 · 버섯 · 고양이 동상)과는 8 m · 같은 종류끼리 10 m 넘게.
+  // 버섯 고리는 5차 빨간 버섯 숲(큰 버섯 덩어리) · 공원 버섯 의자(큰 버섯 셋)와 달리 작은 버섯이 원을 그리는 모양이라 중복 아님 — 따로 받음
+  ground_windmill:         { name: '작은 풍차', foot: [1.2, 1.2], h: 1.01, sink: 0.12, tree: true, minLevel: 1 },
+  ground_mushroom_ring:    { name: '버섯 고리', foot: [1.2, 1.19], h: 0.52, sink: 0.092, minLevel: 1 },
+  ground_cat_statue:       { name: '풀밭 고양이 조각', foot: [1.0, 0.99], h: 0.74, sink: 0.091, tree: true, minLevel: 1 },
+  ground_garden_fountain:  { name: '이층 정원 분수', foot: [1.2, 1.19], h: 0.7, sink: 0.08, minLevel: 1 },
+  ground_gazebo:           { name: '빨간 지붕 정자', foot: [1.5, 1.49], h: 1.13, sink: 0.113, tree: true, minLevel: 1 },
+  ground_mailbox:          { name: '우체통 기둥', foot: [0.99, 1.0], h: 0.62, sink: 0.077, minLevel: 1 },
+  ground_herb_garden:      { name: '허브 상자 텃밭', foot: [1.19, 1.2], h: 0.59, sink: 0.094, minLevel: 1 },
+  ground_clothesline:      { name: '빨랫줄', foot: [1.3, 1.28], h: 0.72, sink: 0.133, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
