@@ -160,7 +160,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
 
   const addRot = (node, x, y, z) => { if (node) node.quaternion.multiply(qTmp.setFromEuler(eTmp.set(x, y, z))); };
 
-  function frame(dt) {
+  function frame(dt, draw = true) {
     st.t += dt;
     const t = st.t;
     const petting = t - st.lastPet < 0.3 && !!st.zone;
@@ -228,7 +228,8 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     rig.root.position.x = Math.sin(t * 58) * 0.005 * st.purr; // 골골 떨림
     shadow.scale.set(1 - hop * 0.2, 0.62 * (1 - hop * 0.2), 1);
 
-    renderer.render(scene, camera);
+    if (draw) renderer.render(scene, camera);
+    else scene.updateMatrixWorld(); // 그리지 않아도 뼈 · 꾸미기 자리는 그린 것과 같게 (render 가 하던 일)
   }
 
   let last = performance.now(), raf = 0;
@@ -317,8 +318,9 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
       return { visible: n ? seen / n : 0, n, fit: accGroup.userData.fit || null };
     },
     get purr() { return st.purr; },
-    /** 테스트/사진용: dt 초만큼 직접 진행 */
-    step(dt = 1 / 60) { frame(dt); },
+    /** 테스트/사진용: dt 초만큼 직접 진행. draw=false 면 그리지 않고 자세만 진행한다 — 테스트가 수백 걸음을 한 번에 돌릴 때
+     *  소프트웨어 GL(CI)에 그리기가 쌓여 다음 조작이 수십 초 막히지 않게 (그려진 픽셀을 재는 검사는 draw 를 그대로 둔다) */
+    step(dt = 1 / 60, draw = true) { frame(dt, draw); },
     dispose() {
       st.running = false;
       cancelAnimationFrame(raf);

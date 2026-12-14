@@ -54,7 +54,7 @@ async function open(files) {
   return { p, errors, warns };
 }
 async function pick(p, coat) {
-  await p.dispatchEvent(`[data-coat=${coat}]`, 'pointerdown');
+  await p.dispatchEvent(`button[data-coat=${coat}]`, 'pointerdown'); // 무대(.cat-stage)에도 data-coat 가 있어 버튼으로 좁힌다
   await p.waitForFunction((c) => { const s = document.querySelector('.cat-stage'); return s.dataset.coat === c && s.dataset.mode; }, coat, { timeout: 30000 });
   return p.evaluate(() => {
     const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), r = cv.getBoundingClientRect();
@@ -224,6 +224,8 @@ try {
 
   // 6) 안경 고정(사용자 피드백: 안경이 얼굴에서 따로 놀았다). 털색 5 에 안경을 씌우고 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안
   //    렌즈 가운데 ↔ 쉴 때 가장 가까웠던 얼굴 겉면 정점(뼈를 따라 움직인 자리)의 차이가 렌즈 반지름의 5% 안
+  //    자리만 재므로 걸음마다 그리지 않는다(step(dt, false)): 수백 장을 한 번에 그리면 CI 의 소프트웨어 GL 에 쌓여
+  //    다음 털색 버튼 탭이 30초를 넘겨 멈췄다(12-14 e5402ab CI). 뼈 · 렌즈 자리는 그린 것과 같다(updateMatrixWorld)
   {
     const { p, errors, warns } = await open(null);
     const rows = [];
@@ -232,21 +234,21 @@ try {
       const r = await p.evaluate(() => {
         const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), R = cv.getBoundingClientRect();
         c.setAccessory('glasses'); c.release();
-        for (let i = 0; i < 40; i++) c.step(1 / 30);
+        for (let i = 0; i < 40; i++) c.step(1 / 30, false);
         const r = c.glassesInfo().r, base = c.glassesTrack();
         const heads = [];
         for (let y = 0.12; y < 0.6; y += 0.03) for (let x = 0.25; x < 0.75; x += 0.03) if (c.pet(R.left + R.width * x, R.top + R.height * y) === 'head') heads.push([x, y]);
-        c.release(); for (let i = 0; i < 60; i++) c.step(1 / 30);
+        c.release(); for (let i = 0; i < 60; i++) c.step(1 / 30, false);
         heads.sort((a, b) => a[0] - b[0]);
         const L = heads[0], Rt = heads.at(-1);
         const drift = () => c.glassesTrack().reduce((m, t, i) => Math.max(m, Math.hypot(...t.off.map((v, j) => v - base[i].off[j]))), 0);
         let mx = 0;
-        const run = (n, fn) => { for (let i = 0; i < n; i++) { fn?.(i); c.step(1 / 30); if (i % 3 === 0) mx = Math.max(mx, drift()); } c.release(); for (let i = 0; i < 20; i++) c.step(1 / 30); };
+        const run = (n, fn) => { for (let i = 0; i < n; i++) { fn?.(i); c.step(1 / 30, false); if (i % 3 === 0) mx = Math.max(mx, drift()); } c.release(); for (let i = 0; i < 20; i++) c.step(1 / 30, false); };
         run(45, (i) => c.look(R.left + R.width * (i < 22 ? 0.1 : 0.9), R.top + R.height * (i % 2 ? 0.1 : 0.9)));
         run(45, () => c.pet(R.left + R.width * L[0], R.top + R.height * L[1]));
         run(45, () => c.pet(R.left + R.width * Rt[0], R.top + R.height * Rt[1]));
         c.cheer(); run(40);
-        c.setAccessory(null);
+        c.setAccessory(null); c.step(0); // 마지막 한 장만 그린다
         return { drift: mx / r, found: !!(L && Rt) };
       });
       assert.ok(r.found, `${coat}: 머리 자리를 찾았다`);
