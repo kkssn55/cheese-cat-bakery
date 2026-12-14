@@ -13,10 +13,10 @@
 | 항목 | 플랫폼 제한 | 초안 텍스트 | 길이 확인 |
 | :--- | :--- | :--- | :---: |
 | **앱 이름 (Title)** | Play 30자 / App Store 30자 | `치즈냥 베이커리` | 8자 ✅ |
-| **부제 (App Store Subtitle)** | App Store 30자 | `내 고양이와 꾸미는 3D 교감 힐링 빵집` | 22자 ✅ |
-| **간단한 설명 (Play Short Desc)** | Play 80자 | `주문 압박 없이 매장 꾸미고 아기 치즈냥을 3D로 쓰다듬는 반자동 힐링 고양이 베이커리 경영 시뮬레이션!` | 58자 ✅ |
-| **프로모션 텍스트 (App Store)** | App Store 170자 | `따뜻한 2.5D 반자동 베이커리 꾸미기와 3D 교감 쓰다듬기, 원할 때만 즐기는 3분 주문 미니게임까지! 강제 광고 없이 내 속도대로 나만의 치즈냥을 키워보세요.` | 90자 ✅ |
-| **키워드 (App Store Keywords)** | App Store 100자(쉼표 구분, 공백 없음) | `고양이,베이커리,빵집,경영시뮬,힐링게임,고양이키우기,꾸미기,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임` | 58자 ✅ |
+| **부제 (App Store Subtitle)** | App Store 30자 | `내 고양이와 키우는 3D 교감 힐링 빵집` | 22자 ✅ |
+| **간단한 설명 (Play Short Desc)** | Play 80자 | `귀여운 아기 치즈냥을 3D로 쓰다듬고 알바생과 함께 느긋하게 키우는 가로형 힐링 고양이 베이커리 타이쿤!` | 58자 ✅ |
+| **프로모션 텍스트 (App Store)** | App Store 170자 | `따뜻한 2.5D 반자동 베이커리 꾸미기와 3D 교감 쓰다듬기, 원할 때만 즐기는 1분 오븐 러시 미니게임까지! 강제 광고 없이 내 속도대로 나만의 치즈냥을 키워보세요.` | 93자 ✅ |
+| **키워드 (App Store Keywords)** | App Store 100자(쉼표 구분, 공백 없음) | `고양이,타이쿤,베이커리,빵집,힐링게임,고양이키우기,육성,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임` | 56자 ✅ |
 | **카테고리** | Play / App Store | 기본: `게임 > 시뮬레이션` / 보조(App Store): `캐주얼` | 확정 ✅ |
 | **저작권 (Copyright)** | App Store | `© 2026 Studio Ashbell` | 확정 ✅ |
 
@@ -26,27 +26,27 @@
 고소한 빵 냄새와 아기 치즈냥이 반겨주는 나만의 작은 힐링 공간,
 「치즈냥 베이커리」에 오신 것을 환영해요!
 
-■ 주문 압박 없는 차분한 2.5D 반자동 베이커리 & 매장 꾸미기
-복잡한 버튼이나 바쁜 주문 쳐내기 없이, 따뜻한 2.5D 빵집 풍경과 고양이들의 일상을 편안하게 감상하세요.
-매장을 예쁘게 꾸미고 관리할수록 반자동 수익 배율이 커지며, 바쁜 시간에도 최대 8시간까지 오프라인 수익이 차곡차곡 쌓여요.
+■ 메인 장면에 집중하는 차분한 2.5D 반자동 베이커리
+복잡한 버튼 없는 최소 HUD 화면에서 따뜻한 2.5D 빵집 풍경과 귀여운 고양이들의 일상을 편안하게 감상하세요.
+매장을 예쁘게 꾸미고 반자동 수입으로 가게를 키우는 소소한 성취감을 내 속도대로 즐길 수 있어요.
+
+■ 원할 때만 즐기는 선택형 1분(60초) 오븐 러시 미니게임
+손을 움직여 플레이하고 싶을 땐 행동력을 사용해 1분(60초) 오븐 러시 미니게임에 도전해 보세요!
+메인 화면에는 주문 재촉이나 압박이 없고, 원할 때만 60초 동안 갓 구운 빵을 톡톡 꺼내 보너스를 받을 수 있어요.
 
 ■ 3D 교감 탭에서 직접 쓰다듬는 '내 고양이'
 교감/호감도 탭에서는 아기 비율의 사랑스러운 치즈냥을 3D 리깅 모션으로 가까이에서 만날 수 있어요.
 쓰다듬어 주고 반응하며 호감도를 쌓아 나만의 반려 고양이를 키우는 포근한 기분을 느껴보세요.
 
-■ 원할 때만 즐기는 선택형 3분 주문 미니게임
-손을 움직여 플레이하고 싶을 땐 행동력을 사용해 3분 스테이지 미니게임에 도전해 보세요!
-오븐을 클릭해 빵과 재료를 모으고 추가 수익과 이벤트 보상을 챙길 수 있어요.
+■ 알바생 고용 · 가게 확장 · 탑뷰 마을 산책
+바쁜 일상 속에서도 믿음직한 고양이 알바생과 방치 정산으로 느긋하게 빵집을 성장시킬 수 있어요.
+가게 문 밖으로 나가 탑뷰 마을을 드래그해 둘러보고, 이웃 베이커리에 방문해 인테리어를 구경하고 자랑해 보세요.
 
-■ 개성 가득한 고양이 수집 · 알바생 고용 · 가게 확장
-인게임 재화나 유료 재화로 다양한 고양이 친구들을 해금하고 알바생을 고용해 베이커리를 넓혀보세요.
-정기 이벤트와 소소한 미니게임이 베이커리의 매일을 특별하게 만들어 줍니다.
+■ 개성 가득한 고양이 해금 수집 · 이벤트
+다양한 고양이 친구들과 아기자기한 가구·소품을 해금해 컬렉션을 채우고 시즌 이벤트도 가볍게 즐겨보세요.
 
-■ 친구 베이커리 방문 · 인테리어 자랑
-다른 유저의 베이커리에 놀러 가 꾸며진 매장을 구경하고, 정성껏 꾸민 내 빵집도 마음껏 자랑해 보세요.
-
-■ 스트레스 없는 선택형 보상 광고
-갑자기 튀어나오는 강제 광고 없이, 원할 때만 선택해 보상을 받는 깔끔한 플레이 환경을 지향합니다.
+■ 스트레스 없는 선택형 보상 광고만
+갑자기 튀어나오는 강제 전면·배너 광고 없이, 원할 때만 선택해 보상을 받는 깔끔한 플레이 환경을 지향합니다.
 
 [계정 및 데이터 안내]
 - Google / Apple 로그인으로 안전하게 게임 진행 데이터를 연동하고 기기를 변경해도 이어서 플레이할 수 있습니다.
@@ -60,30 +60,30 @@
 | 항목 | 플랫폼 제한 | 초안 텍스트 | 길이 확인 |
 | :--- | :--- | :--- | :---: |
 | **App Name** | 30 chars | `Cheese Cat Bakery` | 17 chars ✅ |
-| **Subtitle (App Store)** | 30 chars | `Cozy Cat Bakery Decor & 3D Pet` | 30 chars ✅ |
-| **Short Description (Play)** | 80 chars | `Relaxed semi-auto cat bakery decor sim, 3D kitten petting & 3-min mini-games!` | 77 chars ✅ |
-| **Promotional Text (App Store)** | 170 chars | `Decorate a calm 2.5D cat bakery with semi-auto earnings, pet your kitten in 3D, and play optional 3-minute oven mini-games—with optional rewarded ads only.` | 155 chars ✅ |
-| **Keywords (App Store)** | 100 chars | `cat,bakery,decor,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,shop,minigame` | 94 chars ✅ |
+| **Subtitle (App Store)** | 30 chars | `Cozy 3D Petting & Cat Tycoon` | 28 chars ✅ |
+| **Short Description (Play)** | 80 chars | `Run a cozy 2.5D cat bakery & pet your adorable kitten in 3D. Calm idle tycoon!` | 78 chars ✅ |
+| **Promotional Text (App Store)** | 170 chars | `Decorate a calm 2.5D cat bakery, pet your cat in 3D, play the optional 1-min Oven Rush, and visit friends' shops—with optional rewarded ads only.` | 145 chars ✅ |
+| **Keywords (App Store)** | 100 chars | `cat,bakery,tycoon,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,decor,minigame` | 96 chars ✅ |
 
 #### 영어 상세 설명 초안 (Play / App Store 공통)
 
 ```text
 Welcome to Cheese Cat Bakery — a calm, horizontal cozy cat bakery management & decorating sim designed for cat lovers!
 
-• Stress-Free 2.5D Bakery & Cozy Decorating
-No frantic order rush! Enjoy a soothing 2.5D bakery where cute customers bring cozy ambiance. Decorate and manage your shop to grow your semi-auto earnings multiplier, with up to 8 hours of offline income.
+• Calm 2.5D Semi-Auto Bakery, Minimal HUD
+Enjoy a soothing bakery scene without visual clutter or order pressure. Decorate your cozy shop, earn calm semi-automatic income, and watch adorable kittens bustle around.
+
+• Optional 1-Minute (60s) Oven Rush Mini-Game
+Whenever you feel like active play, spend energy to jump into the optional 1-minute Oven Rush mini-game and pop fresh bread straight from the oven!
 
 • Interactive 3D Cat Petting & Bonding
-Switch to the Bonding tab to pet your own baby-proportioned cheese cat in expressive 3D. Build affection, see charming reactions, and feel the warmth of raising your very own cat.
+Switch to the Bonding tab to pet your own cheese cat in expressive rigged 3D. Build affection, see charming reactions, and feel the warmth of raising your very own cat.
 
-• Optional 3-Minute Oven Order Mini-Game
-Want active play? Jump into bite-sized 3-minute stage mini-games—tap the oven, gather fresh breads and ingredients, and earn bonus income whenever you feel like it.
+• Relaxed Idle Progression & Top-View Village Drag
+Hire adorable part-time staff, collect offline earnings, expand your bakery, and drag across the top-view village outside your shop door.
 
-• Collect Cats, Hire Staff & Seasonal Events
-Unlock adorable cat characters using in-game or premium currency, hire part-time helpers, expand your shop, and enjoy cozy events.
-
-• Visit & Showcase Friends' Bakeries
-Visit other players' bakeries for decorating inspiration and proudly showcase your own cozy setup.
+• Collect Cats, Events & Neighbor Visits
+Unlock charming cat characters and decor, join cozy seasonal events, and visit other players' bakeries for inspiration.
 
 • Player-Friendly Ads Only
 No intrusive pop-ups — only optional rewarded ads when you choose to watch them.

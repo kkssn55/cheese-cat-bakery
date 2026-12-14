@@ -153,12 +153,12 @@ npx capacitor-assets generate \
 
 | 순서 | 핵심 장면 (인게임 실제 에셋 · 파스텔 고정 X · 점눈/매끈한 텍스처) | 한국어 헤드카피 예시 | 영어 헤드카피 예시 |
 | :---: | :--- | :--- | :--- |
-| **1** | **2.5D 반자동 오토 베이커리 & 꾸미기** (손님은 분위기 연출만·겹침 0, 최소 HUD) | 압박 없이 꾸미고 키우는 힐링 고양이 빵집 | Decorate & Grow Your Cozy Cat Bakery |
-| **2** | **3D 리깅 교감/호감도 탭** (아기 비율 치즈냥 쓰다듬기 하트 반응) | 3D 교감으로 쓰다듬는 나만의 아기 치즈냥 | Pet & Bond with Your Cat in 3D |
-| **3** | **선택형 3분 주문 미니게임** (오븐 클릭·빵/재료 수집 스테이지) | 원할 때만 즐기는 3분 오븐 주문 미니게임 | Optional 3-Min Oven Order Mini-Game |
-| **4** | **방치 성장 · 매장 꾸미기 배율 & 알바생 고용** (오프라인 8시간 정산) | 꾸밀수록 커지는 반자동 수익과 알바생 관리 | Semi-Auto Earnings & Cozy Shop Decor |
-| **5** | **고양이 캐릭터 수집 해금 & 시즌 이벤트** | 아기 비율 고양이 친구들 수집과 계절 이벤트 | Collect Adorable Cats & Seasonal Events |
-| **6** | **소셜 (친구 베이커리 방문 · 꾸미기 자랑)** | 친구 빵집 놀러 가고 내 인테리어 자랑하기 | Visit Friends & Show Off Your Bakery |
+| **1** | **2.5D 베이커리 메인 장면** (최소 HUD, 오븐·진열대·아기 비율 치즈냥) | 내 손안의 따뜻한 고양이 빵집 | Your Cozy Cat Bakery Awaits |
+| **2** | **3D 리깅 교감/호감도 탭** (쓰다듬기 하트 반응·표정 클로즈업) | 3D 교감으로 쓰다듬는 나만의 치즈냥 | Pet & Bond with Your Cat in 3D |
+| **3** | **캐릭터 수집 & 해금 쇼케이스** (다양한 고양이·베이커리 소품) | 귀여운 아기 비율 고양이 친구들 수집 | Collect Adorable Kitten Bakers |
+| **4** | **방치 운영 (알바생 고용 & 가게 확장)** | 알바생과 함께 느긋하게 키우는 빵집 | Hire Staff & Expand at Your Pace |
+| **5** | **이벤트 & 선택형 1분(60초) 오븐 러시 미니게임** | 원할 때만 즐기는 1분 오븐 러시 | Optional 1-Min Oven Rush & Cozy Events |
+| **6** | **탑뷰 마을 드래그 & 소셜 (이웃 베이커리 방문·전시)** | 마을을 산책하며 이웃 빵집 놀러 가기 | Stroll the Village & Visit Friends' Bakeries |
 
 ---
 

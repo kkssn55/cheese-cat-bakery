@@ -34,6 +34,7 @@ GAME_DESIGN_DOCS = {"3D_PROPS.md", "DESIGN.md", "FIREBASE.md"}
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 SCRIPT_REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = SCRIPT_REPO_ROOT
 DOCS_DIR = SCRIPT_REPO_ROOT / "docs"
 TEMPLATES_DIR = DOCS_DIR / "templates"
 
@@ -236,23 +237,65 @@ def check_cross_doc_consistency(expected_id: str, errors: list[str]) -> None:
 
 
 def check_metadata_limits() -> None:
+    # Verify exact store character limits for our Korean and English drafts
+    meta_txt = (DOCS_DIR / "store-metadata-privacy.md").read_text(encoding="utf-8")
     ko_checks = [
         ("KO Title", "치즈냥 베이커리", 30),
-        ("KO Subtitle", "내 고양이와 꾸미는 3D 교감 힐링 빵집", 30),
-        ("KO Short Desc", "주문 압박 없이 매장 꾸미고 아기 치즈냥을 3D로 쓰다듬는 반자동 힐링 고양이 베이커리 경영 시뮬레이션!", 80),
-        ("KO Promo Text", "따뜻한 2.5D 반자동 베이커리 꾸미기와 3D 교감 쓰다듬기, 원할 때만 즐기는 3분 주문 미니게임까지! 강제 광고 없이 내 속도대로 나만의 치즈냥을 키워보세요.", 170),
-        ("KO Keywords", "고양이,베이커리,빵집,경영시뮬,힐링게임,고양이키우기,꾸미기,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임", 100),
+        ("KO Subtitle", "내 고양이와 키우는 3D 교감 힐링 빵집", 30),
+        ("KO Short Desc", "귀여운 아기 치즈냥을 3D로 쓰다듬고 알바생과 함께 느긋하게 키우는 가로형 힐링 고양이 베이커리 타이쿤!", 80),
+        ("KO Promo Text", "따뜻한 2.5D 반자동 베이커리 꾸미기와 3D 교감 쓰다듬기, 원할 때만 즐기는 1분 오븐 러시 미니게임까지! 강제 광고 없이 내 속도대로 나만의 치즈냥을 키워보세요.", 170),
+        ("KO Keywords", "고양이,타이쿤,베이커리,빵집,힐링게임,고양이키우기,육성,방치형,치즈냥,캣맘,3D교감,인테리어,미니게임", 100),
     ]
     en_checks = [
         ("EN Title", "Cheese Cat Bakery", 30),
-        ("EN Subtitle", "Cozy Cat Bakery Decor & 3D Pet", 30),
-        ("EN Short Desc", "Relaxed semi-auto cat bakery decor sim, 3D kitten petting & 3-min mini-games!", 80),
-        ("EN Promo Text", "Decorate a calm 2.5D cat bakery with semi-auto earnings, pet your kitten in 3D, and play optional 3-minute oven mini-games—with optional rewarded ads only.", 170),
-        ("EN Keywords", "cat,bakery,decor,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,shop,minigame", 100),
+        ("EN Subtitle", "Cozy 3D Petting & Cat Tycoon", 30),
+        ("EN Short Desc", "Run a cozy 2.5D cat bakery & pet your adorable kitten in 3D. Calm idle tycoon!", 80),
+        ("EN Promo Text", "Decorate a calm 2.5D cat bakery, pet your cat in 3D, play the optional 1-min Oven Rush, and visit friends' shops—with optional rewarded ads only.", 170),
+        ("EN Keywords", "cat,bakery,tycoon,cozy,kitten,petting,3d,idle,healing,cute,simulation,baking,cats,decor,minigame", 100),
     ]
     for label, text, limit in ko_checks + en_checks:
         assert len(text) <= limit, f"{label} exceeds limit ({len(text)} > {limit})"
-    ok("스토어 메타데이터 초안(KO/EN) 글자 수 제한 검증 (10/10 통과)")
+        assert text in meta_txt, f"{label} draft text out of sync with store-metadata-privacy.md"
+    assert "1분(60초) 오븐 러시" in meta_txt and "1-Minute (60s) Oven Rush" in meta_txt
+    ok("스토어 메타데이터 초안(KO/EN · 1분 오븐 러시 반영) 글자 수 제한 검증 (10/10 통과)")
+
+
+def check_oven_rush_1min_correction() -> None:
+    """오븐 러시 3분(180초) 오표기가 활성 문서·코드·상수에 남아 있지 않은지 검증한다.
+    (단, 행동력 자연 회복 '3분에 1' = ENERGY_REGEN_SEC=180 및 구 3분→1분 정정 이력 대조 문서는 허용)"""
+    forbidden_patterns = [
+        re.compile(r"선택형\s*3분"),
+        re.compile(r"3분\s*오븐\s*러시"),
+        re.compile(r"3분\s*주문\s*미니게임"),
+        re.compile(r"3분\s*스테이지"),
+        re.compile(r"3-[Mm]in\s+Oven\s+Rush"),
+        re.compile(r"3分オーブンラッシュ"),
+        re.compile(r"RUSH_DURATION_SEC\s*[:=]\s*180\b"),
+        re.compile(r"RUSH_SEC\s*[:=]\s*180\b"),
+    ]
+    exempt_rel = {
+        "docs/scripts/verify-mobile-setup.py",
+        "docs/pr14-integration-prep/README.md",
+        "docs/pr14-integration-prep/reconciliation.json",
+        "docs/pr14-integration-prep/verify.mjs",
+    }
+    scan_roots = [DOCS_DIR, REPO_ROOT / "www", REPO_ROOT / "tools", REPO_ROOT / "firebase"]
+    for root in scan_roots:
+        if not root.exists():
+            continue
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            if rel in exempt_rel or rel.startswith("www/vendor/") or "node_modules" in rel:
+                continue
+            if path.suffix.lower() not in (".md", ".js", ".mjs", ".json", ".py", ".html", ".css"):
+                continue
+            txt = path.read_text(encoding="utf-8")
+            for pat in forbidden_patterns:
+                m = pat.search(txt)
+                assert m is None, f"Forbidden 3-minute Oven Rush reference '{m.group(0)}' in {rel} (must be 1분 / 60초)"
+    ok("오븐 러시 1분(60초) 정정 가드 검증 (활성 문서·코드·상수 내 3분 러시 표기 0건)")
 
 
 # ── 2. 실제 앱 코드 대상 검증 (capacitor.config.json / www / android / ios 존재 시) ──
@@ -477,6 +520,7 @@ def main() -> int:
     check_cross_doc_consistency(expected_id, errors)
     check_metadata_limits()
     check_app_codebase(target_root, expected_id, args.audit_only, errors)
+    check_oven_rush_1min_correction()
     report_environment_readiness()
 
     if errors:
