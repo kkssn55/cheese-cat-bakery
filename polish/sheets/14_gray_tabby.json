@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "breed": "gray_tabby",
+  "placeholder": true,
+  "size": null,
+  "sheets": {
+    "14": null
+  },
+  "parts": {
+    "tail": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "body": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earL": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earR": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeL": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeR": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawL": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawR": {
+      "sheet": "14",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    }
+  }
+}

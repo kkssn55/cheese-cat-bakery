@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "breed": "maine_coon",
+  "placeholder": true,
+  "size": null,
+  "sheets": {
+    "13": null
+  },
+  "parts": {
+    "tail": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "body": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earL": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "earR": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeL": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "eyeR": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawL": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    },
+    "pawR": {
+      "sheet": "13",
+      "rect": null,
+      "pivot": null,
+      "anchor": null
+    }
+  }
+}
