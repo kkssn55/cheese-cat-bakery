@@ -1,8 +1,8 @@
 # 스토어 등록 및 출시 체크리스트 (Google Play / TestFlight / App Store)
 
-> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **가로형(Landscape) iOS/Android 힐링 고양이 타이쿤 앱**
+> **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **가로형(Landscape) iOS/Android 힐링 고양이 베이커리 경영 시뮬레이션 앱**
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **작성 기준**: 2026년 12월 기준 최신 정책 반영 *(※ 실제 스토어 제출/외부 제출/결제는 수행하지 않으며, 제출 전 완료 가능한 모든 준비·점검 체크리스트입니다.)*
+> **작성 기준**: 2026-12-13 확정 방향(반자동 오토 돈벌이 + 매장 꾸미기/관리 배율 + 선택형 3분 주문 미니게임 분리) 및 최신 스토어 정책 반영 *(※ 실제 스토어 제출/결제/구독 변경은 수행하지 않습니다.)*
 > **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) · [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) · [아이콘/스플래시 규격](./icon-splash-spec.md)
 
 ---
@@ -14,27 +14,28 @@
 - [ ] **Apple Developer Program** 가입 완료 (연 \$99, 법인 계정은 D-U-N-S 번호 필요)
 - [ ] **공식 지원 이메일** 준비 (스토어 공개용 전용 메일 권장)
 - [ ] **개인정보처리방침(Privacy Policy) URL** 호스팅 완료 (HTTPS, 로그인 불필요) — 초안 완성: [store-metadata-privacy.md §4](./store-metadata-privacy.md)
-- [ ] **계정 삭제 안내(Account Deletion) URL** 호스팅 완료 (Google Play Data Safety 필수 — 로그인/계정 생성 기능 존재 시)
+- [ ] **계정 삭제 안내(Account Deletion) URL** 호스팅 완료 (Google Play Data Safety 필수 — 초안 완성: [release-remediation-specs.md §2.4](./release-remediation-specs.md))
 - [ ] **고객 지원(Support) URL** 준비 (App Store 필수)
 
 ### 0.2 식별자 · 메타데이터 · BM 사전 점검
-- [x] **Package Name / Bundle ID 확정**: `com.studioashbell.cheesecatbakery` *(등록 후 변경 불가)*
+- [x] **Package Name / Bundle ID 확정**: `com.studioashbell.cheesecatbakery` *(전 구간 통일 완료)*
 - [x] **개발사 / 저작권 표기 통일**: `Studio Ashbell` (`© 2026 Studio Ashbell`)
 - [x] **스토어 메타데이터 초안(KO/EN) 작성 및 글자 수 검증 완료**: [store-metadata-privacy.md §1](./store-metadata-privacy.md)
 - [x] **데이터 보안 / 앱 개인정보 매핑 및 권한 매트릭스 정리 완료**: [store-metadata-privacy.md §2~3](./store-metadata-privacy.md)
 - [ ] **버전 번호 동기화**: Android(`versionName` / `versionCode`) 및 iOS(`Version` / `Build`) 일치 확인
-- [ ] **인앱결제(IAP) 상품 ID 확정**: 캐릭터/유료 재화 상품 ID, 가격 티어, 확정형/확률형 여부 확인 *(확률형 포함 시 한국 게임산업법 확률 공개 의무 적용)*
-- [ ] **선택형 보상광고(AdMob) 정책 확인**: 강제 전면/배너 광고 없이 선택형 보상광고만 호출되며, 테스트 단계에서는 테스트 광고 ID만 사용
-- [ ] **저작권 및 리소스 검증**: 폰트(상업적 라이선스), BGM/효과음, 2.5D/3D 에셋 저작권 확인
+- [ ] **인앱결제(IAP) 상품 ID 확정**: 확정형 8종(캐릭터/의상/꾸미기 테마/냥패스/광고 제거/젤리, 뽑기 없음) 상품 ID · 가격 단일화([release-remediation-specs.md §3](./release-remediation-specs.md))
+- [ ] **선택형 보상광고(AdMob) 정책 확인**: 강제 전면/배너 광고 없이 선택형 보상광고만 호출되며, 테스트 단계에서는 공식 테스트 광고 ID만 사용
+- [ ] **저작권 및 리소스 검증**: 폰트(OFL `Jua-Regular.ttf`), BGM/효과음, 2.5D/3D 에셋 저작권 및 스타일 기준(아이콘만 파스텔, 점눈/작은 동공, 매끈한 텍스처, 쇠맛/AI티 금지) 확인
 
-### 0.3 실기기 통합 QA 사전 점검 (가로형 + 2.5D/3D + Firebase + BM)
+### 0.3 실기기 통합 QA 사전 점검 (가로형 + 반자동/3분 미니게임 + 3D 교감 + Firebase + BM)
 - [ ] **가로형 고정 & Safe Area**: 양방향 가로 회전(`sensorLandscape` / `LandscapeLeft·Right`) 정상, Dynamic Island/펀치홀 좌·우 여백에 최소 HUD가 가리지 않음
-- [ ] **2.5D 메인 & 3D 리깅 교감 탭**: 쓰다듬기 터치 반응, 프레임 안정성, 15분 이상 플레이 시 발열/WebGL 메모리 누수 없음
-- [ ] **방치 & 서버 최소 데이터 동기화**: 알바생 고용·가게 확장·행동력 회복·오프라인 경과 정산 및 서버 저장/복원 정상
+- [ ] **2.5D 메인 반자동 & 꾸미기**: 초기 8초당 1코인·레벨/꾸미기 배율 정상, 분위기 연출 손님 겹침 0(메인 주문 압박 없음), 오프라인 정산 8시간 상한 일치
+- [ ] **선택형 3분 주문 미니게임**: 오븐 클릭·빵/재료 수집 스테이지 정상 동작 및 수익 반영
+- [ ] **3D 리깅 교감 탭**: 쓰다듬기 터치 반응, 프레임 안정성, 15분 이상 플레이 시 발열/WebGL 메모리 누수 없음(반려 Tripo GLB 미사용)
 - [ ] **Firebase Google / Apple 로그인 & 계정 삭제**: 로그인 유도 UX, 기기 간 연동, 설정 내 **[계정 탈퇴]** 정상 동작
-- [ ] **선택형 보상광고 & IAP**: 보상광고 시청 완료 시 정확한 보상 지급(중단 시 미지급), IAP Sandbox 구매 & **[구매 복원]** 정상
-- [ ] **소셜(베이커리 방문·자랑·경쟁) & 이벤트/미니게임**: 타 유저 베이커리 로딩, 랭킹/방문 반영, 네트워크 일시 단절 시 안전한 에러 처리
-- [ ] **운영자 가시성 & 비정상 플레이 감지**: Crashlytics 크래시 수집, 핵심 운영 지표 및 시계 조작/재화 이상치 탐지 로그 수신 확인
+- [ ] **선택형 보상광고 & IAP**: 보상광고 시청 완료 시 정확한 보상 지급(중단/실패 시 미지급), IAP Sandbox 구매 & **[구매 복원]** 정상
+- [ ] **소셜(베이커리 방문·자랑) & 이벤트**: 타 유저 꾸미기 베이커리 로딩, 네트워크 일시 단절 시 안전한 에러 처리
+- [ ] **운영자 가시성 & 비정상 플레이 감지**: `detect.js`(8초/1코인·8시간 상한·3분 미니게임 기준 보정) 및 오류 급증 알림 수신 확인
 - [ ] **디버그 요소 제거**: `webContentsDebuggingEnabled: false`, 치트/테스트 메뉴 및 임시 문구 제거
 
 ---
@@ -42,20 +43,20 @@
 ## 1. Google Play Store 페이지 준비 & 출시 체크리스트
 
 ### 1.1 빌드 및 기술 요구사항 (2026년 기준)
-- [ ] **Target API Level**: `targetSdkVersion >= 36` (Android 16) 확인 *(2026년 8월 31일부터 신규/업데이트 필수)*
-- [ ] **가로형 고정 확인**: `AndroidManifest.xml`에 `android:screenOrientation="sensorLandscape"` 및 `hardwareAccelerated="true"` 반영
+- [ ] **Target API Level**: `targetSdkVersion >= 36` (Android 16) 확인 *(현재 CI `targetSdk=37` 충족)*
+- [ ] **가로형 고정 확인**: `AndroidManifest.xml`에 `android:screenOrientation="sensorLandscape"` 반영
 - [ ] **배포 포맷**: **Android App Bundle (`.aab`)** 릴리즈 빌드
-- [ ] **서명 설정**: **Play App Signing** 활성화 + 업로드 키스토어(`.jks`) 안전 백업 + Firebase Console에 Play App Signing SHA-1/SHA-256 지문 등록 *(Google Sign-In 필수!)*
-- [ ] **16 KB 메모리 페이지 크기 호환성**: Firebase/AdMob/Billing 네이티브 `.so` 포함 `.aab`를 Android Studio APK Analyzer로 16 KB 정렬 검증
+- [ ] **서명 설정**: **Play App Signing** 활성화 + 업로드 키스토어(`.jks`) 등록(현재 AAB 미서명) + Firebase Console에 Play App Signing SHA-1/SHA-256 지문 등록 *(Google Sign-In 필수!)*
+- [ ] **16 KB 메모리 페이지 크기 호환성**: 현재 `.so = 0` 자동 충족; AdMob/Billing/소셜 플러그인 추가 후 APK Analyzer로 `.so` 16 KB 정렬 재검증
 
 ### 1.2 Play Console 앱 콘텐츠(App Content) 선언
 - [ ] **개인정보처리방침**: HTTPS URL 등록
-- [ ] **광고(Ads)**: **"예, 앱에 광고가 포함되어 있습니다"** 선택 *(선택형 보상광고 포함 시 필수 — 미선언 시 정책 위반)*
-- [ ] **앱 액세스(App Access)**: 게스트 플레이 또는 심사자용 테스트 계정 정보 입력 (Google 로그인 필요 기능이 있으면 테스트 계정 제공)
-- [ ] **콘텐츠 등급(IARC)**: 설문 완료 → 전체이용가 / 한국 GRAC 연동 등급 확인 (유료 재화·유저 상호작용(방문/경쟁) 항목 정확히 응답)
+- [ ] **광고(Ads)**: **"예, 앱에 광고가 포함되어 있습니다"** 선택 *(선택형 보상광고 포함 시 필수)*
+- [ ] **앱 액세스(App Access)**: 게스트 플레이 또는 심사자용 테스트 계정 정보 입력
+- [ ] **콘텐츠 등급(IARC)**: 설문 완료 → 전체이용가 / 한국 GRAC 연동 등급 확인
 - [ ] **타겟 연령층(Target Audience) — 매우 중요**:
-  - 본 게임은 **20대 여성·캣맘 타깃** 힐링 게임이므로 **`만 13세 이상` (또는 `만 16세/18세 이상`)** 을 선택하세요.
-  - 귀여운 아기 비율 고양이 그래픽 때문에 심사자가 어린이 대상 앱으로 오인할 수 있으므로, 스토어 문구와 스크린샷에서 "어린이/유아용" 표현을 피하고 성인 힐링 타이쿤 톤을 유지합니다.
+  - 본 게임은 **20대 여성·캣맘 타깃** 힐링 경영 시뮬레이션이므로 **`만 13세 이상` (또는 `만 16세/18세 이상`)** 을 선택하세요.
+  - 귀여운 아기 비율 고양이 그래픽 때문에 심사자가 어린이 대상 앱으로 오인할 수 있으므로, 스토어 문구와 스크린샷에서 "어린이/유아용" 표현을 피하고 성인 힐링 경영 시뮬 톤을 유지합니다.
 - [ ] **데이터 보안(Data Safety)**: [store-metadata-privacy.md §3](./store-metadata-privacy.md) 매핑표대로 작성 (Firebase UID, 구매 기록, 게임 진행 최소 데이터, 크래시/성능 로그, 광고 ID + **계정 삭제 URL** 입력)
 - [ ] **뉴스/정부/금융/건강 앱 선언**: 해당 없음 체크
 - [ ] **카테고리 및 태그**: `게임 > 시뮬레이션` (또는 `캐주얼`), 관련 태그 최대 5개
