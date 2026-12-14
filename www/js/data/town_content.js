@@ -70,7 +70,7 @@ export const ZONE_STAGES = {
     { need: 1500, name: '불빛 거리',     props: ['shops_lights', 'shops_pretzel_gate'], hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸리고 상점가 동쪽 끝에 프레첼 아치 문이 서요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
-    { need: 3,  name: '건초 농장',     props: ['farm_hay', 'farm_flour_sacks', 'farm_honey_beehive'], hint: '재료 창고를 3레벨로 올리면 건초 더미가 쌓이고 헛간 옆 길목에 밀가루 포대 더미가 놓이고 농장 앞 길가에 꿀단지 벌통이 생겨요' },
+    { need: 3,  name: '건초 농장',     props: ['farm_hay', 'farm_flour_sacks', 'farm_honey_beehive', 'farm_flower_barrow'], hint: '재료 창고를 3레벨로 올리면 건초 더미가 쌓이고 헛간 옆 길목에 밀가루 포대 더미가 놓이고 농장 앞 길가에 꿀단지 벌통이 생기고 헛간 서쪽 벽 옆에 꽃 손수레가 놓여요' },
     { need: 6,  name: '허수아비 농장', props: ['farm_scarecrow', 'farm_bread_oven', 'farm_pretzel_fence', 'farm_egg_cart'], hint: '재료 창고를 6레벨로 올리면 허수아비가 밭을 지키고 수레 옆에 실외 빵 화덕이 생기고 밀밭 앞에 프레첼 울타리와 달걀 바구니 수레가 놓여요' },
     { need: 10, name: '온실 농장',     props: ['farm_greenhouse', 'farm_cheese_bed', 'farm_croissant_arch', 'farm_cheese_windmill'], hint: '재료 창고를 10레벨로 올리면 딸기 온실과 치즈 조각 화단이 생기고 헛간 앞마당에 크루아상 아치가 서고 농장 안쪽에 치즈 바퀴 풍차가 서요' }] },
   station: { metric: 'helpers', stages: [
@@ -85,7 +85,7 @@ export const ZONE_STAGES = {
     { need: 15, name: '시소 공원',     props: ['park_seesaw', 'park_cat_statue', 'park_croissant_swing', 'park_paw_bridge', 'park_cinnamon_lookout', 'park_waffle_wheel', 'park_lemon_boat', 'park_picnic_set'], hint: '놀이를 15번 하면 시소와 고양이 동상이 놓이고 크로와상 그네가 걸리고 연못 끝에 발바닥 징검다리 다리가 놓이고 연못 서쪽에 레몬 타르트 배가 뜨고 공원 남동쪽 끝에 시나몬 롤 전망대가 서고 공원 서쪽에 와플 대관람차가 서고 연못 남동쪽 잔디에 피크닉 돗자리가 펼쳐져요' }] },
   homes:   { metric: 'pets', stages: [
     { need: 0, name: '이웃 마을' },
-    { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes', 'homes_post_sign', 'homes_cheese_lamp', 'homes_muffin_mailbox', 'homes_cookie_clock', 'homes_cupcake_balloon'], hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생기고 골목 앞 집에 고양이 귀 우체국 간판이 서고 골목에 치즈 가로등이 켜지고 골목 입구에 블루베리 머핀 우체통이 놓이고 큰길가 동쪽 끝에 쿠키 시계탑이 서고 서쪽 끝에 컵케이크 열기구가 내려앉아요' },
+    { need: 10,  name: '우체통 골목',  props: ['homes_mailboxes', 'homes_post_sign', 'homes_cheese_lamp', 'homes_muffin_mailbox', 'homes_cookie_clock', 'homes_cupcake_balloon', 'homes_rose_arch'], hint: '우리 고양이를 10번 쓰다듬으면 이웃 우체통이 생기고 골목 앞 집에 고양이 귀 우체국 간판이 서고 골목에 치즈 가로등이 켜지고 골목 입구에 블루베리 머핀 우체통이 놓이고 큰길가 동쪽 끝에 쿠키 시계탑이 서고 서쪽 끝에 컵케이크 열기구가 내려앉고 그 앞에 장미 아치가 서요' },
     { need: 50,  name: '텃밭 골목',    props: ['homes_garden', 'homes_cat_well', 'homes_flower_arch', 'homes_teapot_gazebo', 'homes_croissant_stop', 'homes_honey_house', 'homes_picket_fence'], hint: '우리 고양이를 50번 쓰다듬으면 이웃 텃밭과 그 건너편에 고양이 우물이 생기고 골목 끝 정원에 꽃 아치가 서고 골목 남쪽 끝에 찻주전자 정자가 생기고 큰길가에 크루아상 버스정류장이 서고 찻주전자 정자 뒤편에 꿀단지 오두막이 생기고 쿠키 시계탑 옆에 꽃 핀 흰 울타리가 서요' },
     { need: 150, name: '빨랫줄 골목',  props: ['homes_clothesline', 'homes_cat_gate', 'homes_butter_gazebo', 'homes_cupcake_topiary', 'homes_milk_tower', 'homes_gingerbread_windmill', 'homes_shortcake_cottage'], hint: '우리 고양이를 150번 쓰다듬으면 빨랫줄이 걸리고 큰길 쪽 골목 입구에 고양이 귀 대문이 서고 골목 남쪽 끝에 버터 정자, 동쪽 끝 정원에 컵케이크 토피어리와 딸기 쇼트케이크 오두막이 생기고 골목 서쪽 끝에 우유병 급수탑과 진저브레드 풍차가 서요' }] },
 };
@@ -138,6 +138,7 @@ export const TOWN_PROPS = {
   shops_milk_lamp:    { zone: 'shops',   name: '우유병 가로등',  at: [26.6, -4.3],  rot: 0, mount: 'ground', foot: [0.9, 0.9], h: 2.5 }, // 상점가 1단계(우유 가게와 같은 단계). 잼 가판 · 꽃수레 사이, 전구 줄(z -5.35)과 0.6 띄움 (Tripo 12-14 04:20 반입)
   farm_hay:           { zone: 'farm',    name: '건초 더미',      at: [-24.6, -4.3], rot: 0, mount: 'ground', foot: [2.0, 1.1], h: 1.1 },
   farm_honey_beehive: { zone: 'farm',    name: '꿀단지 벌통', at: [-25.9, -2.8], rot: 0, mount: 'ground', foot: [1.0, 0.97], h: 0.98 }, // 재료 농장 1단계(재료 창고 3, 건초와 같은 단계). 농장 앞 길가 — 나무통 꿀단지 · 흘러내린 꿀 · 꿀 막대 · 받침 위 흰 꽃(붙어 있음, 1차본은 꽃이 떨어져 탈락) (Tripo 재생성본 rev 2, 07:27 대기열 → Drive 22:36 UTC 반입, 1 : 0.97 : 0.98)
+  farm_flower_barrow: { zone: 'farm',    name: '꽃 손수레', at: [-23.5, -8.75], rot: 0, mount: 'ground', foot: [1.0, 1.05], h: 0.47 }, // 농장 1단계(재료 창고 3, 밀가루 포대 · 꿀단지 벌통과 같은 단계). 12-14 정기 체크 11:28 대기열 Tripo wooden_wheelbarrow_flower(5,532 삼각형 · 650,292 B). 밀가루 포대 더미 뒤(북쪽) 헛간 서쪽 벽 옆 — 농장에 1.2 m 빈자리가 없어 1 m(폭 : 깊이 : 높이 = 0.956 : 1 : 0.448), 화면 가림 · 다른 소품 가림 0%
   farm_scarecrow:     { zone: 'farm',    name: '허수아비',       at: [-27.4, -9.1], rot: 0, mount: 'ground', foot: [1.2, 0.4], h: 2.2, inField: true },
   farm_bread_oven:    { zone: 'farm',    name: '실외 빵 화덕',   at: [-22.5, -4.8], rot: 0, mount: 'ground', foot: [1.4, 1.2], h: 1.8 }, // 재료 수레가 서는 곳(농장 끝) 뒤, 수레가 돌아도 닿지 않는 자리
   farm_greenhouse:    { zone: 'farm',    name: '딸기 온실',      at: [-19.8, -5.2], rot: Math.PI / 2, mount: 'ground', foot: [2.6, 1.8], h: 1.7 }, // 수레가 쉬며 도는 자리(농장 끝) 밖
@@ -196,6 +197,7 @@ export const TOWN_PROPS = {
   homes_butter_gazebo: { zone: 'homes', name: '버터 정자', at: [14.3, 18.2], rot: 0, mount: 'ground', foot: [2.0, 1.93], h: 1.78 }, // 이웃 마을 3단계(쓰다듬기 150번, 빨랫줄 · 대문과 같은 단계). 골목 남쪽 끝 서편 — 녹은 버터 지붕 · 버터 덩어리 · 나무 기둥 넷 · 둥근 받침 · 안 작은 탁자. 예약은 공원이었지만 공원은 연못 밖 빈자리가 없어 이웃 마을로(슬롯 이름도 homes_). 2.2 판에서 실물 비율 그대로 2.0 (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 1 : 0.96 : 0.89)
   homes_cupcake_topiary: { zone: 'homes', name: '컵케이크 토피어리', at: [29.0, 11.6], rot: 0, mount: 'ground', foot: [0.61, 0.61], h: 1.0 }, // 이웃 마을 3단계. 골목 동쪽 끝 정원 — 컵케이크 받침 컵 · 잎 크림 · 줄기 · 둥근 잎 공 · 꼭대기 빨간 체리(앞 판은 네온 단색 · 뾰족 조각으로 탈락 → 재재생성본 rev 3) (Tripo 12-14 07:27 대기열 → Drive 22:36 UTC 반입, 0.61 : 0.61 : 1)
   homes_shortcake_cottage: { zone: 'homes', name: '딸기 쇼트케이크 오두막', at: [29.9, 15.2], rot: 0, mount: 'ground', foot: [1.2, 1.18], h: 1.11 }, // 이웃 마을 3단계(쓰다듬기 150번, 컵케이크 토피어리와 같은 단계). 12-14 정기 체크 Tripo strawberry_shortcake_cottage(9,974 삼각형 · 605,344 B). 골목 동쪽 끝 정원 — 빨랫줄(29.4, 13.6) 남쪽 · 꽃 아치(29.1, 18.1) 북쪽 사이 빈 잔디. 실물 비율 1 × 0.92 × 0.99 그대로, 화면 가림 0 · 이 자리에 서서 가리는 소품 0
+  homes_rose_arch:    { zone: 'homes',   name: '장미 아치', at: [7.75, 10.75], rot: 0, mount: 'ground', foot: [1.1, 1.06], h: 1.1 }, // 이웃 마을 1단계(쓰다듬기 10번, 컵케이크 열기구와 같은 단계). 12-14 정기 체크 대기열 Tripo rose_flower_arch(5,676 삼각형 · 562,384 B). 골목 서쪽 끝 컵케이크 열기구 앞(남쪽 · 카메라 쪽) — 이웃 마을에 1.2 m 빈자리가 없어 1.1 m(폭 : 깊이 : 높이 = 0.995 : 0.956 : 1). 2단계 정원 꽃 아치(흰 꽃 · 29.1, 18.1)와는 골목 반대쪽 끝이고 모양 · 색이 달라 겹치지 않음. 화면 가림 · 다른 소품 가림 0%
   homes_picket_fence: { zone: 'homes',   name: '꽃 핀 흰 울타리', at: [28.25, 10.25], rot: 0, mount: 'ground', foot: [1.3, 0.56], h: 0.8 }, // 이웃 마을 2단계(쓰다듬기 50번, 텃밭 · 고양이 우물과 같은 단계). 12-14 정기 체크 지면 2차 Tripo white_picket_fence_flower_segment(5,678 삼각형 · 688,676 B). 큰길가 쿠키 시계탑(29.9, 8.4) 남쪽 · 컵케이크 토피어리(29.0, 11.6) 북쪽 사이 잔디, 앞(+z, 꽃 핀 쪽)이 카메라를 봄. 실물 비율 1 × 0.61 × 0.42 그대로, 화면 가림 0 · 시계탑 · 토피어리를 가리지 않음
 };
 
@@ -280,6 +282,16 @@ export const TOWN_GROUND_GLB = {
   ground_grass_tuft:     { name: '풀 덤불 풀밭',  foot: [1.2, 1.2],  h: 0.42, sink: 0.12, minLevel: 1 },
   ground_stepping_stone: { name: '징검돌 판',     foot: [1.6, 1.6],  h: 0.21, tilt: [-Math.PI / 2, 0, 0], sink: 0.13, minLevel: 1 },
   ground_dirt_path:      { name: '흙길 조각',     foot: [1.8, 1.77], h: 0.94, tilt: [-1.3858, 0, 0], sink: 0.77, minLevel: 1 },
+  // 정원 풍경 3차(12-14 정기 체크 대기열 3건 — Drive 02:02 · 02:18 · 02:36 UTC): 구역 안은 소품이 꽉 차(1.2 m 빈자리 0 — 공원 · 이웃 마을 · 농장 · 상점가),
+  // 낮은 정원 풍경 7종은 구역 사이 잔디에 지면 장식으로 깐다. 모두 서 있는 모델(눕히지 않음) · 풀밭 받침 둘레(크기 1 기준 높이 0.05~0.16)를 땅에 묻는다.
+  // 화면 높이(h − sink)는 지면 장식 상한(GROUND_DECOR_MAX_H 0.65) 안. 자리마다 가게 단계(GROUND_ACCENTS 6번째 값)부터 깔려 가게가 클수록 마을 풍경이 늘어난다
+  ground_wooden_fence:   { name: '나무 울타리',   foot: [1.3, 1.3],  h: 0.64, sink: 0.09, minLevel: 1 },
+  ground_lily_pond:      { name: '연잎 작은 연못', foot: [1.6, 1.59], h: 0.51, sink: 0.1, minLevel: 1 },
+  ground_hill_mound:     { name: '풀 언덕',       foot: [1.8, 1.81], h: 0.67, sink: 0.15, minLevel: 1 },
+  ground_wooden_bridge:  { name: '개울 나무다리', foot: [1.7, 1.27], h: 0.61, sink: 0.08, minLevel: 1 },
+  ground_lavender:       { name: '라벤더 꽃밭',   foot: [1.3, 1.28], h: 0.52, sink: 0.09, minLevel: 1 },
+  ground_bird_bath:      { name: '새 물그릇 돌대', foot: [1.0, 0.99], h: 0.61, sink: 0.05, minLevel: 1 },
+  ground_stone_lantern:  { name: '돌 석등',       foot: [1.0, 0.94], h: 0.64, sink: 0.045, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

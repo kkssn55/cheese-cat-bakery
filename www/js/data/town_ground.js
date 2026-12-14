@@ -161,6 +161,13 @@ export const GROUND_ACCENTS = [
   ['ground_dirt_path', -24.5, 19, 0, 0.85], ['ground_dirt_path', -16.75, -14.25, 0, 1], ['ground_dirt_path', 8.5, -16, 0, 0.85],
   ['ground_clover', 3.25, -0.5, 0, 0.85], ['ground_clover', 21, 0, 0, 0.85], ['ground_clover', -16.75, -10.75, 0, 0.85],
   ['ground_grass_tuft', -2, -1.25, 0, 0.85], ['ground_grass_tuft', -5.75, 5.75, 0, 0.85], ['ground_grass_tuft', 0.25, 11.5, 0, 0.85],
+  // 정원 풍경 3차(12-14 정기 체크 대기열 3건): 나무 울타리 · 연잎 작은 연못 · 풀 언덕 · 개울 나무다리 · 라벤더 꽃밭 · 새 물그릇 돌대 · 돌 석등 16곳 — 위 26곳 · 새 소품(장미 아치 · 꽃 손수레)까지 피해
+  // 같은 규칙으로(화면 가림 0 · 소품을 가리지 않음). 6번째 값 = 가게 단계: 1단계 3곳 → 2단계 +4 → 3단계 +4 → 4단계 +3 → 5단계 +2(공원 안 2곳은 공원이 열려야)
+  ['ground_stone_lantern', 5.5, 0.25, 1.57, 0.85, 1], ['ground_lavender', -15.75, -4, 1.57, 0.85, 1], ['ground_hill_mound', -0.75, -18.75, 0, 0.85, 1],
+  ['ground_stone_lantern', 14.5, 0.25, 1.57, 0.85, 2], ['ground_lavender', 18.75, -1.5, 1.57, 0.85, 2], ['ground_bird_bath', 6.25, -4.25, 0, 0.85, 2], ['ground_wooden_fence', 4.75, -16.25, 0, 0.85, 2],
+  ['ground_lily_pond', -22.5, 17, 0, 1, 3], ['ground_hill_mound', 13, -15.75, 0, 0.85, 3], ['ground_lavender', -20, 5.75, 0, 0.85, 3], ['ground_wooden_fence', -29.75, 16.25, 0, 0.85, 3],
+  ['ground_lily_pond', -5.5, 20.5, 0, 0.85, 4], ['ground_hill_mound', 19.75, -14, 0, 0.85, 4], ['ground_wooden_fence', -13.75, 20.75, 0, 0.85, 4],
+  ['ground_wooden_bridge', -1.25, 11.5, 0, 0.85, 5], ['ground_bird_bath', -12.5, 9.5, 0, 0.85, 5],
 ];
 
 /** 장식 하나의 상자 [x0, z0, x1, z1, y0, y1] — 돌린 바닥(foot × s)의 마을 좌표 상자, 높이는 땅 위로 보이는 만큼(h − sink) × s */
@@ -170,7 +177,8 @@ export function groundAccentBox([id, x, z, rot = 0, s = 1]) {
   return [x - hw, z - hd, x + hw, z + hd, 0, (d.h - (d.sink || 0)) * s];
 }
 
-/** 지금 깔 장식: 구역 안 자리는 그 구역이 열렸을 때만(성장 연동), 구역 사이 잔디는 늘 */
+/** 지금 깔 장식: 구역 안 자리는 그 구역이 열렸을 때만(성장 연동), 구역 사이 잔디는 늘.
+ *  6번째 값(가게 단계 1~5)이 있는 자리(정원 풍경 3차)는 가게가 그 단계 이상일 때부터 — 가게가 클수록 마을 풍경이 늘어난다 */
 export function groundAccentsShown(S, list = GROUND_ACCENTS) {
-  return list.filter(([, x, z]) => { const zn = zoneAt(ZONE_RECT, x, z); return !zn || zoneOpen(S, zn); });
+  return list.filter(([, x, z, , , lv]) => { const zn = zoneAt(ZONE_RECT, x, z); return (!zn || zoneOpen(S, zn)) && (!lv || (S.shopLv || 1) >= lv); });
 }
