@@ -118,6 +118,9 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
         let res = run(lv.error);
         // 1 단계는 원본의 반 이하가 목표: UV 이음매가 많아 못 줄면(예: 시나몬 롤 전망대 52%) 오차 한도를 두 배로 한 번 더 — 더 작게 나온 쪽을 쓴다
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        // 2 단계(원)도 목표(400)의 두 배를 넘으면 오차 한도를 두 배로 한 번 더(12-14 지면 2차: 소품 77 · 지면 장식 26 이 21:9 전체 보기에 다 들어와 2 단계 합이 예산을 넘음 —
+        // 원 단계는 화면에서 수 픽셀이라 0.12 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
+        if (out.length >= 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         if (!res || !res.length || res.length >= triCount(prev) * 3 * 0.9) { out.push(prev); continue; } // 거의 안 줄면 앞 단계 그대로
         const lg = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(g.attributes)) lg.setAttribute(k, a);

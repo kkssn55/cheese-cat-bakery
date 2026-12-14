@@ -683,6 +683,38 @@ const RECIPES = {
     P.add(P.kitCyl, '#ffd84a', [0, 0.66, -0.015], [0.21, 0.046, 0.21], [Math.PI / 2, 0, 0]);
     P.add(P.kitCone, '#ffd84a', [0.05, 0.93, -0.02], [0.03, 0.08, 0.02], [0, 0, -Math.PI / 2]);
   },
+  // 12-14 정기 체크 지면 2차(Tripo): 버섯 의자 · 돌우물 · 피크닉 돗자리 · 흰 울타리 — GLB 가 없거나 깨지면 그리는 도형, 실물 GLB 자리 상자 안
+  park_mushroom_stools: (P) => { // 빨간 버섯 의자 셋: 풀밭 받침 + 흰 줄기 + 빨간 갓 · 흰 점 — 1.0 × 0.93 · 0.6 안
+    P.add(P.kitCyl, '#8fcf6a', [0, 0.02, 0], [0.46, 0.04, 0.44]);
+    for (const [x, z, h, r] of [[-0.22, -0.12, 0.42, 0.24], [0.24, -0.15, 0.32, 0.2], [0.02, 0.24, 0.22, 0.16]]) {
+      P.post(x, z, h, '#f6efe2', r * 0.38, 0.04);
+      P.add(P.kitBall, '#e8443a', [x, h + 0.04, z], [r, r * 0.58, r]);
+      for (const [u, v] of [[-0.4, 0.2], [0.35, 0.3], [0, -0.45]]) P.ball(x + u * r, h + 0.04 + r * 0.42, z + v * r, r * 0.16, '#fff8ee');
+    }
+  },
+  park_stone_well: (P) => { // 꽃 두른 돌우물: 풀밭 받침 · 둘레 꽃 + 회색 돌 우물통 · 물 + 나무 기둥 둘 · 빨간 지붕 — 1.0 × 0.99 · 1.0 안
+    P.add(P.kitCyl, '#8fcf6a', [0, 0.03, 0], [0.48, 0.06, 0.47]);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; P.ball(Math.cos(a) * 0.39, 0.1, Math.sin(a) * 0.38, 0.06, BLOOM[i % BLOOM.length]); }
+    P.add(P.kitCyl, '#a9a59c', [0, 0.26, 0], [0.28, 0.42, 0.28]);
+    P.add(P.kitCyl, '#3b6f8f', [0, 0.475, 0], [0.22, 0.02, 0.22]);
+    for (const s of [-1, 1]) P.post(s * 0.25, 0, 0.42, '#8a5a3a', 0.035, 0.47);
+    P.block(0, 0, 0.18, 0.04, 0.04, '#8a5a3a', 0.76);
+    for (const s of [-1, 1]) P.block(0, s * 0.15, 0.7, 0.34, 0.05, '#c8553d', 0.86, [s * 0.45, 0, 0]);
+  },
+  park_picnic_set: (P) => { // 피크닉 돗자리: 빨간 체크 돗자리 + 나무 바구니 · 손잡이 · 빵 + 흰 접시 둘 — 1.2 × 1.21 · 0.55 안
+    P.block(0, 0, 1.12, 1.12, 0.03, '#e05a5a');
+    for (const u of [-0.36, 0, 0.36]) { P.block(u, 0, 0.12, 1.12, 0.006, '#fff1ec', 0.03); P.block(0, u, 1.12, 0.12, 0.006, '#fff1ec', 0.03); }
+    P.block(0.18, -0.12, 0.4, 0.28, 0.24, '#c98a4a', 0.03);
+    P.add(P.kitTorus, '#a8643a', [0.18, 0.27, -0.12], [0.15, 0.15, 0.15]);
+    for (const x of [0.08, 0.26]) P.add(P.kitBall, '#e9a95a', [x, 0.29, -0.12], [0.1, 0.05, 0.07]);
+    for (const [x, z] of [[-0.28, 0.24], [-0.02, 0.32]]) P.add(P.kitCyl, '#ffffff', [x, 0.045, z], [0.12, 0.015, 0.12]);
+  },
+  homes_picket_fence: (P) => { // 꽃 핀 흰 울타리: 풀밭 띠 + 흰 말뚝 일곱(뾰족 끝) · 가로대 둘 + 앞(+z) 꽃 — 1.3 × 0.56 · 0.8 안
+    P.block(0, 0, 1.28, 0.52, 0.04, '#8fcf6a');
+    for (let i = 0; i < 7; i++) { const x = -0.57 + i * 0.19; P.block(x, -0.06, 0.1, 0.04, 0.62, '#fbfaf5', 0.04); P.block(x, -0.06, 0.07, 0.04, 0.07, '#fbfaf5', 0.64, [0, 0, Math.PI / 4]); }
+    for (const y of [0.2, 0.48]) P.block(0, -0.09, 1.24, 0.03, 0.06, '#fbfaf5', y);
+    for (let i = 0; i < 7; i++) P.ball(-0.54 + i * 0.18, 0.1, 0.12, 0.06, BLOOM[i % BLOOM.length]);
+  },
 };
 export const TOWN_RECIPES = Object.keys(RECIPES);
 
@@ -701,7 +733,8 @@ function buildCode(THREE, kit, id) {
 function fitGLB(THREE, scene, def) {
   const model = scene.clone(true);
   if (def.tilt) { model.rotation.set(...def.tilt); model.updateMatrixWorld(true); }
-  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+  // 기울인 모델은 정점으로 잰다(precise) — 90° 가 아닌 각(흙길 조각 -79.4°)이면 도형 상자를 돌린 상자가 실물보다 커서 높이 · 묻는 깊이가 어긋난다
+  const box = new THREE.Box3().setFromObject(model, !!def.tilt), size = box.getSize(new THREE.Vector3());
   const wd = def.foot || def.fit;
   const lim = [wd?.[0] ?? Infinity, def.h ?? Infinity, wd?.[1] ?? Infinity];
   const s = Math.min(lim[0] / (size.x || 1), lim[1] / (size.y || 1), lim[2] / (size.z || 1));
