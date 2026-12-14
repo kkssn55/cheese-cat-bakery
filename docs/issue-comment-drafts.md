@@ -1,6 +1,6 @@
 # GitHub 이슈 코멘트 초안 (#4 · #5 · #6)
 
-> **안내**: 외부 자동 게시 없이, 검토 후 각 열린 이슈에 바로 복사·게시할 수 있도록 **2026-12-13 20:19~20:23 확정 방향(반자동 오토 돈벌이[8초/1코인 · 레벨/꾸미기 배율 · 오프라인 8시간 상한] + 매장 꾸미기/관리 경영 시뮬 + 선택형 3분 주문 미니게임 분리)** 과 최신 코드(`com.studioashbell.cheesecatbakery`, `main @ 429d1ee` · PR #11 `v0.6.0`) 기준으로 갱신한 초안입니다. *(가짜 키·스토어 제출 없음; 이슈 #2/#3은 종료 완료)*
+> **안내**: 외부 자동 게시 없이, 검토 후 각 열린 이슈에 바로 복사·게시할 수 있도록 **2026-12-13 20:19~20:23 확정 방향(반자동 오토 돈벌이[8초/1코인 · 레벨/꾸미기 배율 · 오프라인 8시간 상한] + 매장 꾸미기/관리 경영 시뮬 + 선택형 1분 주문 미니게임 분리)** 과 최신 코드(`com.studioashbell.cheesecatbakery`, `main @ 429d1ee` · PR #11 `v0.6.0`) 기준으로 갱신한 초안입니다. *(가짜 키·스토어 제출 없음; 이슈 #2/#3은 종료 완료)*
 
 ---
 
@@ -26,8 +26,8 @@
 ### 신코어 기준 선택형 보상광고(강제 광고 금지 · 자연스러운 선택형만) 스펙 (`docs/monetization-auth-integration-spec.md` §2)
 
 기존 주문 쳐내기 코어 폐기(2026-12-13)에 맞춰 보상광고 배치를 아래와 같이 구분 정리했습니다:
-- **유지 · 핵심 배치**: `offline_double`(오프라인 최대 8시간 정산 2배), `boost`(반자동 오토 수익 배율 부스트), `energy`(선택형 3분 주문 미니게임·이벤트용 행동력 회복), `gems`(무료 젤리).
-- **전환 검토 대상**: 기존 `skip`(메인 오븐 단축) · `guest`(메인 희귀 손님 주문 전단지)는 메인 주문 압박 제거에 따라 **선택형 3분 주문 미니게임 내부 보너스/재도전**으로 이관 또는 제거 검토.
+- **유지 · 핵심 배치**: `offline_double`(오프라인 최대 8시간 정산 2배), `boost`(반자동 오토 수익 배율 부스트), `energy`(선택형 1분 주문 미니게임·이벤트용 행동력 회복), `gems`(무료 젤리).
+- **전환 검토 대상**: 기존 `skip`(메인 오븐 단축) · `guest`(메인 희귀 손님 주문 전단지)는 메인 주문 압박 제거에 따라 **선택형 1분 주문 미니게임 내부 보너스/재도전**으로 이관 또는 제거 검토.
 
 연동 필수 체크포인트:
 - **스텁 정리 (`ads.js:9`)**: 미연동 시 `return true` 스텁을 제거하고, 로드 실패·오프라인·중도 종료 시 **반드시 `false` 반환 + 안내 토스트**.
@@ -51,7 +51,7 @@ Playwright `tools/online_test.mjs`(6/6 PASS) · `firebase/functions/detect.test.
    - `deleteAccount` Cloud Function(`users/{uid}`·`shops/{uid}`·`flags/{uid}` 삭제 + `admin.auth().deleteUser(uid)` + Apple 토큰 폐기) + 설정 내 **[계정 탈퇴]** UI + 웹 삭제 안내 URL(`docs/release-remediation-specs.md` §2 초안) 추가 필요.
 2. **`detect.js` 경제 기준 재보정**:
    - 기존 임계값(`goldPerSec: 4000`, `goldBurst: 600000`, `soldPerSec: 6`)은 구 주문 코어 기준입니다.
-   - **초기 8초당 1코인 × 레벨/꾸미기 배율**, **오프라인 8시간 상한(×2배 광고)**, **선택형 3분 스테이지 미니게임 수익**에 맞춰 `detect.js` 및 `config/live.limits`를 재산출하고, 오프라인 시계 앞으로 돌리기 악용 감지도 함께 점검해 주세요.
+   - **초기 8초당 1코인 × 레벨/꾸미기 배율**, **오프라인 8시간 상한(×2배 광고)**, **선택형 1분 스테이지 미니게임 수익**에 맞춰 `detect.js` 및 `config/live.limits`를 재산출하고, 오프라인 시계 앞으로 돌리기 악용 감지도 함께 점검해 주세요.
 3. **소모성 젤리 `summary().paid` 반영**: 이슈 #4와 동일하게 `online.js:76`에 소모성 구매 카운터를 반영해 `gems_free` 오탐을 막아 주세요.
 
 **사람 제공 필요 (블로커, 가짜 값 금지)**: Firebase 프로젝트(`asia-northeast3`, 익명·Google·Apple Auth 활성), `www/firebase-config.json`(`apiKey`, `projectId`), `google-services.json` & `GoogleService-Info.plist`(Actions Secrets), Android Play App Signing SHA-1/SHA-256, Apple Sign in with Apple Capability/Service ID, `ALERT_WEBHOOK_URL`(Slack/Discord).

@@ -3,7 +3,7 @@
 > **[중요 — 내부 준비 초안 / 스토어 제출 금지]**
 > 이 문서는 `docs/store-release-checklist.md` 중 **가짜 키·외부 계정·스토어 제출 없이 지금 완료할 수 있는 항목**(심사자 안내 노트, Google Play 앱 액세스/광고 선언, IARC/GRAC/Apple 연령 등급 설문 응답표, 버전·SDK·라이선스·디버그 플래그 프리플라이트 실측)을 미리 작성해 둔 초안입니다.
 >
-> **확정 앱 식별자**: `com.studioashbell.cheesecatbakery` (`Studio Ashbell`) · **가로형 iOS/Android 힐링 고양이 베이커리 앱** (반자동 8초/1코인 꾸미기·경영 + 선택형 3분 오븐 러시 미니게임, 강제 광고·뽑기 없음, 아이콘만 파스텔 / 캐릭터 게임 에셋 톤).
+> **확정 앱 식별자**: `com.studioashbell.cheesecatbakery` (`Studio Ashbell`) · **가로형 iOS/Android 힐링 고양이 베이커리 앱** (반자동 8초/1코인 꾸미기·경영 + 선택형 1분 오븐 러시 미니게임, 강제 광고·뽑기 없음, 아이콘만 파스텔 / 캐릭터 게임 에셋 톤).
 
 ---
 

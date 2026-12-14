@@ -25,7 +25,7 @@ test('겹침 데이터 일관성: 키 형식, 신규 문서 PR(#17~#22)은 겹�
 });
 
 test('필수 내용: #14 f26c559/ac16ec0, ed984ae 사람 결정 필요, 3분 확정 방향', () => {
-  for (const k of ['f26c559', 'ac16ec0', 'ed984ae', '사람 결정 필요', '3분 스테이지', '1분',
+  for (const k of ['f26c559', 'ac16ec0', 'ed984ae', '사람 결정 필요', '1분 스테이지', '1분',
     'com.studioashbell.cheesecatbakery', '.github', '구 주문 쳐내기', '반자동 8초당 1코인', '8시간'])
     assert.ok(doc.includes(k), k);
 });

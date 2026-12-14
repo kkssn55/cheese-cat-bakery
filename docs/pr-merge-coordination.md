@@ -3,7 +3,7 @@
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`, `com.studioashbell.cheesecatbakery`)
 > **최종 상태 재확인 시점**: `2026-12-13 21:12 KST` (`12:12 UTC`)
 > **확정 코어 & 스타일 기준 (`2026-12-13 20:19~20:23`)**:
-> - **코어**: 기존 주문 쳐내기 타이쿤 코어 폐기 → **반자동 오토 돈벌이(초기 8초당 1코인 · 레벨/꾸미기 배율, 오프라인 8시간 상한) + 매장 꾸미기/관리 경영 시뮬** + 손님은 분위기 연출 전용(**겹침 0 · 메인 주문 압박 없음**) + 주문 처리는 **선택형 3분 스테이지 미니게임**으로 분리.
+> - **코어**: 기존 주문 쳐내기 타이쿤 코어 폐기 → **반자동 오토 돈벌이(초기 8초당 1코인 · 레벨/꾸미기 배율, 오프라인 8시간 상한) + 매장 꾸미기/관리 경영 시뮬** + 손님은 분위기 연출 전용(**겹침 0 · 메인 주문 압박 없음**) + 주문 처리는 **선택형 1분 스테이지 미니게임**으로 분리.
 > - **스타일**: **아이콘만 파스텔톤**(전체 파스텔 고정 금지), **점눈 · 작은 동공**(검은 고양이도 눈동자 보임), **큰 눈알 금지**, **매끈한 텍스처**, **쇠맛/AI티 금지**, 반려된 Tripo 고양이 GLB 제외.
 > - **안전 원칙**: 본 문서는 **격리 워크트리 시뮬레이션 실측**만 기록하며, 실제 PR 병합·`main` 푸시·스토어 제출·결제·게임 본체 코드 수정은 수행하지 않습니다.
 
@@ -61,7 +61,7 @@
 
 ## 4. PR #12 (`claude/upbeat-carson-ef1pln` @ `290b17c`) 파일·함수 단위 선별 재사용 / 폐기 표
 
-PR #12는 PR #11 전체를 포함하고 그 위에 **18파일(`+1047/-110`)** 을 추가했습니다. 이 중 폐기된 **구 주문 쳐내기 메인 코어**가 섞여 있으므로 **통째로 병합하지 않고**, 아래 표대로 **① 메인(분위기/도구) 선별 채택 · ② 선택형 3분 주문 미니게임 내부만 재사용 · ③ 폐기**로 분리합니다.
+PR #12는 PR #11 전체를 포함하고 그 위에 **18파일(`+1047/-110`)** 을 추가했습니다. 이 중 폐기된 **구 주문 쳐내기 메인 코어**가 섞여 있으므로 **통째로 병합하지 않고**, 아래 표대로 **① 메인(분위기/도구) 선별 채택 · ② 선택형 1분 주문 미니게임 내부만 재사용 · ③ 폐기**로 분리합니다.
 
 | 파일 경로 | 함수 / 심볼 (PR #12 추가·수정분) | 분류 | 처리 기준 및 사유 |
 | :--- | :--- | :---: | :--- |
@@ -72,16 +72,16 @@ PR #12는 PR #11 전체를 포함하고 그 위에 **18파일(`+1047/-110`)** �
 | `www/js/game/world.js` | `SEP_RX`, `SEP_RY`, `SEP_SPEED`, `freeBrowseSpot(x)`, `separate(c, tx, ty, dt)`, `walkTo(c, tx, ty, speed, dt)` | **메인 채택 (선별)** | **손님 겹침 0 물리 분리 핵심 로직** — 주문 상태/인내심만 제거해 분위기 산책 손님에 그대로 적용 |
 | `www/js/game/render.js` | `bounce(phase)`, `drawCatLabel(x, cat, top)`, `heart(..., fill)` | **메인 채택 (선별)** | 캐릭터 움직임·이름표 세이프 위치 보정 유틸 |
 | `tools/customer_test.mjs` | 손님 겹침 0 좌표·간격 검증 단언부 | **메인 채택 (각색)** | 주문 말풍선/결제 단언은 3분 미니게임으로 옮기고, **겹침 0 검증**만 메인 회귀 테스트로 유지 |
-| `www/js/core/rules.js` | `BAKE_QUEUE_MAX`, `FRESH_SEC`, `COMBO_SEC`, `COMBO_STEP`, `COMBO_MAX`, `BIG_ORDER`, `comboBonus(n)`, `bigOrderQty(S)`, `ovenSlots(lv)` | **3분 미니게임만 재사용** | 오븐 클릭·갓 구운 덤·콤보·큰 주문 규칙을 **선택형 3분 스테이지 미니게임** 전용 규칙 모듈로 이관 검토 |
+| `www/js/core/rules.js` | `BAKE_QUEUE_MAX`, `FRESH_SEC`, `COMBO_SEC`, `COMBO_STEP`, `COMBO_MAX`, `BIG_ORDER`, `comboBonus(n)`, `bigOrderQty(S)`, `ovenSlots(lv)` | **3분 미니게임만 재사용** | 오븐 클릭·갓 구운 덤·콤보·큰 주문 규칙을 **선택형 1분 스테이지 미니게임** 전용 규칙 모듈로 이관 검토 |
 | `www/js/core/state.js` | `bakeQueue` | **3분 미니게임만 재사용** | 메인 영구 세이브에 두지 않고 3분 미니게임 세션 임시 상태로만 분리 |
-| `www/js/game/world.js` | `pendingOf(id)`, `demandOf(id)`, `needsBake(id)`, `putInOven(...)`, `quickBake(breadId)`, `shelveDone(done, byPlayer)`, `collectOven()`, `updateOven(dt)`, `ovenHasStale()`, `doCheckout(c, byPlayer)`, `greetCustomer(c)` | **3분 미니게임만 재사용** | 오븐 클릭·빵/재료 수급·계산 처리 핵심 로직을 선택형 3분 미니게임 엔진으로 분리 재사용 |
+| `www/js/game/world.js` | `pendingOf(id)`, `demandOf(id)`, `needsBake(id)`, `putInOven(...)`, `quickBake(breadId)`, `shelveDone(done, byPlayer)`, `collectOven()`, `updateOven(dt)`, `ovenHasStale()`, `doCheckout(c, byPlayer)`, `greetCustomer(c)` | **3분 미니게임만 재사용** | 오븐 클릭·빵/재료 수급·계산 처리 핵심 로직을 선택형 1분 미니게임 엔진으로 분리 재사용 |
 | `www/js/game/render.js` | `bubble(..., tail)`, `customerBubble(c)`, `drawCustomerBubbles(x, list)`, `drawCombo(x)` | **3분 미니게임만 재사용** | 주문 말풍선 손님 고정 및 콤보 표시 — 메인 화면에서는 표시하지 않고 3분 미니게임에서만 사용 |
 | `www/js/game/input.js` | `handleTap` 내 `tapOven` 반경, `quickBake`, `checkoutFront`, `greetCustomer` | **3분 미니게임만 재사용** | 3분 미니게임 전용 입력 핸들러로 분리 |
 | `www/js/ui/ui.js`, `www/css/style.css` | `openBakeMenu()` 주문 대기 강조 (`.bake-tip`, `.bake-item.wanted`, `.bake-item em.want`) | **3분 미니게임만 재사용** | 3분 미니게임 내 오븐 팝오버 UI로만 재사용 |
 | `www/js/core/rules.js` | `flowFactor(...)`, `rushFactor(hour)` | **폐기** | 구 주문 쳐내기 메인 화면의 손님 러시/굶주림 압박 수식 — 신코어(분위기 연출 전용)와 상충 |
 | `www/js/core/state.js` | `tips` (`quick`, `greet` 구 메인 압박 튜토리얼 플래그) | **폐기** | 구 메인 주문 쳐내기 유도 팁 |
 | `www/js/game/world.js` | `goalHint()`(구 주문 압박 유도), `sim`(구 타이쿤 시뮬 훅), 메인 `updateCustomer`의 인내심/이탈 압박 분기 | **폐기** | 메인 화면 반자동 오토(8초/1코인) + 분위기 손님 방향과 상충 |
-| `tools/loop_sim.mjs`, `tools/loop_test.mjs` | 구 주문 쳐내기 5분 루프 시뮬레이터·테스트 | **폐기 (대체 필요)** | 신코어 경제(8초/1코인 · 레벨/꾸미기 배율 · 오프라인 8시간 상한 · 3분 스테이지 미니게임) 테스트로 새로 작성 |
+| `tools/loop_sim.mjs`, `tools/loop_test.mjs` | 구 주문 쳐내기 5분 루프 시뮬레이터·테스트 | **폐기 (대체 필요)** | 신코어 경제(8초/1코인 · 레벨/꾸미기 배율 · 오프라인 8시간 상한 · 1분 스테이지 미니게임) 테스트로 새로 작성 |
 | `docs/DESIGN.md`, `docs/screenshots/bakery.png`, `package.json` | 구 주문 쳐내기 서술/캡처, 구 `loop_test` 스크립트 연결 | **폐기 (신코어로 재작성)** | Claude 담당 영역에서 신코어 구현 시 새 설계/캡처/테스트로 교체 |
 
 ---
@@ -91,4 +91,4 @@ PR #12는 PR #11 전체를 포함하고 그 위에 **18파일(`+1047/-110`)** �
 1. **PR #11 (`88c6edb`) 머지** → `ci.yml` · `repo-guard.sh` · `AGENTS.md` · 빌드 트리거 축소 기준선 확정.
 2. **PR #8 (`antigravity/mobile-qa-store-prep`) 머지** → 시뮬레이션 실측 **충돌 0건**, `verify-mobile-setup.py` strict 통과.
 3. **PR #10 (`f786adb`) 머지** → 시뮬레이션 실측 **충돌 0건**, JS 테스트 **40/40 PASS** *(단, Python `validate_sheets.py`는 `jsonschema` 의존성 안내 확인)*.
-4. **PR #12 (`290b17c`)** → 그대로 머지하지 않고 닫기/보류 후, §4 표에 따라 **겹침 0 분위기 로직 + 파츠 시트 도구**는 메인에, **주문 말풍선/오븐 처리**는 **선택형 3분 주문 미니게임** 브랜치에서 선별 재사용.
+4. **PR #12 (`290b17c`)** → 그대로 머지하지 않고 닫기/보류 후, §4 표에 따라 **겹침 0 분위기 로직 + 파츠 시트 도구**는 메인에, **주문 말풍선/오븐 처리**는 **선택형 1분 주문 미니게임** 브랜치에서 선별 재사용.

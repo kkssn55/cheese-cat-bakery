@@ -1,6 +1,6 @@
 # 통합 회귀 QA 실측 보고서 & 최신 PR 병합 순서 가이드 (2026-12-13 21:45 KST)
 
-> **문서 성격**: `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 네이티브 앱 — 반자동 8초/1코인 경영·꾸미기 + 선택형 3분 오븐 러시 미니게임)의 열린 PR(`#14` + `#16` + `#17`)을 격리 워크트리에서 실제 합산해 전체 15종 테스트를 재실행한 실측 결과와, 최신 열린 PR 8건 · 이슈 6건 기준의 병합 순서 가이드입니다.
+> **문서 성격**: `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 네이티브 앱 — 반자동 8초/1코인 경영·꾸미기 + 선택형 1분 오븐 러시 미니게임)의 열린 PR(`#14` + `#16` + `#17`)을 격리 워크트리에서 실제 합산해 전체 15종 테스트를 재실행한 실측 결과와, 최신 열린 PR 8건 · 이슈 6건 기준의 병합 순서 가이드입니다.
 >
 > **금지 준수**: 실제 PR 병합/닫기, 스토어 제출, 결제, Kling/ElevenLabs 신규 생성, 가짜 키 입력 없음.
 
@@ -53,7 +53,7 @@
 | PR | 브랜치 | 최신 SHA | 상태 / CI | 포함 범위 · 비고 |
 | :-: | :--- | :---: | :---: | :--- |
 | **#11** | `claude/zealous-brown-6gvs0c` | `88c6edb` | `MERGEABLE` · CI PASS | v0.6.0 · 인트로 · **⚠ `.github/` 변경 포함 (사람 필수 확인 대상)** |
-| **#14** | `claude/semi-auto-core` | `5a36a5e` | `MERGEABLE` · CI 3/3 PASS | **v0.7.0 반자동 신코어** (PR #11 포함 · 8초/1코인 · 꾸미기/관리 배율 · 3분 오븐 러시) |
+| **#14** | `claude/semi-auto-core` | `5a36a5e` | `MERGEABLE` · CI 3/3 PASS | **v0.7.0 반자동 신코어** (PR #11 포함 · 8초/1코인 · 꾸미기/관리 배율 · 1분 오븐 러시) |
 | **#15** | `codex/fix-unavailable-rewarded-ads` | `a8f017a` | `MERGEABLE` | `www/js/platform/ads.js` + `tools/smoke_test.mjs` — 네이티브 광고 미연동 시 보상/횟수 차감 방지 (이슈 #5 선행 보완) |
 | **#16** | `antigravity/integration-semi-auto` | `14a71b0` | `MERGEABLE` · CI PASS | PR #11→#8→#10 통합 + PR #12 선별 이식 + `polish` 폴백 + 모바일 가로 QA 수정(`style.css` · `mobile_qa_test.mjs`) |
 | **#17** | `antigravity/firebase-minimal-server-spec` | `71ce26d` | `MERGEABLE` · `CLEAN` | Firebase 최소 서버·운영 스펙 + `tools/firebase_schema_test.mjs` + 한국어 개인정보/계정삭제 초안 (겹침 0) |

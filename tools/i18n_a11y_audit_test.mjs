@@ -25,7 +25,7 @@ const I18N_SEED = [
   { key: 'idle.tick.rate',      max: [10, 12, 10],ko: '+{n}/8초',             en: '+{n}/8s',           ja: '+{n}/8秒' },
   { key: 'idle.offline.title',  max: [14, 22, 14],ko: '다녀오셨어요!',         en: 'Welcome back!',     ja: 'おかえりなさい！' },
   { key: 'idle.offline.cap',    max: [18, 28, 18],ko: '최대 8시간 정산',      en: 'Up to 8h offline',  ja: '最大8時間分' },
-  { key: 'rush.title',          max: [12, 20, 12],ko: '3분 오븐 러시',        en: '3-Min Oven Rush',   ja: '3分オーブンラッシュ' },
+  { key: 'rush.title',          max: [12, 20, 12],ko: '1분 오븐 러시',        en: '1-Min Oven Rush',   ja: '1分オーブンラッシュ' },
   { key: 'ad.optional.double',  max: [14, 22, 14],ko: '광고 보고 2배',        en: 'Watch Ad (2×)',     ja: '広告を見て2倍' },
   { key: 'account.link',        max: [14, 22, 14],ko: '계정 연결',            en: 'Link Account',      ja: 'アカウント連携' },
   { key: 'account.delete',      max: [14, 22, 14],ko: '계정 탈퇴',            en: 'Delete Account',    ja: 'アカウント削除' },

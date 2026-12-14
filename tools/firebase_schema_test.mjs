@@ -43,7 +43,7 @@ export const LIMITS = Object.freeze({
   VISIT_DAILY_MAX: 5,
   VISIT_REWARD_GOLD_MAX: 50_000,
   EVENT_CLAIMED_MAX: 32,
-  RUSH_DURATION_SEC: 180,
+  RUSH_DURATION_SEC: 60,
   RUSH_SCORE_MAX: 20_000,
   RUSH_GOLD_MAX: 500_000,
   RUSH_RUNS_PER_HOUR_MAX: 12,
@@ -185,7 +185,7 @@ export function evaluateOfflineClaim({ awaySec, serverDeltaSec, clientNowSec, se
   return { clampedSec, ticks, coins, flags };
 }
 
-/** 신코어 델타 + 3분 오븐 러시 + 소모성 젤리 보정 이상 감지 */
+/** 신코어 델타 + 1분 오븐 러시 + 소모성 젤리 보정 이상 감지 */
 export function evaluateEconomyDelta(prev, next, dtSec, { rushRun = null, claimId = null, claimedSet = new Set() } = {}) {
   const hits = [];
   const dt = Math.max(1, dtSec);
@@ -316,7 +316,7 @@ test('오프라인 8시간(28,800초) 상한 클램프 및 시계 조작·중복
   assert.ok(tamperedBackReplay.flags.includes('offline_replay'));
 });
 
-test('재화 델타 · 3분 오븐 러시 상한 · 소모성 젤리 오탐 방지 · 기존 detect.js 호환', () => {
+test('재화 델타 · 1분 오븐 러시 상한 · 소모성 젤리 오탐 방지 · 기존 detect.js 호환', () => {
   const prev = { gold: 1000, gems: 100, earned: 5000, sold: 20, shopLv: 3, catLv: 5, energy: 25, paid: 0, paidGemsCount: 0 };
 
   // 소모성 젤리(gems_l +1200) 결제 시 paidGemsCount 증가 → gems_free 오탐 없음

@@ -1,6 +1,6 @@
 # Firebase 최소 서버 · 운영 스펙 패키지 (신코어 기준)
 
-> **문서 성격**: `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 네이티브 앱)의 **차분한 매장 꾸미기·경영(반자동 8초당 1코인 시작 · 오프라인 8시간 상한) + 선택형 3분 오븐 러시 미니게임** 코어에 맞춘 Firebase 최소 서버 · 보안 규칙 · 이상 감지 · 운영 지표 · 계정 삭제/내보내기 설계 스펙입니다.
+> **문서 성격**: `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 네이티브 앱)의 **차분한 매장 꾸미기·경영(반자동 8초당 1코인 시작 · 오프라인 8시간 상한) + 선택형 1분 오븐 러시 미니게임** 코어에 맞춘 Firebase 최소 서버 · 보안 규칙 · 이상 감지 · 운영 지표 · 계정 삭제/내보내기 설계 스펙입니다.
 >
 > **안전 원칙**: 본 문서에는 실제 Firebase/AdMob/IAP 키나 프로젝트 값을 넣지 않습니다(가짜 값 입력 금지). 기존 `docs/FIREBASE.md`, `firebase/firestore.rules`, `firebase/functions/detect.js`, `www/js/platform/cloud.js`, `www/js/game/online.js` 구현을 존중하며 확장 지점을 정의합니다.
 
@@ -45,7 +45,7 @@
 - `energy`: 현재 행동력 (`int`, `0..30`)
 - `paid`: 비소모성 IAP/패스 보유 수 (`int`, `0..20`)
 - `paidGemsCount`: 소모성 젤리(`gems_s`/`m`/`l`) 누적 결제 횟수 (`int`, `0..10,000`) — 기존 `online.js` 의 `gems_free` 오탐 방지용
-- `rushBest`: 3분 오븐 러시 최고 점수 (`int`, `0..20,000`)
+- `rushBest`: 1분 오븐 러시 최고 점수 (`int`, `0..20,000`)
 
 ---
 
@@ -55,7 +55,7 @@
 | --- | --- | --- |
 | **반자동 경영 · 꾸미기** | 8초/1코인 기본 틱 · 배율(레벨·꾸미기·청결·고양이·직원) 실시간 계산, 로컬 즉시 저장, 120초 디바운스 업로드 | 업로드 시점 `updateTime` 기준 `watchSave` 이상 감지, 범위/단조 증가 검증 |
 | **오프라인 정산 (8시간 상한)** | 로컬 `lastSeen` 차이를 60초~28,800초(8시간)로 클램프해 UX 표시, 선택형 보상광고 `offline_double` ×2 적용 | 서버 타임스탬프 대비 경과 시간 검증(`clock_forward` / `offline_replay` 감지), 8시간×2 상한 초과 시 `flags/{uid}` 기록 |
-| **3분 오븐 러시 미니게임** | 행동력(`MINI_COST=5`, 최대 30, 180초당 +1) 소모 후 180초 스테이지 실행 및 점수/코인 정산 | 라운드당 물리 상한 점수·코인 검증(`rush_score_overflow`), 짧은 시간 내 과다 실행(`rush_freq_abuse`) 감지 |
+| **1분 오븐 러시 미니게임** | 행동력(`MINI_COST=5`, 최대 30, 180초당 +1) 소모 후 180초 스테이지 실행 및 점수/코인 정산 | 라운드당 물리 상한 점수·코인 검증(`rush_score_overflow`), 짧은 시간 내 과다 실행(`rush_freq_abuse`) 감지 |
 | **재화 · 캐릭터 해금 · IAP** | 스토어 결제 요청, UX 해금 반영, 영수증/트랜잭션 토큰 전달 | **서버 검증 지점**: 스토어 영수증(Play Billing / App Store Server API 또는 RevenueCat Webhook) 검증 후 `users/{uid}/entitlements/store` 기록 및 `paid`/`paidGemsCount` 확정 |
 | **선택형 보상광고 (AdMob)** | 전면/강제 광고 금지, `offline_double`/`boost`/`energy`/`gems`/`guest` 일일 횟수(`AD_LIMIT`) 로컬 체크 | 일일 광고 보상 한도 초과 급증 시 `gems_free` / `duplicate_reward_claim` 감지 |
 | **소셜 방문 · 이벤트** | 이웃 목록 조회, 1일 5회 방문/좋아요 멱등 ID 생성, 이벤트 UI 표시 | 자기 자신 좋아요 차단, 멱등키 중복 차단, `shops/{uid}.likes`·`hidden` 단독 갱신 |
@@ -208,7 +208,7 @@ service cloud.firestore {
 | --- | --- | --- | :---: | --- |
 | `gold_rate` | 재화 급증 (코인) | `dEarned > goldBurst(4,000,000) + goldPerSec(4,000) * dt` | `high` | `flags/{uid}` + 웹훅, 2회 이상 시 `shops.hidden = true` |
 | `gems_free` | 결제 없는 젤리 급증 | `dGems > 0 && !paidMore && dGems > gemsFreePerDay(400) * max(1, dt/86400)` *(단, `paidMore` 는 `paid` + `paidGemsCount` 증가 모두 포함)* | `high` | `flags/{uid}` + 웹훅, 2회 이상 시 `shops.hidden = true` |
-| `rush_score_overflow` | 3분 오븐 러시 점수 이상 | 1라운드(180초) 점수 `> 20,000` 또는 라운드 획득 코인 `> 500,000` | `high` | `flags/{uid}` + 웹훅, 라운드 보상 보류 |
+| `rush_score_overflow` | 1분 오븐 러시 점수 이상 | 1라운드(180초) 점수 `> 20,000` 또는 라운드 획득 코인 `> 500,000` | `high` | `flags/{uid}` + 웹훅, 라운드 보상 보류 |
 | `rush_freq_abuse` | 미니게임 행동력/횟수 우회 | `energy > 30` 또는 1시간 내 미니게임 완료 `> 12회` (`ENERGY_MAX=30`, `MINI_COST=5`, `AD_LIMIT.energy=3`) | `mid` | `flags/{uid}` 기록 |
 | `duplicate_reward_claim` | 중복 보상 수령 | 동일 `claimId`(출석 `attend:{day}`, 일일미션 `mission:{day}:{id}`, 이벤트 `event:{id}:{step}`, 계정연결 `link`, 좋아요 `like:{to}:{day}`) 2회 이상 수령 시도 | `high` | 2회차 지급 거부 + `flags/{uid}` |
 | `clock_forward` / `clock_back` | 오프라인 시간 조작 | 기기 시각이 서버 대비 ±300~600초 이상 이탈 또는 `claimedAwaySec > serverDeltaSec + 120` | `mid`/`high` | `reports(anomaly)` + `flags/{uid}` |
@@ -216,7 +216,7 @@ service cloud.firestore {
 
 ### 6.2 운영자 대시보드 최소 지표 (`ops/daily-{YYYY-MM-DD}` · 매일 09:00 KST 알림)
 1. **성장 / 리텐션**: 일일 활성 유저(`DAU`), 신규 유저(`newUsers`), 익명→Google/Apple 계정 연동 건수(`log_account`) 및 누적 연동률.
-2. **코어 / 미니게임 건전성**: 8시간 오프라인 정산 도달 비율, 3분 오븐 러시 일일 실행 횟수 및 평균 점수, 소셜 방문/좋아요 일일 건수.
+2. **코어 / 미니게임 건전성**: 8시간 오프라인 정산 도달 비율, 1분 오븐 러시 일일 실행 횟수 및 평균 점수, 소셜 방문/좋아요 일일 건수.
 3. **수익화 / 안정성**: 결제 이벤트 로그 건수(`log_purchase`), 오류 로그 건수(`log_error`) 및 **10분 내 동일 오류 5건 급증 즉시 경보**(`ops/errors-*`).
 4. **어뷰징 모니터링**: 신규 `flags` 건수, `high` 심각도 건수, `shops.hidden = true` 소프트 격리 계정 수 (오탐 시 콘솔에서 `hidden: false` 로 즉시 복구).
 
@@ -257,7 +257,7 @@ service cloud.firestore {
 
 ## 9. 오프라인 스키마 자동 검증
 
-본 스펙의 필드·타입·상한(오프라인 8시간 상한, 행동력 0..30, 재화 델타, 3분 오븐 러시 상한, 중복 보상 수령, 시간 조작 감지)은 [`tools/firebase_schema_test.mjs`](../tools/firebase_schema_test.mjs) 로 외부 네트워크·실제 Firebase 키 없이 오프라인 검증할 수 있습니다.
+본 스펙의 필드·타입·상한(오프라인 8시간 상한, 행동력 0..30, 재화 델타, 1분 오븐 러시 상한, 중복 보상 수령, 시간 조작 감지)은 [`tools/firebase_schema_test.mjs`](../tools/firebase_schema_test.mjs) 로 외부 네트워크·실제 Firebase 키 없이 오프라인 검증할 수 있습니다.
 
 ```bash
 node --test tools/firebase_schema_test.mjs

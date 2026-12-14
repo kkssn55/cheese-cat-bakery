@@ -1,7 +1,7 @@
 # 로컬라이제이션(한/영/일) 문자열 감사 · 가로형 UI 길이/HUD 겹침 리스크 보고서
 
 > **[감사 · 스펙 전용 — 기존 수치·코드 미수정]**
-> `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 힐링 고양이 타이쿤 · 20대 여성·캣맘 타깃 · 차분한 꾸미기·경영 반자동 8초당 1코인 / 오프라인 8시간 상한 · 선택형 3분 오븐 러시 미니게임 · 선택형 보상광고만 · 전체 파스텔 고정 금지, 아이콘만 파스텔)의 다국어(KO/EN/JA) 대응 사전 감사 문서입니다.
+> `치즈냥 베이커리` (`com.studioashbell.cheesecatbakery`, iOS/Android 가로형 힐링 고양이 타이쿤 · 20대 여성·캣맘 타깃 · 차분한 꾸미기·경영 반자동 8초당 1코인 / 오프라인 8시간 상한 · 선택형 1분 오븐 러시 미니게임 · 선택형 보상광고만 · 전체 파스텔 고정 금지, 아이콘만 파스텔)의 다국어(KO/EN/JA) 대응 사전 감사 문서입니다.
 
 ---
 
@@ -18,7 +18,7 @@
 | 4 | `www/js/data/meta.js` | **39** | 알바생 역할/설명, 가게 단계, 테마, 미션, 이벤트명 | **P0** |
 | 5 | `www/js/data/cat.js` | **36** | 간식, 액세서리, 포토카드 제목/문구 | **P1** |
 | 6 | `www/js/game/world.js` | **25** | 고양이/직원 말풍선, 힌트 안내, 부유 텍스트 | **P1** |
-| 7 | `www/js/ui/minigames.js` *(+ PR #14 `ovenrush.js`)* | **21+** | 선택형 3분 오븐 러시·놀이 미니게임 안내/점수/행동력 | **P0** |
+| 7 | `www/js/ui/minigames.js` *(+ PR #14 `ovenrush.js`)* | **21+** | 선택형 1분 오븐 러시·놀이 미니게임 안내/점수/행동력 | **P0** |
 | 8 | `www/js/data/goals.js` / `products.js` / `customers.js` | **19 / 19 / 16** | 초반 목표, 확정형 IAP 8종 설명, 손님 도감 | **P0~P1** |
 | 9 | `www/js/game/online.js` / `ui/photo.js` / `core/rules.js` | **16 / 14 / 10** | 계정 복원 확인 모달, 사진 모드 필터/프레임, 기분 라벨 | **P1** |
 | 10 | `www/js/data/breads.js` / `staff.js` / `index.html` | **9 / 9 / 4** | 빵/재료명, 정직원명, 타이틀/로딩 문구 | **P1** |
@@ -39,7 +39,7 @@
 | **목표 바** (`#goal`, PR #14 상단 중앙 `top: 14px`) | `width: max-content`, `height: 54px` | 좁은 가로(`667px`)에서 좌측 골드+수익률(`+N/8s`)+젤리 필과 **상단 중앙 `#goal` 충돌 위험** | 16자 | 26자 | 18자 | `max-width: calc(100% - 420px)` + `#goal-text` 말줄임(`ellipsis`) + 동사형 단축(`Tap to claim!`) |
 | **고양이 이름표** (`.cat-name h2`, `drawCatLabel`) | `cat-name h2` 말줄임 적용, 캔버스 `drawCatLabel` 중앙 정렬 | 영문 8자(`W` 등 넓은 글자) + `Lv.10` 조합 시 좌우 노치 인셋 근처 밀림 | 8자 | 10자 | 8자 | 입력 `maxlength` 로케일별 8~10자 유지 + 캔버스 `VIEW.sl`/`VIEW.sr` 클램프 유지 |
 | **꾸미기/상점 카드 제목** (`.decor-card b`, `.shop-card b`) | PR #14 `.decor-card b` 에 `white-space: nowrap` | 영문 2단어(`Strawberry Cake`, `Cozy Flower Pot`) 시 4열 그리드 카드 폭 초과 | 8자 | 15자 | 9자 | `white-space: normal; line-height: 1.15` 허용 또는 2줄 클램프(`-webkit-line-clamp: 2`) |
-| **3분 오븐 러시 주문 말풍선** (`.rush-bubble`) | 1줄 `flex`, `height: 76px` | 영문 빵 이름 + 수량(`Croissant ×3`) 시 가로 확장 | 10자 | 16자 | 10자 | 빵 아이콘 + `×N` 중심 표기(텍스트 의존 최소화) |
+| **1분 오븐 러시 주문 말풍선** (`.rush-bubble`) | 1줄 `flex`, `height: 76px` | 영문 빵 이름 + 수량(`Croissant ×3`) 시 가로 확장 | 10자 | 16자 | 10자 | 빵 아이콘 + `×N` 중심 표기(텍스트 의존 최소화) |
 | **사진 모드 상단 팁** (`.photo-tip`) | `width: max-content`, `top: 14px` | 긴 영문 안내 문구 시 좌측 `.photo-exit` 버튼과 겹침 위험 | 22자 | 36자 | 22자 | `max-width: calc(100% - 260px)` + 간결한 아이콘 팁(`Drag to pan · Pinch to zoom`) |
 | **선택형 보상광고 · 계정 삭제 버튼** | `.btn`, `.ad-skip`, `.modal` | 영문 장문 시 모달 버튼 2개 가로 넘침 | 14자 | 22자 | 14자 | CTA 는 2~3단어 유지(`Watch Ad (2×)`, `Delete Account`), 상세 설명은 `.modal-msg` 본문으로 분리 |
 
@@ -65,7 +65,7 @@
 | `idle.tick.rate` | 10 / 12 / 10 | +{n}/8초 | +{n}/8s | +{n}/8秒 |
 | `idle.offline.title` | 14 / 22 / 14 | 다녀오셨어요! | Welcome back! | おかえりなさい！ |
 | `idle.offline.cap` | 18 / 28 / 18 | 최대 8시간 정산 | Up to 8h offline | 最大8時間分 |
-| `rush.title` | 12 / 20 / 12 | 3분 오븐 러시 | 3-Min Oven Rush | 3分オーブンラッシュ |
+| `rush.title` | 12 / 20 / 12 | 1분 오븐 러시 | 1-Min Oven Rush | 1分オーブンラッシュ |
 | `ad.optional.double` | 14 / 22 / 14 | 광고 보고 2배 | Watch Ad (2×) | 広告を見て2倍 |
 | `account.link` | 14 / 22 / 14 | 계정 연결 | Link Account | アカウント連携 |
 | `account.delete` | 14 / 22 / 14 | 계정 탈퇴 | Delete Account | アカウント削除 |

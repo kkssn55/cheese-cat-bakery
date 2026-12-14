@@ -2,7 +2,7 @@
 
 > **대상 프로젝트**: 치즈냥 베이커리 (`cheese-cat-bakery`) — **가로형(Landscape) iOS/Android 힐링 고양이 베이커리 경영 시뮬레이션 앱**
 > **확정 패키지/번들 ID**: `com.studioashbell.cheesecatbakery` (개발사: **Studio Ashbell**)
-> **작성 기준**: 2026-12-13 확정 방향(반자동 오토 돈벌이 + 매장 꾸미기/관리 배율 + 선택형 3분 주문 미니게임 분리) 및 최신 스토어 정책 반영 *(※ 실제 스토어 제출/결제/구독 변경은 수행하지 않습니다.)*
+> **작성 기준**: 2026-12-13 확정 방향(반자동 오토 돈벌이 + 매장 꾸미기/관리 배율 + 선택형 1분 주문 미니게임 분리) 및 최신 스토어 정책 반영 *(※ 실제 스토어 제출/결제/구독 변경은 수행하지 않습니다.)*
 > **연계 문서**: [Capacitor 래핑 설정 가이드](./capacitor-setup.md) · [iOS TestFlight 연동 준비 가이드](./ios-testflight-guide.md) · [스토어 메타데이터 · 개인정보 초안](./store-metadata-privacy.md) · [아이콘/스플래시 규격](./icon-splash-spec.md)
 
 ---
