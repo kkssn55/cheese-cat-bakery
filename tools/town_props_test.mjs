@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 85종이 선언한 자리 · 크기 안에 그려지는지,
+// 마을 구역 소품(game/town_props.js) 브라우저 테스트: 코드 도형 89종이 선언한 자리 · 크기 안에 그려지는지,
 // 3D 슬롯(town.json + town_<id>.glb)이 있으면 GLB 로 바뀌고, 없거나 깨지면 그 소품만 코드 도형 + 경고 한 줄인지.
 //   node tools/town_props_test.mjs [--shot <png 경로>] [--lod-shot <폴더>]
 //   (--shot: 후반 상태 마을 소품을 55° 로 내려다본 그림, --lod-shot: 화면 예산 — 가장 무거운 16:9 화면의 원본 / LOD 그림 둘)
@@ -144,15 +144,17 @@ try {
       'homes_butter_gazebo', 'farm_honey_beehive', 'homes_cupcake_topiary', 'park_roll_cake_swing', 'farm_cheese_windmill', 'plaza_pancake_stage', 'park_strawberry_fountain', 'shops_pretzel_gate', 'homes_muffin_mailbox', 'homes_teapot_gazebo', 'plaza_waffle_bench', 'park_cinnamon_lookout',
       'plaza_macaron_lamp', 'homes_croissant_stop', 'shops_baguette_sign', 'park_roll_tunnel',
       'homes_cookie_clock', 'homes_milk_tower', 'park_cheese_slide', 'park_jam_greenhouse',
-      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout'];
+      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout',
+      'plaza_popcorn_cart', 'plaza_donut_carousel', 'park_pudding_pond', 'homes_honey_house'];
     const READY = ['bakery_building', 'park_paw_stones', 'bakery_cheese_bench', 'park_cat_ear_arch', 'station_clock', 'plaza_fountain', 'shops_milk_lamp', 'homes_cat_gate', 'homes_flower_arch', 'park_lighthouse', 'shops_jam_lamp', 'station_bus_stop', 'park_croissant_swing', 'shops_milk_mailbox', 'front_bread_bench', 'park_milk_fountain', 'shops_jam_planter', 'homes_post_sign', 'plaza_notice_board', 'lot_cafe_sign', 'homes_cat_well', 'homes_cheese_lamp', 'shops_milk_planter', 'farm_flour_sacks', 'farm_egg_cart', 'farm_croissant_arch', 'farm_cheese_bed', 'farm_pretzel_fence', 'station_bakery_kiosk', 'plaza_donut_parasol', 'park_paw_bridge',
       'homes_butter_gazebo', 'farm_honey_beehive', 'homes_cupcake_topiary', 'park_roll_cake_swing', 'farm_cheese_windmill', 'plaza_pancake_stage', 'park_strawberry_fountain', 'shops_pretzel_gate', 'homes_muffin_mailbox', 'homes_teapot_gazebo', 'plaza_waffle_bench', 'park_cinnamon_lookout',
       'plaza_macaron_lamp', 'homes_croissant_stop', 'shops_baguette_sign', 'park_roll_tunnel',
       'homes_cookie_clock', 'homes_milk_tower', 'park_cheese_slide', 'park_jam_greenhouse',
-      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout'];
-    assert.equal(r.ids.length, 85);
+      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout',
+      'plaza_popcorn_cart', 'plaza_donut_carousel', 'park_pudding_pond', 'homes_honey_house'];
+    assert.equal(r.ids.length, 89);
     assert.deepEqual({ ...r.loaded, loaded: [...r.loaded.loaded].sort() }, { ready: READY, loaded: [...READY].sort(), failed: [] }, '읽은 순서는 내려받기가 끝난 순서');
-    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 쉰네 개만 요청한다');
+    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 쉰여덟 개만 요청한다');
     assert.equal(r.base.farm_wheat, null, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
     { // 고양이 발바닥 분수: 코드 분수 자리(수반 반지름 2.4 · 중심 12.5, -7.5)를 꽉 채우고 높이 2.8 이하 · 바닥이 땅
       const f = r.base.plaza_fountain, d = r.baseDefs.plaza_fountain, w = f.max[0] - f.min[0], dd = f.max[2] - f.min[2], h = f.max[1] - f.min[1];
@@ -176,7 +178,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('지금 저장소(ready = 베이커리 건물 + Tripo 53종) → GLB 요청 54 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등 · 고양이 귀 대문 · 정원 꽃 아치 · 고양이 귀 등대 · 잼 병 가로등 · 고양이 귀 버스정류장 · 크로와상 그네 · 우유병 우체통 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 · 고양이 귀 마을 게시판 · 고양이 귀 카페 간판(별관 벽) · 고양이 귀 우물 · 치즈 가로등 · 우유병 화분 · 밀가루 포대 더미 · 달걀 바구니 수레 · 크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리 · 치즈 베이커리 키오스크 · 도넛 파라솔 테이블 · 발바닥 징검다리 다리 · 버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대 · 딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대 · 마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널 · 쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀(90° 돌림) · 딸기잼 병 온실 · 와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대는 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅(벽 간판은 맞춤 상자 · 올린 높이, 연못 위 다리는 물높이 0.06) · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 33종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('지금 저장소(ready = 베이커리 건물 + Tripo 57종) → GLB 요청 58 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등 · 고양이 귀 대문 · 정원 꽃 아치 · 고양이 귀 등대 · 잼 병 가로등 · 고양이 귀 버스정류장 · 크로와상 그네 · 우유병 우체통 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 · 고양이 귀 마을 게시판 · 고양이 귀 카페 간판(별관 벽) · 고양이 귀 우물 · 치즈 가로등 · 우유병 화분 · 밀가루 포대 더미 · 달걀 바구니 수레 · 크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리 · 치즈 베이커리 키오스크 · 도넛 파라솔 테이블 · 발바닥 징검다리 다리 · 버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대 · 딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대 · 마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널 · 쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀(90° 돌림) · 딸기잼 병 온실 · 와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대 · 팝콘 수레 · 도넛 회전목마 · 푸딩 연못 스푼 다리 · 꿀단지 오두막은 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅(벽 간판은 맞춤 상자 · 올린 높이, 연못 위 다리는 물높이 0.06) · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 33종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -337,7 +339,8 @@ try {
       'homes_butter_gazebo', 'farm_honey_beehive', 'homes_cupcake_topiary', 'park_roll_cake_swing', 'farm_cheese_windmill', 'plaza_pancake_stage', 'park_strawberry_fountain', 'shops_pretzel_gate', 'homes_muffin_mailbox', 'homes_teapot_gazebo', 'plaza_waffle_bench', 'park_cinnamon_lookout',
       'plaza_macaron_lamp', 'homes_croissant_stop', 'shops_baguette_sign', 'park_roll_tunnel',
       'homes_cookie_clock', 'homes_milk_tower', 'park_cheese_slide', 'park_jam_greenhouse',
-      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout'].sort(), '건물 + Tripo 53종(03:52 · 04:20 · 04:48 · 05:15 · 정기 체크 · 정기 체크 2차 · 07:20 · 07:27 대기열 · 2차 대기열 · 08:16 대기열 · 08:29 대기열 · 08:43 대기열)'); assert.deepEqual(r.failed, []);
+      'park_waffle_wheel', 'park_acorn_library', 'plaza_meringue_lookout',
+      'plaza_popcorn_cart', 'plaza_donut_carousel', 'park_pudding_pond', 'homes_honey_house'].sort(), '건물 + Tripo 57종(03:52 · 04:20 · 04:48 · 05:15 · 정기 체크 · 정기 체크 2차 · 07:20 · 07:27 대기열 · 2차 대기열 · 08:16 대기열 · 08:29 대기열 · 08:43 대기열 · 09:00 확정)'); assert.deepEqual(r.failed, []);
     assert.deepEqual(r.useCode, { farm_wheat: true, bakery_building: false, shops_milk_shop: true, plaza_fountain: true }, '포토카드 0장(광장 0단계): 건물만 GLB, 분수는 파일이 있어도 코드 분수');
     assert.equal(r.fountainCode, false, '포토카드 2장(꽃길 광장): 고양이 발바닥 분수 GLB'); assert.equal(r.fountainSrc, 'glb');
     assert.ok(r.fountain[0] >= 12.5 - 2.41 && r.fountain[2] <= 12.5 + 2.41 && r.fountain[1] >= -7.5 - 2.41 && r.fountain[3] <= -7.5 + 2.41 && r.fountain[5] <= 2.81 && Math.abs(r.fountain[4]) < 0.01,
@@ -447,7 +450,7 @@ try {
     }, !!LOD_SHOT);
     assert.deepEqual(real.errors, []); await real.p.close();
     assert.equal(r.budget, 95000); assert.equal(r.screen - r.reserve, r.budget, '이 층 예산 = 화면 12만 − 마을 코드 도형 몫');
-    assert.equal(Object.keys(r.lods).length, 54, '반입된 GLB 54개 모두 단순한 판이 있다');
+    assert.equal(Object.keys(r.lods).length, 58, '반입된 GLB 58개 모두 단순한 판이 있다');
     for (const [id, t] of Object.entries(r.lods)) assert.ok(t.length === 3 && t[1] <= t[0] * 0.5 && t[2] <= t[1], `${id}: 단계 0 > 1 > 2 (${t.join(' / ')})`);
     for (const x of r.rows) {
       assert.ok(x.after <= x.planned && x.planned <= r.budget, `${x.name} 줌 ${x.zoom}: 그린 삼각형 ${x.after} ≤ 계획 ${x.planned} ≤ ${r.budget}`);
@@ -458,7 +461,7 @@ try {
     assert.ok(r.rows.some((x) => x.before > r.budget), 'LOD 없이(원본 + 절두체 컬링만)는 넓은 화면에서 예산을 넘는다 — 이 장치가 실제로 일한다');
     if (LOD_SHOT && r.shots) for (const [k, v] of Object.entries(r.shots)) fs.writeFileSync(path.join(LOD_SHOT, `town_lod_${k}.png`), Buffer.from(v.split(',')[1], 'base64'));
     for (const x of r.rows) console.log(`    ${x.name.padEnd(6)} 줌 ${x.zoom}: 화면 ${x.views} · 다 원본이면 ${x.all.toLocaleString()} · 가장 무거운 화면(${x.cam.map((v) => v.toFixed(1))}) 원본 ${x.before.toLocaleString()} → LOD ${x.after.toLocaleString()} (단계 ${x.byLevel.join('/')}) · 훑은 화면 최대 ${x.worst.toLocaleString()}`);
-    step(`화면 삼각형 예산: 실제 반입본 GLB 54개(단계 0/1/2) · 화면비 4 × 줌 2 를 마을 끝까지 훑어 이 층 최대 ${Math.max(...r.rows.map((x) => x.worst)).toLocaleString()} ≤ ${r.budget.toLocaleString()}(+ 마을 코드 도형 몫 ${r.reserve.toLocaleString()} = 화면 12만 안) · 원본 그대로면 최대 ${Math.max(...r.rows.map((x) => x.before)).toLocaleString()} · 숨긴 것 0`);
+    step(`화면 삼각형 예산: 실제 반입본 GLB 58개(단계 0/1/2) · 화면비 4 × 줌 2 를 마을 끝까지 훑어 이 층 최대 ${Math.max(...r.rows.map((x) => x.worst)).toLocaleString()} ≤ ${r.budget.toLocaleString()}(+ 마을 코드 도형 몫 ${r.reserve.toLocaleString()} = 화면 12만 안) · 원본 그대로면 최대 ${Math.max(...r.rows.map((x) => x.before)).toLocaleString()} · 숨긴 것 0`);
   }
   // 10) 색 보정(town.json grade): 우유병 분수 텍스처가 거의 회색이라 읽을 때만 크림빛으로 보정 — 파일은 바이트 그대로, 다른 GLB 는 손대지 않음,
   //     값이 잘못되면 보정 안 함(경고 한 줄 · 받은 색 그대로 · 오류 0), grade 가 없으면 원본 그대로
@@ -526,12 +529,13 @@ try {
       const THREE = await import('/vendor/three/three.module.js'); const T = await import('/js/game/town_props.js');
       const loaded = await T.loadTownGLBs(THREE, { base: '/assets/models/' });
       const mats = (id) => { const out = []; loaded.glbs.get(id)?.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) out.push({ rmap: !!m.roughnessMap, mmap: !!m.metalnessMap, map: !!m.map, nmap: !!m.normalMap, r: m.roughness, m: m.metalness, tag: m.userData.townMatte || null }); }); return out; };
-      const out = { matte: loaded.matte, teapot: mats('homes_teapot_gazebo'), muffin: mats('homes_muffin_mailbox') };
+      const out = { matte: loaded.matte, teapot: mats('homes_teapot_gazebo'), pudding: mats('park_pudding_pond'), muffin: mats('homes_muffin_mailbox') };
       T.disposeTownGLBs(loaded.glbs);
       return out;
     });
     const a = await open(null), ra = await look(a.p);
-    assert.deepEqual(ra.matte, { homes_teapot_gazebo: 1 }, '찻주전자 정자 재질 1개만 무광');
+    assert.deepEqual(ra.matte, { homes_teapot_gazebo: 1, park_pudding_pond: 1 }, '찻주전자 정자 · 푸딩 연못(09:00, 금속 스푼) 재질 1개씩만 무광');
+    for (const m of ra.pudding) { assert.ok(!m.rmap && !m.mmap && m.map && m.nmap, '푸딩: 거칠기 · 금속 텍스처만 떼고 색 · 노멀은 그대로'); assert.equal(m.r, 0.6); assert.equal(m.m, 0); }
     for (const m of ra.teapot) { assert.ok(!m.rmap && !m.mmap && m.map && m.nmap, '거칠기 · 금속 텍스처만 떼고 색 · 노멀은 그대로'); assert.equal(m.r, man.matte.homes_teapot_gazebo.roughness); assert.equal(m.m, 0); assert.deepEqual(m.tag, { roughness: 0.75, metalness: 0 }); }
     for (const m of ra.muffin) assert.ok(m.rmap && m.mmap && !m.tag, '다른 GLB(머핀 우체통)는 받은 재질 그대로');
     assert.deepEqual(a.warns, []); assert.deepEqual(a.errors, []);
@@ -544,7 +548,7 @@ try {
     assert.deepEqual(rc.matte, {}); for (const m of rc.teapot) assert.ok(m.rmap, '범위 밖 값은 보정 안 함');
     assert.equal(c.warns.filter((w) => w.includes('무광 보정 안 함')).length, 2, c.warns.join(' / ')); assert.deepEqual(c.errors, []);
     await c.p.close();
-    step('무광 보정(matte): 찻주전자 정자만 읽을 때 거칠기 · 금속 텍스처를 떼고 거칠기 0.75 · 금속 0(색 · 노멀 텍스처 · 파일 그대로) · 다른 GLB 재질 그대로 · matte 없으면 받은 재질 · 잘못된 값은 보정 안 함 + 경고 1줄 · 오류 0');
+    step('무광 보정(matte): 찻주전자 정자(거칠기 0.75) · 푸딩 연못 스푼 다리(09:00, 거칠기 0.6)만 읽을 때 거칠기 · 금속 텍스처를 떼고 금속 0(색 · 노멀 텍스처 · 파일 그대로) · 다른 GLB 재질 그대로 · matte 없으면 받은 재질 · 잘못된 값은 보정 안 함 + 경고 1줄 · 오류 0');
   }
   console.log('PASS');
 } catch (e) {

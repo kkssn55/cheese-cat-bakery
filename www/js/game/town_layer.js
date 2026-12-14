@@ -1,5 +1,5 @@
 // 마을 화면(ui/town.js, 마을 브랜치)에 구역 콘텐츠를 붙이는 한 곳. 통합 때 ui/town.js 는 이 파일만 부른다.
-//   구역 단계 소품 85종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 우유 가게(잡화점 자리) · 마을 분수)
+//   구역 단계 소품 89종(data/town_content.js TOWN_PROPS) + 구역 바닥 교체(TOWN_BASE: 밀밭 플롯 · 베이커리 건물 외관 · 우유 가게(잡화점 자리) · 마을 분수)
 //   + 모양 교체(TOWN_SHAPES: 마을 가로수 · 광장 빵 가로등 — 마을이 되풀이해 그리는 코드 도형을 GLB 복제본으로, layer.shape())
 //   바닥 교체가 GLB 이면 그 건물 벽에 맞춘 소품은 TOWN_BASE[id].glbProps 자리로 옮긴다(베이커리 창가 꽃 상자 → 땅 화단).
 //   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
