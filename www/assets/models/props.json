@@ -3,7 +3,7 @@
   "props": {
     "cattower": {"file": "cattower.glb", "height": 215, "yaw": -22, "pitch": 14, "outline": true, "perch": {"up": 0.93, "side": -0.12}},
     "pet_cat": {"file": "pet_cat.glb", "bones": {"head": "mixamorig:Head"}, "face": {"eyes": [[-0.408, 0.212, 0.74], [0.362, 0.215, 0.74]], "nose": [-0.031, 0.153, 0.859]}, "live": {"ears": [{"side": -1, "base": [[-0.36, 3.09], [-0.9, 2.85]], "z": [0, 0.44]}, {"side": 1, "base": [[0.3, 3.09], [0.86, 2.85]], "z": [0, 0.44]}], "tail": {"path": [[0.04, 0.64, -0.46], [0.38, 0.46, -0.74], [0.76, 0.44, -1.0], [1.02, 0.62, -0.86]], "r": 0.22}, "eyeR": 0.095}},
-    "pet_cat_grey": {"file": "pet_cat_grey.glb", "bones": {"head": "mixamorig:Head"}, "chestOffset": [0, 0.35, 0], "face": {"eyes": [[-0.354, 0.579, 0.869], [0.35, 0.577, 0.87]], "nose": [-0.018, 0.539, 1.001]}}
+    "pet_cat_grey": {"file": "pet_cat_grey.glb", "bones": {"head": "mixamorig:Head"}, "chestOffset": [0, 0.35, 0], "face": {"eyes": [[-0.354, 0.579, 0.869], [0.35, 0.577, 0.87]], "nose": [-0.018, 0.539, 1.001]}, "live": {"ears": [{"side": -1, "base": [[-0.38, 3.17], [-0.88, 2.8]], "z": [0.14, 0.48]}, {"side": 1, "base": [[0.38, 3.17], [0.88, 2.8]], "z": [0.14, 0.48]}], "tail": {"path": [[0.01, 0.6, -0.56], [0.31, 0.58, -0.99], [0.77, 0.47, -1.05], [1.2, 0.68, -1.18]], "r": 0.24}, "eyeR": 0.082}}
   },
   "_slots": {
     "pantry | oven | shelf | counter": "설비 본체를 GLB 로 교체 (말풍선·빵·배지는 2D 로 위에 그려짐)",

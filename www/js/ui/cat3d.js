@@ -169,9 +169,9 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     onPurr(st.purr, petting);
 
     // 눈: 깜빡임 + 쓰다듬으면 스르르 감김
-    if (t > st.blinkAt) { st.blinkEnd = t + 0.13; st.blinkAt = t + 2.2 + Math.random() * 3.2; }
+    if (t > st.blinkAt) { st.blinkEnd = t + 0.2; st.blinkAt = t + 2.2 + Math.random() * 3.2; } // 0.2초: 눈꺼풀이 거의 다 내려왔다 올라간다
     const happy = t < st.happyUntil;
-    sp.eye.t = onHead || happy || t < st.blinkEnd ? 1 : st.zone === 'tail' && petting ? -0.25 : st.purr > 0.55 ? 0.75 : 0;
+    sp.eye.t = onHead || happy || t < st.blinkEnd ? 1 : st.zone === 'tail' && petting ? -0.25 : st.purr > 0.55 ? 0.55 : 0; // 졸린 눈: 눈 높이의 절반쯤 보이게
 
     // 머리: 손 쪽으로 기울이며 비빈다
     const nuzzle = Math.sin(t * 2.6) * 0.06 * st.purr;
@@ -217,7 +217,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
       if (rig.tailAxis === 'y') addRot(seg, -sp.tailLift.v * (0.3 - i * 0.08), w, 0); // 바닥에 누운 꼬리: 좌우 살랑 + 뿌리부터 들어올림
       else addRot(seg, 0, 0, w + sp.tailLift.v * 0.16);
     });
-    rig.setEye(clamp(sp.eye.v, -0.3, 1));
+    rig.setEye(clamp(sp.eye.v, -0.3, 1), onHead || happy);
 
     const breath = Math.sin(t * (1.9 + st.purr * 1.6)) * (0.012 + st.purr * 0.008);
     rig.breathe?.(breath * 1.6); // GLB: 배 · 가슴만 부풀고 머리 크기는 그대로
@@ -265,6 +265,18 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     },
     /** 테스트용: 코드로 보탠 귀 · 꼬리 · 눈꺼풀 · 숨쉬기 상태 (live 가 없는 리그면 null) */
     liveState() { return rig.liveState?.() ?? null; },
+    /** 테스트용: 코드로 보탠 눈꺼풀이 덮는 두 눈의 캔버스 픽셀 자리 · 반지름(눈동자 반지름) — 눈 감기를 화면 픽셀로 잴 때 */
+    eyes() {
+      const lids = rig.lids?.lids;
+      if (!lids) return null;
+      scene.updateMatrixWorld(true);
+      const W = renderer.domElement.width, H = renderer.domElement.height, a = new THREE.Vector3(), b = new THREE.Vector3();
+      return lids.map((L) => {
+        L.cap.parent.localToWorld(a.copy(L.C));
+        b.copy(a).add(camera.up.clone().multiplyScalar(L.r)).project(camera); a.project(camera);
+        return { x: (a.x + 1) / 2 * W, y: (1 - a.y) / 2 * H, r: Math.hypot((b.x - a.x) / 2 * W, (b.y - a.y) / 2 * H) };
+      });
+    },
     /** 테스트용 안경 고정: 처음 부를 때(쉬는 자세) 렌즈마다 가장 가까운 얼굴 겉면 정점을 고르고, 그 뒤로는 그 정점을 스킨(뼈)까지 따라가
      *  렌즈 가운데와의 차이를 머리 기준점 좌표로 돌려준다. 안경이 얼굴에 붙어 움직이면 고개를 돌리고 · 기울이고 · 뛰어도 값이 그대로다 */
     glassesTrack() {
@@ -575,10 +587,10 @@ async function buildGLBCat(THREE, kit, cfg) {
     zoneOf: (hit) => (hit.point.y > top * 0.52 ? 'head' : hit.point.y < top * 0.14 ? 'paw' : 'body'),
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
     hasBlink: blinkTargets.length > 0 || !!live?.lids,
-    setEye(c) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); live?.lids?.set(c); },
+    setEye(c, happy) { for (const [m, i] of blinkTargets) m.morphTargetInfluences[i] = clamp(c, 0, 1); live?.lids?.set(c, happy); },
     // 코드로 보탠 꼬리는 바닥에 누운 꼬리라 좌우 살랑(로컬 y) · 들어올림(-x), 귀는 조금 덜 젖힌다. 숨쉬기는 배 · 가슴 본으로
     tailAxis: live?.tail?.length ? 'y' : null, tailAmp: live?.tail?.length ? 0.9 : 1, earAmp: live?.earL ? 0.8 : 1,
-    breathe: live?.breathe || null, live: live?.info || null,
+    breathe: live?.breathe || null, live: live?.info || null, lids: live?.lids || null,
     // 테스트용: 쉬는 자세에서 귀 · 꼬리 마디가 돌아간 각도(라디안) + 눈꺼풀 · 숨
     liveState: live ? () => {
       const ang = (b) => { const i = nodes.indexOf(b); return i < 0 ? 0 : +(2 * Math.acos(Math.min(1, Math.abs(rest[i].clone().invert().multiply(b.quaternion).w)))).toFixed(3); };
@@ -708,7 +720,7 @@ export function applyLiveRig(THREE, model, live, { anchor = null, face = null } 
     state() {
       const L0 = lids?.lids[0];
       return {
-        lid: L0 && L0.cap.visible ? +lids.closed.toFixed(3) : 0, arc: !!L0?.arc.visible,
+        lid: L0 && L0.cap.visible ? +lids.closed.toFixed(3) : 0, arc: !!L0?.cap.visible && lids.closed > 0.8 && lids.smiling, // arc: ⌒ 웃는 눈으로 감김
         belly: spine ? +(spine.scale.x / s0[0].x).toFixed(4) : 1,
         head: head ? +(head.getWorldScale(v).x / model.getWorldScale(new THREE.Vector3()).x / hs0).toFixed(4) : 1,
       };
@@ -716,8 +728,11 @@ export function applyLiveRig(THREE, model, live, { anchor = null, face = null } 
   };
 }
 // 눈꺼풀: 눈 둘레 겉면 삼각형을 그대로 떠서(얼굴 곡면 · 볼록한 눈동자에 딱 맞게) 겉면 노멀 쪽으로 살짝 띄운 덮개.
-// 색은 정점마다 눈 바깥 털(눈동자 반지름의 1.55 ~ 1.8 배 고리, 같은 방향)의 텍스처 색을 뽑아 칠한다(UV 섬 경계와 무관하게 둘레 털색과 이어진다).
-// 감는 정도는 셰이더에서 위 → 아래로 잘라 보여 준다(가장자리는 가운데가 아래로 볼록한 눈꺼풀 선). 다 감으면 ⌒ 웃는 눈 선
+// 감을 때는 윗눈꺼풀이 내려오고 아랫눈꺼풀이 조금 올라와 눈 가운데 조금 아래에서 만난다(보이는 눈 높이 = 1 − 감은 정도).
+// 윗눈꺼풀 끝에는 눈동자 색 속눈썹 선(가운데 굵고 양 끝 가늘게)이 따라 내려와, 반쯤 감아도 · 다 감아도 눈이 사라지지 않고 선으로 남는다.
+// 덮개 색: 눈 밖 털 정점은 제 텍스처 · 노멀 그대로(둘레와 이음매 없음), 눈 안쪽은 두 눈꺼풀 모두 눈 바로 위 털 색 하나
+// (아래 털을 쓰면 치즈 주둥이 크림이 눈 아래에 밝은 반달로 떠 보였다 — 12-14 "눈 감는 게 혐오스럽다" 지적).
+// 기쁠 때(쓰다듬기 · 폴짝)는 두 눈꺼풀 선이 ⌒ 로 휘어 원화 같은 웃는 눈, 깜빡임 · 졸린 눈은 거의 곧은 선
 function makeLids(THREE, mesh, anchor, face, R) {
   const g = mesh.geometry, uv = g.attributes.uv, nrm = g.attributes.normal, n = g.attributes.position.count;
   if (!uv || !nrm) return null;
@@ -739,19 +754,36 @@ function makeLids(THREE, mesh, anchor, face, R) {
   } catch { /* 텍스처를 못 읽음 → 아래에서 눈꺼풀 없이 */ }
   if (!colOf) return null; // 텍스처를 못 읽으면 눈꺼풀 없이(깜빡임만 빠지고 나머지는 그대로)
   const tri = g.index ? (k) => g.index.getX(k) : (k) => k, nt = (g.index ? g.index.count : n) / 3;
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-  mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
-  const uEdge = { value: 1 };
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uEdge = uEdge;
-    sh.vertexShader = 'attribute vec2 lidXY;\nvarying vec2 vLid;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = lidXY;');
-    sh.fragmentShader = 'uniform float uEdge;\nvarying vec2 vLid;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (dot(vLid, vLid) > 1.0 || vLid.y < uEdge - 0.3 * (1.0 - vLid.x * vLid.x)) discard;');
+  // 덮개 좌표(lidXY)는 눈 가운데 기준 · 단위 lr(= 눈 반지름 × 1.35): 눈동자는 반지름 E0 안, 덮개는 반지름 1 안
+  const E0 = 1 / 1.35, MEET = -0.18;
+  const U = {
+    uU: { value: 2 }, uL: { value: -2 }, uCurv: { value: 0.05 }, uE: { value: E0 }, uW: { value: 0.13 },
+    uLine: { value: new THREE.Color(0x2a1a12) },
   };
-  mat.customProgramCacheKey = () => 'catLid';
-  const line = new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.85 });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec2 lidXY;\nattribute vec3 lidCol;\nvarying vec2 vLid;\nvarying vec3 vLidCol;\n'
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = lidXY; vLidCol = lidCol;');
+    sh.fragmentShader = 'uniform float uU, uL, uCurv, uE, uW;\nuniform vec3 uLine;\nvarying vec2 vLid;\nvarying vec3 vLidCol;\n'
+      + sh.fragmentShader
+        .replace('void main() {', `void main() {
+  float lidS = uCurv * max(0.0, 1.0 - vLid.x * vLid.x / (uE * uE));
+  float lidU = uU + lidS, lidL = uL + lidS;
+  if (dot(vLid, vLid) > 1.0 || (vLid.y < lidU && vLid.y > lidL)) discard;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float ce = uE * 1.06, h = sqrt(max(0.0, ce * ce - lidU * lidU));
+    float w = uW * sqrt(max(0.0, 1.0 - vLid.x * vLid.x / max(h * h, 1e-6))), d = vLid.y - lidU, fw = fwidth(vLid.y);
+    diffuseColor.rgb = mix(vLidCol, uLine, d >= 0.0 && h > 0.0 ? 1.0 - smoothstep(w - fw, w + fw, d) : 0.0);
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'catLid2';
   anchor.updateMatrixWorld(true);
   const toLocal = anchor.matrixWorld.clone().invert(), rotLocal = new THREE.Matrix3().getNormalMatrix(toLocal);
-  const aq = anchor.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const lineCol = [0, 0, 0];
+  let lineN = 0;
   const lids = face.eyes.map((e) => {
     const C = anchor.localToWorld(new THREE.Vector3(...e));
     let r = R;
@@ -759,7 +791,7 @@ function makeLids(THREE, mesh, anchor, face, R) {
     for (let i = 0; i < n; i++) if (d2(i, C) < (R * 2) ** 2 && dark(i)) Dk.push(i);
     if (Dk.length >= 5) {
       const M = new THREE.Vector3();
-      for (const i of Dk) M.add(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+      for (const i of Dk) { M.add(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); const c = colOf(i); lineCol[0] += c[0]; lineCol[1] += c[1]; lineCol[2] += c[2]; lineN++; }
       C.copy(M.divideScalar(Dk.length));
       r = clamp(Math.max(...Dk.map((i) => Math.hypot(P[i * 3] - C.x, P[i * 3 + 1] - C.y))), R * 0.7, R * 1.4);
     }
@@ -770,10 +802,25 @@ function makeLids(THREE, mesh, anchor, face, R) {
     const Y = new THREE.Vector3(0, 1, 0).addScaledVector(N, -N.y).normalize(), X = Y.clone().cross(N);
     // 덮개 삼각형: 꼭짓점 하나라도 lr 안
     const map = new Map(), pos = [], nor = [], cols = [], lid = [], idx = [], q = new THREE.Vector3(), w = new THREE.Vector3(), cc = new THREE.Color();
-    let out = 0;
-    // 털로 쓸 정점: 눈동자 · 그 갈색 테두리(밝기 < 120)는 빼고 고른다(주황 털 ≈ 178 · 줄무늬 ≈ 137 · 크림 ≈ 220)
-    const fur = (i) => { const c = colOf(i); return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] >= 120; };
-    const furNear = (qq) => { let bi = -1, bd = Infinity; for (let i = 0; i < n; i++) { const dd = d2(i, qq); if (dd < bd && dd < (r * 1.2) ** 2 && fur(i)) { bd = dd; bi = i; } } return bi; };
+    // 털로 쓸 정점: 눈동자 · 그 테두리는 빼고 고른다. 기준은 눈 둘레 고리(반지름 1.6 ~ 2.4 배) 밝기 가운데값의 75% —
+    // 치즈(주황 털 ≈ 178 · 줄무늬 ≈ 137 · 크림 ≈ 220 · 갈색 테두리 70 ~ 120)도 회색 태비(회색 털 ≈ 120)도 같은 규칙으로 털만 남는다.
+    // 털을 못 찾으면 그 가운데값 정점 색(눈동자 검정이 덮개에 묻어나지 않게)
+    const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    const ring = [];
+    for (let i = 0; i < n; i++) { const dd = d2(i, C); if (dd > (r * 1.6) ** 2 && dd < (r * 2.4) ** 2) ring.push([lum(colOf(i)), i]); }
+    ring.sort((a, b) => a[0] - b[0]);
+    const mid = ring[ring.length >> 1], furMin = mid ? Math.max(70, mid[0] * 0.75) : 120;
+    const fur = (i) => lum(colOf(i)) >= furMin;
+    // 눈꺼풀 색: 눈 바로 위(반지름 1.3 ~ 2.3 배, 위쪽 부채꼴) 털 정점 색의 가운데값 하나 — 점마다 따로 고르면
+    // 회색 태비처럼 정점이 성긴 모델에서 털을 못 찾고 주둥이 크림으로 빠져 눈 둘레가 밝은 고리로 떴다
+    const above = [];
+    for (let i = 0; i < n; i++) {
+      const dd = d2(i, C), up = (P[i * 3] - C.x) * Y.x + (P[i * 3 + 1] - C.y) * Y.y + (P[i * 3 + 2] - C.z) * Y.z;
+      if (dd > (r * 1.3) ** 2 && dd < (r * 2.3) ** 2 && up > 0.6 * Math.sqrt(dd)) { const c = colOf(i); if (lum(c) >= 70) above.push(c); }
+    }
+    above.sort((a, b) => lum(a) - lum(b));
+    const lidRGB = above[above.length >> 1] || (mid ? colOf(mid[1]) : [200, 150, 90]);
+        let out = 0;
     const vert = (i) => {
       if (map.has(i)) return map.get(i);
       const x = ((P[i * 3] - C.x) * X.x + (P[i * 3 + 1] - C.y) * X.y + (P[i * 3 + 2] - C.z) * X.z) / lr;
@@ -782,11 +829,11 @@ function makeLids(THREE, mesh, anchor, face, R) {
       const nn = w.fromBufferAttribute(nrm, i).applyMatrix3(nm).normalize();
       q.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).addScaledVector(nn, 0.004).applyMatrix4(toLocal);
       pos.push(q.x, q.y, q.z);
-      const ln = nn.clone().applyMatrix3(rotLocal).normalize();
+      const outer = Math.hypot(x, y) * lr > r * 1.15 && fur(i); // 눈 밖 털 정점: 제 색 · 제 노멀 그대로
+      // 눈 안쪽은 눈 평균 노멀 쪽으로 — 볼록한 눈동자(부채꼴 면)의 음영이 바람개비처럼 비치지 않게
+      const ln = nn.clone().addScaledVector(N, outer ? 0 : 2).normalize().applyMatrix3(rotLocal).normalize();
       nor.push(ln.x, ln.y, ln.z);
-      const rho = Math.hypot(x, y), dx = rho > 1e-4 ? x / rho : 0, dy = rho > 1e-4 ? y / rho : 1, rr = r * (1.55 + 0.25 * Math.min(1, rho));
-      const j = furNear(q.copy(C).addScaledVector(X, dx * rr).addScaledVector(Y, dy * rr));
-      const c = colOf(j < 0 ? i : j);
+      const own = colOf(i), c = outer && Math.abs(lum(own) - lum(lidRGB)) < 35 ? own : lidRGB; // 큰 삼각형 끝의 주둥이 크림이 덮개 안으로 번지지 않게
       cc.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
       cols.push(cc.r, cc.g, cc.b);
       lid.push(x, y);
@@ -800,31 +847,29 @@ function makeLids(THREE, mesh, anchor, face, R) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    geo.setAttribute('lidCol', new THREE.Float32BufferAttribute(cols, 3));
     geo.setAttribute('lidXY', new THREE.Float32BufferAttribute(lid, 2));
     geo.setIndex(idx);
     const cap = new THREE.Mesh(geo, mat);
     cap.renderOrder = 1;
     anchor.add(cap);
-    const grp = new THREE.Group();
-    grp.quaternion.copy(aq).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, N)));
-    grp.position.copy(anchor.worldToLocal(C.clone().addScaledVector(N, out + 0.01)));
-    anchor.add(grp);
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(r * 0.78, r * 0.14, 6, 20, 2.3), line);
-    arc.rotation.z = (Math.PI - 2.3) / 2;
-    arc.position.set(0, -r * 0.42, 0);
-    grp.add(arc);
-    return { cap, arc, r: +r.toFixed(3), tris: idx.length / 3 };
+    return { cap, C: anchor.worldToLocal(C.clone().addScaledVector(N, out)), r: +r.toFixed(3), lr, tris: idx.length / 3 };
   });
-  let k0 = 0;
-  const set = (c) => {
+  if (lineN) U.uLine.value.setRGB(...lineCol.map((c) => c / lineN / 255 * 0.85), THREE.SRGBColorSpace); // 속눈썹 선 = 눈동자 색(조금 더 진하게)
+  let k0 = 0, smile = 0;
+  /** c: 0 뜬 눈 ~ 1 감은 눈, happy: 기쁠 때(⌒ 로 휜 눈꺼풀 선). 프레임마다 불린다 */
+  const set = (c, happy = false) => {
     const k = clamp(c, 0, 1);
     k0 = k;
-    uEdge.value = 1 - 2.3 * k; // 0 → 위 끝(안 보임) · 1 → 아래 끝 너머(다 덮음)
-    for (const L of lids) { L.cap.visible = k > 0.03; L.arc.visible = k > 0.8; }
+    smile += ((happy ? 1 : 0) - smile) * 0.3;
+    U.uCurv.value = 0.05 + 0.27 * smile;
+    U.uW.value = 0.13 + 0.09 * k; // 다 감으면 선이 조금 더 또렷하게
+    U.uU.value = E0 + 0.02 + k * (MEET - E0 - 0.02); // 윗눈꺼풀: 눈 위 끝 → 만나는 선
+    U.uL.value = -E0 - 0.02 + k * (MEET + E0 + 0.02); // 아랫눈꺼풀: 눈 아래 끝 → 만나는 선(덜 움직임)
+    for (const L of lids) L.cap.visible = k > 0.03;
   };
   set(0);
-  return { lids, set, get closed() { return k0; } };
+  return { lids, set, get closed() { return k0; }, get smiling() { return smile > 0.5; } };
 }
 
 // ───────── 꾸미기 맞춤 (GLB) ─────────

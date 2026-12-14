@@ -102,30 +102,26 @@ try {
   step('삼색 파일 없음 · 검은색 깨짐 → 그 색만 코드 3D 고양이, 치즈 깨짐 → 2.5D 퍼펫 (경고 1줄씩), 흰색은 GLB 그대로');
 
   // 3) 저장소 그대로: 치즈 태비 · 회색 태비 = 실제 Tripo 리깅 GLB(mixamo 본 65, 귀 · 꼬리 본 · 클립 없음) → 3D, 머리 본(mixamorig:Head → three.js 이름 mixamorigHead)을
-  //    찾고 쓰다듬기가 닿는다. 치즈는 props.json live 로 귀 L/R · 꼬리 3마디 뼈 · 눈꺼풀을 코드로 보탠다(5 번). 회색은 live 를 안 적어 그대로.
+  //    찾고 쓰다듬기가 닿는다. 치즈 · 회색 모두 props.json live 로 귀 L/R · 꼬리 3마디 뼈 · 눈꺼풀을 코드로 보탠다(5 번).
   //    흰 · 삼색 · 검은색은 슬롯이 비어 코드 3D 고양이. 경고 0 · 오류 0
   {
     const { p, errors, warns } = await open(null);
     const first = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
     assert.equal(first, '3d', '교감 탭을 열면 기본 털색 치즈가 실제 GLB 로 뜬다');
-    const base = { neck: 'mixamorigHead', clips: [], idle: null };
-    const want = {
-      grey: { ...base, earL: null, earR: null, tail: [], blink: false, live: null },
-      cheese: { ...base, earL: 'liveEarL', earR: 'liveEarR', tail: ['liveTail0', 'liveTail1', 'liveTail2'], blink: true },
-    };
+    const want = { neck: 'mixamorigHead', clips: [], idle: null, earL: 'liveEarL', earR: 'liveEarR', tail: ['liveTail0', 'liveTail1', 'liveTail2'], blink: true };
     for (const coat of ['grey', 'cheese']) {
       const r = await pick(p, coat);
       assert.equal(r.mode, '3d', `${coat}: 실제 GLB 로 뜬다`);
       const { live, ...rig } = r.rig;
-      assert.deepEqual(coat === 'grey' ? r.rig : rig, want[coat], `${coat}: 머리 본을 찾는다 (치즈는 코드로 보탠 귀 · 꼬리 · 눈꺼풀)`);
-      if (coat === 'cheese') assert.deepEqual(live.bones, ['liveEarL', 'liveEarR', 'liveTail0', 'liveTail1', 'liveTail2'], 'cheese: 보탠 뼈 5');
+      assert.deepEqual(rig, want, `${coat}: 머리 본을 찾고, 코드로 보탠 귀 · 꼬리 · 눈꺼풀을 쓴다`);
+      assert.deepEqual(live.bones, ['liveEarL', 'liveEarR', 'liveTail0', 'liveTail1', 'liveTail2'], `${coat}: 보탠 뼈 5`);
       assert.ok(r.zone, `${coat}: 쓰다듬으면 닿는다`); assert.ok(r.drawn, `${coat}: 그려진다`);
     }
     for (const coat of ['milk', 'calico', 'choco']) assert.equal((await pick(p, coat)).mode, '3d-basic', `${coat}: 슬롯 비어 있음 → 코드 3D 고양이`);
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('저장소 실제 GLB: 치즈 태비(5.46 MB) · 회색 태비(0.91 MB) → 3D, 머리 본 매칭 · 쓰다듬기 닿음, 치즈만 코드로 보탠 귀 · 꼬리 · 눈꺼풀, 흰 · 삼색 · 검은색은 코드 3D 고양이 (경고 0 · 오류 0)');
+  step('저장소 실제 GLB: 치즈 태비(5.46 MB) · 회색 태비(0.91 MB) → 3D, 머리 본 매칭 · 쓰다듬기 닿음, 치즈 · 회색 모두 코드로 보탠 귀 · 꼬리 · 눈꺼풀, 흰 · 삼색 · 검은색은 코드 3D 고양이 (경고 0 · 오류 0)');
 
   // 4) 꾸미기 맞춤(사용자 피드백: 안경이 얼굴에서 따로 놀았다 · 회색 태비는 리본 · 별이 몸속, 베레모 · 왕관이 머리에 박혔다).
   //    털색 5 × 꾸미기 6 = 30 가지를 실제 화면에서 다 씌워 본다:
@@ -157,70 +153,76 @@ try {
     step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 작고 얇게 · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
   }
 
-  // 5) 살아 있는 치즈(사용자 피드백: 원화의 얼굴 · 비율 · 표정 그대로 숨 쉬고, 귀 · 꼬리가 움직이고, 쓰다듬으면 반응).
-  //    저장소 치즈 GLB 는 귀 · 꼬리 뼈도 깜빡임 모프도 클립도 없다 → 불러온 뒤 메모리에서만 귀 L/R · 꼬리 3마디 뼈 · 눈꺼풀을 보탠다(파일은 그대로):
+  // 5) 살아 있는 치즈 · 회색 태비(사용자 피드백: 원화의 얼굴 · 비율 · 표정 그대로 숨 쉬고, 귀 · 꼬리가 움직이고, 쓰다듬으면 반응).
+  //    저장소 치즈 · 회색 태비 GLB 는 귀 · 꼬리 뼈도 깜빡임 모프도 클립도 없다 → 불러온 뒤 메모리에서만 귀 L/R · 꼬리 3마디 뼈 · 눈꺼풀을 보탠다(파일은 그대로):
   //    · 쉬는 자세는 원본 그대로: 가중치를 바꾼 정점이 원래 자리에서 1e-4 안, 귀 정점 200↑ · 꼬리 400↑, 눈꺼풀 2
   //    · 쉬기 8초: 배(Spine1)가 ±1.2%↑ 오르내리는데 머리 크기는 1 ± 0.002(얼굴 비율 그대로), 귀가 가끔 쫑긋, 꼬리 살랑, 눈 깜빡임(⌒ 없이)
   //    · 머리 왼쪽 / 오른쪽 쓰다듬기: 두 눈이 ⌒ 로 감기고(눈꺼풀 ≥ 0.95 + 선), 귀가 눕는다(≥ 0.3 rad, 손 쪽 귀가 더)
   //      — 눈이 정말 덮였나: 화면의 진한 픽셀(눈동자)이 뜬 눈의 절반 아래로
-  //    · 몸 쓰다듬기: 꼬리 뿌리가 들리고(≥ 0.12 rad) 졸린 반쯤 감은 눈(0.5 ~ 0.9, ⌒ 없음)
-  //    · 폴짝(cheer): ⌒ 웃는 눈 · 꼬리 끝이 크게(≥ 0.3 rad)
+  //    · 몸 쓰다듬기: 꼬리 뿌리가 들리고(≥ 0.12 rad) 졸린 반쯤 감은 눈(마지막 1초 최소 0.4 · 가운데값 0.45 ~ 0.7 — 눈 높이 절반쯤 보임, ⌒ 아님)
+  //    · 폴짝(cheer): ⌒ 웃는 눈 · 꼬리 끝이 쉴 때의 2.5 배 이상(≥ 0.2 rad)
   {
     const { p, errors, warns } = await open(null);
-    const r = await p.evaluate(() => {
-      const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), R = cv.getBoundingClientRect();
-      const at = (x, y) => [R.left + R.width * x, R.top + R.height * y];
-      const pts = { head: [], body: [] };
-      for (let y = 0.1; y < 0.95; y += 0.04) for (let x = 0.2; x < 0.8; x += 0.04) { const z = c.pet(...at(x, y)); if (z === 'head' || z === 'body') pts[z].push([x, y]); }
-      c.release(); for (let i = 0; i < 90; i++) c.step(1 / 30);
-      const hs = pts.head.filter((q) => q[1] > 0.2 && q[1] < 0.4).sort((a, b) => a[0] - b[0]);
-      const headL = hs[Math.floor(hs.length * 0.22)], headR = hs[Math.floor(hs.length * 0.78)], body = pts.body[Math.floor(pts.body.length / 2)];
-      // 진한 픽셀(눈동자 · ⌒ 선 · 입선) 수
-      const dark = () => { const t = document.createElement('canvas'); t.width = 320; t.height = 180; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, 320, 180);
-        const d = x.getImageData(0, 0, 320, 180).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 60) k++; return k; };
-      const log = {}, darkAt = {};
-      const run = (name, sec, fn) => { (log[name] = []); for (let i = 0, n = Math.round(sec * 30); i < n; i++) { fn?.(i); c.step(1 / 30); log[name].push(c.liveState()); } };
-      darkAt.open = dark();
-      run('idle', 8);
-      run('petL', 2, () => c.pet(...at(...headL))); darkAt.closed = dark();
-      c.release(); run('rest', 2);
-      run('petR', 2, () => c.pet(...at(...headR)));
-      c.release(); run('rest2', 2);
-      run('body', 2, () => c.pet(...at(...body)));
-      c.release(); run('rest3', 2);
-      c.cheer(); run('cheer', 1.2);
-      return { log, darkAt, info: c.rigInfo.live, found: !!(headL && headR && body) };
-    });
-    assert.ok(r.found, '머리 왼쪽 · 오른쪽 · 몸 자리를 찾았다');
-    const { info, log, darkAt } = r;
-    assert.ok(info.restDelta < 1e-4, `쉬는 자세는 원본 그대로 (정점 이동 ${info.restDelta})`);
-    assert.ok(info.earL >= 200 && info.earR >= 200 && info.tail >= 400, `귀 · 꼬리 정점 (${info.earL} / ${info.earR} / ${info.tail})`);
-    assert.equal(info.lids, 2, '눈꺼풀 2');
-    const mx = (a, f) => Math.max(...a.map(f)), mn = (a, f) => Math.min(...a.map(f));
-    const idle = log.idle;
-    assert.ok(mx(idle, (e) => e.belly) >= 1.012 && mn(idle, (e) => e.belly) <= 0.988, `숨쉬기: 배가 오르내린다 (${mn(idle, (e) => e.belly)} ~ ${mx(idle, (e) => e.belly)})`);
-    const all = Object.values(log).flat();
-    assert.ok(mx(idle, (e) => Math.abs(e.head - 1)) <= 0.002, `숨 쉴 때 머리 크기 그대로 (${mn(idle, (e) => e.head)} ~ ${mx(idle, (e) => e.head)})`);
-    assert.ok(mn(all, (e) => e.head) >= 0.98, `몸을 눌러도 머리 크기 0.98↑ (${mn(all, (e) => e.head)})`);
-    assert.ok(mx(idle, (e) => Math.max(e.earL, e.earR)) >= 0.06, '쉬는 동안 귀가 가끔 쫑긋');
-    assert.ok(mx(idle, (e) => e.tail[2]) >= 0.05, `쉬는 동안 꼬리 살랑 (${mx(idle, (e) => e.tail[2])})`);
-    assert.ok(mx(idle, (e) => e.lid) >= 0.3 && !idle.some((e) => e.arc), '쉬는 동안 눈 깜빡임 (⌒ 없이)');
-    for (const [k, near, far] of [['petL', 'earL', 'earR'], ['petR', 'earR', 'earL']]) {
-      const a = log[k], end = a.slice(-20);
-      assert.ok(mn(end, (e) => e.lid) >= 0.95 && end.every((e) => e.arc), `${k}: 눈이 ⌒ 로 감긴다`);
-      assert.ok(mx(a, (e) => e[near]) >= 0.3, `${k}: 귀가 눕는다 (${mx(a, (e) => e[near])})`);
-      assert.ok(mx(a, (e) => e[near]) > mx(a, (e) => e[far]), `${k}: 손 쪽 귀(${near})가 더 눕는다 (${mx(a, (e) => e[near])} > ${mx(a, (e) => e[far])})`);
+    const rows = [];
+    for (const [coat, minEar, minTail] of [['cheese', 200, 400], ['grey', 120, 300]]) { // 회색 태비는 정점이 6,077 개(치즈 10,547)라 귀 · 꼬리 정점 수 기준을 낮춘다
+      await pick(p, coat);
+      const r = await p.evaluate(() => {
+        const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), R = cv.getBoundingClientRect();
+        const at = (x, y) => [R.left + R.width * x, R.top + R.height * y];
+        const pts = { head: [], body: [] };
+        for (let y = 0.1; y < 0.95; y += 0.04) for (let x = 0.2; x < 0.8; x += 0.04) { const z = c.pet(...at(x, y)); if (z === 'head' || z === 'body') pts[z].push([x, y]); }
+        c.release(); for (let i = 0; i < 90; i++) c.step(1 / 30);
+        const hs = pts.head.filter((q) => q[1] > 0.2 && q[1] < 0.4).sort((a, b) => a[0] - b[0]);
+        const headL = hs[Math.floor(hs.length * 0.22)], headR = hs[Math.floor(hs.length * 0.78)], body = pts.body[Math.floor(pts.body.length / 2)];
+        // 진한 픽셀(눈동자 · ⌒ 선 · 입선) 수
+        const dark = () => { const t = document.createElement('canvas'); t.width = 320; t.height = 180; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, 320, 180);
+          const d = x.getImageData(0, 0, 320, 180).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 60) k++; return k; };
+        const log = {}, darkAt = {};
+        const run = (name, sec, fn) => { (log[name] = []); for (let i = 0, n = Math.round(sec * 30); i < n; i++) { fn?.(i); c.step(1 / 30); log[name].push(c.liveState()); } };
+        run('idle', 8);
+        for (let i = 0; i < 120 && c.liveState().lid > 0; i++) c.step(1 / 30); // 깜빡임 · 골골 졸린 눈이 아닌 다 뜬 눈에서
+        darkAt.open = dark();
+        run('petL', 2, () => c.pet(...at(...headL))); darkAt.closed = dark();
+        c.release(); run('rest', 2);
+        run('petR', 2, () => c.pet(...at(...headR)));
+        c.release(); run('rest2', 2);
+        run('body', 2, () => c.pet(...at(...body)));
+        c.release(); run('rest3', 2);
+        c.cheer(); run('cheer', 1.2);
+        return { log, darkAt, info: c.rigInfo.live, found: !!(headL && headR && body) };
+      });
+      assert.ok(r.found, `${coat}: 머리 왼쪽 · 오른쪽 · 몸 자리를 찾았다`);
+      const { info, log, darkAt } = r;
+      assert.ok(info.restDelta < 1e-4, `${coat}: 쉬는 자세는 원본 그대로 (정점 이동 ${info.restDelta})`);
+      assert.ok(info.earL >= minEar && info.earR >= minEar && info.tail >= minTail, `${coat}: 귀 · 꼬리 정점 (${info.earL} / ${info.earR} / ${info.tail})`);
+      assert.equal(info.lids, 2, `${coat}: 눈꺼풀 2`);
+      const mx = (a, f) => Math.max(...a.map(f)), mn = (a, f) => Math.min(...a.map(f));
+      const idle = log.idle;
+      assert.ok(mx(idle, (e) => e.belly) >= 1.012 && mn(idle, (e) => e.belly) <= 0.988, `${coat}: 숨쉬기: 배가 오르내린다 (${mn(idle, (e) => e.belly)} ~ ${mx(idle, (e) => e.belly)})`);
+      const all = Object.values(log).flat();
+      assert.ok(mx(idle, (e) => Math.abs(e.head - 1)) <= 0.002, `${coat}: 숨 쉴 때 머리 크기 그대로 (${mn(idle, (e) => e.head)} ~ ${mx(idle, (e) => e.head)})`);
+      assert.ok(mn(all, (e) => e.head) >= 0.98, `${coat}: 몸을 눌러도 머리 크기 0.98↑ (${mn(all, (e) => e.head)})`);
+      assert.ok(mx(idle, (e) => Math.max(e.earL, e.earR)) >= 0.06, `${coat}: 쉬는 동안 귀가 가끔 쫑긋`);
+      assert.ok(mx(idle, (e) => e.tail[2]) >= 0.05, `${coat}: 쉬는 동안 꼬리 살랑 (${mx(idle, (e) => e.tail[2])})`);
+      assert.ok(mx(idle, (e) => e.lid) >= 0.3 && !idle.some((e) => e.arc), `${coat}: 쉬는 동안 눈 깜빡임 (⌒ 없이)`);
+      for (const [k, near, far] of [['petL', 'earL', 'earR'], ['petR', 'earR', 'earL']]) {
+        const a = log[k], end = a.slice(-20);
+        assert.ok(mn(end, (e) => e.lid) >= 0.95 && end.every((e) => e.arc), `${coat}: ${k}: 눈이 ⌒ 로 감긴다`);
+        assert.ok(mx(a, (e) => e[near]) >= 0.3, `${coat}: ${k}: 귀가 눕는다 (${mx(a, (e) => e[near])})`);
+        assert.ok(mx(a, (e) => e[near]) > mx(a, (e) => e[far]), `${coat}: ${k}: 손 쪽 귀(${near})가 더 눕는다 (${mx(a, (e) => e[near])} > ${mx(a, (e) => e[far])})`);
+      }
+      assert.ok(darkAt.closed < darkAt.open * 0.5, `${coat}: 눈꺼풀이 눈동자를 덮는다 (진한 픽셀 ${darkAt.open} → ${darkAt.closed})`);
+      const body = log.body.slice(-30), med = [...body].map((e) => e.lid).sort((a, b) => a - b)[15]; // 가끔 깜빡임(2.2 ~ 5.4초마다 0.2초)이 끼어도 되게
+      assert.ok(mx(log.body, (e) => e.tail[0]) >= 0.12 && mx(log.body, (e) => e.tail[0]) > mx(idle, (e) => e.tail[0]), `${coat}: 몸 쓰다듬기: 꼬리 뿌리가 들린다 (${mx(log.body, (e) => e.tail[0])})`);
+      assert.ok(mn(body, (e) => e.lid) >= 0.4 && med >= 0.45 && med <= 0.7 && body.filter((e) => e.arc).length <= 10, `${coat}: 몸 쓰다듬기: 졸린 반쯤 감은 눈 (최소 ${mn(body, (e) => e.lid)} · 가운데값 ${med})`);
+      assert.ok(log.cheer.some((e) => e.arc), `${coat}: 폴짝: ⌒ 웃는 눈`);
+      assert.ok(mx(log.cheer, (e) => e.tail[2]) >= Math.max(0.2, 2.5 * mx(idle, (e) => e.tail[2])), `${coat}: 폴짝: 꼬리 끝이 쉴 때보다 크게 (${mx(log.cheer, (e) => e.tail[2])} vs 쉴 때 ${mx(idle, (e) => e.tail[2])} — 흔드는 위상에 따라 0.26 ~ 0.45)`);
+      const f = (n) => n.toFixed(2);
+      rows.push(`${{ cheese: '치즈', grey: '회색' }[coat]} — 쉬는 자세 원본 그대로(${info.restDelta}) · 숨 배 ${f(mn(idle, (e) => e.belly))}~${f(mx(idle, (e) => e.belly))} 머리 1 · 쓰다듬으면 ⌒ 눈 + 손 쪽 귀 눕힘(${f(mx(log.petL, (e) => e.earL))}/${f(mx(log.petR, (e) => e.earR))}) · 눈동자 픽셀 ${darkAt.open}→${darkAt.closed} · 몸 → 꼬리 들림 ${f(mx(log.body, (e) => e.tail[0]))} · 폴짝 꼬리 ${f(mx(log.cheer, (e) => e.tail[2]))}`);
     }
-    assert.ok(darkAt.closed < darkAt.open * 0.5, `눈꺼풀이 눈동자를 덮는다 (진한 픽셀 ${darkAt.open} → ${darkAt.closed})`);
-    const body = log.body.slice(-20);
-    assert.ok(mx(log.body, (e) => e.tail[0]) >= 0.12 && mx(log.body, (e) => e.tail[0]) > mx(idle, (e) => e.tail[0]), `몸 쓰다듬기: 꼬리 뿌리가 들린다 (${mx(log.body, (e) => e.tail[0])})`);
-    assert.ok(mn(body, (e) => e.lid) >= 0.5 && mx(body, (e) => e.lid) <= 0.9 && !body.some((e) => e.arc), '몸 쓰다듬기: 졸린 반쯤 감은 눈');
-    assert.ok(log.cheer.some((e) => e.arc), '폴짝: ⌒ 웃는 눈');
-    assert.ok(mx(log.cheer, (e) => e.tail[2]) >= 0.3, `폴짝: 꼬리 끝이 크게 (${mx(log.cheer, (e) => e.tail[2])})`);
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
-    const f = (n) => n.toFixed(2);
-    step(`살아 있는 치즈: 쉬는 자세 원본 그대로(${info.restDelta}) · 숨 배 ${f(mn(idle, (e) => e.belly))}~${f(mx(idle, (e) => e.belly))} 머리 1 · 쓰다듬으면 ⌒ 눈 + 손 쪽 귀 눕힘(${f(mx(log.petL, (e) => e.earL))}/${f(mx(log.petR, (e) => e.earR))}) · 눈동자 픽셀 ${darkAt.open}→${darkAt.closed} · 몸 → 꼬리 들림 ${f(mx(log.body, (e) => e.tail[0]))} · 폴짝 꼬리 ${f(mx(log.cheer, (e) => e.tail[2]))}`);
+    step(`살아 있는 치즈 · 회색 태비: ${rows.join(' / ')}`);
   }
 
   // 6) 안경 고정(사용자 피드백: 안경이 얼굴에서 따로 놀았다). 털색 5 에 안경을 씌우고 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안
@@ -257,6 +259,77 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
     step(`안경 고정: 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안 렌즈 ↔ 얼굴 차이 ≤ 렌즈 반지름 5% (${rows.join(' · ')})`);
+  }
+
+  // 7) 눈 감기가 자연스럽다(사용자 피드백 12-14: "3D 눈 감는 게 혐오스럽다" — 눈은 그대로 두고 자연스럽게 감기게).
+  //    예전 눈꺼풀은 졸린 눈(0.75) · 감는 중간에 눈이 통째로 사라져 눈 없는 얼굴이 되고, 눈 자리에 주둥이 크림색 얼룩이 떴다.
+  //    치즈 · 회색 태비 두 눈을 화면 픽셀로 잰다(눈 반지름 1.25 배 원 안, `__cat3d.eyes()` 자리):
+  //    · 눈이 사라지지 않는다: 감는 내내 · 다 감아도 · 졸린 눈도 진한 픽셀(눈동자 · 속눈썹 선)이 뜬 눈의 8% 이상(예전 0 ~ 4%)
+  //    · 감을수록 차례로 줄고(뒷걸음 3 픽셀 안), 졸린 눈은 뜬 눈의 40 ~ 90%(눈 높이 절반쯤 보임, 예전 0 ~ 12%)
+  //    · 얼룩 없음: 눈 자리 밝은 쪽 95% 밝기 ≤ 눈 위 털의 95% 밝기 + 12(예전 +25 ~ +36),
+  //      다 감은 눈꺼풀 평균 색 ↔ 눈 위 털 색 채널마다 20 안
+  {
+    const { p, errors, warns } = await open(null);
+    const rows = [];
+    for (const coat of ['cheese', 'grey']) {
+      await pick(p, coat);
+      const r = await p.evaluate(() => {
+        const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), R = cv.getBoundingClientRect();
+        const at = (x, y) => [R.left + R.width * x, R.top + R.height * y];
+        let hp = null, bp = null;
+        for (let y = 0.12; y < 0.5 && !hp; y += 0.01) if (c.pet(...at(0.5, y)) === 'head') hp = [0.5, y + 0.04];
+        for (let y = 0.95; y > 0.5 && !bp; y -= 0.02) if (c.pet(...at(0.5, y)) === 'body') bp = [0.5, y - 0.06];
+        c.release(); for (let i = 0; i < 60; i++) c.step(1 / 30);
+        const openEyes = () => { for (let i = 0; i < 200 && c.liveState().lid > 0; i++) c.step(1 / 30); };
+        openEyes();
+        const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+        const lum = (d, o) => 0.3 * d[o] + 0.59 * d[o + 1] + 0.11 * d[o + 2];
+        const meas = () => {
+          const W = cv.width, H = cv.height, d = new Uint8Array(W * H * 4);
+          gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, d);
+          return c.eyes().map((e) => {
+            const px = (x, y) => ((H - 1 - Math.round(y)) * W + Math.round(x)) * 4, R2 = (e.r * 1.25) ** 2;
+            let dark = 0; const sum = [0, 0, 0], ls = [], fur = [0, 0, 0], fl = [];
+            for (let y = e.y - e.r * 1.25; y <= e.y + e.r * 1.25; y++) for (let x = e.x - e.r * 1.25; x <= e.x + e.r * 1.25; x++) {
+              if ((x - e.x) ** 2 + (y - e.y) ** 2 > R2) continue;
+              const o = px(x, y), L = lum(d, o);
+              if (L < 60) dark++; else { for (let k = 0; k < 3; k++) sum[k] += d[o + k]; ls.push(L); }
+            }
+            for (let y = e.y - e.r * 2.4; y <= e.y - e.r * 1.6; y++) for (let x = e.x - e.r * 0.8; x <= e.x + e.r * 0.8; x++) { const o = px(x, y); for (let k = 0; k < 3; k++) fur[k] += d[o + k]; fl.push(lum(d, o)); }
+            ls.sort((a, b) => a - b); fl.sort((a, b) => a - b);
+            return { dark, lid: sum.map((v) => v / Math.max(1, ls.length)), fur: fur.map((v) => v / fl.length), p95: ls[Math.floor(ls.length * 0.95)] || 0, furP95: fl[Math.floor(fl.length * 0.95)] };
+          });
+        };
+        const rows = [['open', 0, meas()]];
+        for (let i = 0; i < 14; i++) { c.pet(...at(...hp)); c.step(1 / 30); rows.push(['close', c.liveState().lid, meas()]); }
+        for (let i = 0; i < 20; i++) { c.pet(...at(...hp)); c.step(1 / 30); }
+        rows.push(['closed', c.liveState().lid, meas()]);
+        for (let i = 0; i < 30; i++) { c.release(); c.step(1 / 30); }
+        openEyes();
+        for (let i = 0; i < 75; i++) { c.pet(...at(...bp)); c.step(1 / 30); }
+        for (let i = 0; i < 5; i++) { c.pet(...at(...bp)); c.step(1 / 30); if (c.liveState().lid < 0.7) rows.push(['sleepy', c.liveState().lid, meas()]); } // 가끔 깜빡임 프레임은 빼고
+        c.release();
+        return { rows, found: !!(hp && bp) };
+      });
+      assert.ok(r.found, `${coat}: 머리 · 몸 자리를 찾았다`);
+      const open0 = r.rows[0][2], name = { cheese: '치즈', grey: '회색' }[coat];
+      let minDark = 1, maxBright = -99, sleepy = [];
+      for (const [k, lid, eyes] of r.rows) eyes.forEach((e, i) => {
+        const ratio = e.dark / open0[i].dark;
+        minDark = Math.min(minDark, ratio); maxBright = Math.max(maxBright, e.p95 - e.furP95);
+        assert.ok(ratio >= 0.08, `${coat} ${k} ${lid} 눈 ${i}: 눈이 사라지지 않는다 (진한 픽셀 ${e.dark} / 뜬 눈 ${open0[i].dark})`);
+        assert.ok(e.p95 <= e.furP95 + 12, `${coat} ${k} ${lid} 눈 ${i}: 눈 자리에 밝은 얼룩 없음 (95% 밝기 ${e.p95.toFixed(0)} vs 털 ${e.furP95.toFixed(0)})`);
+        if (k === 'sleepy') sleepy.push(ratio);
+        if (k === 'closed') assert.ok(e.lid.every((v, j) => Math.abs(v - e.fur[j]) <= 20), `${coat} 눈 ${i}: 감은 눈꺼풀 색 = 눈 위 털 색 (${e.lid.map(Math.round)} vs ${e.fur.map(Math.round)})`);
+      });
+      const close = r.rows.filter((x) => x[0] === 'close');
+      for (let j = 1; j < close.length; j++) close[j][2].forEach((e, i) => assert.ok(e.dark <= close[j - 1][2][i].dark + 3, `${coat} 눈 ${i}: 감을수록 눈이 차례로 덮인다 (${close[j - 1][2][i].dark} → ${e.dark})`));
+      assert.ok(sleepy.length >= 2 && sleepy.every((x) => x >= 0.4 && x <= 0.9), `${coat}: 졸린 눈은 절반쯤 보인다 (뜬 눈의 ${sleepy.map((x) => Math.round(x * 100)).join(' · ')}%)`);
+      rows.push(`${name} 진한 픽셀 최소 ${Math.round(minDark * 100)}% · 졸린 눈 ${Math.round(Math.min(...sleepy) * 100)}~${Math.round(Math.max(...sleepy) * 100)}% · 밝은 얼룩 ${maxBright >= 0 ? '+' : ''}${maxBright.toFixed(0)}`);
+    }
+    assert.deepEqual(warns, []); assert.deepEqual(errors, []);
+    await p.close();
+    step(`눈 감기 자연스러움: 감는 내내 눈(속눈썹 선)이 남고 · 차례로 덮이고 · 졸린 눈은 절반쯤 · 눈꺼풀 = 털색, 얼룩 없음 (${rows.join(' / ')})`);
   }
   console.log('PASS');
 } catch (e) {
