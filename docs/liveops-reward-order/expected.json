@@ -1,0 +1,205 @@
+{
+  "head": "079d21192d84b78a91e167e6559b48580904e02e",
+  "previous": "ccca88cb1bdd127822ff15372fdc2ce4380cda2e",
+  "observed": {
+    "current": [
+      2887,
+      2887
+    ],
+    "rolloverCases": 8,
+    "guests": {
+      "moon": [
+        [
+          45,
+          10
+        ],
+        [
+          45,
+          0
+        ]
+      ],
+      "purr": [
+        [
+          45,
+          10
+        ],
+        [
+          45,
+          0
+        ]
+      ],
+      "gourmet": [
+        [
+          60,
+          10
+        ],
+        [
+          60,
+          0
+        ]
+      ]
+    },
+    "plaza": {
+      "normal": [
+        7,
+        2,
+        1.8125
+      ],
+      "starter": [
+        8,
+        3,
+        1.8125
+      ],
+      "tower": [
+        8,
+        3,
+        1.8125
+      ]
+    }
+  },
+  "boundary": {
+    "order": [
+      "pass/2029-08/free/1",
+      "pass/2029-08/paid/1",
+      "pass/2029-08/free/2",
+      "pass/2029-08/paid/2",
+      "pass/2029-08/free/3",
+      "pass/2029-08/paid/3",
+      "pass/2029-08/free/4",
+      "pass/2029-08/paid/4",
+      "pass/2029-08/free/5",
+      "pass/2029-08/paid/5",
+      "pass/2029-08/free/6",
+      "pass/2029-08/paid/6",
+      "pass/2029-08/free/7",
+      "pass/2029-08/paid/7",
+      "pass/2029-08/free/8",
+      "pass/2029-08/paid/8",
+      "pass/2029-08/free/9",
+      "pass/2029-08/paid/9",
+      "pass/2029-08/free/10",
+      "pass/2029-08/paid/10",
+      "event/2029-08/photo/4",
+      "event/2029-08/photo/9",
+      "event/2029-08/photo/15",
+      "event/2029-08/photo/21",
+      "return/1882868400000/1882897200000",
+      "return/1882868400000/1882897200000/premium",
+      "attend/2029-09-01",
+      "event/2029-09/saturday/1",
+      "return/1882868400000/1882897200000/offer"
+    ],
+    "base": 2887,
+    "passBonus": 288,
+    "optional": 144,
+    "wallet": [
+      77319,
+      740,
+      60,
+      720,
+      [
+        "starnight"
+      ]
+    ]
+  },
+  "permutations": 720,
+  "race": {
+    "workers": 8,
+    "attempts": 85,
+    "unique": 28,
+    "duplicates": 57
+  },
+  "windows": [
+    {
+      "seconds": 59,
+      "base": 0,
+      "full": 0,
+      "untilMidnight": 0
+    },
+    {
+      "seconds": 60,
+      "base": 7,
+      "full": 8,
+      "untilMidnight": 7
+    },
+    {
+      "seconds": 3599,
+      "base": 440,
+      "full": 528,
+      "untilMidnight": 440
+    },
+    {
+      "seconds": 3600,
+      "base": 441,
+      "full": 529,
+      "untilMidnight": 441
+    },
+    {
+      "seconds": 28800,
+      "base": 2887,
+      "full": 3464,
+      "untilMidnight": 3175
+    },
+    {
+      "seconds": 28801,
+      "base": 2887,
+      "full": 3464,
+      "untilMidnight": 3175
+    },
+    {
+      "seconds": 86400,
+      "base": 2887,
+      "full": 3464,
+      "untilMidnight": 3464
+    }
+  ],
+  "simultaneous": [
+    "event/2029-04/photo/7",
+    "event/2029-04/weekly/1",
+    "event/2029-04/saturday/1"
+  ],
+  "calendar": [
+    {
+      "month": "2029-02",
+      "days": 28,
+      "saturdays": 4,
+      "full": 110,
+      "late21": 35
+    },
+    {
+      "month": "2032-02",
+      "days": 29,
+      "saturdays": 4,
+      "full": 110,
+      "late21": 40
+    },
+    {
+      "month": "2029-04",
+      "days": 30,
+      "saturdays": 4,
+      "full": 110,
+      "late21": 40
+    },
+    {
+      "month": "2029-03",
+      "days": 31,
+      "saturdays": 5,
+      "full": 110,
+      "late21": 35
+    }
+  ],
+  "secretGuests": {
+    "moon": [
+      45,
+      10
+    ],
+    "purr": [
+      45,
+      10
+    ],
+    "gourmet": [
+      60,
+      12
+    ]
+  }
+}
