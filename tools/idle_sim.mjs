@@ -45,11 +45,14 @@ let hourCoins;
 
 // 3) 청결도 → 관리 배율, 먼지 개수
 {
-  assert.equal(I.cleanMult(100), 1); assert.equal(I.cleanMult(0), 0.75); assert.equal(I.cleanMult(50), 0.875);
-  assert.equal(I.dustCount(100), 0); assert.equal(I.dustCount(80), 1); assert.equal(I.dustCount(0), 5);
+  assert.equal(I.cleanMult(100), 1); assert.equal(I.cleanMult(0), 0.75); assert.equal(I.cleanMult(45), 0.875);
+  // 먼지가 안 보이는 동안(청결도 90 이상)은 ×1.00 — 오픈하자마자 청결도가 99.9 로 줄어도 첫 틱은 1코인
+  assert.equal(I.CLEAN_FULL, 90); assert.equal(I.cleanMult(90), 1); assert.equal(I.cleanMult(99.9), 1); assert.ok(I.cleanMult(89.9) < 1);
+  assert.equal(I.dustCount(100), 0); assert.equal(I.dustCount(90), 0); assert.equal(I.dustCount(89.9), 1); assert.equal(I.dustCount(80), 1); assert.equal(I.dustCount(0), 5);
+  { const S = fresh(); S.care.clean = 99.9; assert.equal(I.coinsPerTick(S, { now: Date.UTC(2026, 11, 14, 3), live: true }), 1, '평일 · 이벤트 없음 · 청결도 99.9: 새 게임 첫 틱 1코인'); }
   const S = fresh(); S.helpers.berry = true;
   assert.equal(I.cleanDecayPerSec(S), 100 / I.CLEAN_DECAY_SEC / 2, '베리(청소 알바)는 먼지를 절반 속도로');
-  ok('관리 배율 (청결 100 ×1.00 · 0 ×0.75) · 먼지 0~5개');
+  ok('관리 배율 (먼지 안 보이는 청결 90+ ×1.00 · 0 ×0.75) · 먼지 0~5개');
 }
 
 // 4) 오프라인 정산: 8시간 상한, 1분 미만은 없음, 평균 청결도 반영, 이벤트·부스트 제외

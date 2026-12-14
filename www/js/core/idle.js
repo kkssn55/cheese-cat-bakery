@@ -28,8 +28,10 @@ export function decorBest(S) {
 export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0);
 export const decorMult = (S) => 1 + decorBonus(S);
 
-/** 관리 배율: 청결도 100 → ×1.00, 0 → ×0.75 (먼지를 방치하면 수익이 줄어든다) */
-export const cleanMult = (clean) => 0.75 + 0.25 * Math.max(0, Math.min(100, clean)) / 100;
+/** 관리 배율: 먼지가 안 보이는 동안(청결도 CLEAN_FULL 이상) ×1.00, 그 아래로 0 → ×0.75 까지 줄어든다 (먼지를 방치하면 수익이 줄어든다).
+ *  바닥에 먼지가 보일 때부터만 깎아서, 새 게임 첫 틱이 HUD 그대로 8초당 1코인이다(청결도는 오픈하자마자 조금씩 줄기 시작한다). */
+export const CLEAN_FULL = 90;
+export const cleanMult = (clean) => 0.75 + 0.25 * Math.max(0, Math.min(CLEAN_FULL, clean)) / CLEAN_FULL;
 /** 고양이 배율: 호감도 Lv 당 +5%, 기분이 좋으면(70+) +10% */
 export const catMult = (S, mood = S.cat.mood) => (1 + 0.05 * (S.cat.level - 1)) * (mood >= MOOD_HAPPY ? 1.1 : 1);
 
@@ -66,7 +68,7 @@ export function avgClean(c0, rate, sec) {
   return (c0 * t - (rate * t * t) / 2) / sec;
 }
 /** 먼지 개수: 청결도가 떨어질수록 바닥에 보인다 (최대 5개) */
-export const dustCount = (clean) => Math.min(5, Math.max(0, Math.ceil((90 - clean) / CLEAN_PER_DUST)));
+export const dustCount = (clean) => Math.min(5, Math.max(0, Math.ceil((CLEAN_FULL - clean) / CLEAN_PER_DUST)));
 
 // ── 오프라인 정산 ──
 /** 자리를 비운 시간(초)에 대한 정산. 최대 8시간. 이벤트·부스트는 빼고, 청결도는 그동안의 평균으로 친다. */
