@@ -269,3 +269,45 @@ export function groundAccentsShown(S, list = GROUND_ACCENTS) {
 /** 6번째 값(기록한 가게 단계) → 실제로 깔리기 시작하는 가게 단계. 12-14 사용자 피드백 "마을이 너무 초라함": 새 게임 마을이 비어 보여
  *  1~3 은 1단계부터, 4 는 2단계, 5 는 3단계부터로 당겼다(새 게임 57곳 → 105곳, 가게 3단계에 145곳 모두 — 성장 연출은 남긴다) */
 export const ACCENT_SHOW_LV = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 };
+
+// ── 구역별 지면 테마(12-15 00:43 사용자 피드백 "마을이 초라하지 않게 — 구역별 차별화(색 · 소품 · 분위기)") ──
+/**
+ * 땅에 그린 꽃밭 덮개(game/town_ground.js paintMeadow) · 땅 색 지도 · 풀숲/풀포기 색을 구역마다 다르게 한다. 모두 땅 그림 · 색이라
+ * 자리 · 높이 · 삼각형은 그대로(겹침 · 가림 · 예산 검사 그대로 통과), 마을 브랜치 town.js 도 안 바뀐다.
+ *   flowers: 그 구역 둘레에 피는 들꽃 색(game/town_ground.js MEADOW_COLORS 번호 — 0 흰 · 1 노랑 · 2 분홍 · 3 연보라 · 4 하늘 · 5 살구)
+ *   density: 들꽃 무리 밀도 배수(구역 사이 잔디 = 1) · halo: 포장 구역은 판 밖 둘레 몇 단위까지 그 구역 꽃이 피는지(잔디 구역은 안쪽 전체)
+ *   tint: 잔디 구역 땅 색(밝기를 지키도록 밝은 색만) · motif: 구역 무늬 — hay 밀 그루터기 결 · rings 꽃 동그라미 · 민들레 · lawn 잔디 깎은 줄 · 집 앞 꽃 테두리
+ *   bush · tuft: 그 구역 풀숲 · 풀포기 색(농장은 밀빛 풀포기, 이웃 마을은 다듬은 생울타리 빛)
+ */
+export const ZONE_GROUND_THEME = {
+  bakery:  { mood: '갓 구운 빵 — 살구 · 크림 · 딸기 꽃',   flowers: [5, 0, 2],       density: 1.3, halo: 2.4 },
+  front:   { mood: '손님 맞이 — 분홍 · 흰 꽃',           flowers: [2, 0],       density: 1.3, halo: 2.4 },
+  lot:     { mood: '공사터 — 흰 데이지 · 토끼풀',         flowers: [0, 1],       density: 1.0, halo: 2.4 },
+  plaza:   { mood: '축제 — 무지개 꽃',                   flowers: [2, 1, 3, 4], density: 1.5, halo: 2.4 },
+  shops:   { mood: '상점가 — 분홍 · 살구 꽃',            flowers: [2, 5],       density: 1.3, halo: 2.4 },
+  station: { mood: '정류장 — 하늘 · 흰 꽃',              flowers: [4, 0],       density: 1.2, halo: 2.4 },
+  farm:    { mood: '농장 — 밀빛 잔디 · 해바라기 노랑',     flowers: [1, 5],       density: 1.2, tint: 'rgba(246,238,160,A)', motif: 'hay',   bush: ['#9cc45a', '#aacb62'], tuft: ['#e8cf6a', '#dcc05a', '#efd97c'] },
+  park:    { mood: '공원 — 싱그러운 잔디 · 꽃 동그라미',   flowers: [2, 3, 0],    density: 1.9, tint: 'rgba(200,244,150,A)', motif: 'rings', bush: ['#86c862', '#96d46e'], tuft: ['#8fd068', '#9ed878'] },
+  homes:   { mood: '이웃 마을 — 깎은 잔디 줄 · 집 앞 꽃', flowers: [3, 4, 2],    density: 1.4, tint: 'rgba(214,252,148,A)', motif: 'lawn',  bush: ['#6fb456', '#79bc5e'], tuft: ['#8cc666', '#98cc70'] },
+};
+/** 구역 사이 잔디(어느 구역에도 안 드는 곳) — 모든 색 · 밀도 1 */
+export const GROUND_THEME_DEFAULT = { flowers: [0, 1, 2, 3, 4, 5], density: 1 };
+
+/**
+ * 점 (x, z) 의 지면 테마 구역 id: 그 점이 든 구역, 아니면 둘레(halo) 안 포장 구역 중 가장 가까운 것, 없으면 null(구역 사이 잔디).
+ * @param zones { id: [x0, z0, x1, z1] } 또는 [{ id, rect }]
+ */
+export function themeZoneAt(zones, x, z) {
+  const list = zoneList(zones);
+  const hit = list.find((zn) => inRect(x, z, zn.rect));
+  if (hit) return ZONE_GROUND_THEME[hit.id] ? hit.id : null;
+  let best = null, bd = Infinity;
+  for (const zn of list) {
+    const t = ZONE_GROUND_THEME[zn.id]; if (!t?.halo) continue;
+    const [x0, z0, x1, z1] = zn.rect, dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1), d = Math.hypot(dx, dz);
+    if (d <= t.halo && d < bd) { bd = d; best = zn.id; }
+  }
+  return best;
+}
+/** 점 (x, z) 의 테마 값(없으면 GROUND_THEME_DEFAULT) */
+export const themeAt = (zones, x, z) => ZONE_GROUND_THEME[themeZoneAt(zones, x, z)] || GROUND_THEME_DEFAULT;

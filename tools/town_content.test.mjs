@@ -1934,3 +1934,36 @@ test('구역 표지(zoneSign): 이름표 · 카드가 잠김 / 자라는 중 / �
   Object.assign(S2.stats, { visits: 1e6, pets: 1e6 }); S2.stations.pantry = 99; S2.mini.plays = 1e6;
   for (const id of IDS) assert.deepEqual([zoneSign(S2, id).state, zoneSign(S2, id).tag, zoneSign(S2, id).progress], ['done', '다 자랐어요', 1], `${id} 끝까지 자람`);
 });
+
+// ───────── 구역별 지면 테마(12-15 00:43 "마을이 초라하지 않게 — 구역별 차별화(색 · 소품 · 분위기)") ─────────
+test('구역별 지면 테마: 9구역 모두 테마 · 이웃 구역끼리 꽃 색이 다르다 · 잔디 구역(농장 · 공원 · 이웃 마을)은 땅 색 · 무늬 · 풀숲/풀포기 색이 저마다 · 밝은 색만 · 자리 판정', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const { ZONE_GROUND_THEME: T, GROUND_THEME_DEFAULT: D, themeZoneAt, themeAt } = G;
+  assert.deepEqual(Object.keys(T).sort(), [...TOWN_ZONE_IDS].sort(), '9구역 모두 테마');
+  for (const [id, t] of Object.entries(T)) {
+    assert.ok(t.mood && t.flowers.length >= 2 && t.flowers.every((k) => Number.isInteger(k) && k >= 0 && k <= 5), `${id}: 분위기 · 꽃 색 2가지 이상(MEADOW_COLORS 0~5)`);
+    assert.ok(t.density >= 1 && t.density <= 2, `${id}: 밀도 1~2 배`);
+    assert.equal(!!t.halo, !!G.GROUND_SURFACE[id], `${id}: 포장 구역만 판 밖 둘레(halo)에 꽃이 핀다`);
+  }
+  // 이웃(구역 상자가 3 단위 안에서 맞닿는) 구역끼리 꽃 색 묶음이 같지 않다 → 걸어가며 분위기가 바뀐다
+  const near = (a, b) => { const [ax0, az0, ax1, az1] = ZONE_RECT[a], [bx0, bz0, bx1, bz1] = ZONE_RECT[b]; return Math.max(bx0 - ax1, ax0 - bx1, 0) <= 3 && Math.max(bz0 - az1, az0 - bz1, 0) <= 3; };
+  for (const a of TOWN_ZONE_IDS) for (const b of TOWN_ZONE_IDS) if (a < b && near(a, b)) assert.notDeepEqual([...T[a].flowers].sort(), [...T[b].flowers].sort(), `${a} · ${b} 이웃 구역 꽃 색이 다르다`);
+  const grass = ['farm', 'park', 'homes'];
+  assert.deepEqual(grass.map((id) => T[id].motif), ['hay', 'rings', 'lawn'], '잔디 구역 무늬가 저마다');
+  assert.equal(new Set(grass.map((id) => T[id].tint)).size, 3, '잔디 구역 땅 색이 저마다');
+  for (const id of grass) {
+    const [r, g, b] = T[id].tint.match(/\d+/g).map(Number);
+    assert.ok(0.299 * r + 0.587 * g + 0.114 * b >= 205, `${id}: 땅 색은 밝은 색만(잔디 밝기 회귀 방지) — ${T[id].tint}`);
+    assert.ok(T[id].bush.length && T[id].tuft.length, `${id}: 풀숲 · 풀포기 색`);
+  }
+  assert.ok(T.park.density > T.plaza.density && T.plaza.density > D.density, '공원이 가장 빽빽 · 축제 광장 다음 · 구역 사이 잔디는 1');
+  assert.deepEqual(D.flowers, [0, 1, 2, 3, 4, 5]);
+  // 자리 판정: 구역 안 = 그 구역 · 포장 구역 둘레(halo) = 가까운 포장 구역 · 잔디 구역 바깥 · 먼 잔디 = null
+  const mid = (id) => { const [x0, z0, x1, z1] = ZONE_RECT[id]; return [(x0 + x1) / 2, (z0 + z1) / 2]; };
+  for (const id of TOWN_ZONE_IDS) assert.equal(themeZoneAt(ZONE_RECT, ...mid(id)), id, `${id} 가운데`);
+  assert.equal(themeZoneAt(ZONE_RECT, ZONE_RECT.plaza[2] + 1, -7), 'plaza', '광장 동쪽 1 단위 밖 = 광장 둘레');
+  assert.equal(themeZoneAt(ZONE_RECT, ZONE_RECT.park[0] - 1, 3), null, '공원 서쪽 바깥(잔디 구역은 둘레 없음)'); // (-20, 3): 농장 · 정류장 halo 밖
+  assert.equal(themeZoneAt(ZONE_RECT, 0, 40), null, '마을 밖');
+  assert.equal(themeAt(ZONE_RECT, 0, 40), D);
+  assert.equal(themeZoneAt(Object.entries(ZONE_RECT).map(([id, rect]) => ({ id, rect })), ...mid('farm')), 'farm', '마을 브랜치 ZONES 배열 꼴도 받는다');
+});
