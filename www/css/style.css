@@ -303,8 +303,8 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 /* ── 지금 할 일 (목표) · 굽기 재료 ── */
 .goal { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; top: 14px; display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px 0 8px; font-family: inherit; color: var(--ink); font-size: 20px;
   background: rgba(255,250,240,.94); border: 4px solid var(--line); border-radius: 28px; box-shadow: 0 3px 0 var(--line); pointer-events: none; }
-.goal b { font-weight: normal; } .goal small { font-size: 16px; color: #a47a60; min-width: 0; }
-.goal-tag { padding: 4px 12px; border-radius: 16px; background: var(--pink); color: #fff; font-size: 16px; }
+.goal b { font-weight: normal; } .goal small { font-size: 16px; color: #563626; min-width: 0; }
+.goal-tag { padding: 4px 12px; border-radius: 16px; background: var(--pink); color: #563626; font-size: 16px; }
 .goal .bar { width: 90px; height: 12px; border: 3px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
 .goal .bar i { display: block; height: 100%; background: var(--butter); transition: width .25s; }
 .goal.done { pointer-events: auto; background: #fff0a8; animation: goalbob .7s ease-in-out infinite alternate; cursor: pointer; }
