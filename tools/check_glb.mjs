@@ -300,7 +300,8 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     for (const w of i.budgetWarnings || []) { nWarn++; console.log(gh ? `::warning file=${rel(r.file)},title=모바일 에셋 예산::${ghEsc(`${r.file}: ${w}`)}` : `    ! ${w}`); }
   }
   console.log(`${nErr ? 'FAIL' : 'PASS'} 반입 불가 ${nErr} · 예산 경고 ${nWarn}${nWarn ? ' (막지 않음, 감축본으로 바꾸면 사라진다)' : ''}`);
-  process.exit(nErr ? 1 : 0);
+  // process.exit() 은 파이프로 나가는 stdout 이 다 비워지기 전에 끝낼 수 있다(CI 에서 ::warning 줄이 중간에 잘린 적 있음, a84132e) → 종료 코드만 정하고 자연스럽게 끝낸다
+  process.exitCode = nErr ? 1 : 0;
 }
 
 if (import.meta.url === `file://${process.argv[1]}` && !process.argv.includes('--all')) {
@@ -323,5 +324,5 @@ if (import.meta.url === `file://${process.argv[1]}` && !process.argv.includes('-
     }
     console.log(r.errors.length ? '반입 불가' : r.warnings.length ? '반입 가능 (권장 사항 확인)' : '반입 가능');
   }
-  process.exit(r.errors.length ? 1 : 0);
+  process.exitCode = r.errors.length ? 1 : 0; // 위와 같은 까닭(stdout 을 다 내보낸 뒤 끝냄)
 }
