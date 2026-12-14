@@ -1325,6 +1325,8 @@ const groundDecor = (G) => [
   ...G.GROUND_TUFTS.map(([x, z, k], i) => [`풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
   ...G.GROUND_FILL_BUSHES.map(([x, z, r], i) => [`채움 풀숲 ${i}`, [x - r, z - r, x + r, z + r, 0, r * 1.35]]), // 12-14 "마을이 초라함" 채움(tools/gen_ground_fill.mjs)
   ...G.GROUND_FILL_TUFTS.map(([x, z, k], i) => [`채움 풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
+  ...G.GROUND_FILL_TREES.map((t, i) => [`채움 나무 ${i}`, G.fillTreeBox(t)]),
+  ...G.GROUND_FILL_FLOWERS.map((f, i) => [`꽃무더기 ${i}`, G.fillFlowerBox(f)]), // 12-15 2차 채움: 꽃송이 셋 달린 풀포기 // 12-15 2차 채움: 작은 동그란 나무(높이 상한 GROUND_TREE_MAX_H)
   ...G.GROUND_ACCENTS.map((a, i) => [`지면 장식 GLB ${i} ${a[0]}`, G.groundAccentBox(a)]), // 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 + 지면 2차 4종 + 정원 풍경 3차 7종 + 4차 14종 + 5차 7종(후반 90곳 전부)
 ];
 
@@ -1363,7 +1365,7 @@ test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 18 · 풀포기 72 · 지면 �
   const G = await import('../www/js/data/town_ground.js');
   const P = G.groundPaths(G_MAP), decor = groundDecor(G);
   assert.deepEqual([G.GROUND_BEDS.length, G.GROUND_BUSHES.length, G.GROUND_TUFTS.length, G.GROUND_ACCENTS.length], [15, 18, 72, 145], '6차: 지면 장식 36곳을 깔고 그 자리 풀숲 16 · 풀포기 33 을 걷음, 7차: 12곳 · 풀숲 5 · 풀포기 8, 8차: 7곳 · 풀숲 3 · 풀포기 7');
-  assert.deepEqual([G.GROUND_FILL_BUSHES.length, G.GROUND_FILL_TUFTS.length], [35, 60], '12-14 "마을이 초라함": 채움 풀숲 37 · 풀포기 60 (tools/gen_ground_fill.mjs, 같은 규칙)');
+  assert.deepEqual([G.GROUND_FILL_BUSHES.length, G.GROUND_FILL_TUFTS.length, G.GROUND_FILL_TREES.length, G.GROUND_FILL_FLOWERS.length], [39, 120, 23, 26], '12-14 "마을이 초라함": 채움 풀숲 35 · 풀포기 60 → 12-15 2차 채움 풀숲 +4 · 풀포기 +60 · 나무 23 · 꽃무더기 26 (tools/gen_ground_fill.mjs, 같은 규칙)');
   const grow = (b, p) => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
   const band = LANE_MAX + BODY_R + 0.1; // 걷는 것의 중심은 길 중심선에서 차선만큼 비킨다 + 몸 반지름
   const walk = ROADS.map(([a, b]) => { const A = NODES[a], B = NODES[b]; return [`길 ${a}-${b}`, [Math.min(A[0], B[0]) - band, Math.min(A[1], B[1]) - band, Math.max(A[0], B[0]) + band, Math.max(A[1], B[1]) + band]]; });
@@ -1380,7 +1382,7 @@ test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 18 · 풀포기 72 · 지면 �
   const hits = [];
   for (const [name, b] of decor) {
     assert.ok(b[0] >= -32 && b[2] <= 32 && b[1] >= -22 && b[3] <= 22, `${name}: 마을 안`);
-    const maxH = name.startsWith('지면 장식 GLB') ? G.groundAccentMaxH(name.split(' ').pop()) : G.GROUND_DECOR_MAX_H;
+    const maxH = name.startsWith('지면 장식 GLB') ? G.groundAccentMaxH(name.split(' ').pop()) : name.startsWith('채움 나무') ? G.GROUND_TREE_MAX_H : G.GROUND_DECOR_MAX_H;
     assert.ok(b[5] <= maxH + 1e-9, `${name}: 높이 ${b[5].toFixed(2)} ≤ ${maxH}`);
     for (const [who, r] of blocks) if (overlap(b, r)) hits.push(`${name} ↔ ${who}`);
     const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, ex = (b[2] - b[0]) / 2 + 0.3, ez = (b[3] - b[1]) / 2 + 0.3;
@@ -1966,4 +1968,24 @@ test('구역별 지면 테마: 9구역 모두 테마 · 이웃 구역끼리 꽃 
   assert.equal(themeZoneAt(ZONE_RECT, 0, 40), null, '마을 밖');
   assert.equal(themeAt(ZONE_RECT, 0, 40), D);
   assert.equal(themeZoneAt(Object.entries(ZONE_RECT).map(([id, rect]) => ({ id, rect })), ...mid('farm')), 'farm', '마을 브랜치 ZONES 배열 꼴도 받는다');
+});
+
+test('채움 나무(12-15 2차 채움): 23그루 · 높이 0.7 ~ 1.25 m(≤ 2 m) · 서로 2 m 이상 · 카메라 쪽에서 소품 · 0.1 m 넘는 다른 지면 장식을 가리지 않고, 나무 자신도 숨지 않음 · 구역 테마 갓 색', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const T = G.GROUND_FILL_TREES;
+  assert.equal(T.length, 23);
+  for (const t of T) { const b = G.fillTreeBox(t); assert.ok(b[5] >= 0.7 && b[5] <= 1.25 && b[5] <= G.GROUND_TREE_MAX_H, `나무 ${t}: 높이 ${b[5].toFixed(2)}`); }
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) assert.ok(Math.hypot(T[i][0] - T[j][0], T[i][1] - T[j][1]) >= 2, `나무 ${i} · ${j} 2 m 이상`);
+  const trees = T.map((t) => viewShape([...G.fillTreeBox(t), '#tree']));
+  const low = groundDecor(G).filter(([n, b]) => !n.startsWith('채움 나무') && b[5] > 0.1);
+  const hid = low.map(([n, b]) => [n, viewHidden(b, trees)]).filter(([, f]) => f > 0);
+  assert.deepEqual(hid.map(([n, f]) => `${n} ${(f * 100).toFixed(0)}%`), [], '채움 나무가 장식을 가림');
+  const props = Object.entries(TOWN_PROPS).filter(([, p]) => p.mount !== 'air').map(([id, p]) => [id, viewHidden(propBox3(p), trees)]).filter(([, f]) => f > 0);
+  assert.deepEqual(props, [], '채움 나무가 소품을 가림');
+  // 나무끼리도 서로 숨지 않는다
+  for (let i = 0; i < T.length; i++) assert.equal(viewHidden(G.fillTreeBox(T[i]), trees.filter((_, j) => j !== i)), 0, `나무 ${i} 가 다른 나무에 숨음`);
+  // 검사가 실제로 잡는지: 나무 바로 북쪽 풀포기는 가려진다
+  const big = T.reduce((m, t) => (t[2] > m[2] ? t : m));
+  assert.ok(viewHidden([big[0] - 0.2, big[1] - 0.6, big[0] + 0.2, big[1] - 0.35, 0, 0.3], trees) > 0.3, '나무 바로 뒤(북쪽) 장식은 잡힌다');
+  for (const id of ['farm', 'park', 'homes']) assert.ok(G.ZONE_GROUND_THEME[id].tree.length >= 2, `${id}: 나무 갓 색`);
 });

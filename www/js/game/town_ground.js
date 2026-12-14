@@ -9,7 +9,7 @@
 // 그림은 모두 캔버스로 그린 텍스처(이미지 파일 없음, 시드 고정 → 늘 같은 모습). 삼각형은 GROUND_TRIS_MAX(3,000) 안 — 마을 코드 도형 몫에서 센다.
 // 재질은 모두 MeshLambertMaterial(빛 · 낮밤을 마을과 같이 받는다). 금속 · 광택 없음.
 import { GROUND_EXTENT, GROUND_TOWN, GROUND_SURFACE, GROUND_Y, GROUND_BEDS, GROUND_BUSHES, GROUND_TUFTS, GROUND_FILL_BUSHES, GROUND_FILL_TUFTS, groundPaths, groundHintsFromBoxes,
-  ZONE_GROUND_THEME, themeAt, themeZoneAt } from '../data/town_ground.js';
+  ZONE_GROUND_THEME, themeAt, themeZoneAt, GROUND_FILL_TREES, FILL_TREE, GROUND_FILL_FLOWERS } from '../data/town_ground.js';
 
 /** 시드 고정 난수 (mulberry32) */
 function rng(seed) {
@@ -509,6 +509,18 @@ export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
   })();
   blade.dispose();
   inst(tuftGeo, [...GROUND_TUFTS, ...GROUND_FILL_TUFTS], ([x, z, k]) => ({ p: [x, 0, z], s: [k, k, k], r: [0, r() * 3, 0], c: pick(r, zt(x, z)?.tuft || ['#86c062', '#79b557', '#93ca6d']) }), 'groundTufts');
+
+  // 꽃무더기(GROUND_FILL_FLOWERS): 풀포기 잎 셋 + 꽃송이 셋(구역 테마 꽃 색) — 한 무더기 삼각형 33
+  inst(tuftGeo.clone(), GROUND_FILL_FLOWERS, ([x, z, k]) => ({ p: [x, 0, z], s: [k * 0.8, k * 0.8, k * 0.8], r: [0, r() * 3, 0], c: pick(r, ['#86c062', '#93ca6d']) }), 'groundFlowerLeaves');
+  const heads = GROUND_FILL_FLOWERS.flatMap(([x, z, k], i) => { const col = MEADOW_COLORS[pick(r, themeAt(map.zones, x, z).flowers)][0];
+    return [0, 1, 2].map((j) => [x + Math.cos(j * 2.09 + i) * 0.1 * k, (0.3 + (j % 2) * 0.08) * k, z + Math.sin(j * 2.09 + i) * 0.1 * k, col]); });
+  inst(new THREE.OctahedronGeometry(1, 0), heads, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.07, 0.055, 0.07], c }), 'groundFlowerHeads');
+  // 채움 나무(GROUND_FILL_TREES): 줄기 · 동그란 갓 두 인스턴스(나무 한 그루 = 삼각형 30). 갓 색은 구역 테마(tree), 구역 사이는 봄 연두 · 몇 그루는 꽃나무
+  const T = FILL_TREE, treeCols = ['#86cf68', '#7cc463', '#94d36d', '#ffc4d6'];
+  const trunk = new THREE.CylinderGeometry(T.trunkR * 0.8, T.trunkR, T.trunkH, 5, 1, true); trunk.translate(0, T.trunkH / 2, 0);
+  inst(trunk, GROUND_FILL_TREES, ([x, z, k]) => ({ p: [x, 0, z], s: [k, k, k], c: '#b08460' }), 'groundTreeTrunks');
+  inst(new THREE.IcosahedronGeometry(1, 0), GROUND_FILL_TREES, ([x, z, k], i) => ({ p: [x, T.crownY * k, z], s: [T.crownR * k, T.crownRy * k, T.crownR * k], r: [0, i * 0.7, 0],
+    c: pick(r, zt(x, z)?.tree || treeCols) }), 'groundTreeCrowns');
 
   let tris = 0;
   group.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); });

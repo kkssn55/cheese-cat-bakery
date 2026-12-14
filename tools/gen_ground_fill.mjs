@@ -70,6 +70,9 @@ const decor = [
   ...G.GROUND_BUSHES.map(([x, z, r]) => [x - r, z - r, x + r, z + r, 0, r * 1.35]),
   ...G.GROUND_TUFTS.map(([x, z, k]) => [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]),
   ...G.GROUND_ACCENTS.map((a) => G.groundAccentBox(a)),
+  // MORE=1(12-15 2차 채움): 1차 채움 · 채움 나무도 이미 깔린 장식으로 본다
+  ...(process.env.MORE ? [...G.GROUND_FILL_BUSHES.map(([x, z, r]) => [x - r, z - r, x + r, z + r, 0, r * 1.35]), ...G.GROUND_FILL_TUFTS.map(([x, z, k]) => [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]),
+    ...(G.GROUND_FILL_TREES || []).map((t) => G.fillTreeBox(t)), ...(G.GROUND_FILL_FLOWERS || []).map((f) => G.fillFlowerBox(f))] : []),
 ];
 const scene = [...['1', '2', '3', '4', '5'].flatMap((l) => VILLAGE.shopLv[l]), ...VILLAGE.all].map(viewShape).concat(EDGE_FOREST)
   .concat(Object.values(TOWN_PROPS).map((p) => viewShape([...propBox3(p), '#prop'])));
@@ -92,23 +95,48 @@ const visibleOk = (b) => {
   return !propViews.some((p) => p[0] < b[2] && p[2] > b[0] && b[3] > p[1] && b[1] < p[3] + 14 && viewHidden(p, sh) > 0);
 };
 
+// 채움 나무(MORE=1): 키 큰 장식이라 소품 · 다른 장식(0.1 m 넘는 것)을 가리지 않아야 한다
+const decorViews = () => decor.filter((d) => d[5] > 0.1);
+const treeOk = (b) => {
+  if (viewHidden(b, scene) > 0 || viewHidden(b, accentViews) > 0 || viewHidden(b, treeViews) > 0) return false;
+  const sh = [viewShape([...b, '#tree'])];
+  if (propViews.some((p) => p[0] < b[2] && p[2] > b[0] && b[3] > p[1] && b[1] < p[3] + 14 && viewHidden(p, sh) > 0)) return false;
+  return !decorViews().some((d) => d[0] < b[2] && d[2] > b[0] && b[3] > d[1] && b[1] < d[3] + 14 && viewHidden(d, sh) > 0);
+};
+const treeViews = (G.GROUND_FILL_TREES || []).map((t) => viewShape([...G.fillTreeBox(t), '#tree']));
+
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const r = rng(1214);
+const r = rng(process.env.MORE ? 1215 : 1214);
 const round = (n) => Math.round(n * 100) / 100;
 const out = { bushes: [], tufts: [], patches: [] };
 const tryPlace = (n, tries, make) => { for (let i = 0; i < tries && n > 0; i++) { const it = make(r() * 64 - 32, r() * 44 - 22); if (it) n--; } };
 
-// 1) 풀숲(꽃 핀 것 반) — 서로 2.2 m 이상
+const out2 = { trees: [] };
+// 0) 채움 나무(MORE=1 일 때만): 작은 동그란 나무(G.fillTreeBox) — 서로 2.6 m 이상, 다른 장식과 0.4 m 띄움
+if (process.env.MORE) tryPlace(+(process.env.TREES || 30), 60000, (x, z) => {
+  const k = round(0.6 + r() * 0.35), it = [round(x), round(z), k], b = G.fillTreeBox(it);
+  if (!free(b, 0.3) || out2.trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 2.0) || !treeOk(b)) return null;
+  out2.trees.push(it); decor.push(b); treeViews.push(viewShape([...b, '#tree'])); return it;
+});
+const visibleOk0 = visibleOk;
+// 1) 풀숲(꽃 핀 것 반) — 서로 2.2 m 이상 (MORE=1: 1.6 m)
 tryPlace(+(process.env.BUSHES || 30), 40000, (x, z) => {
   const rad = round(0.3 + r() * 0.16), b = [x - rad, z - rad, x + rad, z + rad, 0, rad * 1.35];
-  if (!free(b, 0.35) || out.bushes.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < 2.2) || !visibleOk(b)) return null;
+  if (!free(b, 0.35) || out.bushes.some(([bx, bz]) => Math.hypot(bx - x, bz - z) < (process.env.MORE ? 1.2 : 2.2)) || !visibleOk0(b) || viewHidden(b, treeViews) > 0) return null;
   const it = [round(x), round(z), rad, out.bushes.length % 2 ? 0 : 1]; out.bushes.push(it); decor.push([it[0] - rad, it[1] - rad, it[0] + rad, it[1] + rad, 0, rad * 1.35]); return it;
 });
 // 2) 풀포기 — 서로 1.4 m 이상
 tryPlace(+(process.env.TUFTS || 30), 40000, (x, z) => {
   const k = round(0.75 + r() * 0.4), h = 0.2 * k, b = [x - h, z - h, x + h, z + h, 0, 0.42 * k];
-  if (!free(b, 0.25) || out.tufts.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.4) || !visibleOk(b)) return null;
+  if (!free(b, 0.25) || out.tufts.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < (process.env.MORE ? 1.0 : 1.4)) || !visibleOk0(b) || viewHidden(b, treeViews) > 0) return null;
   const it = [round(x), round(z), k]; out.tufts.push(it); decor.push([it[0] - h, it[1] - h, it[0] + h, it[1] + h, 0, 0.42 * k]); return it;
+});
+// 2-1) 꽃무더기(MORE=1, FLOWERS 개) — 풀포기 + 꽃송이 셋(G.fillFlowerBox), 서로 1.0 m 이상
+const flowersOut = [];
+if (process.env.MORE) tryPlace(+(process.env.FLOWERS || 0), 60000, (x, z) => {
+  const k = round(0.8 + r() * 0.35), it = [round(x), round(z), k], b = G.fillFlowerBox(it);
+  if (!free(b, 0.25) || flowersOut.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 1.0) || !visibleOk0(b) || viewHidden(b, treeViews) > 0) return null;
+  flowersOut.push(it); decor.push(b); return it;
 });
 // 3) 땅에 붙은 꽃 · 풀 무늬 판 — 서로 0.3 m 띄움, 무늬 16가지
 tryPlace(+(process.env.PATCHES || 0), 200000, (x, z) => {
@@ -118,6 +146,8 @@ tryPlace(+(process.env.PATCHES || 0), 200000, (x, z) => {
 });
 const fmt = (a) => a.map((it) => `[${it.join(', ')}]`).reduce((acc, s) => { const last = acc[acc.length - 1]; if (last && last.length + s.length < 150) acc[acc.length - 1] = last + ', ' + s; else acc.push(s); return acc; }, []).map((l) => '  ' + l + ',').join('\n');
 console.log(`// bushes ${out.bushes.length} · tufts ${out.tufts.length} · patches ${out.patches.length} (area ${out.patches.reduce((s, p) => s + p[2] * p[3], 0).toFixed(0)} m²)`);
+if (process.env.MORE) console.log(`// trees ${out2.trees.length}\nexport const GROUND_FILL_TREES = [\n${fmt(out2.trees)}\n];`);
+if (process.env.MORE) console.log(`// flowers ${flowersOut.length}\nexport const GROUND_FILL_FLOWERS = [\n${fmt(flowersOut)}\n];`);
 console.log(`export const GROUND_FILL_BUSHES = [\n${fmt(out.bushes)}\n];`);
 console.log(`export const GROUND_FILL_TUFTS = [\n${fmt(out.tufts)}\n];`);
 console.log(`export const GROUND_FILL_PATCHES = [\n${fmt(out.patches)}\n];`);
