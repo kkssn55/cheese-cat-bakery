@@ -392,11 +392,21 @@ function paintZoneDress(id, rect, seed) {
       if (r() < 0.55) flower(x + (r() - 0.5) * 6, y + (r() - 0.5) * 6, 2.4 + r() * 1.6, pick(r, petal));
     }
   };
+  // 바닥 결(12-15 7차): 포장 바닥이 한 색 판으로 비어 보이지 않게 아주 작은 밝은 · 따뜻한 점을 연하게 촘촘히(밝기는 거의 그대로)
+  const grain = (n, warm) => {
+    for (let i = 0; i < n; i++) {
+      const x = r() * W, y = r() * H, light = r() < 0.6;
+      g.fillStyle = light ? 'rgba(255,255,255,0.22)' : warm; g.fillRect(x, y, 1 + (r() < 0.3), 1 + (r() < 0.3));
+    }
+  };
   if (id === 'station') {
     // 햇살 얼룩(돌판을 따뜻하게 밝힌다)
     for (let i = 0; i < 26; i++) blob(g, r() * W, r() * H, (1 + r() * 1.6) * PX, (0.8 + r() * 1.2) * PX, 'rgba(255,246,220,A)', 0.32);
     // 돌 틈 이끼 · 클로버
-    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 8, y + (r() - 0.5) * 5, 2 + r() * 2.5, 'rgba(140,196,104,0.55)'); }
+    for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 8, y + (r() - 0.5) * 5, 2 + r() * 2.5, 'rgba(150,204,110,0.55)'); }
+    grain(Math.round(W * H / 9), 'rgba(150,150,170,0.16)');
+    for (let i = 0; i < 160; i++) { g.fillStyle = pick(r, petal); g.globalAlpha = 0.55 + r() * 0.3; g.beginPath(); g.arc(r() * W, r() * H, 1.2 + r() * 1.1, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
     edge(520, 0.8);
     // 큰길에서 정류장 안으로 들어오는 고양이 발자국(시계 자리 앞 빈 돌판 — 지붕 · 버스에 안 가리는 곳)
     for (let k = 0; k < 6; k++) {
@@ -422,13 +432,18 @@ function paintZoneDress(id, rect, seed) {
       const a = k * Math.PI / 6 + 0.26; g.strokeStyle = 'rgba(236,196,160,0.38)'; g.lineWidth = 0.32 * PX;
       g.beginPath(); g.moveTo(fx + Math.cos(a) * 3.5 * PX, fy + Math.sin(a) * 3.5 * PX); g.lineTo(fx + Math.cos(a) * 6.4 * PX, fy + Math.sin(a) * 6.4 * PX); g.stroke();
     }
+    // 돌판 줄눈: 분수 둘레 동심원 넷 · 15° 마다 바큇살 줄눈(연한 살구빛) — 원판 위 넓은 한 색 면을 판석으로 나눈다
+    g.strokeStyle = 'rgba(214,176,140,0.34)'; g.lineWidth = 1.4;
+    for (const rad of [3.9, 4.6, 5.3, 6.0]) { g.beginPath(); g.arc(fx, fy, rad * PX, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; g.beginPath(); g.moveTo(fx + Math.cos(a) * 3.6 * PX, fy + Math.sin(a) * 3.6 * PX); g.lineTo(fx + Math.cos(a) * 6.3 * PX, fy + Math.sin(a) * 6.3 * PX); g.stroke(); }
+    grain(Math.round(W * H / 9), 'rgba(214,170,130,0.18)');
     const rainbow = ['#ffb3c7', '#ffcf9e', '#fff07a', '#bfe8a6', '#a9dcff', '#d9c6ff'];
     for (const [rad, n] of [[2.75, 46], [3.2, 54]]) for (let k = 0; k < n; k++) { // 무지개 타일 고리 두 줄
       const a = k / n * Math.PI * 2 + rad, x = fx + Math.cos(a) * rad * PX, y = fy + Math.sin(a) * rad * PX;
       g.fillStyle = rainbow[k % rainbow.length]; g.globalAlpha = 0.72; rrect(g, x - 4.2, y - 4.2, 8.4, 8.4, 2.6); g.fill();
     }
     g.globalAlpha = 1;
-    for (let i = 0; i < 520; i++) { // 꽃잎 · 색종이
+    for (let i = 0; i < 900; i++) { // 꽃잎 · 색종이
       const x = r() * W, y = r() * H, d = Math.hypot(x - fx, y - fy) / PX; if (d < 2.5) continue;
       g.fillStyle = pick(r, rainbow); g.globalAlpha = 0.55 + r() * 0.3;
       g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.6, 1 + r(), r() * 3.14, 0, Math.PI * 2); g.fill();
@@ -447,7 +462,8 @@ function paintZoneDress(id, rect, seed) {
   } else if (id === 'front') {
     // 손님 맞이 데크: 햇살 · 분홍 · 흰 꽃잎 · 큰길에서 가게 문으로 들어오는 발자국 · 둘레 꽃
     for (let i = 0; i < 16; i++) blob(g, r() * W, r() * H, (0.9 + r() * 1.3) * PX, (0.7 + r()) * PX, 'rgba(255,244,222,A)', 0.3);
-    for (let i = 0; i < 300; i++) { const x = r() * W, y = r() * H; g.fillStyle = pick(r, ['#ffb3c7', '#ffffff', '#ffd0dc']); g.globalAlpha = 0.6 + r() * 0.3; g.beginPath(); g.ellipse(x, y, 1.8 + r() * 1.5, 1.1 + r() * 0.8, r() * 3.14, 0, Math.PI * 2); g.fill(); }
+    grain(Math.round(W * H / 9), 'rgba(176,124,84,0.16)'); // 데크 나뭇결
+    for (let i = 0; i < 620; i++) { const x = r() * W, y = r() * H; g.fillStyle = pick(r, ['#ffb3c7', '#ffffff', '#ffd0dc']); g.globalAlpha = 0.6 + r() * 0.3; g.beginPath(); g.ellipse(x, y, 1.8 + r() * 1.5, 1.1 + r() * 0.8, r() * 3.14, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
     for (let k = 0; k < 8; k++) {
       const px = X(-7.4) + (k % 2 ? 5 : -5), y = Z(0.4 - k * 0.55);
@@ -479,6 +495,7 @@ function paintZoneDress(id, rect, seed) {
     for (let i = 0; i < 10; i++) blob(g, r() * W, H * (0.5 + r() * 0.5), (0.4 + r() * 0.5) * PX, (0.3 + r() * 0.3) * PX, 'rgba(176,120,120,A)', 0.12);
     g.strokeStyle = 'rgba(170,110,110,0.16)'; g.lineWidth = 0.18 * PX; g.lineCap = 'round';
     for (const zz of [-4.9, -3.0]) { g.beginPath(); g.moveTo(X(20.4), Z(zz)); for (let x = 20.4; x <= 30.6; x += 1.3) g.quadraticCurveTo(X(x + 0.65), Z(zz + 0.35), X(x + 1.3), Z(zz)); g.stroke(); }
+    grain(Math.round(W * H / 9), 'rgba(170,110,100,0.16)'); // 벽돌 결
     const fruitCols = ['#ff6f6f', '#ffb347', '#ffe066', '#9be37a', '#c89bff'];
     for (let i = 0; i < 220; i++) { const x = r() * W, y = H * (0.45 + r() * 0.55); g.fillStyle = pick(r, ['#ffb3c7', '#ffffff', '#fff07a', '#ffd0dc']); g.globalAlpha = 0.55 + r() * 0.3; g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.4, 1 + r() * 0.8, r() * 3.14, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
@@ -533,7 +550,8 @@ function paintZoneDress(id, rect, seed) {
     }
     // 흩어진 짚
     g.lineWidth = 1.6;
-    for (let i = 0; i < 160; i++) { const x = r() * W, y = H * (0.45 + r() * 0.55), a = r() * 3.14, l = 4 + r() * 7; g.strokeStyle = pick(r, ['rgba(240,206,110,0.8)', 'rgba(226,186,92,0.75)', 'rgba(250,224,150,0.8)']); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    grain(Math.round(W * H / 9), 'rgba(160,124,84,0.18)'); // 흙 알갱이
+    for (let i = 0; i < 320; i++) { const x = r() * W, y = H * (0.25 + r() * 0.75), a = r() * 3.14, l = 4 + r() * 7; g.strokeStyle = pick(r, ['rgba(240,206,110,0.8)', 'rgba(226,186,92,0.75)', 'rgba(250,224,150,0.8)']); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     // 울타리 밑 풀 · 들꽃(흙 판이 잔디와 이어져 보이게)
     edge(700, 0.9);
     for (let i = 0; i < 40; i++) { const x = r() * W, y = H * (0.5 + r() * 0.5); leaf(x, y, 3 + r() * 3, 'rgba(150,204,104,0.6)'); }
