@@ -46,6 +46,18 @@ try {
   s0 = await S(); assert.equal(s0.stats.ticks, 1); assert.equal(s0.gold, 1, '첫 틱 = 1코인');
   step(`반자동 수익 틱 (기본 8초당 1코인, 지금 ${base.live.toFixed(1)} — 이벤트 포함)`);
 
+  // 차분한 HUD: 6초 조작이 없으면 골드 · 메뉴가 흐려져 장면이 주인공 — '할 일' 바만 또렷하게 남는다.
+  // (예전엔 #hud 를 통째로 흐려서 '할 일' 바도 반투명 → 밤 장면에서 글씨 뒤로 깃발 · 전등 줄이 비쳤다. 부모를 흐리면 자식 opacity 1 로 못 되돌린다)
+  const fade = () => p.evaluate(() => {
+    const eff = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return Math.round(o * 100) / 100; };
+    return { goal: eff(document.querySelector('#goal')), gold: eff(document.querySelector('#hud-gold')), menu: eff(document.querySelector('#btn-menu')) };
+  });
+  await p.evaluate(() => document.querySelector('#hud').classList.add('idle')); await p.waitForTimeout(800);
+  assert.deepEqual(await fade(), { goal: 1, gold: 0.5, menu: 0.5 }, "조작이 없으면 골드 · 메뉴만 흐려지고 '할 일' 바는 또렷");
+  await p.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown'))); await p.waitForTimeout(800);
+  assert.deepEqual(await fade(), { goal: 1, gold: 1, menu: 1 }, '손대면 HUD 가 다시 또렷');
+  step("차분한 HUD: 조작이 없으면 골드 · 메뉴만 흐려짐(0.5) · '할 일' 바는 또렷(1) · 손대면 다시 또렷");
+
   // 손님: 주문 없이 자리에 머물다 빵을 하나 들고 나간다 → 하트가 고양이에게
   await p.waitForFunction(() => __game.G.world.customers.some((c) => c.state === 'browse'), null, { timeout: 20000 });
   await p.evaluate(() => { for (const c of __game.G.world.customers) if (c.state === 'browse') c.t = 0; });
