@@ -421,3 +421,20 @@ export function townChanges(prev, S) {
   }
   return out;
 }
+
+/**
+ * 구역 표지(12-15 정기 체크 "구역 이름 / 상호작용 가능 여부 / 다음 행동이 한눈에"): 마을 이름표 · 구역 카드가 같은 값을 쓴다.
+ *   state: 'locked'(아직 못 들어감) | 'grow'(들어갈 수 있고 더 자란다) | 'done'(다 자람)
+ *   tag:   이름표 둘째 줄(짧게) · stage: "2/4단계" · next: 다음 단계로 가려면 할 일 · need: 진행 숫자 · progress: 0~1(막대)
+ *   lock:  잠긴 구역이 열리는 조건(지금 할 일 몇 개 더)
+ * 저장 · 서버 값이 없다(진행 값에서 매번 계산).
+ */
+export function zoneSign(S, id) {
+  if (!zoneOpen(S, id)) {
+    const at = UNLOCK_AT[ZONE_UNLOCK[id]], now = S.goal?.i || 0, left = Math.max(1, at - now);
+    return { id, state: 'locked', tag: `할 일 ${left}개 더`, lock: `'지금 할 일'을 ${left}개 더 끝내면 열려요`, progress: Math.min(1, now / at), stage: '', next: '', need: '' };
+  }
+  const i = zoneInfo(S, id), stage = `${i.stage + 1}/${i.max + 1}단계`;
+  if (!i.next) return { id, state: 'done', tag: '다 자랐어요', stage, next: '', need: '', progress: 1, lock: '' };
+  return { id, state: 'grow', tag: stage, stage, next: i.next.hint, need: `${i.next.label} ${i.next.have}/${i.next.need}`, progress: i.next.have / i.next.need, lock: '' };
+}

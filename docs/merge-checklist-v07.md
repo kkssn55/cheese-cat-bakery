@@ -213,6 +213,20 @@ t.ground = t.layer.ground({ town: TOWN, zones: ZONES, nodes: NODES, roads: ROADS
 scene.add(t.ground.group);
 ```
 
+**열다섯째 — 구역 표지 (12-15 정기 체크 "구역 이름 / 상호작용 가능 여부 / 다음 행동이 한눈에")**: #14 의 `zoneSign`(`data/town_content.js`) · `ui/town_sign.js` · `style.css` "마을 구역 표지" 를 마을 화면이 쓰게 한다. 이름표가 두 줄이 된다 — 열린 구역은 할 수 있는 일("가게 확장 ›", 초록), 잠긴 구역은 "🔒 할 일 n개 더"(회색 바탕). 구역 카드의 "단계" 한 줄과 "할 일을 조금 더 진행하면 열려요" 는 상태 블록(지금 n/최대 단계 · 다음 할 일 · 진행 막대, 잠김이면 여는 조건)으로 바뀐다. 카드를 열 때마다 이름표를 다시 그려(가게 확장 · 목표 달성 뒤 마을로 돌아와도) 상태가 늘 맞다. 같은 워크트리에서 확인: 새 게임 열림 3 · 잠김 6(할 일 5 · 6 · 8개 더), 목표 8 · 가게 2단계면 9구역 모두 열림, 확장 예정지 카드 "지금 2/4단계 · 다음 가게를 3단계로 … (가게 단계 2/3)", 페이지 오류 0 — 그림은 12-15 지시(GitHub 에셋 업로드 금지)로 저장소에 올리지 않고 로컬 보관.
+
+```js
+import { zoneOpen, zoneSign } from '../data/town_content.js';
+import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
+// 이름표 만들 때
+const s = zoneSign(S, z.id), el = h('div', { class: zoneTagClass(s), 'data-zone': z.id }, ...zoneTagParts(z, s));
+// select(t, z) 에서 'on' 토글 대신
+for (const { z: zz, el } of t.tags) { const s = zoneSign(S, zz.id); el.className = zoneTagClass(s) + (zz === z ? ' on' : ''); el.replaceChildren(...zoneTagParts(zz, s)); }
+// 카드: 단계 줄 + 잠김 안내 대신 (replaceChildren 에 false 를 넘기면 "false" 글자가 찍히므로 펼쳐 넣는다)
+zoneCardStatus(z, zoneSign(S, z.id)),
+...(open ? [h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)] : []));
+```
+
 지면 실측 (2026-12-14 09:04 지시, 같은 워크트리 `e8c4f24` + 위 열네 군데, 후반 상태, 1280×720, 원격에 밀지 않음):
 
 | 항목 | 전 (땅 상자 한 색) | 후 (지면 묶음) |

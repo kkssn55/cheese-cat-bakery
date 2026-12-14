@@ -17,7 +17,10 @@ export const MOOD_HAPPY = 70;
 /** 레벨 배율: 가게 확장 단계 + 관리 시설(재료 창고·오븐·진열대·계산대) 레벨 + 배운 메뉴 수 */
 export const stationSum = (S) => S.stations.pantry + S.stations.oven + S.stations.shelf + S.stations.counter;
 export const menuCount = (S) => BREADS.filter((b) => S.breads[b.id].unlocked).length;
-export const levelMult = (S) => (1 + 0.5 * (S.shopLv - 1)) * (1 + 0.12 * (stationSum(S) - 4)) * (1 + 0.15 * (menuCount(S) - 1));
+/** 가게 확장 배율: 단계마다 +50% (1단계 ×1.0 → 5단계 ×3.0). 확장 창 · 수익 창 · 밸런스 표가 모두 이 값을 쓴다 */
+export const SHOP_STEP = 0.5;
+export const shopMult = (lv) => 1 + SHOP_STEP * (lv - 1);
+export const levelMult = (S) => shopMult(S.shopLv) * (1 + 0.12 * (stationSum(S) - 4)) * (1 + 0.15 * (menuCount(S) - 1));
 
 /** 꾸미기 배율: 자리마다 가장 높은 단계 하나만 친다 */
 export function decorBest(S) {
@@ -53,6 +56,10 @@ export function coinsPerTick(S, { now = Date.now(), clean = S.care.clean, mood =
   return live ? base * evMult(now) * boostMult(S, now) : base;
 }
 export const coinsPerSec = (S, opt) => coinsPerTick(S, opt) / TICK_SEC;
+/** 가게 단계만 바꿨을 때 틱당 코인(이벤트 · 부스트 제외 — 화면에 "확장하면 얼마" 로 보여 주는 값). 저장 상태는 건드리지 않는다 */
+export const tickAtShop = (S, lv) => coinsPerTick({ ...S, shopLv: lv }, { live: false });
+/** 다음 틱까지 남은 비율 0~1 (HUD 진행 막대) */
+export const tickProgress = (S) => Math.max(0, Math.min(1, (S.idle?.t || 0) / TICK_SEC));
 
 /** 지금 배율 내역 (UI 표시 · 테스트용) */
 export const breakdown = (S) => ({

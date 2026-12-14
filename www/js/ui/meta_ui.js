@@ -10,7 +10,8 @@ import { livePuppet } from '../game/puppet.js';
 import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { h, coin } from './dom.js';
-import { panel, toast, confirmDialog } from './ui.js';
+import { panel, toast, confirmDialog, shopLadder } from './ui.js';
+import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
@@ -68,12 +69,12 @@ export function openExpand() {
   panel('가게 확장', () => {
     const cur = R.shopDef(S), next = R.nextShop(S);
     return h('div', { class: 'expand' },
-      h('div', { class: 'steps' }, M.SHOP_LEVELS.map((l) =>
-        h('div', { class: 'step' + (l.lv <= S.shopLv ? ' on' : '') + (l.lv === S.shopLv ? ' cur' : '') }, h('i', {}, l.lv), h('span', {}, l.name)))),
       h('h3', {}, `지금: ${cur.name}`),
+      shopLadder(),
       next ? h('div', { class: 'center' },
         h('p', { class: 'fx-line' }, `설비 최고 레벨 ${cur.stationCap} → ${next.stationCap}`),
-        h('p', { class: 'fx-line' }, `반자동 수익 ×${(1 + 0.5 * (next.lv - 1)).toFixed(1)} (지금 ×${(1 + 0.5 * (cur.lv - 1)).toFixed(1)})`),
+        ((now, after) => h('p', { class: 'fx-line income-up', id: 'expand-income' }, `반자동 수입 ${I.TICK_SEC}초마다 `, coin(now.toFixed(1)), ' → ', coin(after.toFixed(1)),
+          h('em', {}, ` +${Math.round((after / now - 1) * 100)}% (×${I.shopMult(cur.lv).toFixed(1)} → ×${I.shopMult(next.lv).toFixed(1)})`)))(I.tickAtShop(S, cur.lv), I.tickAtShop(S, next.lv)),
         h('p', { class: 'fx-line' }, M.HELPERS.filter((d) => d.needShop === next.lv).map((d) => d.name).join(', ') + ' 알바생을 만날 수 있어요'),
         h('button', { class: 'btn', id: 'expand-go', disabled: S.gold < next.cost, onTap: () => Meta.expandShop() }, `'${next.name}'(으)로 확장 `, coin(fmt(next.cost))))
         : h('p', { class: 'modal-msg' }, '가게가 가장 큰 단계예요. 멋져요!'));

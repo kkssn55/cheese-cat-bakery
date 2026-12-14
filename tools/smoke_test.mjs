@@ -324,11 +324,22 @@ try {
   // 수집/성장 · BM: 가게 확장 → 알바생(골드/젤리) → 테마 → 출석/미션/냥패스 → 미니게임
   // 젤리 수를 정확히 비교하려고 도감 첫 등록 보상이 끼어들지 않게 미리 채워 둔다
   await p.evaluate(() => { const S = __game.S; for (const id of ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']) S.dex[id] ||= 1; for (const id of ['latte', 'mocha', 'berry', 'mint', 'star']) delete S.helpers[id]; __game.G.initWorld(); S.gold += 40000; S.gems = 500; });
+  // 반자동 수입이 화면에서 읽힌다: 골드 알약 → 수입 창(가게 단계별 8초 수입 사다리) · 확장 창은 지금 → 확장 뒤 수입 · 확장하면 HUD 수입이 그만큼 오른다
+  await tap('#hud-gold-pill'); await p.waitForTimeout(150);
+  const lad = await p.evaluate(() => [...document.querySelectorAll('#income-ladder .rung')].map((e) => [e.dataset.lv, e.className.split(' ').slice(1).join(' '), parseFloat(e.querySelector('b').textContent)]));
+  assert.deepEqual(lad.map(([lv, c]) => [lv, c]), [['1', 'cur'], ['2', 'next'], ['3', ''], ['4', ''], ['5', '']], '수입 창: 지금 1단계 · 다음 2단계');
+  assert.ok(lad.every(([, , v], i) => i === 0 || v > lad[i - 1][2]), `단계마다 수입이 오른다 ${lad.map((l) => l[2]).join(' → ')}`);
+  await tap('.x'); await p.waitForTimeout(100);
+  await p.evaluate(() => __game.UI.openExpand());
+  const pre = await p.evaluate(() => [document.querySelector('#expand-income').textContent, document.querySelector('#hud-rate').textContent]);
+  assert.ok(/8초마다/.test(pre[0]) && /×1\.0 → ×1\.5/.test(pre[0]), `확장 창에 지금 → 확장 뒤 수입: ${pre[0]}`);
   await p.evaluate(() => __game.UI.openExpand()); await tap('#expand-go'); await p.waitForTimeout(200);
+  const post = await p.evaluate(() => document.querySelector('#hud-rate').textContent);
+  assert.ok(parseFloat(post.slice(1)) > parseFloat(pre[1].slice(1)), `확장하면 HUD 수입이 오른다 ${pre[1]} → ${post}`);
   await p.evaluate(() => __game.UI.openHire('helpers'));
   await tap('[data-helper=latte]'); await tap('[data-helper-gem=mocha]'); await p.waitForTimeout(200);
   s = await S();
-  assert.equal(s.shopLv, 2); assert.ok(s.helpers.latte && s.helpers.mocha); step('가게 확장 + 알바생 해금(골드 · 젤리)');
+  assert.equal(s.shopLv, 2); assert.ok(s.helpers.latte && s.helpers.mocha); step('가게 확장(수입 창 · 확장 창에 8초 수입 → 확장 뒤 HUD 수입 증가) + 알바생 해금(골드 · 젤리)');
 
   await p.evaluate(() => __game.UI.openShop('theme')); await tap('[data-theme=mintchoco]'); await p.waitForTimeout(200);
   await tap('[data-tab=pack]'); await tap('[data-buy=nyanPass]'); await tap('.modal .btn:not(.ghost)'); await p.waitForTimeout(200);

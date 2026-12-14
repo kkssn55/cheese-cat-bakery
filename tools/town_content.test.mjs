@@ -1906,3 +1906,31 @@ test('지면 그림 힌트: 마을 상자에서 나무 그늘(초록 공 갓) ·
   assert.equal(G.zoneAt(ZONE_RECT, -10, -9), 'bakery'); assert.equal(G.zoneAt(ZONE_RECT, 0, 30), null);
   assert.ok(G.onPath(G.groundPaths(G_MAP), 0, ROAD_Z) && !G.onPath(G.groundPaths(G_MAP), 24, 14));
 });
+
+test('구역 표지(zoneSign): 이름표 · 카드가 잠김 / 자라는 중 / 다 자람과 다음 행동을 한 값으로 보여 준다 (12-15 정기 체크 가독성)', async () => {
+  const { zoneSign, zoneInfo, ZONE_UNLOCK, TOWN_ZONE_IDS: IDS } = await import('../www/js/data/town_content.js');
+  const base = () => ({ goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: { visits: 0, pets: 0 }, stations: { pantry: 1 }, helpers: {}, mini: { plays: 0 } });
+  // 새 게임: 처음부터 열린 구역은 자라는 중, 나머지는 잠김 + 남은 할 일 수
+  const S0 = base();
+  for (const id of IDS) {
+    const s = zoneSign(S0, id);
+    if (ZONE_UNLOCK[id]) {
+      const left = UNLOCK_AT[ZONE_UNLOCK[id]];
+      assert.deepEqual([s.state, s.tag, s.progress], ['locked', `할 일 ${left}개 더`, 0], `${id} 잠김`);
+      assert.ok(s.lock.includes(`${left}개 더`), `${id}: 여는 조건 문장`);
+    } else {
+      assert.equal(s.state, 'grow', `${id} 처음부터 열림`); assert.equal(s.stage, '1/' + (zoneInfo(S0, id).max + 1) + '단계');
+      assert.ok(s.next && s.need && s.progress >= 0 && s.progress < 1, `${id}: 다음 할 일 · 진행`);
+    }
+  }
+  // 목표 하나 남으면 "1개 더", 지나면 열림
+  const S1 = base(); S1.goal.i = UNLOCK_AT.expand - 1; assert.equal(zoneSign(S1, 'lot').tag, '할 일 1개 더');
+  S1.goal.i = UNLOCK_AT.expand; assert.equal(zoneSign(S1, 'lot').state, 'grow');
+  // 가게 단계로 자라는 확장 예정지: 2단계면 진행 2/3, 끝까지 키우면 다 자람
+  const S2 = base(); S2.goal.i = 20; S2.shopLv = 2;
+  const lot = zoneSign(S2, 'lot');
+  assert.equal(lot.need, '가게 단계 2/3'); assert.ok(Math.abs(lot.progress - 2 / 3) < 1e-9);
+  S2.shopLv = 99; S2.decor = Object.fromEntries([...Array(99)].map((_, i) => ['d' + i, true])); S2.cards = S2.decor; S2.helpers = S2.decor;
+  Object.assign(S2.stats, { visits: 1e6, pets: 1e6 }); S2.stations.pantry = 99; S2.mini.plays = 1e6;
+  for (const id of IDS) assert.deepEqual([zoneSign(S2, id).state, zoneSign(S2, id).tag, zoneSign(S2, id).progress], ['done', '다 자랐어요', 1], `${id} 끝까지 자람`);
+});

@@ -9,7 +9,7 @@ import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { playMini, MINIGAMES } from './minigames.js';
-import { MINI_COST, AD_LIMIT } from '../data/meta.js';
+import { MINI_COST, AD_LIMIT, SHOP_LEVELS } from '../data/meta.js';
 import { DECOR, DECOR_SLOTS } from '../data/decor.js';
 import * as I from '../core/idle.js';
 import { openOvenRush } from './ovenrush.js';
@@ -56,7 +56,8 @@ export function initHud() {
   const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
   $('#hud').append(
     h('div', { class: 'hud-left' },
-      h('div', { class: 'pill' }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0'), h('small', { class: 'rate', id: 'hud-rate' })),
+      // 골드 알약을 누르면 반자동 수입 창(간격 · 금액 · 가게 단계별 증가). 알약 밑 막대 = 다음 수입까지 남은 시간(8초)
+      h('button', { class: 'pill tap gold', id: 'hud-gold-pill', 'aria-label': '반자동 수입 보기', onTap: () => openIncome() }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0'), h('small', { class: 'rate', id: 'hud-rate' }), h('i', { class: 'tick', id: 'hud-tick' })),
       h('button', { class: 'pill tap', id: 'hud-gems-pill', hidden: true, onTap: () => openShop('gems') }, h('i', { class: 'gem' }), h('b', { id: 'hud-gems' }, '0')),
     ),
     h('div', { class: 'hud-right' },
@@ -105,17 +106,19 @@ export function initHud() {
   setInterval(() => live?.update?.(), 300);
 }
 
-let lastHud = '';
+let lastHud = '', hudTick = -1;
 export function updateHud() {
   Meta.tickMeta();
   // '할 일' 바는 위쪽 가운데에 있어 장면(고양이 · 이름표)을 가리지 않는다 (VIEW.goal = null)
   const claim = S.goal.i >= UNLOCK_AT.events && Meta.hasClaimable();
   const g = Meta.goalState();
   const rate = I.coinsPerTick(S);
+  const tick = Math.round(I.tickProgress(S) * 100); // 매 프레임: 막대 너비만(값이 바뀔 때만 쓴다)
+  if (tick !== hudTick) { hudTick = tick; $('#hud-tick').style.width = tick + '%'; }
   const key = `${Math.floor(S.gold)}|${S.gems}|${claim}|${R.boosted(S)}|${S.goal.i}|${g.now}|${rate.toFixed(1)}`;
   if (key === lastHud) return;
   lastHud = key;
-  $('#hud-rate').textContent = `+${rate < 10 ? rate.toFixed(1) : fmt(rate)}/8초`;
+  $('#hud-rate').textContent = `+${rate < 10 ? rate.toFixed(1) : fmt(rate)}/${I.TICK_SEC}초`;
   $('#hud-gold').textContent = fmt(S.gold);
   $('#hud-gems').textContent = fmt(S.gems);
   $('#hud-gems-pill').hidden = !(S.gems > 0);
@@ -216,10 +219,28 @@ const SLOT_NAMES = { plant: '화분', rug: '러그', frame: '액자', menu: '메
 function incomeLines() {
   const b = I.breakdown(S);
   return h('div', { class: 'income' },
-    h('b', {}, `8초마다 `, coin(I.coinsPerTick(S).toFixed(1))),
+    h('b', {}, `${I.TICK_SEC}초마다 `, coin(I.coinsPerTick(S).toFixed(1))),
     h('div', { class: 'mults' }, [['레벨', b.level], ['꾸미기', b.decor], ['청결', b.clean], ['고양이', b.cat], ['직원', b.crew]].map(([k, v]) =>
       h('span', { class: v > 1.001 ? 'up' : v < 0.999 ? 'down' : '' }, `${k} ×${v.toFixed(2)}`))),
     h('small', {}, `청결도 ${Math.round(S.care.clean)} · 먼지를 치우면 올라가요`));
+}
+const tickTxt = (v) => (v < 10 ? v.toFixed(1) : fmt(Math.round(v)));
+/** 가게 단계별 반자동 수입: 단계 · 이름 · 확장 배율 · 지금 다른 배율 그대로일 때 8초마다 받는 코인. 지금 단계 · 다음 단계 강조 */
+export function shopLadder() {
+  return h('div', { class: 'ladder', id: 'income-ladder' }, SHOP_LEVELS.map((l) =>
+    h('div', { class: 'rung' + (l.lv < S.shopLv ? ' past' : l.lv === S.shopLv ? ' cur' : l.lv === S.shopLv + 1 ? ' next' : ''), 'data-lv': l.lv },
+      h('i', {}, l.lv), h('span', { class: 'nm' }, l.name), h('span', { class: 'mul' }, `×${I.shopMult(l.lv).toFixed(1)}`),
+      h('b', {}, coin(tickTxt(I.tickAtShop(S, l.lv))), h('small', {}, `/${I.TICK_SEC}초`)))));
+}
+/** 반자동 수입 창: 얼마나 자주 · 얼마씩 · 무엇이 올리는지 · 가게를 키우면 얼마가 되는지 */
+export function openIncome() {
+  sfx.tap();
+  panel('반자동 수입', () => h('div', { class: 'income-panel' },
+    h('p', { class: 'fx-line' }, `가만히 있어도 ${I.TICK_SEC}초마다 계산대에 코인이 들어와요. 다음 수입까지 ${Math.ceil(I.TICK_SEC - (S.idle?.t || 0))}초`),
+    incomeLines(),
+    h('h4', {}, '가게를 키우면'),
+    shopLadder(),
+    S.goal.i >= UNLOCK_AT.expand && R.nextShop(S) && h('button', { class: 'btn', id: 'income-expand', onTap: () => openExpand() }, '가게 확장 보기')), 'narrow');
 }
 export function openDecor(focus) {
   panel('가게 꾸미기', () => h('div', {},

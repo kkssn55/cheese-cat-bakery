@@ -360,6 +360,18 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .income .mults span.up { background: #eef7e4; }
 .income .mults span.down { background: #ffe7e1; }
 .income small { font-size: 15px; color: #a47a60; }
+/* 반자동 수입: HUD 골드 알약 밑 진행 막대(크기는 그대로) · 수입 창 · 가게 단계별 수입 사다리 */
+.pill.gold { position: relative; overflow: hidden; }
+.pill .tick { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #f2b84b; border-radius: 0 3px 3px 0; pointer-events: none; }
+.income-panel h4 { margin: 4px 0 6px; font-weight: normal; font-size: 18px; color: #8a5a3c; text-align: center; }
+.ladder { display: flex; flex-direction: column; gap: 4px; margin: 0 auto 12px; max-width: 460px; }
+.rung { display: grid; grid-template-columns: 34px 1fr 56px 110px; align-items: center; gap: 8px; padding: 3px 10px; font-size: 17px;
+  border: 3px solid var(--line); border-radius: 14px; background: #fff; opacity: .6; }
+.rung i { display: grid; place-items: center; width: 28px; height: 28px; font-style: normal; border-radius: 50%; background: #f3e6d4; }
+.rung .mul { color: #a47a60; } .rung b { font-weight: normal; text-align: right; } .rung b small { font-size: 13px; color: #a47a60; }
+.rung.past { opacity: .8; } .rung.cur { opacity: 1; background: #fff4d0; } .rung.cur i { background: var(--pink); color: #fff; }
+.rung.next { opacity: 1; border-style: dashed; } .rung.next i { background: #ffe9a8; }
+.income-up em { font-style: normal; color: #4f9a3c; }
 .decor-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .decor-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; background: #fff;
   border: 4px solid var(--line); border-radius: 22px; text-align: center; }
@@ -413,3 +425,19 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .rush-result .btn { min-width: 240px; }
 .rush-time.hurry { color: #e0603c; }
 .rush-order .rush-guest { width: auto; max-width: 110px; object-fit: contain; }
+
+/* 마을 구역 표지(ui/town_sign.js — 마을 화면 통합 뒤에 쓰인다): 이름표 2줄 · 카드 상태 블록 */
+.town-tag.zone { display: flex; flex-direction: column; align-items: center; line-height: 1.05; padding: 3px 12px 4px; }
+.town-tag.zone .sub { font-size: 15px; color: #8a5a3c; }
+.town-tag.zone.grow .sub, .town-tag.zone.done .sub { color: #3f8a3a; }
+.town-tag.zone.locked { background: #efe7dc; }
+.town-tag.zone.locked::before { content: none; }
+.town-tag.zone.locked .sub { color: #a07a62; }
+.zone-status { margin: 0 0 8px; padding: 8px 12px; border: 3px solid var(--line); border-radius: 14px; background: #fff8e6; }
+.zone-status p { margin: 0 0 4px; }
+.zone-status .badge { font-size: 16px; color: #3f8a3a; }
+.zone-status.locked { background: #f3ede6; } .zone-status.locked .badge { color: #a07a62; }
+.zone-status .next b { font-weight: normal; color: #e0603c; } .zone-status .next small { color: #a47a60; }
+.zone-status .bar { flex: none; height: 12px; border: 2px solid var(--line); border-radius: 6px; background: #fff; overflow: hidden; }
+.zone-status .bar i { display: block; height: 100%; background: #f2b84b; }
+

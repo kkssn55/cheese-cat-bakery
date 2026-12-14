@@ -250,4 +250,17 @@ const mins = (s) => (s === undefined || s === Infinity ? '-' : (s / 60).toFixed(
   assert.ok(doc.includes(table), 'docs/DESIGN.md 의 "반자동 수입 곡선 · 차분한 경영 검증" 표가 계산과 같다 (node tools/idle_sim.mjs --table 로 다시 뽑아 붙인다)');
   ok('반자동 수입 곡선 · 차분한 경영', `방치만 첫 1시간 ${idle.firstHour}번 · 간격 최대 ${hm(idle.maxGap6)} · 보통 러시 ×${(idle.decorAll / normal.decorAll).toFixed(2)} (러시 ${Math.round(normal.rushShare * 100)}%) · 먼지 1시간 +${Math.round((lazy.decorAll / idle.decorAll - 1) * 100)}%`);
 }
+// 가게 확장 → 반자동 수입 증가(12-15 정기 체크 "가게 확장 시 n초당 수입 증가 · 화면에서 읽히게"): 화면에 보이는 값이 실제 틱 수입과 같다
+{
+  const S = fresh(); S.care.clean = 100; S.cat.mood = 50;
+  const SHOP_LEVELS = (await import('../www/js/data/meta.js')).SHOP_LEVELS;
+  assert.deepEqual(SHOP_LEVELS.map((l) => I.shopMult(l.lv)), [1, 1.5, 2, 2.5, 3], '단계별 확장 배율 ×1.0 ~ ×3.0 (+50%씩)');
+  const snap = JSON.stringify(S);
+  const ladder = SHOP_LEVELS.map((l) => I.tickAtShop(S, l.lv));
+  assert.equal(JSON.stringify(S), snap, 'tickAtShop 은 세이브 상태를 바꾸지 않는다');
+  for (const l of SHOP_LEVELS) { const T = fresh(); T.care.clean = 100; T.cat.mood = 50; T.shopLv = l.lv; assert.equal(I.coinsPerTick(T, { live: false }), ladder[l.lv - 1], `${l.lv}단계 표시값 = 실제 틱 수입`); }
+  for (let i = 1; i < ladder.length; i++) assert.ok(ladder[i] > ladder[i - 1], '확장할수록 틱 수입이 늘어난다');
+  S.idle.t = 0; assert.equal(I.tickProgress(S), 0); S.idle.t = 4; assert.equal(I.tickProgress(S), 0.5); S.idle.t = 9; assert.equal(I.tickProgress(S), 1);
+  ok('가게 확장 → 반자동 수입', `8초마다 ${ladder.map((v) => v.toFixed(1)).join(' → ')}`);
+}
 console.log('PASS');
