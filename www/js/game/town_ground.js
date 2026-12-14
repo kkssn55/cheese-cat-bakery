@@ -370,8 +370,8 @@ function paintSurface(kind, seed) {
   return c;
 }
 /** 구역 꾸밈(12-15 4차 · 5차 · 6차): 구역 판(잔디 구역은 잔디) 위에 얹는 투명 그림(1 단위 = 24 px, 구역당 삼각형 2). 어느 구역을 꾸미는지는 ZONE_DRESS.
- *  4차 정류장 · 확장 예정지, 5차 분수 광장 · 문 앞 마당, 6차 베이커리 · 상점가 · 재료 농장 · 이웃 마을(실빌드 구역별 맨바닥 실측 상위). 글자 없음 */
-export const ZONE_DRESS = { station: 'station', lot: 'lot', plaza: 'plaza', front: 'front', bakery: 'bakery', shops: 'shops', farm: 'farm', homes: 'homes' };
+ *  4차 정류장 · 확장 예정지, 5차 분수 광장 · 문 앞 마당, 6차 베이커리 · 상점가 · 재료 농장 · 이웃 마을, 10차 냥냥 공원(실빌드 구역별 맨바닥 실측 상위). 글자 없음 */
+export const ZONE_DRESS = { station: 'station', lot: 'lot', plaza: 'plaza', front: 'front', bakery: 'bakery', shops: 'shops', farm: 'farm', homes: 'homes', park: 'park' };
 /** 꾸밈 판 높이(기본 구역 판 + 0.002). 분수 광장은 마을 화면(ui/town.js)이 광장 원판(원기둥, 윗면 0.14)을 구역 판 위에 얹으므로 그 위로 */
 export const ZONE_DRESS_Y = { plaza: 0.15 };
 function paintZoneDress(id, rect, seed) {
@@ -560,6 +560,9 @@ function paintZoneDress(id, rect, seed) {
     // 9차: 아래 골목에 과일 · 채소 상자 · 꽃무더기 화단(가게 사이)
     for (const [x, z, f] of [[22.6, -1.4, fruitCols.slice(0, 2)], [25.6, -1.3, fruitCols.slice(2, 4)], [28.8, -1.4, ['#ff6f6f', '#9be37a']], [20.7, -3.6, ['#ffe066', '#ffb347']], [30.3, -3.6, ['#c89bff', '#ff6f6f']]]) crate(x, z, 0.55, 0.38, f);
     for (const [x, z] of [[23.3, -2.6], [26.0, -3.4], [29.4, -2.7], [21.6, -2.2], [24.6, -3.9], [28.2, -4.0], [30.6, -2.1]]) bed(x, z, 0.3, [pick(r, warm), pick(r, warm)]);
+    // 10차: 골목 한가운데(가로등 둘레) 둥근 꽃 화분 셋 · 작은 꽃무더기
+    for (const [x, z] of [[24.1, -2.9], [27.1, -2.9], [25.6, -3.7]]) pot(x, z, pick(r, warm), 0.28 * PX);
+    for (const [x, z] of [[23.2, -3.6], [24.9, -2.3], [26.4, -2.4], [27.9, -3.4], [22.4, -3.1]]) bed(x, z, 0.26, [pick(r, warm), '#ffffff']);
     speck(Math.round(W * H / 70), ['#ffffff', '#ffb3c7', '#fff07a', '#e8b8a0', '#ffd0dc'], 0.4);
     edge(560, 0.8);
   } else if (id === 'farm') {
@@ -584,6 +587,10 @@ function paintZoneDress(id, rect, seed) {
     for (const [x, z, rad] of [[-22.1, -12.6, 0.38], [-22.0, -10.9, 0.34], [-20.4, -5.4, 0.4], [-18.3, -4.6, 0.36]]) hay(x, z, rad);
     for (const [x, z, f] of [[-21.9, -9.2, ['#ff8a5c', '#9be37a']], [-19.2, -3.4, ['#ff6f6f', '#9be37a']], [-17.8, -5.8, ['#ffe066', '#ff8a5c']]]) crate(x, z, 0.55, 0.38, f);
     for (const [x, z, rad] of [[-22.2, -7.6, 0.34], [-21.6, -4.2, 0.36], [-20.0, -2.8, 0.32], [-17.6, -3.0, 0.3], [-21.0, -6.3, 0.3], [-22.3, -13.6, 0.28], [-18.8, -6.4, 0.28]]) bed(x, z, rad, [pick(r, warm), pick(r, warm)]);
+    // 10차: 밀밭 오른쪽 골목은 밀 이삭 모형에 가려 x -21.6 쪽이 드러난다 → 골목 줄 꽃무더기 · 헛간 앞마당 들꽃 · 클로버 더
+    for (let z = -13.4; z < -6.6; z += 0.75) bed(-21.55 + (r() - 0.5) * 0.3, z, 0.3, [pick(r, warm), '#ffffff']);
+    for (const [x, z] of [[-19.4, -4.9], [-18.2, -3.8], [-20.8, -3.6], [-19.0, -2.4], [-17.4, -4.2], [-20.3, -4.4]]) bed(x, z, 0.3, [pick(r, warm), pick(r, warm)]);
+    for (let i = 0; i < 60; i++) { const x = X(-22 + r() * 5), y = Z(-6.5 + r() * 4.3); for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 7, y + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(150,210,104,0.6)'); }
     speck(Math.round(W * H / 110), ['#ffffff', '#fff07a', '#ffb3c7', '#d9c6ff']);
     edge(600, 0.85);
   } else if (id === 'homes') {
@@ -603,6 +610,8 @@ function paintZoneDress(id, rect, seed) {
     for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H; for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 7, y + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(184,232,132,0.55)'); }
     for (let i = 0; i < 240; i++) { const x = r() * W, y = r() * H; g.fillStyle = pick(r, petal); g.globalAlpha = 0.6 + r() * 0.3; g.beginPath(); g.arc(x, y, 1.3 + r() * 1.2, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
+    // 10차: 집과 집 사이 잔디(x 14.25 · 21.75 · 양 끝) 꽃무더기 — 밝은 잎만
+    for (const x of [7.6, 14.25, 21.75, 29.4]) for (const z of [9.3, 11.4, 15.9, 18.0]) bed(x + (r() - 0.5) * 0.4, z + (r() - 0.5) * 0.3, 0.3, [pick(r, warm), '#ffffff'], brightLeaf);
     speck(Math.round(W * H / 90), ['#ffffff', '#fff07a', '#ffe4ec', '#fffbe0']); // 잔디 밝기를 지키게 밝은 점만
     edge(700, 0.85, brightLeaf);
   } else if (id === 'lot') {
@@ -627,6 +636,14 @@ function paintZoneDress(id, rect, seed) {
     speck(Math.round(W * H / 60), ['#c4b294', '#efe4cc', '#b7a585', '#fff6dc', '#d9c08c'], 0.2);
     edge(700, 0.9);
     for (let i = 0; i < 40; i++) { const x = r() * W, y = H * (0.5 + r() * 0.5); leaf(x, y, 3 + r() * 3, 'rgba(150,204,104,0.6)'); }
+  } else if (id === 'park') {
+    // 10차 냥냥 공원 잔디: 연못(-13.5, 15.5 · 반지름 3.9 × 2.9) 밖에만 클로버 · 들꽃 무더기 · 밝은 꽃잎 점 · 둘레 꽃. 연못 물가는 꽃 띠
+    const out = (x, z, m = 0.35) => ((x + 13.5) / (3.9 + m)) ** 2 + ((z - 15.5) / (2.9 + m)) ** 2 > 1;
+    for (let i = 0; i < 120; i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (!out(x, z)) continue; for (let k = 0; k < 3; k++) leaf(X(x) + (r() - 0.5) * 7, Z(z) + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(170,222,120,0.55)'); }
+    for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283, x = -13.5 + Math.cos(a) * 4.45, z = 15.5 + Math.sin(a) * 3.4; if (z < z1 - 0.3 && x > x0 + 0.3) bed(x, z, 0.24, [pick(r, warm), '#ffffff']); }
+    for (let i = 0; i < 26; i++) { const x = x0 + 0.6 + r() * (x1 - x0 - 1.2), z = z0 + 0.6 + r() * (z1 - z0 - 1.2); if (out(x, z, 0.9)) bed(x, z, 0.28 + r() * 0.12, [pick(r, warm), pick(r, warm)]); }
+    speck(Math.round(W * H / 100), ['#ffffff', '#fff07a', '#ffe4ec', '#d9c6ff']);
+    edge(760, 0.85);
   }
   return c;
 }
