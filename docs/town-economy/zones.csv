@@ -1,0 +1,10 @@
+id,key,gate,metric,thresholds
+bakery,,0,shopLv,1|2|3|4|5
+front,,0,decor,0|3|6|9
+lot,expand,8,shopLv,1|2|3|4
+plaza,events,6,cards,0|2|5|8
+shops,shop,5,visits,0|150|600|1500
+farm,,0,pantry,1|3|6|10
+station,helpers,8,helpers,0|1|3|5
+park,mini,8,plays,0|1|5|15
+homes,social,8,pets,0|10|50|150

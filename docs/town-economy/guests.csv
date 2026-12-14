@@ -1,0 +1,53 @@
+id,name,sheet,status,condition,pay,hint
+bunny,토끼,,active,initial,,처음부터 찾아와요
+bear,곰,,active,initial,,처음부터 찾아와요
+puppy,강아지,,active,"(S) => has(S, 'croissant')",,크루아상을 팔기 시작하면
+chick,병아리,,active,(S) => S.stats.visits >= 30,,손님 30마리를 맞이하면
+pig,아기돼지,,active,"(S) => has(S, 'melon_pan')",,멜론빵을 팔기 시작하면
+moon,달냥,,active,"(S, env) => env.night && S.stats.visits >= 10",3,달이 뜨는 시간에…
+purr,골골냥,,active,(S) => S.cat.mood >= 85 && S.cat.level >= 2,3,우리 고양이가 아주 행복할 때…
+gourmet,미식냥,,active,(S) => menuCount(S) >= 3,4,메뉴가 세 가지 넘게 늘면…
+squirrel,다람쥐,27,pending,(S) => S.stats.visits >= 50,,손님 50마리를 맞이하면
+hedgehog,아기 고슴도치,28,pending,(S) => S.care.clean >= 90,,가게가 반짝반짝 깨끗하면
+owl,부엉이,29,pending,"(S, env) => !!env.night",,밤이 되면
+rabbit,토끼,30,replacement,bunny,,
+fox,여우,31,pending,(S) => decorCount(S) >= 3,,가구를 세 개 꾸미면
+penguin,펭귄,33,pending,(S) => (S.stats.rush || 0) >= 1,,오븐 러시를 한 번 해 보면
+otter,수달,34,pending,(S) => Object.values(S.staff || {}).some(Boolean),,직원 고양이를 맞이하면
+deer,사슴,35,pending,(S) => (S.shopLv || 1) >= 2,,가게를 넓히면
+alpaca,알파카,36,pending,(S) => (S.stats.pets || 0) >= 30,,우리 고양이를 30번 쓰다듬으면
+sheep,양,37,pending,(S) => !!S.tower,,캣타워를 놓으면
+koala,코알라,38,pending,(S) => (S.daily?.streak || 0) >= 3,,사흘 연달아 출석하면
+panda,판다,39,pending,(S) => breadCount(S) >= 4,,빵을 네 가지 구울 수 있게 되면
+raccoon,너구리,40,pending,(S) => (S.stats.cleans || 0) >= 20,,먼지를 스무 번 치우면
+hamster,햄스터,41,pending,(S) => (S.stats.earned || 0) >= 10000,,골드를 모두 1만 벌면
+giraffe,기린,42,pending,(S) => (S.shopLv || 1) >= 3,,가게를 3단계로 넓히면
+elephant,코끼리,43,pending,(S) => (S.stats.sold || 0) >= 1000,,"빵을 1,000개 팔면"
+wolf,아기 늑대,44,pending,(S) => (S.stats.rush || 0) >= 10,,오븐 러시를 열 판 하면
+baby_otter,아기 수달,45,pending,(S) => Object.values(S.helpers || {}).filter(Boolean).length >= 2,,알바생을 두 명 들이면
+baby_deer,아기 사슴,46,pending,(S) => Object.keys(S.cards || {}).length >= 5,,포토카드를 다섯 장 모으면
+baby_penguin,아기 펭귄,47,pending,(S) => (S.cat?.level || 1) >= 4,,우리 고양이 호감도가 Lv.4 가 되면
+sloth,나무늘보,48,pending,(S) => (S.stats?.ticks || 0) >= 1350,,가게를 세 시간 열어 두면
+baby_alpaca,아기 알파카,49,pending,(S) => (S.mini?.plays || 0) >= 5,,놀이를 다섯 번 하면
+red_panda,레서판다,50,pending,(S) => !!S.cat?.accessory && S.cat.accessory !== 'none',,우리 고양이에게 옷을 입혀 주면
+hedgehog_mom,엄마 고슴도치,51,pending,(S) => (S.photos?.length || 0) >= 3,,사진을 세 장 찍으면
+meerkat,미어캣,52,pending,(S) => Object.keys(S.dex || {}).length >= 10,,손님을 열 종류 맞이하면
+capybara,카피바라,53,pending,"(S) => grownZones(S, 2) >= 3",,마을 구역 세 곳을 2단계까지 키우면
+quokka,쿼카,54,pending,(S) => fullZones(S) >= 1,,마을 구역 한 곳을 끝까지 키우면
+chinchilla,친칠라,55,pending,(S) => staffCount(S) >= 3,,정직원 고양이 셋을 모두 맞이하면
+ferret,페럿,57,pending,(S) => helperCount(S) >= 4,,알바생을 네 명 들이면
+kangaroo,캥거루,60,pending,(S) => (S.stats?.earned || 0) >= 100000,,골드를 모두 10만 벌면
+armadillo,아르마딜로,61,pending,(S) => Object.keys(S.dex || {}).length >= 20,,손님을 스무 종류 맞이하면
+opossum,주머니쥐,62,pending,(S) => Object.keys(S.cards || {}).length >= 10,,포토카드를 열 장 모으면
+tenrec,텐렉,63,pending,(S) => breadCount(S) >= 6,,빵을 여섯 가지 모두 구울 수 있게 되면
+pika,피카,64,pending,(S) => topStaffLv(S) >= 5,,직원 고양이 한 마리를 Lv.5 로 키우면
+hyrax,하이랙스,65,pending,(S) => (S.daily?.streak || 0) >= 7,,일주일 연달아 출석하면
+agouti,아구티,66,pending,(S) => (S.stats?.sold || 0) >= 5000,,"빵을 5,000개 팔면"
+viscacha,비스카차,67,pending,(S) => (S.shopLv || 1) >= 4,,가게를 4단계로 넓히면
+baby_mara,아기 마라,68,pending,(S) => (S.mini?.plays || 0) >= 20,,놀이를 스무 번 하면
+baby_okapi,아기 오카피,69,pending,(S) => fullZones(S) >= 3,,마을 구역 세 곳을 끝까지 키우면
+baby_panda,아기 판다,70,pending,(S) => (S.stats?.pets || 0) >= 100,,우리 고양이를 100번 쓰다듬으면
+echidna,가시두더지,91,pending,(S) => (S.stats?.cleans || 0) >= 100,,먼지를 백 번 치우면
+pangolin,천산갑,93,pending,(S) => Object.keys(S.dex || {}).length >= 30,,손님을 서른 종류 맞이하면
+platypus,오리너구리,94,pending,"(S) => zoneStage(S, 'park') >= ZONE_STAGES.park.stages.length - 1",,냥냥 공원을 끝까지 키우면
+kakapo,카카포,95,pending,(S) => (S.stats?.ticks || 0) >= 4500,,가게를 열 시간 열어 두면
