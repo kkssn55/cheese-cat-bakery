@@ -40,14 +40,30 @@ import { dayState } from '../game/daynight.js';
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
 // ───────── 토스트 ─────────
-const TOAST_MAX = 3; // 한꺼번에 여러 개가 와도 화면을 덮지 않게 최근 3개만 보인다
-export function toast(msg) {
-  const el = h('div', { class: 'toast' }, msg), box = $('#toasts');
-  box.append(el);
-  while (box.children.length > TOAST_MAX) box.firstElementChild.remove();
-  setTimeout(() => el.remove(), 2600);
-  return el;
+// 차분한 화면(12-15): 알림은 한 번에 하나만 화면 가운데 위에 뜬다. 한꺼번에 오면 줄을 서서 차례로(같은 말은 한 번만),
+//   기다리는 줄은 최근 TOAST_MAX 개까지만 — 오래 쌓인 알림이 몇십 초 뒤에 뒤늦게 뜨지 않게.
+const TOAST_MAX = 3, TOAST_MS = 2600;
+const toastQ = [];
+let toastOn = null;
+function nextToast() {
+  toastOn = null;
+  const msg = toastQ.shift();
+  if (msg == null) return;
+  const box = $('#toasts');
+  if (!box) return;
+  toastOn = h('div', { class: 'toast' }, msg);
+  box.replaceChildren(toastOn);
+  const el = toastOn;
+  setTimeout(() => { el.remove(); if (toastOn === el) nextToast(); }, TOAST_MS);
 }
+export function toast(msg) {
+  if (toastOn?.textContent === msg || toastQ.includes(msg)) return;
+  toastQ.push(msg);
+  while (toastQ.length > TOAST_MAX) toastQ.shift();
+  if (!toastOn) nextToast();
+}
+/** 테스트용: 지금 보이는 알림 · 기다리는 알림 수 */
+export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length });
 
 // ───────── HUD ─────────
 export function initHud() {

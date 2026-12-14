@@ -271,12 +271,14 @@ try {
     }
     g.S.gold += 1e7; badges = Object.keys(g.S.stations).filter((st) => g.G.upgradeBadge() === st).length; g.S.gold -= 1e7;
     for (let i = 0; i < 6; i++) g.UI.toast('알림 ' + i);
-    const toasts = document.querySelectorAll('#toasts .toast').length;
+    g.UI.toast('알림 5'); // 같은 말은 한 번만 줄 선다
+    const toasts = { dom: document.querySelectorAll('#toasts .toast').length, ...g.UI.toastState() };
     return { badWalk, walk: { ...walk, who: [...walk.who] }, worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, wideHit, hidden, drawn, blocked, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
   });
   assert.ok(overlap.maxHelpers <= 2 && overlap.shifts >= 3, '알바생은 두 자리에서 교대: ' + JSON.stringify([overlap.maxHelpers, overlap.shifts]));
   assert.equal(overlap.badges, 1, '업그레이드 배지는 하나만');
-  assert.ok(overlap.toasts <= 3, '토스트는 최근 3개만: ' + overlap.toasts);
+  // 차분한 화면(12-15): 알림은 한 번에 하나만 보이고, 나머지는 최근 3개까지 줄을 서서 차례로
+  assert.ok(overlap.toasts.dom === 1 && overlap.toasts.shown === 1 && overlap.toasts.queued <= 3, '알림은 한 번에 하나, 줄은 최근 3개만: ' + JSON.stringify(overlap.toasts));
   assert.equal(overlap.worst, null, '겹침: ' + JSON.stringify(overlap.worst));
   assert.equal(overlap.badWalk, null, '돌아다니는 동안 걷는 쪽과 다른 쪽을 봄: ' + JSON.stringify(overlap.badWalk));
   assert.ok(overlap.walk.l > 100 && overlap.walk.r > 100 && overlap.walk.diag > 50, '왼쪽 · 오른쪽 · 대각선 걸음을 실제로 봤다: ' + JSON.stringify(overlap.walk));

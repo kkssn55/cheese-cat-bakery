@@ -95,7 +95,8 @@ function playRush() {
     if (ev.kind === 'bonus') { pop(i, '한 판 더!', 'good'); ev.filled.forEach(drawCell); sfx.ding(); drawIng(); return; }
     if (ev.kind === 'order') {
       pop(i, `주문 완료 +${ev.pts}`, 'good'); sfx.coin(); haptic('MEDIUM');
-      if (ev.stageUp) toast(`스테이지 ${st.stage}! 더 빨라져요`);
+      // 스테이지 UP 은 판 안의 스테이지 글자에서 반짝(12-15 차분한 화면: 알림 띠가 카드 위 시간 줄을 덮고, 줄 선 알림이 늦게 떠 숫자가 어긋났다)
+      if (ev.stageUp) { stageEl.classList.remove('up'); void stageEl.offsetWidth; stageEl.classList.add('up'); }
     } else { pop(i, `+${ev.pts}`); sfx.pop(); }
     if (ev.matched) drawOrder();
   }
