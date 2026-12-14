@@ -1051,3 +1051,116 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 58개를 단순화(단�
   assert.ok(views > 1000);
   kit.dispose();
 });
+
+// ───────── 지면(data/town_ground.js · game/town_ground.js): 12-14 09:04 "마을 배경이 그냥 찰흙 덩어리 같음" ─────────
+const G_MAP = { nodes: NODES, roads: ROADS, roadW: 4, roadX: ROAD_X, roadZ: ROAD_Z, zones: ZONE_RECT };
+const G_POND = { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 }; // 마을 브랜치 연못(타원)
+/** 지면 장식 → 상자 [x0, z0, x1, z1, y0, y1] (풀숲 높이 = 반지름 × 1.35 · 위 꽃 포함, 풀포기 = 잎 0.42 × 크기 · 퍼짐 0.2 × 크기) */
+const groundDecor = (G) => [
+  ...G.GROUND_BEDS.map(([x, z, w, d], i) => [`꽃밭 ${i}`, [x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0, G.GROUND_Y.bed]]),
+  ...G.GROUND_BUSHES.map(([x, z, r], i) => [`풀숲 ${i}`, [x - r, z - r, x + r, z + r, 0, r * 1.35]]),
+  ...G.GROUND_TUFTS.map(([x, z, k], i) => [`풀포기 ${i}`, [x - 0.2 * k, z - 0.2 * k, x + 0.2 * k, z + 0.2 * k, 0, 0.42 * k]]),
+];
+
+test('지면 길 띠: 마을 길(ROADS) 자리 그대로 · 큰길 두 띠(동서 · 남북)는 연석이 끊기지 않게 한 띠씩 · 포장 구역 샛길은 돌길, 잔디 구역은 흙길 · 횡단보도 7줄', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const P = G.groundPaths(G_MAP);
+  assert.equal(P.main.length, 2);
+  const [ew, ns] = P.main;
+  assert.deepEqual([ew.axis, ew.rect[1], ew.rect[3]], ['x', ROAD_Z - ROAD_HALF, ROAD_Z + ROAD_HALF]);
+  assert.deepEqual([ns.axis, ns.rect[0], ns.rect[2]], ['z', ROAD_X - ROAD_HALF, ROAD_X + ROAD_HALF]);
+  // 길마다 두 끝 노드가 어느 한 띠 안에 있다(그래프 그대로)
+  const inS = ([x, z], r) => x >= r[0] - 1e-9 && x <= r[2] + 1e-9 && z >= r[1] - 1e-9 && z <= r[3] + 1e-9;
+  // 길마다 선분 위 점(0.25 간격)이 모두 어느 띠 안에 있다(그래프 그대로 · 큰길 교차로는 동서 띠가 덮는다)
+  for (const [a, b] of ROADS) {
+    const A = NODES[a], B = NODES[b], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 0.25);
+    for (let i = 0; i <= n; i++) { const pt = [A[0] + ((B[0] - A[0]) * i) / n, A[1] + ((B[1] - A[1]) * i) / n]; assert.ok([...P.main, ...P.side].some((s) => inS(pt, s.rect)), `길 ${a}-${b} 의 ${pt} 이 띠로 덮인다`); }
+  }
+  assert.equal(P.side.length, ROADS.filter(([a, b]) => !(NODES[a][1] === ROAD_Z && NODES[b][1] === ROAD_Z) && !(NODES[a][0] === ROAD_X && NODES[b][0] === ROAD_X)).length);
+  for (const s of P.side) {
+    const zone = G.zoneAt(ZONE_RECT, ...s.end);
+    assert.equal(s.kind, G.PAVED.has(G.GROUND_SURFACE[zone]) ? 'stone' : 'dirt', `샛길 → ${zone}`);
+    assert.ok(s.w < 4, '샛길은 큰길보다 좁다');
+  }
+  assert.ok(P.side.some((s) => s.kind === 'stone') && P.side.some((s) => s.kind === 'dirt'));
+  assert.equal(P.zebra.length, 7);
+  for (const z of P.zebra) assert.ok(z[1] >= ew.rect[1] && z[3] <= ew.rect[3] && Math.abs((z[0] + z[2]) / 2 - NODES.yardG[0]) <= 1.81, '횡단보도는 가게 앞 길목 큰길 안');
+  // 구역 바닥: 포장 6곳 · 공원 · 농장 · 이웃 마을은 잔디 그대로(예전 살구색 판 대신)
+  assert.deepEqual(Object.keys(G.GROUND_SURFACE).sort(), ['bakery', 'front', 'lot', 'plaza', 'shops', 'station']);
+  for (const id of Object.keys(G.GROUND_SURFACE)) assert.ok(ZONE_RECT[id], id);
+  // 층 높이: 구역 < 샛길 < 큰길 < 교차로 < 횡단보도, 마을 원래 길 높이(0.08~0.1)보다 높지 않다 → 소품 바닥이 묻히지 않는다
+  const Y = G.GROUND_Y;
+  assert.ok(Y.base < Y.detail && Y.detail < Y.zoneEdge && Y.zoneEdge < Y.zone && Y.zone < Y.side && Y.side < Y.cap && Y.cap < Y.main && Y.main < Y.patch && Y.patch < Y.zebra && Y.zebra <= 0.08);
+});
+
+test('지면 장식 겹침 0: 꽃밭 15 · 풀숲 42 · 풀포기 138 이 길 · 걷는 띠(차선 + 몸) · 쉬는 자리 · 포장 구역 · 소품(전 단계 · 예약 자리 · GLB 건물 자리) · 바닥 교체 · 마을 건물/장식(가게 1~5단계) · 연못과 안 겹친다', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const P = G.groundPaths(G_MAP), decor = groundDecor(G);
+  assert.deepEqual([G.GROUND_BEDS.length, G.GROUND_BUSHES.length, G.GROUND_TUFTS.length], [15, 42, 138]);
+  const grow = (b, p) => [b[0] - p, b[1] - p, b[2] + p, b[3] + p];
+  const band = LANE_MAX + BODY_R + 0.1; // 걷는 것의 중심은 길 중심선에서 차선만큼 비킨다 + 몸 반지름
+  const walk = ROADS.map(([a, b]) => { const A = NODES[a], B = NODES[b]; return [`길 ${a}-${b}`, [Math.min(A[0], B[0]) - band, Math.min(A[1], B[1]) - band, Math.max(A[0], B[0]) + band, Math.max(A[1], B[1]) + band]]; });
+  for (const [n, [rx, rz]] of Object.entries(REST)) { const [x, z] = NODES[n]; walk.push([`쉬는 자리 ${n}`, [x - rx - BODY_R, z - rz - BODY_R, x + rx + BODY_R, z + rz + BODY_R]]); }
+  const props = [...Object.entries(TOWN_PROPS), ...Object.entries(RESERVED_AT), ...Object.entries(TOWN_BASE).filter(([, b]) => b.at)]
+    .map(([id, p]) => [`소품 ${id}`, footBox({ ...p, foot: p.foot || p.fit }, 0.3)]);
+  for (const b of Object.values(TOWN_BASE)) for (const [id, o] of Object.entries(b.glbProps || {})) if (o.at) props.push([`GLB 건물 자리 ${id}`, footBox({ ...TOWN_PROPS[id], at: o.at, foot: TOWN_PROPS[id].foot || TOWN_PROPS[id].fit }, 0.3)]);
+  const solids = ['1', '2', '3', '4', '5'].flatMap((l) => villageSolids(l)).map((v) => [`마을 ${v[6]} ${v.slice(0, 2)}`, grow(v, 0.3)]);
+  const blocks = [
+    ...[...P.main, ...P.side].map((s) => [`${s.kind} 길`, grow(s.rect, 0.2)]),
+    ...Object.entries(G.GROUND_SURFACE).map(([id]) => [`포장 ${id}`, grow(ZONE_RECT[id], 0.2)]),
+    ...walk, ...props, ...solids,
+  ];
+  const hits = [];
+  for (const [name, b] of decor) {
+    assert.ok(b[0] >= -32 && b[2] <= 32 && b[1] >= -22 && b[3] <= 22, `${name}: 마을 안`);
+    assert.ok(b[5] <= G.GROUND_DECOR_MAX_H + 1e-9, `${name}: 높이 ${b[5].toFixed(2)} ≤ ${G.GROUND_DECOR_MAX_H}`);
+    for (const [who, r] of blocks) if (overlap(b, r)) hits.push(`${name} ↔ ${who}`);
+    const cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2, ex = (b[2] - b[0]) / 2 + 0.3, ez = (b[3] - b[1]) / 2 + 0.3;
+    if (((cx - G_POND.x) / (G_POND.rx + ex)) ** 2 + ((cz - G_POND.z) / (G_POND.rz + ez)) ** 2 < 1) hits.push(`${name} ↔ 연못`);
+  }
+  for (let i = 0; i < decor.length; i++) for (let j = i + 1; j < decor.length; j++) if (overlap(decor[i][1], decor[j][1])) hits.push(`${decor[i][0]} ↔ ${decor[j][0]}`);
+  assert.deepEqual(hits, [], '지면 장식 겹침');
+  // 검사가 실제로 잡는지: 큰길 한가운데 · 샛길 위 · 소품 자리 · 쉬는 자리에 둔 장식은 걸린다
+  const probe = (x, z) => { const b = [x - 0.3, z - 0.3, x + 0.3, z + 0.3]; return blocks.filter(([, r]) => overlap(b, r)).map(([w]) => w); };
+  assert.ok(probe(0, ROAD_Z).length && probe(...P.side[0].end).length && probe(...TOWN_PROPS.park_waffle_wheel.at).some((w) => w.includes('park_waffle_wheel')) && probe(...NODES.plaza).some((w) => w.includes('쉬는 자리')));
+  // 꽃밭은 마을 한가운데 띠(큰길 양옆)에 주로 — 북쪽 끝에 몰리지 않게(그림 확인 후 고친 점)
+  assert.ok(G.GROUND_BEDS.filter(([, z]) => Math.abs(z - ROAD_Z) < 11.5).length >= 11);
+});
+
+test('지면 장식 화면 가림 0: 카메라(남쪽 위 55°) 쪽에서 풀숲 · 풀포기 · 꽃밭이 소품을 가리지 않고, 장식 자신도 마을 건물 · 나무 · 소품에 숨지 않는다', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const decor = groundDecor(G), decorShapes = decor.map(([, b]) => viewShape([...b, '#decor']));
+  const ids = Object.keys(TOWN_PROPS).filter((id) => TOWN_PROPS[id].mount !== 'air');
+  const over = ids.map((id) => [id, viewHidden(propBox3(TOWN_PROPS[id]), decorShapes)]).filter(([, f]) => f > 0);
+  assert.deepEqual(over.map(([id, f]) => `${id} ${(f * 100).toFixed(0)}%`), [], '장식이 소품을 가림');
+  const scene = [...['1', '2', '3', '4', '5'].flatMap((l) => VILLAGE.shopLv[l]), ...VILLAGE.all].map(viewShape)
+    .concat(Object.values(TOWN_PROPS).map((p) => viewShape([...propBox3(p), '#prop'])));
+  const hid = decor.filter(([, b]) => b[5] > 0.1).map(([n, b]) => [n, viewHidden(b, scene)]).filter(([, f]) => f > 0);
+  assert.deepEqual(hid.map(([n, f]) => `${n} ${(f * 100).toFixed(0)}%`), [], '장식이 건물 · 나무 · 소품 뒤에 숨음');
+});
+
+test('지면 장식 × 걷기: 손님 · 고양이 · 수레 · 알바생이 150초 동안 꽃밭 · 풀숲 · 풀포기를 한 번도 안 밟는다 (가게 1~5단계, 시드 고정)', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const decor = groundDecor(G);
+  const hits = {};
+  let samples = 0;
+  for (let lv = 1; lv <= 5; lv++) walkTown(lv, (w) => { samples++; for (const [n, b] of decor) if (bodyHits(w, b)) hits[`${w.kind} ↔ ${n}`] = (hits[`${w.kind} ↔ ${n}`] || 0) + 1; }, lv + 100, lv);
+  assert.deepEqual(hits, {}, '걷다가 장식을 밟음');
+  assert.ok(samples > 60000, `표본 ${samples}`);
+});
+
+test('지면 그림 힌트: 마을 상자에서 나무 그늘(초록 공 갓) · 큰 건물 둘레 그림자 자리를 고른다 · 삼각형 상한은 마을 코드 도형 몫 안', async () => {
+  const G = await import('../www/js/data/town_ground.js');
+  const key = (v) => v.join();
+  const all = [...new Map([...VILLAGE.all, ...['1', '2', '3', '4', '5'].flatMap((l) => VILLAGE.shopLv[l])].map((v) => [key(v), v])).values()];
+  const h = G.groundHintsFromBoxes(all);
+  // 마을 나무 21그루(가로수 · 공원 · 이웃 마을 · 농장 · 광장)마다 그늘 하나, 문 앞 화분 덤불(1 × 1, 높이 0.4)은 뺀다
+  assert.equal(h.shade.length, 21, `그늘 ${h.shade.length}`);
+  for (const [x, z, r] of h.shade) assert.ok(r >= 0.65 && r < 1.5 && Math.abs(x) <= 33 && Math.abs(z) <= 23, `그늘 ${x}, ${z}, ${r}`);
+  assert.ok(!h.shade.some(([x, z]) => Math.hypot(x + 14.3, z + 4.6) < 0.1), '화분 덤불은 그늘 없음');
+  assert.ok(h.contact.length >= 10 && h.contact.every(([x0, z0, x1, z1]) => x1 - x0 > 1.2 && z1 - z0 > 1.2), `건물 그림자 ${h.contact.length}`);
+  // 삼각형: 지면 묶음 상한 3,000 은 마을 코드 도형 몫(25,000) 안. 마을이 원래 그리던 땅 · 구역 판 · 길 · 점선 · 횡단보도 상자를 이걸로 바꾼다
+  assert.ok(G.GROUND_TRIS_MAX <= TOWN_CODE_RESERVE - 19440, '마을 코드 도형 실측 19,440 + 지면 상한 ≤ 25,000');
+  assert.equal(G.zoneAt(ZONE_RECT, -10, -9), 'bakery'); assert.equal(G.zoneAt(ZONE_RECT, 0, 30), null);
+  assert.ok(G.onPath(G.groundPaths(G_MAP), 0, ROAD_Z) && !G.onPath(G.groundPaths(G_MAP), 24, 14));
+});

@@ -550,6 +550,81 @@ try {
     await c.p.close();
     step('무광 보정(matte): 찻주전자 정자(거칠기 0.75) · 푸딩 연못 스푼 다리(09:00, 거칠기 0.6)만 읽을 때 거칠기 · 금속 텍스처를 떼고 금속 0(색 · 노멀 텍스처 · 파일 그대로) · 다른 GLB 재질 그대로 · matte 없으면 받은 재질 · 잘못된 값은 보정 안 함 + 경고 1줄 · 오류 0');
   }
+  // 11) 지면(game/town_ground.js · layer.ground): 12-14 09:04 사용자 지적 "마을 배경이 그냥 찰흙 덩어리 같음" → 한 가지 색 땅 · 구역 판 · 길 상자 대신
+  //     잔디 결 · 색 얼룩 · 돌길(연석)/흙길 · 구역 포장 · 꽃밭 · 풀숲 · 풀포기 · 나무 그늘. 마을 실물 상자(fixture)로 장면을 세워 그늘 · 그림자 자리를 뽑고,
+  //     삼각형 상한 · 재질 · draw call · 다시 짓기/풀기 · 그림이 한 가지 색이 아닌지(전: 땅 상자 한 색) 잰다
+  {
+    const { NODES, ROADS } = await import('./fixtures/town_walk.mjs');
+    const village = JSON.parse(fs.readFileSync(path.join(here, 'fixtures/town_village.json'), 'utf8'));
+    const real = await open(null);
+    const r = await real.p.evaluate(async ({ nodes, roads, boxes }) => {
+      const THREE = await import('/vendor/three/three.module.js');
+      const C = await import('/js/data/town_content.js');
+      const G = await import('/js/data/town_ground.js');
+      const { collectGroundBoxes } = await import('/js/game/town_ground.js');
+      const { createTownLayer } = await import('/js/game/town_layer.js');
+      const layer = await createTownLayer(THREE, { goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: {}, stations: {}, helpers: {}, mini: {} }, { base: '/assets/models/' });
+      const village = new THREE.Scene();
+      for (const [x0, z0, x1, z1, y0, y1, c] of boxes) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new THREE.MeshLambertMaterial({ color: String(c).slice(0, 7) }));
+        m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); village.add(m);
+      }
+      const hints = G.groundHintsFromBoxes(collectGroundBoxes(THREE, village));
+      const map = { zones: C.ZONE_RECT, nodes, roads, roadW: 4, roadX: 3, roadZ: 3, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } };
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); scene.add(sun);
+      const first = layer.ground(map, village); scene.add(first.group);
+      const g = layer.ground(map, village); scene.add(g.group); // 다시 부르면 앞 것을 풀고(장면에서 빠짐) 새로 짓는다
+      const placed = { firstGone: first.group.parent === null, inScene: g.group.parent === scene };
+      const meshes = []; g.group.traverse((o) => { if (o.isMesh) meshes.push({ name: o.name, lambert: o.material.isMeshLambertMaterial, inst: !!o.isInstancedMesh, count: o.isInstancedMesh ? o.count : 1 }); });
+      const canvas = document.getElementById('c'), W = 1280, H = 720;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xbfe09a); renderer.setSize(W, H, false);
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), P = (55 * Math.PI) / 180, D = 60;
+      const stats = () => { // 화면 색: 4비트로 줄인 색 가짓수 · 밝기 표준편차
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c2 = cv.getContext('2d'); c2.drawImage(canvas, 0, 0);
+        const px = c2.getImageData(0, 0, W, H).data, seen = new Set(); let n = 0, sum = 0, sq = 0;
+        for (let i = 0; i < px.length; i += 4 * 7) { seen.add((px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4)); const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; n++; sum += l; sq += l * l; }
+        return { colors: seen.size, sd: Math.sqrt(sq / n - (sum / n) ** 2) };
+      };
+      const draw = (cx, cz, zoom) => {
+        const ppu = (H / 22) * zoom;
+        Object.assign(camera, { left: -W / 2 / ppu, right: W / 2 / ppu, top: H / 2 / ppu, bottom: -H / 2 / ppu }); camera.updateProjectionMatrix();
+        camera.position.set(cx, Math.sin(P) * D, cz + Math.cos(P) * D); camera.lookAt(cx, 0, cz);
+        renderer.render(scene, camera); return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ...stats() };
+      };
+      const after = { overview: draw(0, 0, 1), grass: draw(24, 14, 1.9) }; // 이웃 마을 잔디(포장 없음) 확대
+      // 전: 마을 브랜치 e8c4f24 의 땅 상자(#bfe09a 한 색) — 같은 카메라로
+      scene.remove(g.group); const flat = new THREE.Mesh(new THREE.PlaneGeometry(124, 94).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xbfe09a })); scene.add(flat);
+      const before = { grass: draw(24, 14, 1.9) }; scene.remove(flat); flat.geometry.dispose(); flat.material.dispose();
+      const out = {
+        tris: g.tris, max: G.GROUND_TRIS_MAX, dyn: g.group.userData.dyn, name: g.group.name, meshes, ...placed,
+        hints: { shade: hints.shade.length, contact: hints.contact.length }, paths: { main: g.paths.main.length, side: g.paths.side.map((s) => s.kind), zebra: g.paths.zebra.length },
+        after, before, counts: { beds: G.GROUND_BEDS.length, bushes: G.GROUND_BUSHES.length, tufts: G.GROUND_TUFTS.length },
+      };
+      layer.dispose();
+      out.disposed = g.group.parent === null; out.afterDispose = layer.ground(map, village);
+      renderer.dispose();
+      return out;
+    }, { nodes: NODES, roads: ROADS, boxes: [...village.all, ...village.shopLv['5']] });
+    assert.deepEqual(real.errors, []); await real.p.close();
+    assert.equal(r.name, 'townGround'); assert.equal(r.dyn, true, '마을 mergeStatic 이 건드리지 않게 dyn');
+    assert.ok(r.tris <= r.max, `지면 삼각형 ${r.tris} ≤ 상한 ${r.max}`);
+    assert.ok(r.meshes.every((m) => m.lambert), '마을과 같은 램버트 재질만');
+    const names = r.meshes.map((m) => m.name);
+    for (const n of ['groundBase', 'groundDetail', 'roadMain', 'roadPatch', 'roadZebra', 'path_dirt', 'path_stone', 'flowerBeds', 'groundBushes', 'groundTufts',
+      'zone_bakery', 'zone_front', 'zone_lot', 'zone_plaza', 'zone_shops', 'zone_station']) assert.ok(names.includes(n), `지면 메시 ${n}`);
+    for (const z of ['farm', 'park', 'homes']) assert.ok(!names.includes(`zone_${z}`), `${z} 는 잔디 그대로(판 없음)`);
+    assert.equal(r.meshes.find((m) => m.name === 'groundBushes').count, r.counts.bushes); assert.equal(r.meshes.find((m) => m.name === 'groundTufts').count, r.counts.tufts);
+    assert.ok(r.after.overview.calls <= 30, `지면 전체 draw call ${r.after.overview.calls} ≤ 30 (재질별 한 도형 · 풀숲은 인스턴스)`);
+    assert.ok(r.firstGone && r.inScene, '다시 지으면 앞 지면은 장면에서 빠지고 새 것만 남는다');
+    assert.ok(r.disposed && r.afterDispose === null, 'layer.dispose 가 지면도 푼다 · 그 뒤 ground() 는 null');
+    assert.ok(r.hints.shade === 21 && r.hints.contact >= 10, `마을 장면에서 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} 자리를 뽑는다`);
+    assert.equal(r.paths.main, 2); assert.equal(r.paths.zebra, 7); assert.ok(r.paths.side.includes('dirt') && r.paths.side.includes('stone'));
+    assert.ok(r.before.grass.colors <= 3 && r.before.grass.sd < 1, `전(땅 상자 한 색): 색 ${r.before.grass.colors} · 밝기 편차 ${r.before.grass.sd.toFixed(1)}`);
+    assert.ok(r.after.grass.colors >= 25 && r.after.grass.sd >= 4, `후(잔디만 확대): 색 ${r.after.grass.colors}가지 · 밝기 편차 ${r.after.grass.sd.toFixed(1)} — 한 가지 색이 아니다`);
+    assert.ok(r.after.overview.colors >= 60, `후(마을 전체): 색 ${r.after.overview.colors}가지`);
+    step(`지면(layer.ground): 삼각형 ${r.tris.toLocaleString()} ≤ ${r.max.toLocaleString()} · draw call ${r.after.overview.calls} · 꽃밭 ${r.counts.beds} · 풀숲 ${r.counts.bushes} · 풀포기 ${r.counts.tufts} · 나무 그늘 ${r.hints.shade} · 건물 그림자 ${r.hints.contact} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 편차 ${r.before.grass.sd.toFixed(1)} → ${r.after.grass.sd.toFixed(1)}) · 다시 짓기/풀기 · 오류 0`);
+  }
   console.log('PASS');
 } catch (e) {
   console.error(e);

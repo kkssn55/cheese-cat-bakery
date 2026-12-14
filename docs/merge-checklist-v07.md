@@ -140,7 +140,7 @@ git push origin claude/semi-auto-core
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
 #14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 89종(GLB 56종 반입) + 바닥 교체 4곳(GLB 2곳: 베이커리 건물 · 고양이 발바닥 분수) + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
-`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열세 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11, 13번 화면 삼각형 예산은 12-14 추가).
+`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열네 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11, 13번 화면 삼각형 예산은 12-14 추가, 14번 지면은 12-14 09:04 사용자 지적 "마을 배경이 그냥 찰흙 덩어리 같음" 뒤 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
 ```js
@@ -181,7 +181,29 @@ const lamp = t.layer.shape('plaza_bread_lamp', x, z); if (lamp) { scene.add(lamp
 // 13) drawGL: renderer.render(scene, camera) 바로 앞 — 화면 밖 GLB 는 안 그리고 화면 가운데에서 먼 GLB 부터 LOD 2,000 · 400 판으로 (game/town_lod.js)
 //     코드 도형 소품은 mergeStatic 이 합쳐도 된다(고정 몫으로 센다). GLB(MeshStandardMaterial)는 mergeStatic 이 건드리지 않는다
 t.layer.update(t.cam, VIEW.w, VIEW.h);
+// 14) 지면(game/town_ground.js): buildTown 의 "땅 상자(#bfe09a) · 구역 바닥 판 · 큰길/샛길 상자 · 가운데 점선 · 횡단보도" 블록을 통째로 건너뛰고,
+//     나무 · 건물을 다 그린 뒤(7번 scene.add(t.layer.props) 바로 앞, mergeStatic 전) 지면 묶음을 깐다. 연못 · 물 · 울타리 · 화분 · 나무는 그대로 마을 코드.
+//     scene 을 넘기면 나무 갓 아래 그늘 · 큰 건물 둘레 그림자 자리를 장면에서 뽑는다. 묶음은 userData.dyn = true(재질별로 이미 한 도형)라 mergeStatic 이 건드리지 않고, 9번 t.layer.dispose() 가 같이 푼다
+t.ground = t.layer.ground({ town: TOWN, zones: ZONES, nodes: NODES, roads: ROADS, roadW: ROAD_W, roadX: ROAD_X, roadZ: ROAD_Z, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } }, scene);
+scene.add(t.ground.group);
 ```
+
+지면 실측 (2026-12-14 09:04 지시, 같은 워크트리 `e8c4f24` + 위 열네 군데, 후반 상태, 1280×720, 원격에 밀지 않음):
+
+| 항목 | 전 (땅 상자 한 색) | 후 (지면 묶음) |
+| --- | --- | --- |
+| 땅 | `#bfe09a` 상자 하나 | 잔디 결(풀잎 · 클로버 · 작은 꽃, 4 단위 반복) + 색 얼룩 420개 · 연못 둘레 짙은 잔디 · 길가 밟힌 풀 · 나무 그늘 21 · 건물 둘레 그림자 (8 px/단위 한 장) |
+| 구역 바닥 | 0.06 높이 색 판 7곳 (이웃 마을 살구색 판 포함) | 베이커리 테라코타 타일 · 문 앞 나무 데크 · 확장 공사터 다진 흙 · 광장 판석 · 상점가 벽돌 · 정류장 청회색 돌판 + 둥근 테두리 돌. 공원 · 농장 · 이웃 마을은 잔디 그대로 |
+| 길 | 큰길 `#d8c4a2` · 샛길 `#ecdcbf` 상자 + 가운데 점선 | 큰길 자갈 돌길 + 양쪽 연석(동서 · 남북 각각 한 띠라 연석이 안 끊김) · 교차로 판 · 횡단보도 7줄 그대로. 샛길은 포장 구역으로 가면 디딤돌 돌길, 잔디 구역으로 가면 가장자리가 들쭉날쭉한 흙길(끝은 둥근 마감) |
+| 장식 | 없음 | 꽃밭 15(나무 테두리 · 분홍/노랑/보라/튤립) · 풀숲 42(이 중 15개 위에 꽃) · 풀포기 138 |
+| 지면 삼각형 | 땅 · 판 · 길 상자 ≈ 900 ~ 1,000 | 2,808 (상한 3,000) — 화면 총합 +1,300 ~ +2,400 → 101,459 ~ 107,228 (12만 안) |
+| draw call · 프레임 | — | 지면 묶음 23 (재질별 한 도형 · 풀숲은 인스턴스) · 7.08 → 6.84 ms (SwiftShader, 차이는 오차 범위) |
+| 콘솔 오류 | 0 | 0 |
+| 겹침 · 가림 | — | 장식 ↔ 길 · 걷는 띠 · 쉬는 자리 · 포장 구역 · 소품(전 단계 · 예약 자리) · 바닥 교체 · 마을 건물/장식 · 연못 0, 소품 가림 0%, 걷기 150초 × 가게 5단계 밟음 0 (`tools/town_content.test.mjs` 지면 테스트 5개) |
+
+- 그림: `docs/screenshots/town_ground_before_after.png` (마을 전체 · 문 앞 마당/공원 · 이웃 마을 · 광장/상점가, 왼쪽 전 · 오른쪽 후).
+- 가운데 점선은 자갈 돌길과 맞지 않아 뺐다(차선은 손님 걷기 규칙이 그대로 지킨다). 길 높이는 마을 원래 높이(0.08 ~ 0.1)보다 낮아(큰길 0.07 · 횡단보도 0.08) 소품 바닥이 묻히지 않는다.
+- 브라우저 테스트(`tools/town_props_test.mjs` 11번): 마을 실물 상자(fixture)로 장면을 세워 `layer.ground` → 삼각형 ≤ 3,000 · 램버트 재질만 · draw call ≤ 30 · 다시 짓기/풀기 · 잔디 확대 화면 색 1 → 105가지(밝기 편차 0 → 18.8).
 
 바닥 교체 실측 (2026-12-14, 후반 상태, 같은 워크트리 + 위 아홉 군데, 테스트 meshopt GLB 를 `page.route` 로 끼움):
 

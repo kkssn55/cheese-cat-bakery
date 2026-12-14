@@ -1,0 +1,416 @@
+// 마을 지면(잔디 · 길 · 구역 바닥 · 꽃밭 · 풀숲 · 풀포기 · 나무 그늘)을 한 묶음으로 그린다.
+// 마을 브랜치(ui/town.js buildTown)의 '땅 상자 · 구역 바닥 · 길 · 큰길 점선 · 횡단보도' 를 이것으로 바꾼다(docs/merge-checklist-v07.md 6.3 14번).
+//   - 땅: 큰 판 하나에 낮은 해상도 색 지도(잔디 색 얼룩 · 구역 결 · 길가 밟힌 풀 · 나무 그늘 · 건물 바닥 둘레 그림자) +
+//         그 위에 반복되는 풀결 판(풀잎 · 클로버 · 작은 꽃, 반투명) — 가까이 봐도 '찰흙' 처럼 매끈하지 않게.
+//   - 길: 큰길 = 둥근 돌 + 양쪽 연석 · 샛길 = 흙길(너덜한 가장자리에 풀이 덮임) / 포장 구역으로 가는 길은 디딤 판석(틈에 잔디).
+//         가장자리는 텍스처 알파로 오려(alphaTest) 잔디와 경계가 자연스럽다. 교차로는 연석 없는 돌판, 문 앞 횡단보도는 밝은 돌띠.
+//   - 구역 바닥: 광장 판석 · 상점가 벽돌 · 베이커리 타일 · 문 앞 데크 · 공사터 흙 · 정류장 돌판, 둥근 모서리 + 테두리 돌.
+//   - 꽃밭(땅에 붙은 판) · 풀숲(낮은 덤불, 몇 개는 꽃) · 풀포기(잎 세 장)는 data/town_ground.js 의 고정 자리.
+// 그림은 모두 캔버스로 그린 텍스처(이미지 파일 없음, 시드 고정 → 늘 같은 모습). 삼각형은 GROUND_TRIS_MAX(3,000) 안 — 마을 코드 도형 몫에서 센다.
+// 재질은 모두 MeshLambertMaterial(빛 · 낮밤을 마을과 같이 받는다). 금속 · 광택 없음.
+import { GROUND_EXTENT, GROUND_TOWN, GROUND_SURFACE, GROUND_Y, GROUND_BEDS, GROUND_BUSHES, GROUND_TUFTS, groundPaths, groundHintsFromBoxes } from '../data/town_ground.js';
+
+/** 시드 고정 난수 (mulberry32) */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/** 이음매 없이 반복되는 그림: 가장자리 근처면 반대편에도 그린다 */
+function wrap(size, x, y, r, fn) {
+  for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+    const X = x + dx, Y = y + dy;
+    if (X > -r && X < size + r && Y > -r && Y < size + r) fn(X, Y);
+  }
+}
+function blob(g, x, y, rx, ry, color, a0) {
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  gr.addColorStop(0, color.replace('A', a0)); gr.addColorStop(1, color.replace('A', 0));
+  g.save(); g.translate(x, y); g.scale(rx, ry); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); g.restore();
+}
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
+
+// ── 텍스처 그림 ──
+/** 땅 색 지도: 땅 전체(GROUND_EXTENT)를 한 장에. 낮은 주파수만(얼룩 · 그늘 · 길가) — 잔디 결은 풀결 판이 맡는다 */
+function paintGroundMap(map, paths, hints, seed) {
+  const E = GROUND_EXTENT, PX = 8, W = Math.round((E.x1 - E.x0) * PX), H = Math.round((E.z1 - E.z0) * PX);
+  const c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
+  const X = (x) => (x - E.x0) * PX, Z = (z) => (z - E.z0) * PX;
+  g.fillStyle = '#b6da8e'; g.fillRect(0, 0, W, H);
+  // 마을 밖은 조금 짙은 들판
+  const T = map.town || GROUND_TOWN;
+  g.fillStyle = 'rgba(150,196,112,0.55)'; g.fillRect(0, 0, W, H);
+  g.save(); g.shadowColor = '#b6da8e'; g.shadowBlur = 9 * PX; g.fillStyle = '#b6da8e'; rrect(g, X(T.x0 - 1), Z(T.z0 - 1), (T.x1 - T.x0 + 2) * PX, (T.z1 - T.z0 + 2) * PX, 8 * PX); g.fill(); g.restore();
+  // 색 얼룩: 연두 · 풀색 · 노란기 도는 잔디가 크게 섞인다
+  const tints = ['rgba(204,232,160,A)', 'rgba(168,208,128,A)', 'rgba(214,230,150,A)', 'rgba(156,200,118,A)', 'rgba(196,228,152,A)', 'rgba(222,234,166,A)'];
+  for (let i = 0; i < 420; i++) {
+    const x = r() * W, y = r() * H, rad = (1.8 + r() * 5.5) * PX;
+    blob(g, x, y, rad, rad * (0.6 + r() * 0.5), pick(r, tints), 0.3 + r() * 0.32);
+  }
+  // 구역 결: 공원은 더 싱그럽게, 농장은 노란기, 이웃 마을은 밝게
+  const zoneTint = { park: 'rgba(150,206,112,A)', farm: 'rgba(214,222,140,A)', homes: 'rgba(196,232,150,A)' };
+  for (const zn of zoneListOf(map.zones)) {
+    const t = zoneTint[zn.id]; if (!t) continue;
+    const [x0, z0, x1, z1] = zn.rect;
+    blob(g, X((x0 + x1) / 2), Z((z0 + z1) / 2), (x1 - x0) * 0.62 * PX, (z1 - z0) * 0.62 * PX, t, 0.45);
+  }
+  // 연못 둘레는 촉촉한 짙은 잔디
+  if (map.pond) blob(g, X(map.pond.x), Z(map.pond.z), (map.pond.rx + 1.6) * PX, (map.pond.rz + 1.4) * PX, 'rgba(120,184,96,A)', 0.5);
+  // 길가: 사람이 다녀 살짝 밟힌 풀(길보다 양쪽 0.5 넓게, 흐리게)
+  for (const s of [...paths.main, ...paths.side]) {
+    const [x0, z0, x1, z1] = s.rect, p = 0.55;
+    g.save(); g.shadowColor = 'rgba(150,170,100,0.55)'; g.shadowBlur = 0.6 * PX; g.fillStyle = 'rgba(176,196,122,0.55)';
+    rrect(g, X(x0 - p), Z(z0 - p), (x1 - x0 + 2 * p) * PX, (z1 - z0 + 2 * p) * PX, 0.8 * PX); g.fill(); g.restore();
+  }
+  // 포장 구역 둘레 그림자(판이 떠 보이지 않게)
+  for (const zn of zoneListOf(map.zones)) {
+    if (!GROUND_SURFACE[zn.id]) continue;
+    const [x0, z0, x1, z1] = zn.rect;
+    g.save(); g.shadowColor = 'rgba(70,110,60,0.45)'; g.shadowBlur = 0.5 * PX; g.fillStyle = 'rgba(120,150,90,0.4)';
+    rrect(g, X(x0 - 0.12), Z(z0 - 0.12), (x1 - x0 + 0.24) * PX, (z1 - z0 + 0.24) * PX, 0.75 * PX); g.fill(); g.restore();
+  }
+  // 나무 그늘: 해가 서남쪽 위(마을 해 -8, 20, 12)라 그늘은 갓 아래에서 동북쪽으로 조금 밀린다
+  for (const [x, z, rad] of hints.shade) blob(g, X(x + rad * 0.28), Z(z - rad * 0.36), rad * 1.6 * PX, rad * 1.3 * PX, 'rgba(46,96,42,A)', 0.58);
+  // 건물 바닥 둘레 그림자
+  for (const [x0, z0, x1, z1] of hints.contact) {
+    g.save(); g.shadowColor = 'rgba(48,84,42,0.5)'; g.shadowBlur = 0.9 * PX; g.shadowOffsetX = 0.25 * PX; g.shadowOffsetY = -0.18 * PX;
+    g.fillStyle = 'rgba(60,96,52,0.35)'; g.fillRect(X(x0), Z(z0), (x1 - x0) * PX, (z1 - z0) * PX); g.restore();
+  }
+  return c;
+}
+const zoneListOf = (zones) => (Array.isArray(zones) ? zones : Object.entries(zones).map(([id, rect]) => ({ id, rect })));
+
+/** 풀결 판(512 px = 4 단위, 반복): 풀잎 · 클로버 · 아주 작은 꽃. 배경은 투명 — 땅 색 지도 위에 얹는다 */
+function paintGrassDetail(seed) {
+  const S = 512, c = canvas(S, S), g = c.getContext('2d'), r = rng(seed);
+  g.lineCap = 'round';
+  for (let i = 0; i < 2600; i++) {
+    const x = r() * S, y = r() * S, len = 5 + r() * 9, ang = -Math.PI / 2 + (r() - 0.5) * 0.9, dark = r() < 0.62;
+    g.strokeStyle = dark ? `rgba(70,128,56,${0.26 + r() * 0.24})` : `rgba(236,248,198,${0.22 + r() * 0.22})`;
+    g.lineWidth = 1.1 + r() * 1.1;
+    wrap(S, x, y, 14, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(ang) * len * 0.5 + (r() - 0.5) * 2, Y + Math.sin(ang) * len * 0.5, X + Math.cos(ang) * len, Y + Math.sin(ang) * len); g.stroke(); });
+  }
+  for (let i = 0; i < 60; i++) { // 클로버
+    const x = r() * S, y = r() * S;
+    wrap(S, x, y, 8, (X, Y) => { g.fillStyle = 'rgba(98,156,72,0.34)'; for (let k = 0; k < 3; k++) { const a = k * 2.1; g.beginPath(); g.arc(X + Math.cos(a) * 2.6, Y + Math.sin(a) * 2.6, 2.4, 0, Math.PI * 2); g.fill(); } });
+  }
+  const petals = ['#ffffff', '#fff3a8', '#ffc9d6', '#dccbff'];
+  for (let i = 0; i < 16; i++) { // 작은 꽃 (드문드문)
+    const x = r() * S, y = r() * S, col = pick(r, petals);
+    wrap(S, x, y, 8, (X, Y) => { g.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.beginPath(); g.arc(X + Math.cos(a) * 2.4, Y + Math.sin(a) * 2.4, 1.9, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#ffcf4a'; g.beginPath(); g.arc(X, Y, 1.4, 0, Math.PI * 2); g.fill(); });
+  }
+  return c;
+}
+
+/** 둥근 돌 채우기 (x0, y0) ~ (x1, y1) 칸에. 반복 방향(wrapX)이면 이음매 없이 */
+function cobbles(g, r, x0, y0, x1, y1, size, wrapX, W) {
+  const stones = ['#e3d4b4', '#d7c5a2', '#ebdfc6', '#cdb995', '#dccaa8', '#e6d7b9'];
+  g.fillStyle = '#b8a37f'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let y = y0 + size * 0.5, row = 0; y < y1 + size * 0.2; y += size * 0.86, row++) {
+    for (let x = x0 + (row % 2 ? size * 0.5 : 0); x < x1 + size; x += size * (0.9 + r() * 0.25)) {
+      const w = size * (0.78 + r() * 0.2), h = size * (0.66 + r() * 0.16), col = pick(r, stones);
+      const draw = (X) => {
+        if (X - w / 2 > x1 && !wrapX) return;
+        g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+        rrect(g, X - w / 2, y - h / 2, w, h, h * 0.45); g.fillStyle = col; g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.22)'; rrect(g, X - w / 2 + 2, y - h / 2 + 1.5, w * 0.7, h * 0.35, h * 0.2); g.fill();
+        g.fillStyle = 'rgba(120,92,58,0.16)'; rrect(g, X - w / 2 + w * 0.15, y + h * 0.12, w * 0.8, h * 0.32, h * 0.2); g.fill();
+        g.restore();
+      };
+      draw(x); if (wrapX) { draw(x - W); draw(x + W); }
+    }
+  }
+}
+/** 큰길 띠(가로 = 길 방향 512 px = 4 단위 반복, 세로 = 길 폭 4 단위 — 가로세로 같은 비율): 가운데 둥근 돌 + 양쪽 연석 */
+function paintMainStrip(seed) {
+  const W = 512, H = 512, c = canvas(W, H), g = c.getContext('2d'), r = rng(seed), curb = H * 0.07;
+  cobbles(g, r, 0, curb, W, H - curb, 40, true, W);
+  for (const y of [0, H - curb]) { // 연석: 밝은 돌 블록, 0.5 단위마다 틈
+    g.fillStyle = '#c9b996'; g.fillRect(0, y, W, curb);
+    for (let x = 0; x < W; x += W / 4) { g.fillStyle = r() < 0.5 ? '#f3ebda' : '#ece2cd'; rrect(g, x + 2, y + 2, W / 4 - 4, curb - 4, 4); g.fill(); }
+  }
+  g.fillStyle = 'rgba(140,116,80,0.25)'; g.fillRect(0, curb, W, 3); g.fillRect(0, H - curb - 3, W, 3); // 연석 안쪽 물길 그늘
+  return c;
+}
+/** 교차로 판: 연석 없는 둥근 돌만(양쪽 반복, 512 px = 4 단위 — 큰길과 같은 돌 크기) */
+function paintCobblePatch(seed) {
+  const S = 512, c = canvas(S, S), g = c.getContext('2d');
+  cobbles(g, rng(seed), 0, 0, S, S, 40, true, S);
+  return c;
+}
+/** 너덜한 가장자리(길 양옆): 가로 위치마다 안쪽으로 들어온 깊이 */
+function raggedEdge(r, W, base, amp) {
+  const k = 24, pts = [...Array(k)].map(() => base + r() * amp);
+  return (x) => { const f = ((x / W) * k) % k, i = Math.floor(f), t = f - i, a = pts[i], b = pts[(i + 1) % k]; return a + (b - a) * (t * t * (3 - 2 * t)); };
+}
+/** 흙길 띠(가로 512 px = 3.6 단위 반복, 세로 256 px = 폭 1.8): 흙 + 바퀴 자국 · 자갈, 가장자리는 오려 내고 풀잎이 덮는다 */
+function paintDirtStrip(seed) {
+  const W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
+  const top = raggedEdge(r, W, H * 0.06, H * 0.12), bot = raggedEdge(r, W, H * 0.06, H * 0.12);
+  g.beginPath(); g.moveTo(0, top(0));
+  for (let x = 0; x <= W; x += 8) g.lineTo(x, top(x % W));
+  for (let x = W; x >= 0; x -= 8) g.lineTo(x, H - bot(x % W));
+  g.closePath(); g.fillStyle = '#dcc191'; g.fill();
+  g.save(); g.clip();
+  for (let i = 0; i < 140; i++) { const x = r() * W, y = r() * H, s = 6 + r() * 22; wrap(W, x, y, s, (X) => blob(g, X, y, s, s * 0.6, r() < 0.5 ? 'rgba(200,170,120,A)' : 'rgba(234,214,170,A)', 0.5)); }
+  g.strokeStyle = 'rgba(170,138,96,0.28)'; g.lineWidth = 9; for (const y of [H * 0.36, H * 0.64]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  for (let i = 0; i < 70; i++) { const x = r() * W, y = H * 0.15 + r() * H * 0.7, s = 2 + r() * 3.5; wrap(W, x, y, 6, (X) => { g.fillStyle = pick(r, ['#c4b294', '#d9ccb4', '#b9a684']); g.beginPath(); g.ellipse(X, y, s, s * 0.7, 0, 0, Math.PI * 2); g.fill(); }); }
+  g.restore();
+  grassFringe(g, r, W, H, top, bot);
+  return c;
+}
+/** 디딤 판석 띠(포장 구역으로 가는 샛길, 흙길과 같은 비율): 둥근 판석 두 줄, 틈은 오려 내 잔디가 보인다 */
+function paintStoneStrip(seed) {
+  const W = 512, H = 256, c = canvas(W, H), g = c.getContext('2d'), r = rng(seed);
+  const cols = ['#efe5d0', '#e7dcc4', '#f4ecdb', '#e2d5ba'];
+  for (let x = 0, k = 0; x < W; k++) {
+    const w = 70 + r() * 40;
+    for (const [y0, y1] of k % 2 ? [[H * 0.1, H * 0.5], [H * 0.53, H * 0.9]] : [[H * 0.12, H * 0.88]]) {
+      const col = pick(r, cols), ww = w - 8, hh = y1 - y0 - 6;
+      wrap(W, x + w / 2, 0, w, (X) => {
+        rrect(g, X - ww / 2, y0 + 3, ww, hh, 18); g.fillStyle = col; g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.3)'; rrect(g, X - ww / 2 + 5, y0 + 6, ww * 0.6, hh * 0.25, 10); g.fill();
+        g.fillStyle = 'rgba(130,110,80,0.14)'; rrect(g, X - ww / 2 + 8, y0 + 3 + hh * 0.7, ww - 16, hh * 0.24, 8); g.fill();
+      });
+    }
+    x += w;
+  }
+  return c;
+}
+/** 길 가장자리 풀잎: 오린 경계를 따라 안쪽으로 풀이 기어든다 */
+function grassFringe(g, r, W, H, top, bot) {
+  g.lineCap = 'round';
+  for (let i = 0; i < 260; i++) {
+    const x = r() * W, up = r() < 0.5, e = up ? top(x) : H - bot(x), len = 6 + r() * 12, ang = (up ? 1 : -1) * (Math.PI / 2 + (r() - 0.5) * 1.2);
+    g.strokeStyle = pick(r, ['#8cc468', '#9fd27a', '#7ab557']); g.lineWidth = 2 + r() * 1.6;
+    wrap(W, x, e, 20, (X, Y) => { g.beginPath(); g.moveTo(X, Y - Math.sin(ang) * 3); g.lineTo(X + Math.cos(ang) * len * 0.4, Y + Math.sin(ang) * len); g.stroke(); });
+  }
+}
+/** 길 끝 둥근 마감(흙 · 판석): 256 × 256, 가운데 원 */
+function paintCap(kind, seed) {
+  const S = 256, c = canvas(S, S), g = c.getContext('2d'), r = rng(seed);
+  if (kind === 'dirt') {
+    g.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += Math.PI / 18) { const rad = S * (0.4 + r() * 0.06); g.lineTo(S / 2 + Math.cos(a) * rad, S / 2 + Math.sin(a) * rad); }
+    g.closePath(); g.fillStyle = '#dcc191'; g.fill();
+    g.save(); g.clip(); for (let i = 0; i < 30; i++) blob(g, r() * S, r() * S, 10 + r() * 20, 8 + r() * 10, r() < 0.5 ? 'rgba(200,170,120,A)' : 'rgba(234,214,170,A)', 0.5); g.restore();
+  } else {
+    for (const [x, y, w, h] of [[S * 0.2, S * 0.18, S * 0.6, S * 0.3], [S * 0.16, S * 0.52, S * 0.68, S * 0.3]]) { rrect(g, x, y, w, h, 18); g.fillStyle = pick(r, ['#efe5d0', '#e7dcc4', '#f4ecdb']); g.fill(); }
+  }
+  return c;
+}
+/** 구역 바닥 무늬 (512 px 반복, 한 장 = tile 단위) */
+export const SURFACE_TILE = { paving: 3, brick: 2.4, tile: 3, deck: 3, dirt: 4, slate: 3 };
+export const SURFACE_EDGE = { paving: '#d6c4a0', brick: '#d8a68c', tile: '#ddb07c', deck: '#c49a70', dirt: '#ccb084', slate: '#b8c0cd' };
+function paintSurface(kind, seed) {
+  const S = 512, c = canvas(S, S), g = c.getContext('2d'), r = rng(seed), u = S / SURFACE_TILE[kind];
+  const stones = (cols, mortar, rows, minW, maxW, rad) => {
+    g.fillStyle = mortar; g.fillRect(0, 0, S, S);
+    const rh = S / rows;
+    for (let row = 0; row < rows; row++) {
+      for (let x = (row % 2) * minW * 0.5; x < S;) {
+        const w = minW + r() * (maxW - minW), col = pick(r, cols);
+        wrap(S, x + w / 2, row * rh + rh / 2, w, (X, Y) => {
+          rrect(g, X - w / 2 + 2, Y - rh / 2 + 2, w - 4, rh - 4, rad); g.fillStyle = col; g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.18)'; rrect(g, X - w / 2 + 4, Y - rh / 2 + 3, (w - 8) * 0.7, (rh - 6) * 0.3, rad * 0.6); g.fill();
+          g.fillStyle = 'rgba(110,84,60,0.1)'; rrect(g, X - w / 2 + 4, Y + rh * 0.18, w - 8, rh * 0.26, rad * 0.6); g.fill();
+        });
+        x += w;
+      }
+    }
+  };
+  if (kind === 'paving') stones(['#f1e5cc', '#ebdcc0', '#f5ecd8', '#e6d5b6', '#efe0c4'], '#d4c19d', 6, u * 0.55, u * 1.0, 10);
+  else if (kind === 'brick') stones(['#f0c9b2', '#eabda4', '#f4d3be', '#e5b49b'], '#e0bda6', 16, u * 0.32, u * 0.36, 5);
+  else if (kind === 'slate') stones(['#dfe3ea', '#d5dae3', '#e6e9ef', '#cfd5df'], '#bec5d1', 4, u * 0.7, u * 0.8, 8);
+  else if (kind === 'tile') { // 크림 · 살구 타일 체크
+    const n = 6, s = S / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#f4d6ae' : '#efcb9d'; g.fillRect(i * s, j * s, s, s); g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(i * s + 3, j * s + 3, s - 6, s * 0.25); }
+    g.strokeStyle = '#ddb07c'; g.lineWidth = 3; for (let k = 0; k <= n; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s, S); g.moveTo(0, k * s); g.lineTo(S, k * s); g.stroke(); }
+  } else if (kind === 'deck') { // 동서로 깐 나무 판
+    const n = 8, h = S / n;
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = pick(r, ['#e8c59c', '#e2bb90', '#edcfaa', '#dfb586']); g.fillRect(0, i * h, S, h);
+      g.strokeStyle = 'rgba(160,112,72,0.18)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const y = i * h + h * (0.25 + r() * 0.5); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(S * 0.3, y + 3, S * 0.6, y - 3, S, y); g.stroke(); }
+      const off = r() * S; g.fillStyle = '#c49a70'; g.fillRect(0, i * h, S, 3); for (const x of [off % S, (off + S / 2) % S]) { g.fillRect(x, i * h, 3, h); g.beginPath(); g.arc(x + 9, i * h + h / 2, 2.2, 0, Math.PI * 2); g.fill(); }
+    }
+  } else { // dirt: 다진 흙 + 자갈
+    g.fillStyle = '#dcc597'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 160; i++) { const x = r() * S, y = r() * S, s = 8 + r() * 26; wrap(S, x, y, s, (X, Y) => blob(g, X, Y, s, s * 0.7, r() < 0.5 ? 'rgba(204,176,128,A)' : 'rgba(236,220,180,A)', 0.5)); }
+    for (let i = 0; i < 120; i++) { const x = r() * S, y = r() * S, s = 2 + r() * 4; wrap(S, x, y, 6, (X, Y) => { g.fillStyle = pick(r, ['#c4b294', '#e2d6c0', '#b7a585']); g.beginPath(); g.ellipse(X, Y, s, s * 0.7, r(), 0, Math.PI * 2); g.fill(); }); }
+  }
+  return c;
+}
+/** 꽃밭 그림 네 칸(256 × 128 씩, 2 × 2): 나무 테두리 · 흙 · 잎 덤불 · 꽃(잎 위로 빽빽하게). 테두리 밖은 투명(오려 냄) */
+export const BED_STYLES = [['#ff9fb6', '#ffffff', '#ffc4d2'], ['#ffd34d', '#ffa64d', '#fff1a6'], ['#b9a2ff', '#ffffff', '#d8cbff'], ['#ff6f6f', '#ff9a8a', '#ffd0c4']];
+function paintBeds(seed) {
+  const CW = 256, CH = 128, c = canvas(CW * 2, CH * 2), g = c.getContext('2d'), r = rng(seed);
+  BED_STYLES.forEach((cols, k) => {
+    const ox = (k % 2) * CW, oy = Math.floor(k / 2) * CH, m = 8;
+    g.save(); g.translate(ox, oy);
+    rrect(g, m, m, CW - 2 * m, CH - 2 * m, 44); g.fillStyle = '#b78a5f'; g.fill();            // 나무 테두리
+    rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.fillStyle = '#8f6244'; g.fill(); // 흙
+    g.save(); rrect(g, m + 7, m + 7, CW - 2 * m - 14, CH - 2 * m - 14, 38); g.clip();
+    for (let i = 0; i < 70; i++) { // 잎 덤불(흙이 거의 안 보이게)
+      const x = 14 + r() * (CW - 28), y = 14 + r() * (CH - 28);
+      g.fillStyle = pick(r, ['#6fae4f', '#82c060', '#5f9f45', '#77b857']); g.beginPath(); g.ellipse(x, y, 11 + r() * 8, 8 + r() * 5, r() * 3, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 46; i++) { // 꽃
+      const x = 22 + r() * (CW - 44), y = 20 + r() * (CH - 40), col = pick(r, cols), s = 6 + r() * 3.5;
+      if (k === 3) { g.fillStyle = col; g.beginPath(); g.moveTo(x - s, y + s); g.lineTo(x - s, y - s * 0.6); g.lineTo(x - s * 0.3, y - s * 0.1); g.lineTo(x, y - s); g.lineTo(x + s * 0.3, y - s * 0.1); g.lineTo(x + s, y - s * 0.6); g.lineTo(x + s, y + s); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(x - s * 0.35, y - s * 0.1, s * 0.3, 0, Math.PI * 2); g.fill(); continue; }
+      g.fillStyle = col; for (let p = 0; p < 5; p++) { const a = p * 1.2566 + r(); g.beginPath(); g.arc(x + Math.cos(a) * s * 0.9, y + Math.sin(a) * s * 0.9, s * 0.72, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#ffcf4a'; g.beginPath(); g.arc(x, y, s * 0.5, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(255,240,215,0.45)'; g.lineWidth = 2; rrect(g, m + 2, m + 2, CW - 2 * m - 4, CH - 2 * m - 4, 42); g.stroke(); // 테두리 윗면 빛
+    g.restore();
+  });
+  return c;
+}
+
+// ── 메시 ──
+/** 평면 사각형 여러 개를 한 도형으로: q = { x0, z0, x1, z1, u0, v0, u1, v1, y } (u 는 x 방향, v 는 z 방향에 맞춘다 · rot 이면 u ↔ z) */
+function quads(THREE, list) {
+  const pos = [], uv = [], nor = [], idx = [];
+  for (const q of list) {
+    const b = pos.length / 3, y = q.y;
+    const corners = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]];
+    const uvs = q.rot ? [[q.u0, q.v0], [q.u0, q.v1], [q.u1, q.v1], [q.u1, q.v0]] : [[q.u0, q.v0], [q.u1, q.v0], [q.u1, q.v1], [q.u0, q.v1]];
+    corners.forEach(([x, z], i) => { pos.push(x, y, z); nor.push(0, 1, 0); uv.push(uvs[i][0], 1 - uvs[i][1]); });
+    idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+/** 둥근 모서리 사각형 판(누운 ShapeGeometry). UV = 마을 좌표(단위) → texture.repeat 로 무늬 크기를 정한다 */
+function roundedPlate(THREE, [x0, z0, x1, z1], rad, y, hole) {
+  const s = new THREE.Shape(), R = Math.min(rad, (x1 - x0) / 2, (z1 - z0) / 2);
+  const rr = (p, a0, b0, a1, b1, r0) => { p.moveTo(a0 + r0, b0); p.lineTo(a1 - r0, b0); p.quadraticCurveTo(a1, b0, a1, b0 + r0); p.lineTo(a1, b1 - r0); p.quadraticCurveTo(a1, b1, a1 - r0, b1); p.lineTo(a0 + r0, b1); p.quadraticCurveTo(a0, b1, a0, b1 - r0); p.lineTo(a0, b0 + r0); p.quadraticCurveTo(a0, b0, a0 + r0, b0); };
+  rr(s, x0, -z1, x1, -z0, R);
+  if (hole) { const h = new THREE.Path(), [hx0, hz0, hx1, hz1] = hole; rr(h, hx0, -hz1, hx1, -hz0, Math.max(0.05, R - (hx0 - x0))); s.holes.push(h); }
+  const g = new THREE.ShapeGeometry(s, 3);
+  g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+  return g;
+}
+
+/**
+ * 마을 지면을 짓는다.
+ * @param THREE three.js 모듈
+ * @param map 마을 데이터(data/town.js): { town?: TOWN(기본 GROUND_TOWN), zones: ZONES(또는 { id: rect }), nodes: NODES, roads: ROADS, roadW, roadX, roadZ, pond?: { x, z, rx, rz } }
+ * @param opts.boxes 마을 상자 [x0, z0, x1, z1, y0, y1, 색] — 나무 그늘 · 건물 둘레 그림자 자리(collectGroundBoxes 로 장면에서 뽑거나 fixture)
+ * @param opts.seed 무늬 시드(기본 14)
+ * @returns {{ group: import('three').Group, tris: number, paths: object, dispose: () => void }}
+ */
+export function buildTownGround(THREE, map, { boxes = [], seed = 14 } = {}) {
+  const group = new THREE.Group(); group.name = 'townGround';
+  group.userData.dyn = true; // 마을 mergeStatic 이 건드리지 않게(이 안에서 재질별로 이미 한 도형)
+  const disposables = [];
+  const tex = (cv, rep = [1, 1], { clampV = false } = {}) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = clampV ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    t.repeat.set(rep[0], rep[1]);
+    disposables.push(t); return t;
+  };
+  const lambert = (o) => { const m = new THREE.MeshLambertMaterial(o); disposables.push(m); return m; };
+  const mesh = (geo, mat, name) => { disposables.push(geo); const m = new THREE.Mesh(geo, mat); m.name = name; m.matrixAutoUpdate = false; m.updateMatrix(); group.add(m); return m; };
+  const paths = groundPaths({ ...map, zones: map.zones });
+  const hints = groundHintsFromBoxes(boxes);
+  const E = GROUND_EXTENT, EW = E.x1 - E.x0, ED = E.z1 - E.z0;
+
+  // 1) 땅 + 풀결
+  const baseMap = tex(paintGroundMap(map, paths, hints, seed)); baseMap.wrapS = baseMap.wrapT = THREE.ClampToEdgeWrapping;
+  mesh(quads(THREE, [{ x0: E.x0, z0: E.z0, x1: E.x1, z1: E.z1, u0: 0, v0: 0, u1: 1, v1: 1, y: GROUND_Y.base }]), lambert({ map: baseMap }), 'groundBase');
+  const detail = mesh(quads(THREE, [{ x0: E.x0, z0: E.z0, x1: E.x1, z1: E.z1, u0: 0, v0: 0, u1: EW / 4, v1: ED / 4, y: GROUND_Y.detail }]),
+    lambert({ map: tex(paintGrassDetail(seed + 1)), transparent: true, depthWrite: false }), 'groundDetail');
+  detail.renderOrder = -1;
+
+  // 2) 구역 바닥: 테두리 돌(둥근 고리) + 무늬 판
+  for (const zn of zoneListOf(map.zones)) {
+    const kind = GROUND_SURFACE[zn.id]; if (!kind) continue;
+    const [x0, z0, x1, z1] = zn.rect, e = 0.22;
+    mesh(roundedPlate(THREE, [x0, z0, x1, z1], 0.7, GROUND_Y.zoneEdge, [x0 + e, z0 + e, x1 - e, z1 - e]), lambert({ color: SURFACE_EDGE[kind] }), `zoneEdge_${zn.id}`);
+    const t = tex(paintSurface(kind, seed + 10 + kind.length), [1 / SURFACE_TILE[kind], 1 / SURFACE_TILE[kind]]);
+    mesh(roundedPlate(THREE, [x0 + e, z0 + e, x1 - e, z1 - e], 0.5, GROUND_Y.zone), lambert({ map: t }), `zone_${zn.id}`);
+  }
+
+  // 3) 길: 띠 하나 = 사각형 하나(u 는 길 방향 · 한 장 = 큰길 4 · 샛길 3.6 단위, v 는 폭 0 ~ 1)
+  const strip = (s, y) => {
+    const [x0, z0, x1, z1] = s.rect, len = s.axis === 'x' ? x1 - x0 : z1 - z0, U = len / (s.kind === 'cobble' ? 4 : 3.6);
+    return s.axis === 'x' ? { x0, z0, x1, z1, u0: 0, v0: 0, u1: U, v1: 1, y } : { x0, z0, x1, z1, u0: 0, v0: 0, u1: U, v1: 1, y, rot: true };
+  };
+  const cutout = (cv) => lambert({ map: tex(cv, [1, 1], { clampV: true }), alphaTest: 0.5 });
+  for (const kind of ['dirt', 'stone']) {
+    const list = paths.side.filter((s) => s.kind === kind); if (!list.length) continue;
+    mesh(quads(THREE, list.map((s) => strip(s, GROUND_Y.side))), cutout(kind === 'dirt' ? paintDirtStrip(seed + 20) : paintStoneStrip(seed + 21)), `path_${kind}`);
+    // 끝 마감: 안쪽 끝(노드)에 둥근 판 — 길 끝이 칼로 자른 듯 보이지 않게
+    const caps = list.map((s) => { const [x, z] = s.end, h = s.w * 0.62; return { x0: x - h, z0: z - h, x1: x + h, z1: z + h, u0: 0, v0: 0, u1: 1, v1: 1, y: GROUND_Y.cap }; });
+    const capMap = tex(paintCap(kind, seed + 22)); capMap.wrapS = capMap.wrapT = THREE.ClampToEdgeWrapping;
+    mesh(quads(THREE, caps), lambert({ map: capMap, alphaTest: 0.5 }), `pathCap_${kind}`);
+  }
+  if (paths.main.length) mesh(quads(THREE, paths.main.map((s) => strip(s, GROUND_Y.main))), lambert({ map: tex(paintMainStrip(seed + 30), [1, 1], { clampV: true }) }), 'roadMain');
+  if (paths.patch.length) mesh(quads(THREE, paths.patch.map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, u0: x0 / 4, v0: z0 / 4, u1: x1 / 4, v1: z1 / 4, y: GROUND_Y.patch }))), lambert({ map: tex(paintCobblePatch(seed + 31)) }), 'roadPatch');
+  if (paths.zebra.length) mesh(quads(THREE, paths.zebra.map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, u0: 0, v0: 0, u1: 1, v1: 1, y: GROUND_Y.zebra }))), lambert({ color: '#f7f0e2' }), 'roadZebra');
+
+  // 4) 꽃밭: 누운 판(아틀라스 2 × 2 중 한 칸)
+  if (GROUND_BEDS.length) {
+    mesh(quads(THREE, GROUND_BEDS.map(([x, z, w, d, k]) => {
+      const u0 = (k % 2) * 0.5, v0 = Math.floor(k / 2) * 0.5;
+      return { x0: x - w / 2, z0: z - d / 2, x1: x + w / 2, z1: z + d / 2, u0, v0, u1: u0 + 0.5, v1: v0 + 0.5, y: GROUND_Y.bed };
+    })), lambert({ map: (() => { const t = tex(paintBeds(seed + 40)); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; })(), alphaTest: 0.5 }), 'flowerBeds');
+  }
+
+  // 5) 풀숲 · 꽃 · 풀포기 (InstancedMesh — 한 종류 한 번 그리기)
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color(), e = new THREE.Euler();
+  const inst = (geo, list, fn, name, color = '#ffffff') => {
+    if (!list.length) return null;
+    const m = new THREE.InstancedMesh(geo, lambert({ color, flatShading: true }), list.length);
+    list.forEach((it, i) => { const c = fn(it, i); m.setMatrixAt(i, m4.compose(v.set(...c.p), q.setFromEuler(e.set(...(c.r || [0, 0, 0]))), s.set(...c.s))); m.setColorAt(i, col.set(c.c)); });
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.frustumCulled = false; m.name = name; disposables.push(geo); group.add(m); return m;
+  };
+  const r = rng(seed + 50);
+  const bushCols = ['#7cbc5a', '#6cae50', '#89c766', '#74b656'];
+  inst(new THREE.IcosahedronGeometry(1, 0), GROUND_BUSHES, ([x, z, rad]) => ({ p: [x, rad * 0.62, z], s: [rad, rad * 0.72, rad], r: [0, r() * 3, 0], c: pick(r, bushCols) }), 'groundBushes');
+  const flowers = GROUND_BUSHES.filter((b) => b[3]).flatMap(([x, z, rad], i) => [0, 1, 2].map((k) => [x + Math.cos(k * 2.1 + i) * rad * 0.5, rad * (1.02 + (k % 2) * 0.1), z + Math.sin(k * 2.1 + i) * rad * 0.42, pick(r, ['#ff9db0', '#fff2a8', '#ffffff', '#cdb6ff'])]));
+  inst(new THREE.OctahedronGeometry(1, 0), flowers, ([x, y, z, c]) => ({ p: [x, y, z], s: [0.075, 0.06, 0.075], c }), 'groundBushFlowers');
+  // 풀포기: 바깥으로 기운 가는 잎 세 장(열린 삼각뿔 = 잎 하나 3 삼각형)
+  const blade = new THREE.ConeGeometry(0.05, 0.42, 3, 1, true); blade.translate(0, 0.21, 0);
+  const tuftGeo = (() => {
+    const parts = [0, 1, 2].map((k) => { const g = blade.clone(); g.rotateZ(0.32); g.rotateY(k * 2.094); return g; });
+    const out = new THREE.BufferGeometry(), pos = [], nor = [];
+    for (const g of parts) { const ng = g.toNonIndexed(); pos.push(...ng.attributes.position.array); nor.push(...ng.attributes.normal.array); ng.dispose(); g.dispose(); }
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return out;
+  })();
+  blade.dispose();
+  inst(tuftGeo, GROUND_TUFTS, ([x, z, k]) => ({ p: [x, 0, z], s: [k, k, k], r: [0, r() * 3, 0], c: pick(r, ['#86c062', '#79b557', '#93ca6d']) }), 'groundTufts');
+
+  let tris = 0;
+  group.traverse((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); });
+  return {
+    group, tris, paths,
+    dispose() { group.removeFromParent(); disposables.forEach((d) => d.dispose()); group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); },
+  };
+}
+
+/**
+ * 마을 장면(합치기 mergeStatic 전)에서 지면 그림에 쓸 상자를 뽑는다: 나무 갓(초록 공) · 큰 건물 몸통.
+ * 마을이 tree() · block() 으로 그린 메시의 월드 상자를 [x0, z0, x1, z1, y0, y1, 색] 으로 — fixture(town_village.json)와 같은 형식.
+ */
+export function collectGroundBoxes(THREE, root) {
+  const out = [], b = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.material?.color) return;
+    b.setFromObject(o);
+    if (b.isEmpty()) return;
+    out.push([b.min.x, b.min.z, b.max.x, b.max.z, b.min.y, b.max.y, '#' + o.material.color.getHexString()]);
+  });
+  return out;
+}
