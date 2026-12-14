@@ -232,7 +232,9 @@ try {
     const cv = document.createElement('canvas'); cv.width = L.W; cv.height = L.H; const ctx = cv.getContext('2d');
     const wide = (a, hgt) => (a?.bubble ? B.bubbleRect(a.x, a.y - hgt, B.wideWidth(a.bubble), L.W) : null);
     const seen = new Set();
-    for (let i = 0; i < 4800; i++) {
+    // 게임 4분(4800프레임)을 보고, 대각선 걸음 표본이 모자라면(동선이 무작위라 4분에 41 ~ 242걸음) 최대 8분까지 더 본다.
+    // 기준(왼쪽 · 오른쪽 100 · 대각선 50 초과, 어긋남 0)은 그대로고, 더 본 프레임에도 겹침 · 말풍선 검사를 똑같이 한다
+    for (let i = 0; i < 4800 || (i < 9600 && walk.diag <= 60); i++) {
       if (i === 1200) { w.cat.gift = 40; w.flyer = 30; } // 탭하는 말풍선(선물 · 전단지)이 떠 있는 동안에도 말 말풍선이 덮지 않는지 본다
       g.G.update(0.05); frames++;
       for (const [a, k] of [...w.customers.map((c) => [c, c.kind]), ...Object.values(w.staff).map((s) => [s, s.id + '_pup']), ...Object.values(w.helpers).map((s) => [s, 'h_' + s.id]), [w.cat, 'mycat']]) {
@@ -285,8 +287,9 @@ try {
   // 넓은 글꼴로 쳐도 겹칠 뻔한 프레임 · 숨겨진 말풍선이 1% 이하 (중요한 말끼리 동시에 뜨는 드문 경우만 허용)
   assert.ok(overlap.wideHit <= overlap.talk * 0.01 && overlap.hidden <= overlap.drawn * 0.01, '넓은 글꼴 말풍선 비켜 주기: ' + JSON.stringify([overlap.wideHit, overlap.talk, overlap.hidden, overlap.drawn]));
   assert.ok(overlap.maxGuests >= 2, '손님이 여러 마리 와도');
-  step(`걷는 쪽 = 보는 쪽 (게임 4분 동안 ${overlap.walk.who.length}종 · 왼쪽 ${overlap.walk.l} · 오른쪽 ${overlap.walk.r} · 대각선 ${overlap.walk.diag}걸음, 어긋남 0)`);
-  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임 · 실제 그리기 ${overlap.drawn}번 · 넓은 글꼴 겹칠 뻔 ${overlap.wideHit} · 숨김 ${overlap.hidden} · 선물/전단지 말풍선과도 겹침 0 (${overlap.blocked}번)) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
+  const mins = +(overlap.frames * 0.05 / 60).toFixed(1);
+  step(`걷는 쪽 = 보는 쪽 (게임 ${mins}분 동안 ${overlap.walk.who.length}종 · 왼쪽 ${overlap.walk.l} · 오른쪽 ${overlap.walk.r} · 대각선 ${overlap.walk.diag}걸음, 어긋남 0)`);
+  step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 ${mins}분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임 · 실제 그리기 ${overlap.drawn}번 · 넓은 글꼴 겹칠 뻔 ${overlap.wideHit} · 숨김 ${overlap.hidden} · 선물/전단지 말풍선과도 겹침 0 (${overlap.blocked}번)) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
 
   // 내 고양이: 쓰다듬기(하트 사용) / 간식 / 꾸미기
   await p.evaluate(() => { __game.S.cat.petEnergy = 10; __game.G.world.customers.length = 0; const c = __game.G.world.cat; c.state = 'idle'; c.sortY = null; c.gift = 0; c.play = 0; c.t = 99; c.x = 300; c.y = 670; });
