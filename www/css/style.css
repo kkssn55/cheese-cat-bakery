@@ -94,7 +94,9 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
 /* ── 내 고양이 ── */
 .panel.cat-room { display: flex; gap: 24px; padding: 24px; }
 .cat-stage { position: relative; flex: 0 0 440px; height: 560px; border-radius: 30px; border: 4px solid var(--line); overflow: hidden;
-  background: radial-gradient(circle at 50% 110%, #ffd9d2 0 45%, transparent 46%), linear-gradient(#fff1dc, #ffe2cf); }
+  background: radial-gradient(circle at 50% 110%, #ffe6e0 0 45%, transparent 46%), linear-gradient(#fffaf2, #ffefe4); }
+/* 교감 화면 뒤: 갈색 그늘 대신 밝은 우유빛 막 — 화면 전체가 탁하게 어두워지지 않게 */
+.panel-wrap:has(> .panel.cat-room) { background: rgba(255, 242, 230, .48); }
 .cat-canvas { position: absolute; left: 30px; top: 46px; width: 380px; height: 458px; touch-action: none; cursor: grab; }
 .cat-canvas3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .cat-canvas[hidden], .cat-canvas3d[hidden] { display: none; }

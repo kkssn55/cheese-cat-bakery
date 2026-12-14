@@ -56,10 +56,20 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   const camera = new THREE.PerspectiveCamera(27, Wc / Hc, 0.1, 50);
   camera.position.set(0, 2.5, 10.6);
   camera.lookAt(0, 1.62, 0);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xffe1c8, 1.5));
-  const sun = new THREE.DirectionalLight(0xfff2e0, 1.6);
+  // 밝고 화사하게, 눈부시지 않게: 하늘빛 전체 조명을 올리고(바닥 반사도 밝은 크림) 카메라 쪽 앞 채움빛으로 턱 · 볼 그늘을 걷어 낸다.
+  // 뉴트럴 톤매핑은 중간 밝기 색은 그대로 두고 아주 밝은 곳(흰 고양이 털 · 하이라이트)만 부드럽게 눌러 하얗게 날아가지 않게 한다
+  // 톤 곡선은 SOFT_TOP(아래): 중간 · 어두운 색은 그대로 두고 아주 밝은 곳만 부드럽게 누른다
+  // (뉴트럴 톤매핑은 어두운 쪽도 살짝 내려 검은 고양이가 더 탁해져서 하이라이트 압축만 쓴다)
+  if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes('softTop')) THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', SOFT_TOP);
+  renderer.toneMapping = THREE.CustomToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xfff0e4, 1.85));
+  const sun = new THREE.DirectionalLight(0xfff6ea, 1.5);
   sun.position.set(-3, 6, 5);
   scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+  fill.position.set(0.5, 2.5, 9);
+  scene.add(fill);
 
   const kit = makeKit(THREE);
   let rig = null;
@@ -83,10 +93,22 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   let accGroup = null;
   function setAccessory(id) {
     if (accGroup) { accGroup.parent.remove(accGroup); accGroup = null; }
-    const made = makeAccessory(THREE, kit, id);
+    const made = makeAccessory(THREE, kit, id, rig.face, coat);
     if (!made) return;
     accGroup = made.group;
+    rig.fitAccessory?.(id, accGroup); // GLB: 잰 겉면에 맞춰 자리만 옮긴다(머리 꼭대기 · 가슴 앞면)
     (made.anchor === 'chest' ? rig.anchors.chest : rig.anchors.head).add(accGroup);
+    if (id === 'flower') snapOut(accGroup);
+  }
+  // 머리 옆 꽃이 겉면(무늬 포함) 속에 들어가 있으면 머리 가운데에서 바깥으로 밀어 겉면 바로 밖에 둔다.
+  // 삼색이는 오른쪽 위 밤색 무늬가 머리보다 볼록해서 꽃이 통째로 묻혔다(보임 0%)
+  function snapOut(g) {
+    scene.updateMatrixWorld(true);
+    const P = g.getWorldPosition(new THREE.Vector3()), C = rig.anchors.head.getWorldPosition(new THREE.Vector3());
+    const dir = P.clone().sub(C).normalize();
+    const hit = new THREE.Raycaster(C.clone().addScaledVector(dir, 6), dir.clone().negate()).intersectObjects(rig.pickables, false)[0];
+    const out = hit ? hit.point.distanceTo(C) : 0;
+    if (out + 0.02 > P.distanceTo(C)) g.position.copy(g.parent.worldToLocal(C.clone().addScaledVector(dir, out + 0.04)));
   }
   setAccessory(accessory);
 
@@ -219,6 +241,51 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     coat,
     /** 반입 확인 · 테스트용: GLB 리그에서 찾아 쓰는 본 · 클립 이름 (코드 고양이면 null) */
     rigInfo: rig.isGLB ? { neck: rig.neck?.name || null, earL: rig.earL?.name || null, earR: rig.earR?.name || null, tail: rig.tail.map((b) => b.name), clips: rig.clips, idle: rig.idleClip, blink: !!rig.hasBlink } : null,
+    /** 테스트용 안경 맞춤: 렌즈 가운데 ↔ 눈 거리, 테 굵기 · 반지름, 카메라에서 보이는 테 비율(얼굴 속에 묻히지 않았나) */
+    glassesInfo() {
+      const gl = accGroup?.userData.glasses;
+      if (!gl) return null;
+      scene.updateMatrixWorld(true);
+      const rc = new THREE.Raycaster(), P = new THREE.Vector3();
+      let seen = 0, n = 0;
+      for (const L of gl.lenses) for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        L.mesh.localToWorld(P.set(Math.cos(a) * gl.r, Math.sin(a) * gl.r, 0));
+        const d = P.distanceTo(camera.position);
+        rc.set(camera.position, P.clone().sub(camera.position).normalize());
+        const hit = rc.intersectObjects(rig.pickables, false)[0];
+        n++; if (!hit || hit.distance > d - 0.02) seen++;
+      }
+      return { r: gl.r, tube: gl.tube, visible: seen / n, off: gl.lenses.map((L, i) => Math.hypot(L.mesh.position.x - rig.face.eyes[i][0], L.mesh.position.y - rig.face.eyes[i][1])), face: rig.face };
+    },
+    /** 반입용: 화면 좌표의 겉면 점을 머리 기준점 좌표로 — 새 GLB 의 face(두 눈 · 코)를 잴 때 콘솔에서 쓴다 (docs/3D_PROPS.md "안경 · 꾸미기 맞춤") */
+    headPoint(clientX, clientY) {
+      toNdc(clientX, clientY);
+      scene.updateMatrixWorld(true);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects(rig.pickables, false)[0];
+      return hit ? rig.anchors.head.worldToLocal(hit.point.clone()).toArray().map((n) => +n.toFixed(3)) : null;
+    },
+    /** 테스트용: 꾸미기가 몸에 묻히지 않았는지 — 꾸미기 정점(외곽선 제외)으로 카메라에서 광선을 쏴 몸에 먼저 닿지 않는 비율 */
+    accInfo() {
+      if (!accGroup) return null;
+      scene.updateMatrixWorld(true);
+      const pts = [];
+      accGroup.traverse((o) => {
+        if (!o.isMesh || o.material.side === THREE.BackSide) return;
+        const pos = o.geometry.attributes.position, k = Math.max(1, Math.floor(pos.count / 40));
+        for (let i = 0; i < pos.count; i += k) pts.push(o.localToWorld(new THREE.Vector3().fromBufferAttribute(pos, i)));
+      });
+      const rc = new THREE.Raycaster(), step = Math.ceil(pts.length / 120); // 120 점이면 충분(스킨 메시 광선은 비싸다)
+      const seen = pts.filter((P, i) => i % step === 0).filter((P) => {
+        const d = P.distanceTo(camera.position);
+        rc.set(camera.position, P.clone().sub(camera.position).normalize());
+        const hit = rc.intersectObjects(rig.pickables, false)[0];
+        return !hit || hit.distance > d - 0.02;
+      }).length;
+      const n = Math.ceil(pts.length / step);
+      return { visible: n ? seen / n : 0, n, fit: accGroup.userData.fit || null };
+    },
     get purr() { return st.purr; },
     /** 테스트/사진용: dt 초만큼 직접 진행 */
     step(dt = 1 / 60) { frame(dt); },
@@ -352,6 +419,7 @@ function buildProceduralCat(THREE, kit, C = COAT_COLORS.cheese) {
   return {
     root, body, neck, earL: ears[0], earR: ears[1], tail, pickables,
     anchors: { head, chest },
+    face: { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, // 눈(머리 구 표면) · 코 — 안경 맞춤 기준
     zoneOf: (hit) => hit.object.userData.zone,
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
     /** c: 0 뜬 눈 ~ 1 감은 눈(웃는 눈), 음수면 동그랗게 커진 눈 */
@@ -366,9 +434,24 @@ function buildProceduralCat(THREE, kit, C = COAT_COLORS.cheese) {
   };
 }
 
+// 교감 화면 톤 곡선(three.js CustomToneMapping): 뉴트럴 톤매핑의 하이라이트 압축만. 0.8 넘는 밝기만 1 아래로 부드럽게 눌러
+// 흰 고양이 털 · 하이라이트가 하얗게 날아가지(눈부시지) 않게 하고, 그보다 어두운 색은 손대지 않는다
+const SOFT_TOP = `vec3 CustomToneMapping( vec3 color ) { // softTop
+	color *= toneMappingExposure;
+	float peak = max( color.r, max( color.g, color.b ) );
+	if ( peak < 0.8 ) return color;
+	float newPeak = 1. - 0.04 / ( peak + 0.2 - 0.8 );
+	color *= newPeak / peak;
+	float g = 1. - 1. / ( 0.1 * ( peak - newPeak ) + 1. );
+	return mix( color, vec3( newPeak ), g );
+}`;
+
 // ───────── Tripo 리깅 GLB ─────────
 // cfg: { file, bones?: { head, neck, earL, earR, tail: [..] }, clips?: { idle, pet, happy }, blink?: 모프 이름,
-//        yaw?: 도, headOffset?: [x, y, z], headScale?: 배율 }
+//        yaw?: 도, headOffset?: [x, y, z], headScale?: 배율, chestOffset?: [x, y, z] — 가슴 꾸미기(리본 · 별) 높이 보정(앞치마 로고를 피할 때 등. 앞뒤는 겉면에 자동으로 맞춘다),
+//        face?: { eyes: [[x, y, z], [x, y, z]], nose: [x, y, z] } — 머리 기준점(anchors.head) 좌표의 두 눈 · 코 겉면 자리(안경 맞춤). 
+//               새 GLB 는 화면에서 눈 · 코를 찍어 재서 적는다(docs/3D_PROPS.md "안경 맞춤"). 없으면 치즈 태비 값으로 대신한다 }
+const GLB_FACE = { eyes: [[-0.408, 0.212, 0.74], [0.362, 0.215, 0.74]], nose: [-0.031, 0.153, 0.859] };
 async function buildGLBCat(THREE, kit, cfg) {
   const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');
   const loader = new GLTFLoader();
@@ -425,7 +508,9 @@ async function buildGLBCat(THREE, kit, cfg) {
   const headPos = headBone ? headBone.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, 2.2, 0);
   const off = cfg.headOffset || [0, 0.35, 0];
   const head = mkAnchor(headBone || model, [headPos.x + off[0], headPos.y + off[1], headPos.z + off[2]]);
-  const chest = mkAnchor(model, [0, 1.1, 0.7]);
+  const chestPos = [0, 1.1, 0.7].map((n, i) => n + (cfg.chestOffset?.[i] || 0));
+  const chest = mkAnchor(model, chestPos);
+  const fitAccessory = fitter(THREE, pickables, headPos.clone().add(new THREE.Vector3(...off)), new THREE.Vector3(...chestPos), cfg.headScale || 1);
 
   const mixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null;
   const clip = (key, re) => gltf.animations.find((a) => (cfg.clips?.[key] ? a.name === cfg.clips[key] : re.test(a.name)));
@@ -452,7 +537,8 @@ async function buildGLBCat(THREE, kit, cfg) {
   return {
     isGLB: true, root, body, neck, earL, earR, tail, pickables, mixer, play,
     clips: gltf.animations.map((a) => a.name), idleClip: actions?.idle?.name || null,
-    anchors: { head, chest },
+    anchors: { head, chest }, fitAccessory,
+    face: cfg.face?.eyes?.length === 2 && cfg.face.nose ? cfg.face : GLB_FACE,
     zoneOf: (hit) => (hit.point.y > top * 0.52 ? 'head' : hit.point.y < top * 0.14 ? 'paw' : 'body'),
     reset() { nodes.forEach((n, i) => n.quaternion.copy(rest[i])); },
     hasBlink: blinkTargets.length > 0,
@@ -460,8 +546,83 @@ async function buildGLBCat(THREE, kit, cfg) {
   };
 }
 
+// ───────── 꾸미기 맞춤 (GLB) ─────────
+// GLB 마다 머리 본 높이와 몸 두께(앞치마 · 스카프)가 달라, 정해 둔 자리에 두면 베레모 · 왕관이 머리에 박히거나
+// 리본 · 별이 몸속에 숨는다. 스킨을 입힌 겉면 정점을 한 번만 훑어(정점 1만 개 안팎, 몇 ms)
+//   · 머리 꼭대기: 머리 가운데 띠(|x - 머리| < 0.15, 귀는 빠진다)에서 가장 높은 y
+//   · 앞모습 깊이 지도: 0.06 칸마다 가장 앞 z
+// 를 재 두고, 베레모 · 왕관은 꼭대기에 얹고 리본 · 별은 같은 높이 그대로 앞면 바로 앞으로 꺼낸다.
+// 기준점 좌표 = (월드 - 기준점 월드 자리) / headScale (기준점은 화면 축 그대로라 회전이 없다)
+const FIT_TOP = { beret: -0.05, crown: 0.02 }; // 꼭대기에서 띄우는 높이(머리 기준점 단위). 납작한 베레는 조금 덮어쓴다
+const FIT_FRONT = { ribbon: 0.06, star: 0.035 }; // 앞면에서 꺼내는 거리
+function fitter(THREE, meshes, headAt, chestAt, s) {
+  const C = 0.06, X0 = -1.2, NX = 41, NY = 60, depth = new Float32Array(NX * NY).fill(-Infinity), v = new THREE.Vector3();
+  let top = -Infinity;
+  for (const m of meshes) {
+    const n = m.geometry.attributes.position.count;
+    for (let i = 0; i < n; i++) {
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+      if (Math.abs(v.x - headAt.x) < 0.15) top = Math.max(top, v.y);
+      const ix = Math.round((v.x - X0) / C), iy = Math.round(v.y / C);
+      if (ix >= 0 && ix < NX && iy >= 0 && iy < NY) depth[iy * NX + ix] = Math.max(depth[iy * NX + ix], v.z);
+    }
+  }
+  const front = (x, y) => { // 둘레 3×3 칸의 가장 앞 z (빈 칸은 건너뛴다)
+    const ix = Math.round((x - X0) / C), iy = Math.round(y / C);
+    let z = -Infinity;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const jx = ix + dx, jy = iy + dy;
+      if (jx >= 0 && jx < NX && jy >= 0 && jy < NY) z = Math.max(z, depth[jy * NX + jx]);
+    }
+    return z;
+  };
+  const fit = (id, g) => {
+    const p = g.position;
+    if (id in FIT_TOP && Number.isFinite(top)) p.y = (top - headAt.y) / s + FIT_TOP[id];
+    if (id in FIT_FRONT) {
+      const wx = chestAt.x + p.x * s, wy = chestAt.y + p.y * s, z = front(wx, wy);
+      if (Number.isFinite(z)) p.z = (z - chestAt.z) / s + FIT_FRONT[id];
+    }
+    g.userData.fit = { top: Number.isFinite(top) ? +((top - headAt.y) / s).toFixed(3) : null, pos: p.toArray().map((n) => +n.toFixed(3)) };
+  };
+  return fit;
+}
+
+// ───────── 동글 안경: 고양이마다 잰 눈 · 코 자리(rig.face)에 맞춘다 ─────────
+// 렌즈 가운데 = 눈(겉면보다 조금 앞), 반지름 = 두 눈 사이의 22%(눈을 감싸되 볼 · 입은 덮지 않게), 테는 가늘게(0.014),
+// 렌즈는 바깥쪽이 뒤로 가게 살짝 돌려 둥근 얼굴을 따라가고, 다리(브리지)는 콧등 위로 얕게 휜다. 유리면 없이 작은 반짝임 호만.
+// 테 색: 기본은 진한 밤색. 검은 털(초코)에서는 밤색이 털에 묻혀 안 보여서 밝은 캐러멜색
+const GLASSES_FRAME = { choco: 0xe9b27c };
+function makeGlasses(THREE, kit, g, face = { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, color = 0x7c4a36) {
+  const [eL, eR] = face.eyes[0][0] < face.eyes[1][0] ? face.eyes : [face.eyes[1], face.eyes[0]];
+  const gap = eR[0] - eL[0], r = Math.min(0.2, Math.max(0.12, gap * 0.22)), tube = 0.014, yaw = 0.32, fwd = 0.06;
+  const frame = kit.flat(color), shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
+  const ringGeo = new THREE.TorusGeometry(r, tube, 8, 40), glintGeo = new THREE.TorusGeometry(r * 0.7, tube * 0.8, 6, 12, 0.85);
+  const lenses = [eL, eR].map((e, i) => {
+    const sx = i ? 1 : -1, m = new THREE.Mesh(ringGeo, frame);
+    m.position.set(e[0], e[1] + 0.01, e[2] + fwd); m.rotation.y = sx * yaw;
+    const gl = new THREE.Mesh(glintGeo, shine); gl.position.z = 0.004; gl.rotation.z = Math.PI * 0.58; // 왼쪽 위 반짝임 호
+    m.add(gl); g.add(m);
+    return { mesh: m, e };
+  });
+  // 브리지: 두 렌즈 안쪽 끝을 잇는 얕은 호. 콧등(코보다 조금 뒤)보다 앞에 둔다
+  const inner = lenses.map(({ mesh }, i) => mesh.position.clone().add(new THREE.Vector3((i ? -1 : 1) * r * Math.cos(yaw), 0, r * Math.sin(yaw))));
+  const midZ = Math.max(inner[0].z, inner[1].z, face.nose[2] - 0.02) + 0.01, midY = (inner[0].y + inner[1].y) / 2 + 0.05;
+  const curve = new THREE.QuadraticBezierCurve3(inner[0], new THREE.Vector3((inner[0].x + inner[1].x) / 2, midY, midZ), inner[1]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, tube * 0.9, 6), frame));
+  // 귀걸이 다리 끝: 렌즈 바깥 끝에서 뒤로 아주 짧게(옆얼굴에 묻혀 사라지는 길이)
+  lenses.forEach(({ mesh }, i) => {
+    const sx = i ? 1 : -1, o = mesh.position.clone().add(new THREE.Vector3(sx * r * Math.cos(yaw), 0, -r * Math.sin(yaw)));
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(tube * 0.8, tube * 0.8, 0.16, 6), frame);
+    arm.position.copy(o).add(new THREE.Vector3(sx * 0.02, 0, -0.08)); arm.rotation.set(Math.PI / 2, 0, 0); arm.rotation.y = sx * 0.25;
+    g.add(arm);
+  });
+  g.userData.glasses = { lenses: lenses.map(({ mesh }) => ({ mesh })), r, tube };
+  return g;
+}
+
 // ───────── 액세서리 (머리/가슴 기준 좌표, 머리 반지름 ≈ 1) ─────────
-function makeAccessory(THREE, kit, id) {
+function makeAccessory(THREE, kit, id, face, coat) {
   const g = new THREE.Group();
   const sphere = new THREE.SphereGeometry(1, 20, 14);
   const add = (geo, mat, p, s = 1, r = [0, 0, 0], line = true) => {
@@ -482,13 +643,7 @@ function makeAccessory(THREE, kit, id) {
     g.rotation.set(-0.45, 0.5, -0.3);
     return { group: g, anchor: 'head' };
   }
-  if (id === 'glasses') {
-    const mat = kit.flat(0x9a6048);
-    const ring = new THREE.TorusGeometry(0.27, 0.03, 10, 32);
-    for (const sx of [-1, 1]) add(ring, mat, [sx * 0.43, -0.06, 1.0], 1, [0, sx * 0.3, 0], false);
-    add(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 8), mat, [0, -0.03, 1.07], 1, [0, 0, Math.PI / 2], false);
-    return { group: g, anchor: 'head' };
-  }
+  if (id === 'glasses') return { group: makeGlasses(THREE, kit, g, face, GLASSES_FRAME[coat]), anchor: 'head' };
   if (id === 'ribbon') {
     const mat = kit.toon(COL.ribbon);
     for (const sx of [-1, 1]) add(sphere, mat, [sx * 0.2, 0, 0], [0.2, 0.15, 0.09], [0, 0, sx * 0.25]);

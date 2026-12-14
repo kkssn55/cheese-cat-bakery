@@ -34,7 +34,7 @@ export const COAT_COLORS = {
       ['body', 0x5c4238, [-0.42, 0.7, -0.25], [0.36, 0.3, 0.45]],
     ],
   },
-  choco: { fur: 0x3d3130, furDark: 0x2f2626, cream: 0x4d3f3c, ear: 0xe89aa8, eye: 0x1e1412, iris: 0xf2c76a, face: 0xc9a58c, stripes: false, patches: [] },
+  choco: { fur: 0x463837, furDark: 0x352a29, cream: 0x5a4a46, ear: 0xe89aa8, eye: 0x1e1412, iris: 0xf2c76a, face: 0xc9a58c, stripes: false, patches: [] },
   // 회색 태비: 은회색 털 + 짙은 회색 이마 · 꼬리 줄무늬 (치즈와 같은 줄무늬 자리)
   grey: { fur: 0xb8bcc2, furDark: 0x727780, cream: 0xf4f2ef, ear: 0xffb3be, eye: 0x2f2624, iris: null, face: 0x4a3f3c, stripes: true, patches: [] },
 };

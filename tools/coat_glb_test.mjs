@@ -118,6 +118,36 @@ try {
     await p.close();
   }
   step('저장소 실제 GLB: 치즈 태비(5.46 MB) · 회색 태비(0.91 MB) → 3D, 머리 본 매칭 · 쓰다듬기 닿음, 흰 · 삼색 · 검은색은 코드 3D 고양이 (경고 0 · 오류 0)');
+
+  // 4) 꾸미기 맞춤(사용자 피드백: 안경이 얼굴에서 따로 놀았다 · 회색 태비는 리본 · 별이 몸속, 베레모 · 왕관이 머리에 박혔다).
+  //    털색 5 × 꾸미기 6 = 30 가지를 실제 화면에서 다 씌워 본다:
+  //    · 안경: 렌즈 가운데가 그 고양이의 눈 자리(rig.face)에서 0.02 안, 반지름 ≤ 0.2 · 테 ≤ 0.016(작고 얇게), 테가 85% 이상 보인다
+  //    · 나머지: 카메라에서 꾸미기 정점까지 몸에 먼저 닿지 않는 비율 ≥ 0.6 (얹힌 베레의 아랫면만큼은 가려진다. 고치기 전 회색 리본 0.04 · 별 0 · 베레 0)
+  //    · GLB 는 잰 머리 꼭대기가 있다. props.json 의 GLB 털색 슬롯은 모두 눈 2 + 코 자리(face)를 적는다
+  {
+    for (const [slot, cfg] of Object.entries(props.props).filter(([k]) => /^pet_cat/.test(k))) {
+      assert.equal(cfg.face?.eyes?.length, 2, `${slot}: face.eyes 두 개`); assert.equal(cfg.face?.nose?.length, 3, `${slot}: face.nose`);
+    }
+    const { p, errors, warns } = await open(null);
+    const rows = [];
+    for (const coat of ['cheese', 'grey', 'milk', 'calico', 'choco']) {
+      await pick(p, coat);
+      for (const acc of ['glasses', 'flower', 'ribbon', 'star', 'beret', 'crown']) {
+        const r = await p.evaluate((acc) => { const c = window.__cat3d; c.setAccessory(acc); return { a: c.accInfo(), g: c.glassesInfo(), glb: c.isGLB }; }, acc);
+        assert.ok(r.a.visible >= 0.6, `${coat} ${acc}: 몸에 묻히지 않고 보인다 (${r.a.visible.toFixed(2)})`);
+        if (r.glb && (acc === 'beret' || acc === 'crown')) assert.ok(r.a.fit?.top > 0.5, `${coat} ${acc}: 머리 꼭대기를 쟀다`);
+        if (acc === 'glasses') {
+          assert.ok(r.g.r <= 0.2 && r.g.tube <= 0.016, `${coat}: 안경이 작고 얇다 (r ${r.g.r}, 테 ${r.g.tube})`);
+          assert.ok(r.g.off.every((d) => d < 0.02), `${coat}: 렌즈가 눈 위에 (${r.g.off})`);
+          assert.ok(r.g.visible >= 0.85, `${coat}: 안경테가 얼굴에 묻히지 않는다 (${r.g.visible})`);
+        }
+        rows.push(`${{ cheese: '치즈', grey: '회색', milk: '흰', calico: '삼색', choco: '검은' }[coat]}-${acc}:${Math.round(r.a.visible * 100)}`);
+      }
+    }
+    assert.deepEqual(warns, []); assert.deepEqual(errors, []);
+    await p.close();
+    step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 작고 얇게 · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
+  }
   console.log('PASS');
 } catch (e) {
   console.error(e);
