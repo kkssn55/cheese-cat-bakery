@@ -1,0 +1,20 @@
+{
+  "base": {"shop3": 3, "mint": 5, "star": 30, "newCat": null, "pass": "10/10", "bonus": "0/0", "plays": 0, "gameGold": 0, "gameGems": 0, "auto": 3144472, "ad": 0, "gold": 3120452, "gems": 787},
+  "happy": {"shop3": 3, "mint": 5, "star": 30, "newCat": null, "pass": "10/10", "bonus": "0/0", "plays": 0, "gameGold": 0, "gameGems": 0, "auto": 3158500, "ad": 0, "gold": 3134480, "gems": 787},
+  "one": {"shop3": 3, "mint": 4, "star": 27, "newCat": null, "pass": "8/8", "bonus": "0/0", "plays": 59, "gameGold": 26127, "gameGems": 177, "auto": 3172115, "ad": 0, "gold": 3174222, "gems": 964},
+  "six": {"shop3": 2, "mint": 4, "star": 18, "newCat": null, "pass": "5/5", "bonus": "0/0", "plays": 354, "gameGold": 160824, "gameGems": 1062, "auto": 3254874, "ad": 0, "gold": 3391678, "gems": 1849},
+  "rush": {"shop3": 2, "mint": 3, "star": 21, "newCat": null, "pass": "4/4", "bonus": "0/0", "plays": 354, "gameGold": 639516, "gameGems": 354, "auto": 3237205, "ad": 0, "gold": 3852701, "gems": 1436},
+  "brunch": {"shop3": 2, "mint": 3, "star": 21, "newCat": null, "pass": "4/4", "bonus": "0/0", "plays": 354, "gameGold": 831792, "gameGems": 354, "auto": 3238576, "ad": 0, "gold": 4046348, "gems": 1436},
+  "rawMix": {"shop3": 2, "mint": 4, "star": 15, "newCat": null, "pass": "4/4", "bonus": "0/0", "plays": 413, "gameGold": 581187, "gameGems": 1239, "auto": 3276656, "ad": 0, "gold": 3833823, "gems": 2321},
+  "xpOnly": {"shop3": 3, "mint": 5, "star": 30, "newCat": null, "pass": "25/25", "bonus": "0/0", "plays": 0, "gameGold": 0, "gameGems": 0, "auto": 3144472, "ad": 0, "gold": 3120452, "gems": 787},
+  "calendar": {"shop3": 3, "mint": 5, "star": 27, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 0, "gameGold": 0, "gameGems": 0, "auto": 3167611, "ad": 0, "gold": 3143591, "gems": 607},
+  "calendarSix": {"shop3": 3, "mint": 5, "star": 17, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 91447, "gameGems": 1062, "auto": 3242656, "ad": 0, "gold": 3310083, "gems": 1669},
+  "bestSix": {"shop3": 3, "mint": 5, "star": 24, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 89977, "gameGems": 177, "auto": 3190569, "ad": 0, "gold": 3256526, "gems": 784},
+  "bestAd": {"shop3": 3, "mint": 4, "star": 24, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 90108, "gameGems": 177, "auto": 3195073, "ad": 77656, "gold": 3338817, "gems": 784},
+  "bestLight": {"shop3": 5, "mint": 10, "star": 24, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 30443, "gameGems": 177, "auto": 800387, "ad": 0, "gold": 806810, "gems": 784},
+  "bestMix": {"shop3": 3, "mint": 4, "star": 19, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 251817, "gameGems": 531, "auto": 3232415, "ad": 0, "gold": 3460212, "gems": 1433},
+  "bestRush": {"shop3": 2, "mint": 4, "star": 15, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 793254, "gameGems": 1062, "auto": 3276656, "ad": 0, "gold": 4045890, "gems": 1964},
+  "allRush": {"shop3": 2, "mint": 4, "star": 20, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 784380, "gameGems": 177, "auto": 3240084, "ad": 0, "gold": 4000444, "gems": 1079},
+  "allMix": {"shop3": 3, "mint": 4, "star": 20, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 251246, "gameGems": 177, "auto": 3225020, "ad": 0, "gold": 3452246, "gems": 1079},
+  "bestTheme": {"shop3": 3, "mint": 5, "star": 34, "newCat": 51, "pass": "25/25", "bonus": "110/110", "plays": 354, "gameGold": 87789, "gameGems": 177, "auto": 3112803, "ad": 0, "gold": 3176572, "gems": 484}
+}
