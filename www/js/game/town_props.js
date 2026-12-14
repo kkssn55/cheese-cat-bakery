@@ -90,14 +90,15 @@ const RECIPES = {
     for (const x of [-0.4, 0, 0.4]) P.block(x, 0.38, 0.08, 0.06, 0.32, '#c27a3a', 7.25, [0, 0, 0.35]);
   },
   // 문 앞 마당
-  front_flowerbed: (P) => { P.block(0, 0, 2.6, 0.9, 0.22, '#c99a6b'); P.block(0, 0, 2.4, 0.7, 0.26, '#8a5a3a'); P.flowers(0, 0, 2.2, 0.6, 0.3, 9); },
+  // 정원 풍경 4차: 고양이 발바닥 화단(1.2 × 0.93) — 돌 테두리 · 흙 위 발가락 넷 · 발바닥 풀 방석, 앞쪽에 꽃
+  front_flowerbed: (P) => { P.block(0, 0, 1.2, 0.9, 0.22, '#c99a6b'); P.block(0, 0, 1.0, 0.72, 0.26, '#8a5a3a'); for (const x of [-0.36, -0.12, 0.12, 0.36]) P.ball(x, 0.3, -0.26, 0.22, LEAF); P.ball(0, 0.32, 0.1, 0.45, LEAF); P.flowers(0, 0.3, 1.0, 0.2, 0.26, 6); },
   bakery_cheese_bench: (P) => { // 치즈 벤치: 두툼한 치즈 좌판 + 둥근 치즈 등받이(구멍 무늬) + 짧은 다리 (가게 4단계, 문 밖 테라스)
     for (const x of [-0.55, 0.55]) for (const z of [-0.2, 0.25]) P.add(P.kitCyl, '#e0a948', [x, 0.2, z], [0.13, 0.4, 0.13]);
     P.block(0, 0.02, 1.5, 0.78, 0.2, '#f2c14e', 0.38);
     P.block(0, -0.36, 1.4, 0.16, 0.55, '#f2c14e', 0.55);
     for (const [x, y, r] of [[-0.42, 0.88, 0.07], [0.05, 0.95, 0.05], [0.4, 0.82, 0.06], [-0.12, 0.72, 0.045]]) P.ball(x, y, -0.27, r, '#d99a2b');
   },
-  front_bench: (P) => { P.block(0, 0, 1.8, 0.55, 0.1, WOOD, 0.42); P.block(0, -0.25, 1.8, 0.1, 0.45, WOOD, 0.5); for (const x of [-0.75, 0.75]) P.block(x, 0, 0.1, 0.5, 0.42, WOOD_D); },
+  front_bench: (P) => { P.block(0, 0, 1.4, 0.5, 0.08, WOOD, 0.36); P.block(0, -0.24, 1.4, 0.1, 0.4, WOOD, 0.43); for (const x of [-0.6, 0.6]) P.block(x, 0, 0.1, 0.46, 0.36, WOOD_D); },
   front_bread_bench: (P) => { // 빵 모양 벤치: 등받이 = 식빵 세 조각(크림 속살 + 갈색 껍질 둥근 머리) + 초콜릿색 방석 + 짧은 다리 넷, 글자 없음 — 실물 GLB 처럼 1.2 × 0.71 · 0.92 안
     for (const x of [-0.46, 0.46]) for (const z of [-0.2, 0.22]) P.post(x, z, 0.24, '#5a3a2a', 0.05);
     P.block(0, 0.06, 1.18, 0.58, 0.14, '#6b4430', 0.22);
@@ -127,7 +128,8 @@ const RECIPES = {
     for (const s of [-1, 1]) P.add(P.kitCone, WOOD, [s * 0.24, 2.55, 0], [0.1, 0.16, 0.05]);
     P.ball(-0.13, 1.92, 0.07, 0.05, '#e8885a'); P.ball(0, 1.91, 0.07, 0.06, '#e8a24a'); P.ball(0.13, 1.92, 0.07, 0.045, '#6fc7d9');
   },
-  lot_planters: (P) => { for (const x of [-1.5, -0.5, 0.5, 1.5]) { P.add(P.kitCyl, POT, [x, 0.22, 0], [0.22, 0.44, 0.22]); P.ball(x, 0.62, 0, 0.3, LEAF); } },
+  // 정원 풍경 4차: 토분 셋(큰 화분 뒤 · 작은 화분 둘 앞, 1.2 × 1.04)
+  lot_planters: (P) => { P.add(P.kitCyl, POT, [0, 0.2, -0.2], [0.42, 0.4, 0.42]); P.ball(0, 0.5, -0.2, 0.36, LEAF); for (const x of [-0.34, 0.34]) { P.add(P.kitCyl, POT, [x, 0.15, 0.25], [0.3, 0.3, 0.3]); P.ball(x, 0.38, 0.25, 0.26, LEAF); } },
   // 분수 광장
   // 가운데 3.6 은 비운다: 광장 길 · 손님이 쉬는 자리 (tools/town_content.test.mjs 동선 겹침 0)
   plaza_flowerbeds: (P) => { for (const s of [-1, 1]) { const x = s * 3.15; P.block(x, 0, 2.7, 0.8, 0.18, '#e2d2b6'); P.block(x, 0, 2.5, 0.6, 0.22, '#8a5a3a'); P.flowers(x, 0, 2.2, 0.5, 0.25, 7); } },

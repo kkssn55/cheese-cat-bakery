@@ -8,13 +8,16 @@
 //   새 파일 없음). 오차 한도(메시 크기 대비 2% · 6%)를 넘지 않는 데까지만 줄이므로 목표보다 남을 수 있다 → 예산은 실제 삼각형 수로 맞춘다.
 // - 예산: 화면 12만 − 마을 코드 도형 장면 몫 25,000(마을 브랜치 e8c4f24 실측 최대 19,440 = 구역 9곳 다 열림 · 걷는 손님 · 고양이 · 수레,
 //   1560×720) = 이 층(소품 · 바닥 교체 · 모양 교체) 95,000. 코드 도형 소품은 마을이 기본 건물과 한 메시로 합치므로(mergeStatic) 늘 다 센다(고정 몫),
-//   GLB 만 끄고 바꾼다: 보이는 GLB 가 넘으면 먼 것부터 1 → 2 단계, 그래도 넘으면 가장 먼 것부터 숨긴다.
+//   GLB 만 끄고 바꾼다: 보이는 GLB 가 넘으면 먼 것부터 1 → 2 단계, 그래도 넘으면 먼 것부터 3 단계(비상), 그래도 넘으면 가장 먼 것부터 숨긴다.
+// - 3 단계(비상, 12-14 정원 풍경 4차): 2 단계(원)도 목표 400 의 1.5 배를 넘는 잎 · 꽃잎 덩어리만, UV · 노멀 이음매를 넘는 접기를 허용(Permissive)한 판.
+//   텍스처가 조금 찢어지므로 다 원 단계로 내려도 예산을 넘는 화면(지면 장식 74곳이 다 들어오는 19.5:9 · 21:9 줌 1 전체 보기)의 가장 먼 것에만 쓰인다 —
+//   4:3 · 16:9 · 줌 1.9 화면은 2 단계까지로 예산 안이라 3 단계가 안 쓰인다(town_content.test "화면 예산 실측"). 숨기는 것보다 낫다.
 // - 순수 계산(planTownLOD)은 three 없이 돈다(tools/town_content.test). 도형 교체는 attachTownLOD 가 한다.
 
 export const TOWN_SCREEN_BUDGET = 120000;
 export const TOWN_CODE_RESERVE = 25000;
 export const TOWN_LAYER_BUDGET = TOWN_SCREEN_BUDGET - TOWN_CODE_RESERVE;
-export const TOWN_LOD_LEVELS = [{ tris: Infinity }, { tris: 2000, error: 0.02 }, { tris: 400, error: 0.06 }];
+export const TOWN_LOD_LEVELS = [{ tris: Infinity }, { tris: 2000, error: 0.02 }, { tris: 400, error: 0.06 }, { tris: 400, error: 0.12, permissive: true }];
 export const TOWN_PITCH = (55 * Math.PI) / 180;
 export const TOWN_VIEW_UNITS = 22;
 
@@ -36,7 +39,7 @@ export function townBoxVisible(box, v) {
  * 어떤 소품을 어느 단계로 그릴지. items = [{ key, box, tris: [단계 0 삼각형, 1, 2 …], fixed? }]
  * fixed(코드 도형): 마을이 mergeStatic 으로 기본 건물과 한 메시로 합치므로 따로 끄거나 바꿀 수 없다 → 화면 밖이어도 늘 센다(고정 몫).
  * 반환: { level: { key: −1(안 그림) | 0 | 1 | 2 }, tris(그릴 삼각형 합 = 고정 몫 + GLB), fixed(코드 도형 고정 몫), full(보이는 GLB 를 다 원본으로 그리면, 고정 몫 포함),
- *         all(컬링 없이 다 원본), visible(그리는 GLB), culled(화면 밖 GLB), dropped(예산 때문에 숨긴 먼 GLB), byLevel: [0 단계 GLB 수, 1, 2], budget }
+ *         all(컬링 없이 다 원본), visible(그리는 GLB), culled(화면 밖 GLB), dropped(예산 때문에 숨긴 먼 GLB), byLevel: [0 단계 GLB 수, 1, 2, 3(비상)], budget }
  */
 export function planTownLOD(items, cam, w, h, { budget = TOWN_LAYER_BUDGET, ...view } = {}) {
   const v = townView(cam, w, h, view);
@@ -63,8 +66,8 @@ export function planTownLOD(items, cam, w, h, { budget = TOWN_LAYER_BUDGET, ...v
     if (tris <= budget) break;
     tris -= it.tris[level[it.key]]; level[it.key] = -1; dropped++;
   }
-  const byLevel = [0, 0, 0];
-  for (const it of vis) if (level[it.key] >= 0) byLevel[Math.min(2, level[it.key])]++;
+  const byLevel = Array(Math.max(3, deepest + 1)).fill(0);
+  for (const it of vis) if (level[it.key] >= 0) byLevel[level[it.key]]++;
   const glbs = items.length - items.filter((it) => it.fixed).length;
   return { level, tris, fixed, full, all, visible: vis.length - dropped, culled: glbs - vis.length, dropped, byLevel, budget };
 }
@@ -86,10 +89,10 @@ async function simplifier() {
 }
 
 const triCount = (g) => (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
-const LODS = new WeakMap(); // 받은 GLB 의 도형 → [단계 0(그 도형), 1, 2]
+const LODS = new WeakMap(); // 받은 GLB 의 도형 → [단계 0(그 도형), 1, 2, 3(비상)]
 
 /**
- * 받은 GLB 장면의 도형마다 단순한 판을 만들어 둔다(꼭짓점 버퍼 공유, 인덱스만 새로). 반환: 단계별 삼각형 합 [t0, t1, t2].
+ * 받은 GLB 장면의 도형마다 단순한 판을 만들어 둔다(꼭짓점 버퍼 공유, 인덱스만 새로). 반환: 단계별 삼각형 합 [t0, t1, t2, t3(비상)].
  * 인덱스가 없거나 재질이 여럿으로 나뉜 도형은 단계 0 만.
  */
 export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
@@ -114,7 +117,10 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
       for (const lv of levels.slice(1)) {
         const prev = out[out.length - 1];
         const target = Math.max(3, Math.round((lv.tris * triCount(g)) / total)) * 3;
-        const run = (err) => { try { return S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
+        // 비상 단계는 2 단계가 목표의 1.5 배 안이면 만들지 않는다(앞 단계 그대로 = 계획에서 없는 셈)
+        if (lv.permissive && triCount(prev) * 3 <= target * 1.5) { out.push(prev); continue; }
+        const flags = lv.permissive ? ['Prune', 'Permissive'] : ['Prune'];
+        const run = (err) => { try { return S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, flags)[0]; } catch { return null; } };
         let res = run(lv.error);
         // 1 단계는 원본의 반 이하가 목표: UV 이음매가 많아 못 줄면(예: 시나몬 롤 전망대 52%) 오차 한도를 두 배로 한 번 더 — 더 작게 나온 쪽을 쓴다
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
@@ -122,7 +128,7 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 4); if (r2 && r2.length && r2.length < res.length) res = r2; }
         // 2 단계(원)도 목표(400)의 두 배를 넘으면 오차 한도를 두 배로 한 번 더(12-14 지면 2차: 소품 77 · 지면 장식 26 이 21:9 전체 보기에 다 들어와 2 단계 합이 예산을 넘음 —
         // 원 단계는 화면에서 수 픽셀이라 0.12 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
-        if (out.length >= 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        if (out.length === 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         if (!res || !res.length || res.length >= triCount(prev) * 3 * 0.9) { out.push(prev); continue; } // 거의 안 줄면 앞 단계 그대로
         const lg = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(g.attributes)) lg.setAttribute(k, a);
@@ -167,7 +173,9 @@ export function attachTownLOD(THREE, objs = []) {
     const meshes = [], u = obj.userData || {}, min = u.src === 'glb' ? u.minLevel || 0 : 0;
     obj.traverse((o) => {
       if (!o.isMesh || !o.geometry) return;
-      const l = LODS.get(o.geometry) || [o.geometry], ls = l.slice(Math.min(min, l.length - 1));
+      // minLevel(지면 장식 1): 그 앞 단계도 minLevel 판으로 채워 단계 번호를 모두 같게 둔다 — 장식의 "2 단계" 가 다른 GLB 와 같은 원 단계,
+      // 3 단계(비상)는 다 원 단계로 내려도 넘을 때만 (한 칸 당겨 세면 장식의 비상 판이 보통 화면에서 원 단계처럼 쓰인다)
+      const l = LODS.get(o.geometry) || [o.geometry], from = Math.min(min, l.length - 1), ls = l.map((_, k) => l[Math.max(k, from)]);
       o.geometry = ls[0]; meshes.push([o, ls]);
     });
     const depth = Math.max(1, ...meshes.map(([, l]) => l.length));

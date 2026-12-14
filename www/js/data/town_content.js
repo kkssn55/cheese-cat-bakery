@@ -50,7 +50,7 @@ export const ZONE_STAGES = {
     { need: 5, name: '치즈냥 본점',   props: ['bakery_roof_bread'], hint: '가게를 5단계로 넓히면 지붕에 커다란 빵 간판이 올라가요' }] },
   front:   { metric: 'decor', stages: [
     { need: 0, name: '테라스 자리' },
-    { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 화단이 생겨요' },
+    { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 고양이 발바닥 화단이 생겨요' },
     { need: 6, name: '쉬어 가는 마당', props: ['front_bench', 'front_streetlamp'], hint: '가구를 6개 꾸미면 마당에 벤치와 가로등이 놓여요' },
     { need: 9, name: '꽃 아치 마당',  props: ['front_arch', 'front_bread_bench'], hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서고 마당 길가에 빵 모양 벤치가 놓여요' }] },
   lot:     { metric: 'shopLv', stages: [
@@ -104,14 +104,14 @@ export const TOWN_PROPS = {
   bakery_flowerbox:   { zone: 'bakery',  name: '창가 꽃 상자',   at: [-9.5, -6.0],  rot: 0, mount: 'wall',   y: 0.55, fit: [8.0, 0.4], h: 0.5 },
   bakery_roof_bread:  { zone: 'bakery',  name: '지붕 빵 간판',   at: [-9.5, -9.2],  rot: 0, mount: 'wall',   y: 6.3, fit: [1.8, 0.9], h: 1.6 },
   bakery_cheese_bench: { zone: 'bakery', spot: 'front', name: '치즈 벤치', at: [-13.2, -1.1], rot: 0, mount: 'ground', foot: [1.6, 1.05], h: 1.25 }, // 가게 4단계. 문 앞 마당 서쪽 화단 뒤에서 화단을 본다 — 손님 길 · 쉬는 자리 · '문 앞 마당' 이름표 밖 (Tripo 12-14 03:52 반입)
-  front_flowerbed:    { zone: 'front',   name: '화단',           at: [-13.3, 0.2],  rot: 0, mount: 'ground', foot: [2.6, 0.9], h: 0.6 },
-  front_bench:        { zone: 'front',   name: '벤치',           at: [-6.1, 0.0],   rot: 0, mount: 'ground', foot: [1.9, 0.7], h: 0.9 },
+  front_flowerbed:    { zone: 'front',   name: '발바닥 화단',    at: [-13.25, 0.25], rot: 0, mount: 'ground', foot: [1.2, 0.93], h: 0.72 }, // 정원 풍경 4차 Tripo 고양이 발바닥 화단(cat_paw_flower_bed) — 받은 비율 1 : 0.77 : 0.6, 마당 서쪽 처음 자리(2.6 m 긴 화단) 그대로 1.2 m
+  front_bench:        { zone: 'front',   name: '벤치',           at: [-6.0, 0.25],  rot: 0, mount: 'ground', foot: [1.5, 0.9], h: 0.83 }, // 정원 풍경 4차 Tripo 공원 나무 벤치(wooden_park_bench, 받은 비율 1 : 0.6 : 0.55) — 처음 자리(-6.1, 0)에서 0.27 옮겨 1.5 m
   front_streetlamp:   { zone: 'front',   name: '가로등',         at: [-4.6, 0.2],   rot: 0, mount: 'ground', foot: [0.5, 0.5], h: 2.6 },
   front_arch:         { zone: 'front',   name: '꽃 아치',        at: [-9.5, 0.5],   rot: 0, mount: 'ground', foot: [4.3, 0.5], h: 2.8, gap: 3.6, walkThrough: true }, // 안쪽 3.6 = 손님 차선 2.7 · 수레 3.44 가 지나간다
   front_bread_bench:  { zone: 'front',   name: '빵 모양 벤치',   at: [-4.92, -1.15],  rot: 0, mount: 'ground', foot: [1.2, 0.71], h: 0.92 }, // 마당 3단계(가구 9개, 꽃 아치와 같은 단계). 마당 남동쪽 길가, 가로등 옆 — 처음 자리(가게 정면 동쪽 창 아래 -6.0, -4.1)는 카메라 쪽 테라스 파라솔에 가려 화면 가림 검사로 옮김. 문 앞 쉬는 자리 · 고양이 길 · 마당 이름표 밖. 마당이 좁아 실물 비율 그대로 폭 1.2 (Tripo 12-14 정기 체크 반입, 폭 : 깊이 : 높이 = 1.31 : 0.78 : 1)
   lot_mailbox:        { zone: 'lot',     name: '배달함',         at: [-1.8, -3.6],  rot: 0, mount: 'ground', foot: [0.8, 0.6], h: 1.2 },
   lot_delivery_bike:  { zone: 'lot',     name: '빵 배달 자전거', at: [3.6, -3.7],   rot: -0.3, mount: 'ground', foot: [1.5, 0.6], h: 1.1 },
-  lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [0.6, -4.6],   rot: 0, mount: 'ground', foot: [3.6, 0.5], h: 0.8 },
+  lot_planters:       { zone: 'lot',     name: '별관 화분',      at: [-0.5, -4.0],  rot: 0, mount: 'ground', foot: [1.2, 1.04], h: 0.73 }, // 정원 풍경 4차 Tripo 토분 꽃화분 무리(terracotta_flower_pot_cluster, 받은 비율 1 : 0.87 : 0.6) — 별관 앞 3.6 m 줄 화분 자리 안 1.2 m (화면 가림 8%)
   lot_cafe_sign:      { zone: 'lot',     name: '고양이 귀 카페 간판', at: [1.0, -5.16], rot: 0, mount: 'wall', y: 1.8, fit: [0.9, 0.26], h: 1.0 }, // 별관 2층(가게 3단계, 배달 자전거와 같은 단계). 별관 정면 벽 가운데, 1층 · 2층 창(높이 0.8~1.7 · 3.0~3.9) 사이 — 뒤판이 벽(z -5.3)에 붙어 뒷면은 안 보인다. 앞판 글자 없음 (Tripo 12-14 정기 체크 2차 반입, 폭 : 깊이 : 높이 = 0.89 : 0.26 : 1)
   plaza_flowerbeds:   { zone: 'plaza',   name: '광장 꽃길',      at: [12.5, -1.9],  rot: 0, mount: 'ground', foot: [9.0, 0.8], h: 0.5, gap: 3.6 },
   plaza_balloon_cart: { zone: 'plaza',   name: '풍선 수레',      at: [9.1, -7.5],   rot: Math.PI / 2, mount: 'ground', foot: [1.3, 0.8], h: 2.6 },
@@ -292,6 +292,25 @@ export const TOWN_GROUND_GLB = {
   ground_lavender:       { name: '라벤더 꽃밭',   foot: [1.3, 1.28], h: 0.52, sink: 0.09, minLevel: 1 },
   ground_bird_bath:      { name: '새 물그릇 돌대', foot: [1.0, 0.99], h: 0.61, sink: 0.05, minLevel: 1 },
   ground_stone_lantern:  { name: '돌 석등',       foot: [1.0, 0.94], h: 0.64, sink: 0.045, minLevel: 1 },
+  // 정원 풍경 4차(12-14 정기 체크 대기열 18종 — Drive 업로드 · 링크 뷰어 확인, 수국 덤불은 검수 탈락): 길 · 잔디 · 꽃밭 11종. "바닥에 깔려 보이게(떠 보이거나 덩어리로 뭉치지 않게)" —
+  // 위에서 쏜 광선 높이 지도(40 × 40)의 넓은 받침 윗면을 땅 높이에 맞춰 묻는다: 돌 포장 · 이끼 돌길 · 둥근 클로버 잔디는 땅 위 0.07 ~ 0.13 만 보이고, 꽃밭은 받침 없이 꽃만.
+  // 해바라기 풀밭은 뾰족한 풀 치마를 거의 다 묻고, 둥근 클로버 잔디는 51° 기운 원반이라 -0.86 rad 눕힌다. 갈대 웅덩이는 물면이 받침보다 낮아(0.054) 그 아래(0.045)까지만 묻는다
+  ground_cobble_square:  { name: '돌 포장 조각',   foot: [1.6, 1.55], h: 0.21, sink: 0.14, minLevel: 1 },
+  ground_mossy_path:     { name: '이끼 돌길 굽이', foot: [1.45, 1.8], h: 0.23, sink: 0.1, minLevel: 1 },
+  ground_clover_round:   { name: '둥근 클로버 잔디', foot: [1.23, 1.3], h: 0.41, tilt: [-0.86, 0, 0], sink: 0.29, minLevel: 1 },
+  ground_tulip:          { name: '튤립 꽃밭',     foot: [1.3, 1.29], h: 0.4, sink: 0.085, minLevel: 1 },
+  ground_flower_lane:    { name: '꽃길 조각',     foot: [1.44, 1.6], h: 0.56, sink: 0.19, minLevel: 1 },
+  ground_reed_pond:      { name: '갈대 웅덩이',   foot: [1.5, 1.36], h: 0.43, sink: 0.045, minLevel: 1 },
+  ground_lavender_round: { name: '둥근 라벤더 밭', foot: [1.2, 1.2],  h: 0.66, sink: 0.145, minLevel: 1 },
+  ground_sunflower:      { name: '해바라기 풀밭', foot: [1.3, 1.25], h: 0.69, sink: 0.125, minLevel: 1 },
+  ground_rose_bush:      { name: '장미 덤불',     foot: [1.1, 1.1],  h: 0.67, sink: 0.065, minLevel: 1 },
+  ground_shrub_cluster:  { name: '동글 관목 셋',  foot: [1.1, 1.08], h: 0.73, sink: 0.125, minLevel: 1 },
+  ground_flower_hedge:   { name: '꽃 산울타리 공', foot: [0.8, 0.78], h: 0.65, sink: 0.03, minLevel: 1 },
+  // 나무 3종(벚나무 · 단풍나무 · 그늘나무 벤치)은 구역 안 1.6 m 빈자리가 없어(구역 9곳 모두 1.4 m 벤치 자리도 0 ~ 4곳) 구역 사이 잔디에 '지면 나무'로 —
+  // tree: true 는 높이 상한이 GROUND_TREE_MAX_H(2.0). 받침 원판(형광 초록 · 주황 테두리)은 묻고, 화면 가림 0 · 소품 · 장식을 가리지 않는 자리만
+  ground_cherry_tree:    { name: '벚나무',        foot: [1.78, 1.67], h: 1.9, sink: 0.11, tree: true, minLevel: 1 },
+  ground_maple_tree:     { name: '단풍나무',      foot: [1.83, 1.81], h: 1.9, sink: 0.13, tree: true, minLevel: 1 },
+  ground_shade_tree:     { name: '그늘나무 벤치', foot: [1.78, 1.78], h: 1.9, sink: 0.11, tree: true, minLevel: 1 },
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

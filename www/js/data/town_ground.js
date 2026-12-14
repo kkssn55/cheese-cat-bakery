@@ -29,6 +29,10 @@ export const GROUND_Y = { base: 0, detail: 0.004, zoneEdge: 0.03, zone: 0.035, b
 export const GROUND_TRIS_MAX = 3000;
 /** 풀숲 · 풀포기 높이 상한(카메라 쪽 소품 가림 방지) */
 export const GROUND_DECOR_MAX_H = 0.65;
+/** 지면 나무(TOWN_GROUND_GLB tree: true — 정원 풍경 4차 벚나무 · 단풍나무 · 그늘나무 벤치) 높이 상한: 구역 사이 잔디에 서는 작은 나무, 화면 가림 · 소품 가림 0 자리만 */
+export const GROUND_TREE_MAX_H = 2.0;
+/** 장식 하나의 높이 상한: 지면 나무는 GROUND_TREE_MAX_H, 나머지는 GROUND_DECOR_MAX_H */
+export const groundAccentMaxH = (id) => (TOWN_GROUND_GLB[id]?.tree ? GROUND_TREE_MAX_H : GROUND_DECOR_MAX_H);
 
 const zoneList = (zones) => (Array.isArray(zones) ? zones : Object.entries(zones).map(([id, rect]) => ({ id, rect })));
 const inRect = (x, z, [x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
@@ -168,6 +172,19 @@ export const GROUND_ACCENTS = [
   ['ground_lily_pond', -22.5, 17, 0, 1, 3], ['ground_hill_mound', 13, -15.75, 0, 0.85, 3], ['ground_lavender', -20, 5.75, 0, 0.85, 3], ['ground_wooden_fence', -29.75, 16.25, 0, 0.85, 3],
   ['ground_lily_pond', -5.5, 20.5, 0, 0.85, 4], ['ground_hill_mound', 19.75, -14, 0, 0.85, 4], ['ground_wooden_fence', -13.75, 20.75, 0, 0.85, 4],
   ['ground_wooden_bridge', -1.25, 11.5, 0, 0.85, 5], ['ground_bird_bath', -12.5, 9.5, 0, 0.85, 5],
+  // 정원 풍경 4차(12-14 정기 체크 대기열 18종): 길 · 잔디 · 꽃밭 11종 + 지면 나무 3종 — 위 42곳 · 바뀐 소품 자리까지 피해 같은 규칙으로,
+  // 뭉치지 않게 서로 4 m · 다른 장식(꽃밭 · 풀숲 · 풀포기 · 앞 GLB)과 0.3 m 띄움. 높은 것(0.3 m 넘게)은 뒤(북쪽) 장식 · 이름표도 가리지 않는 자리만.
+  // 6번째 값 = 가게 단계: 1단계 10곳(새 게임부터 — 가운데 잔디 · 큰길 북쪽 띠) → 2단계 +7 → 3단계 +6 → 4단계 +6 → 5단계 +3
+  ['ground_clover_round', 0.25, 10, 0, 0.85, 1], ['ground_clover_round', 19, -3.75, 1.57, 0.85, 1], ['ground_clover_round', -20.25, 13.25, 0, 0.85, 1],
+  ['ground_flower_hedge', -20, 7.75, 0, 1, 1], ['ground_flower_hedge', 6, -16.25, 0, 0.85, 1], ['ground_rose_bush', -3.75, -17, 0, 0.85, 1],
+  ['ground_mossy_path', 0, -21, 0, 1, 1], ['ground_tulip', 6.25, -20.75, 0, 0.85, 1], ['ground_cherry_tree', 18.5, -17, 0, 0.85, 1], ['ground_flower_lane', 24, -20, 0, 0.85, 1],
+  ['ground_maple_tree', 10.75, -19, 0, 1, 2], ['ground_shade_tree', -7.25, -20.25, 0, 1, 2], ['ground_cobble_square', -18.5, -17.75, 1.57, 0.85, 2],
+  ['ground_mossy_path', -14.25, -20.25, 0, 1, 2], ['ground_tulip', -28.25, -17.25, 0, 1, 2], ['ground_lavender_round', 16.5, -21, 0, 0.85, 2], ['ground_sunflower', -10.75, -19.5, 0, 0.8, 2],
+  ['ground_cherry_tree', 22.5, -14, 0, 0.85, 3], ['ground_reed_pond', -20.5, -21.25, 0, 1, 3], ['ground_rose_bush', 0.25, 17.25, 0, 0.85, 3],
+  ['ground_shrub_cluster', -20, 20.25, 0, 0.85, 3], ['ground_flower_hedge', 31, 6, 1.57, 0.85, 3], ['ground_mossy_path', -25.75, 16.5, 0, 0.85, 3],
+  ['ground_maple_tree', 27, -14, 0, 0.85, 4], ['ground_shade_tree', -23, -17.25, 0, 1, 4], ['ground_flower_lane', 28.5, -18, 0, 1, 4],
+  ['ground_lavender_round', -31, -21.25, 0, 1, 4], ['ground_cobble_square', -29.75, 18.75, 0, 0.85, 4], ['ground_sunflower', -3.5, -21.5, 0, 0.8, 4],
+  ['ground_reed_pond', -25.25, -20.75, 0, 1, 5], ['ground_tulip', 31, -14.75, 0, 1, 5], ['ground_shrub_cluster', 30.75, -21.5, 0, 0.85, 5],
 ];
 
 /** 장식 하나의 상자 [x0, z0, x1, z1, y0, y1] — 돌린 바닥(foot × s)의 마을 좌표 상자, 높이는 땅 위로 보이는 만큼(h − sink) × s */
