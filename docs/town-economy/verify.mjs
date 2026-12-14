@@ -64,7 +64,7 @@ csv('rush', [0, 119, 120, 220, 500].map(points => {
   return { points, natural: oven.rushCoins(points), brunch, jelly: rush.rushGems(points) };
 }));
 
-assert.deepEqual([CUSTOMERS.length, SECRET_CHANCE, GUEST_SHEETS.length, ready], [8, 0.1, 44, []]);
+assert.deepEqual([CUSTOMERS.length, SECRET_CHANCE, GUEST_SHEETS.length, ready], [8, 0.1, 49, []]);
 csv('guests', [...CUSTOMERS, ...GUEST_SHEETS].map(c => ({
   id: c.id, name: c.name, sheet: c.sheet, status: c.replaces ? 'replacement' : c.sheet ? 'pending' : 'active',
   condition: c.cond ? String(c.cond) : c.replaces || 'initial', pay: c.pay, hint: c.hint
@@ -77,6 +77,17 @@ park.goal.i = 8;
 for (const n of [14, 15]) {
   park.mini.plays = n;
   assert.equal(platypus.cond(park), n === 15);
+}
+
+// Bakery, lot, park and homes. Add shops at stage two and then its final stage.
+const pudu = GUEST_SHEETS.find(c => c.sheet === 99);
+const binturong = GUEST_SHEETS.find(c => c.sheet === 103);
+park.shopLv = 5;
+park.stats.pets = 150;
+for (const n of [599, 600, 1499, 1500]) {
+  park.stats.visits = n;
+  assert.equal(pudu.cond(park), n >= 600);
+  assert.equal(binturong.cond(park), n >= 1500);
 }
 
 // A pre-owned second item cannot double the reward or manufacture a play.

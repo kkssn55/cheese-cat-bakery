@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const revision = '288b7bac43141b2683f6a098b5bf2009e493211f';
+export const revision = '079d21192d84b78a91e167e6559b48580904e02e';
 const cwd = join(import.meta.dirname, '../..');
 const dir = mkdtempSync(join(tmpdir(), 'town-economy-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));

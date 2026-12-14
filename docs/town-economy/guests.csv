@@ -51,3 +51,8 @@ echidna,가시두더지,91,pending,(S) => (S.stats?.cleans || 0) >= 100,,먼지�
 pangolin,천산갑,93,pending,(S) => Object.keys(S.dex || {}).length >= 30,,손님을 서른 종류 맞이하면
 platypus,오리너구리,94,pending,"(S) => zoneStage(S, 'park') >= ZONE_STAGES.park.stages.length - 1",,냥냥 공원을 끝까지 키우면
 kakapo,카카포,95,pending,(S) => (S.stats?.ticks || 0) >= 4500,,가게를 열 시간 열어 두면
+pudu,푸두사슴,99,pending,"(S) => grownZones(S, 2) >= 5",,마을 구역 다섯 곳을 2단계까지 키우면
+numbat,넘뱃,100,pending,(S) => (S.stats?.sold || 0) >= 10000,,"빵을 10,000개 팔면"
+bilby,빌비,101,pending,(S) => (S.daily?.streak || 0) >= 14,,두 주 연달아 출석하면
+binturong,빈투롱,103,pending,(S) => fullZones(S) >= 5,,마을 구역 다섯 곳을 끝까지 키우면
+civet,사향고양이,105,pending,(S) => (S.stats?.pets || 0) >= 300,,우리 고양이를 300번 쓰다듬으면
