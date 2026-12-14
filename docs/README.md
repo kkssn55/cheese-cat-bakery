@@ -26,9 +26,11 @@
 | 9 | [출시 전 잔여 5건 선행 스펙](./release-remediation-specs.md) | `PrivacyInfo.xcprivacy` 초안 스펙(생성=Claude), 인앱 계정 삭제 플로우(Apple 5.1.1(v)/Play), 냥패스 가격 단일 출처, `TARGETED_DEVICE_FAMILY` iPad 결정 자료, Adaptive 아이콘 안전원 수정 스펙 |
 | 10 | [수익화 · Firebase 로그인 · 관측성 통합 스펙](./monetization-auth-integration-spec.md) | 이슈 #4(확정형 IAP 8종 · 발견 버그 3건) · #5(선택형 보상광고 6곳 · 강제 광고 금지) · #6(Firebase REST/SocialLogin · 계정 삭제 · 이상 감지) v0.6.0 대조 완료 |
 | 11 | [GitHub 이슈 코멘트 초안 (#4~#6)](./issue-comment-drafts.md) | 열린 이슈 #4 · #5 · #6에 검토 후 바로 붙여넣을 수 있는 코드 근거 코멘트 초안 |
+| 12 | [모바일 가로형 QA 체크리스트](./mobile-landscape-qa-checklist.md) | iOS/Android 대표 6개 가로 해상도 세이프에어리어 · 풀스크린 · HUD 최소(3.35~4.46%) · 겹침 · 터치 타깃 · 가독성 실측표 및 자동 검증(`tools/mobile_qa_test.mjs`) |
 
 ## 검증 완료 템플릿 · 스크립트 · 스토어 임시본
 
 - [`docs/templates/`](./templates/) — `capacitor.config.ts.example`(`webDir: 'www'`), `AndroidManifest.snippet.xml`, `Info.plist.snippet.xml`, `PrivacyInfo.xcprivacy`, `ExportOptions.plist`, `keystore.properties.example`
 - [`docs/scripts/verify-mobile-setup.py`](./scripts/verify-mobile-setup.py) — 문서·템플릿 + 실제 앱 코드 strict 검증 스크립트 (식별자, 가로 고정, 세이프에어리어, 풀스크린 양옆 잘림, 파스텔 아이콘 정책, 반려 Tripo GLB 미등록, 메타데이터 글자 수)
+- [`tools/mobile_qa_test.mjs`](../tools/mobile_qa_test.mjs) — Playwright 기반 모바일 가로형 6개 기기 프로파일(노치/다이나믹아일랜드/펀치홀/홈바) 자동 QA 검증 스크립트
 - [`docs/scripts/build-store-graphics.py`](./scripts/build-store-graphics.py) & [`docs/store-assets/provisional/`](./store-assets/provisional/README.md) — Google Play Feature Graphic(`1024×500`) 및 가로형 스크린샷(`1920×1080`, `2868×1320`) **임시본(최종 아트 교체 전)** 자동 생성·규격 검증 파이프라인
