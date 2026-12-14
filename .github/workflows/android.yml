@@ -6,8 +6,10 @@ name: Android · 빌드 / Play 내부 테스트
 #   변수 ANDROID_APPLICATION_ID          (없으면 android/app/build.gradle 기본값)
 on:
   workflow_dispatch:
+  # 반복 업로드를 줄인다: main 푸시와 수동 실행에서만 돈다.
+  # 작업 브랜치에서 빌드가 필요하면 커밋 메시지에 [android] (또는 [build]) 를 넣는다. PR 검사는 ci.yml 이 맡는다.
   push:
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', 'gpt/**', 'codex/**', 'antigravity/**']
     paths:
       - 'www/**'
       - 'android/**'
@@ -25,6 +27,7 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[android]') || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -1,0 +1,27 @@
+name: 버그
+description: 동작이 잘못됨
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 증상
+      description: 기대한 것과 실제로 일어난 것
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 재현 방법
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: 환경
+      placeholder: "웹 미리보기 / iOS 27 TestFlight 빌드 12 / Android 16 APK, 커밋 abc1234"
+  - type: textarea
+    id: extra
+    attributes:
+      label: 스크린샷 · 로그

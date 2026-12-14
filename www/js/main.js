@@ -14,6 +14,7 @@ import { inPhotoMode, exitPhoto } from './ui/photo.js';
 import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
+import { mountIntro } from './ui/intro.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -24,7 +25,7 @@ function fit() {
   const s = safeInsets();
   scale = Math.min(innerWidth / W, innerHeight / H);
   VIEW.w = innerWidth / scale; VIEW.h = innerHeight / scale;
-  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale;
+  VIEW.ox = (VIEW.w - W) / 2; VIEW.oy = (VIEW.h - H) / 2; VIEW.sb = s.b / scale; VIEW.sl = s.l / scale; VIEW.sr = s.r / scale;
   const st = stage.style;
   st.width = VIEW.w + 'px'; st.height = VIEW.h + 'px';
   st.transform = `scale(${scale})`;
@@ -44,14 +45,14 @@ canvas.addEventListener('pointerdown', (e) => {
   if (UI.closeLive()) return; // 열려 있는 말풍선은 바깥 탭으로 닫기만
   const r = canvas.getBoundingClientRect();
   handleTap(((e.clientX - r.left) / r.width) * VIEW.w - VIEW.ox, ((e.clientY - r.top) / r.height) * VIEW.h - VIEW.oy, {
-    upgrade: UI.openUpgrade, bakeMenu: UI.openBakeMenu, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
+    upgrade: UI.openUpgrade, rush: UI.openOvenRush, decor: UI.openDecor, unlock: UI.openUnlock, hire: UI.openHire, catRoom: UI.openCatRoom,
     staff: UI.openStaff, tower: UI.openTower, expand: UI.openExpand, play: UI.playBubble, flyer: UI.openFlyer,
   });
 });
 
 let last = 0, saveT = 0, nudgeT = 0;
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); // rAF 시각이 시작 시각보다 살짝 이를 수 있다
   last = now;
   if (!G.world.paused) { G.update(dt); updateProps3D(dt); }
   G.world.hintHidden = UI.isOpen();
@@ -102,12 +103,15 @@ async function boot() {
   UI.initHud();
   $('#loading').remove();
   const title = $('#title');
+  composeMyCat(S.cat.accessory || 'none');
+  const intro = mountIntro(title.querySelector('.title-art'), 'assets/img/keyart.jpg'); // 인트로 무대(2.5D, 모델이 있으면 3D)
   title.hidden = false;
   hideSplash();
   title.addEventListener('pointerdown', async () => {
     if (title.dataset.busy) return;
     title.dataset.busy = '1';
     if (!S.cat.name) S.cat.name = await UI.askName();
+    intro.then((s) => s.stop());
     title.remove();
     startGame();
   });

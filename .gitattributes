@@ -1,0 +1,24 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# 바이너리 에셋: 줄바꿈 변환 · 텍스트 병합 금지
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.glb binary
+*.gltf text
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.jar binary
+*.jks binary
+
+# 생성 파일: diff 를 접고, 충돌은 재생성으로 푼다 (AGENTS.md 3.2)
+package-lock.json -diff linguist-generated
+www/vendor/** linguist-vendored
