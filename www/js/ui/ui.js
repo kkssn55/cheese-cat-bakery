@@ -18,6 +18,7 @@ import { FLYER, VIEW } from '../game/layout.js';
 import { PRODUCTS } from '../data/products.js';
 import { ST, BADGE, W, H } from '../game/layout.js';
 import { img, composeMyCat } from '../game/art.js';
+import { livePuppet } from '../game/puppet.js';
 import * as G from '../game/world.js';
 import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
@@ -300,7 +301,7 @@ export function openHire(tab = 'staff') {
   if (tab === 'helpers') return openHelpers(tabs);
   panel('고양이 직원 모집', () => h('div', {}, tabs, h('div', { class: 'hire-list' }, STAFF.map((s) =>
     h('div', { class: 'hire-card' + (S.staff[s.id] ? ' owned' : '') },
-      h('img', { src: img[s.sprite].src }),
+      livePuppet(img[s.sprite + '_pup'], 130) || h('img', { src: img[s.sprite].src }), // 숨 쉬고 깜빡이는 직원
       h('b', {}, s.name), h('span', { class: 'role' }, s.role), h('p', {}, s.desc),
       S.staff[s.id] && h('p', { class: 'fx-line' }, R.staffEffect(S, s.id)),
       !S.staff[s.id]

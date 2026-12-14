@@ -136,6 +136,54 @@ try {
   assert.deepEqual(s.staff, { milk: true, calico: true, choco: true }); assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
   step('관리 업그레이드 · 메뉴 · 직원 고용/레벨업 · 캣타워');
 
+  // 얼굴 방향 · 깜빡임 · 표정: 걷는 쪽을 보고, 두 눈이 함께 깜빡이고(윙크는 가끔만), 직원 모집 카드도 살아 있다
+  const face = await p.evaluate(async () => {
+    const { img } = await import('./js/game/art.js'), P = await import('./js/game/puppet.js'), Rd = await import('./js/game/render.js'), Wd = await import('./js/game/world.js');
+    const bad = [], seen = [];
+    for (const [k, im] of Object.entries(img)) {
+      if (!im?.puppet) continue;
+      // 그림이 실제로 바라보는 쪽 = 두 눈 가운데가 몸통(불투명 픽셀) 무게중심보다 어느 쪽에 있나 (4px 안쪽이면 앞을 보는 좌우 대칭 그림)
+      const src = im.rig.src, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      const x = c.getContext('2d'); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
+      let sx = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { sx += ((i - 3) / 4) % c.width; n++; }
+      const diff = im.rig.eyeL.reduce((a, e) => a + e.x, 0) / im.rig.eyeL.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+      if (art && im.rig.face !== art) bad.push(`${k}: 그림은 ${art > 0 ? '오른쪽' : '왼쪽'}을 보는데 face=${im.rig.face}`);
+      for (const dir of [-1, 1]) if (art && Rd.actorScaleX({ dir }, im) * art !== dir) bad.push(`${k}: ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`);
+      if (im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (한쪽만 감기면 윙크처럼 보인다)`);
+      seen.push(k);
+    }
+    // 걷기: 왼쪽 · 오른쪽 · 대각선 네 방향 → a.dir = 가로로 가는 쪽
+    const moves = [[-200, 0], [200, 0], [-150, -60], [150, 60], [150, -60], [-150, 60]].map(([dx, dy]) => {
+      const a = { x: 500, y: 500, dir: dx > 0 ? -1 : 1, walkT: 0 }; Wd.moveTo(a, 500 + dx, 500 + dy, 80, 0.1); return a.dir === Math.sign(dx);
+    });
+    // 깜빡임 10분: 두 눈이 함께 감는 게 기본, 윙크(한쪽 눈)는 드물게
+    let ev = 0, wink = 0, prev = false;
+    for (let t = 0; t < 600; t += 1 / 60) { const b = P.blinkAt(t, 2.2, 2), on = b.c > 0.5; if (on && !prev) { ev++; if (b.eye >= 0) wink++; } prev = on; }
+    // 밀크 그림에 박힌 윙크(>) 를 고친 자리: 진한 선은 새로 그린 오른눈 동그라미 안에만 남는다
+    const fx = P.RIGS.milk.bakedWink, [bx, by, bw] = fx.erase, mc = document.createElement('canvas'); mc.width = img.milk.width; mc.height = img.milk.height;
+    const mx = mc.getContext('2d'); mx.drawImage(img.milk, 0, 0); const md = mx.getImageData(...fx.erase).data;
+    let stray = 0, inEye = 0;
+    for (let i = 0; i < md.length; i += 4) {
+      if (md[i + 3] < 128 || md[i] * 0.3 + md[i + 1] * 0.59 + md[i + 2] * 0.11 >= 150) continue;
+      const q = Math.hypot(bx + (i / 4) % bw - fx.to[0], by + Math.floor(i / 4 / bw) - fx.to[1]);
+      if (q <= fx.r) inEye++; else stray++;
+    }
+    // 기쁜 눈: 톡 하면 잠깐 웃는 눈(⌒)
+    const cat = __game.G.world.cat; Wd.tapActor(cat);
+    return { bad, seen: seen.length, moves, ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
+  });
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈'); assert.ok(face.seen >= 17, `퍼펫 ${face.seen}개`);
+  assert.deepEqual(face.moves, [true, true, true, true, true, true], '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽');
+  assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
+  assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
+  assert.equal(face.joy, face.JOY, '톡 하면 기쁜 눈');
+  await p.evaluate(() => __game.UI.openHire('staff')); await p.waitForTimeout(150);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 3, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫');
+  await p.evaluate(() => __game.UI.openHire('helpers')); await p.waitForTimeout(150);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.shop-card canvas.pup').length), 5, '알바생 카드도 퍼펫');
+  await tap('.x');
+  step(`얼굴 방향 · 깜빡임: 퍼펫 ${face.seen}종 걷는 쪽을 봄(왼쪽 · 오른쪽 · 대각선) · 두 눈 깜빡임 ${face.ev}번 중 윙크 ${face.wink}번 · 밀크 박힌 윙크 고침 · 모집 카드 퍼펫`);
+
   // 겹침 0: 손님끼리 · 손님과 고양이/직원/알바생이 한 프레임도 겹치지 않는다 (2분 빨리 돌리기)
   const overlap = await p.evaluate(async () => {
     const g = __game, w = g.G.world, { img } = await import('./js/game/art.js');
@@ -167,7 +215,7 @@ try {
       talk++;
       const ws = [...w.customers.map((c) => wide(c, 138)), wide(w.cat, 170), ...Object.values(w.staff).map((a) => wide(a, 150)), ...Object.values(w.helpers).map((a) => wide(a, 138))].filter(Boolean);
       if (ws.some((p, a) => ws.some((q, b) => b > a && B.rectsHit(p, q)))) wideHit++;
-      if (i % 3) continue; // 실제 그리기는 세 프레임마다
+      if (i % 3 && !(w.cat.gift > 0 || w.flyer > 0)) continue; // 실제 그리기는 세 프레임마다 — 선물 · 전단지 말풍선이 떠 있는 동안은 매 프레임 (말하는 손님 수가 운에 따라 적어도 50프레임 넘게 본다)
       Rd.render(ctx, 1);
       const sh = Rd.shownBubbles, fx = Rd.bubbleBlockers; drawn++;
       if (fx.length) blocked++;

@@ -227,7 +227,7 @@ i.dot[hidden] { display: none; }
 .shop-card p { margin: 2px 0 6px; font-size: 16px; color: #a47a60; min-height: 38px; }
 .shop-card .role { padding: 2px 12px; border-radius: 12px; background: #ffe9a8; font-size: 15px; }
 .shop-card.owned { background: #f3f9ec; }
-.shop-card.locked img { filter: grayscale(1) opacity(.45); }
+.shop-card.locked img, .shop-card.locked .pup { filter: grayscale(1) opacity(.45); }
 .shop-card .btn { min-height: 44px; padding: 6px 16px; font-size: 19px; margin-top: auto; }
 .shop-card .col { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 .shop-card .tag { margin-top: auto; padding: 8px 18px; font-size: 18px; }

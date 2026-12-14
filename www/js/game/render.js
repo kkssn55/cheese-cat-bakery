@@ -467,6 +467,11 @@ function drawBadges(x) {
 }
 
 // ───────── 캐릭터 ─────────
+// 좌우 뒤집기: 걷는 방향(a.dir, 1 = 오른쪽)에 원본 그림이 바라보는 쪽(rig.face)을 곱한다 → 얼굴이 늘 가는 쪽을 본다.
+// (치즈 · 초코 · 삼색이 그림은 왼쪽을, 밀크는 오른쪽을 본다. 예전엔 모두 오른쪽을 본다고 여겨 셋이 뒷걸음질하듯 보였다)
+export const actorScaleX = (a, im) => a.dir * (im?.rig?.face ?? 1);
+// 기쁜 눈(⌒): 톡 하거나 인사받으면 잠깐 웃는 눈이 된다 (a.joy 초, world.js JOY)
+const joyEyes = (a) => (a.joy > 0 ? Math.max(0, Math.min(1, (0.9 - a.joy) / 0.1, a.joy / 0.16)) : 0);
 function drawActor(x, im, a, hgt) {
   const wd = hgt * im.width / im.height;
   const ph = a.walkT * 9;
@@ -477,8 +482,9 @@ function drawActor(x, im, a, hgt) {
   x.fillStyle = 'rgba(150,100,74,0.16)';
   x.beginPath(); x.ellipse(a.x, a.y - 3, wd * 0.36, 9, 0, 0, 7); x.fill();
   x.save();
-  x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(a.dir * (1 - breathe), 1 + breathe);
-  if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: a.state === 'nap' ? 1 : 0, breathe: 0 });
+  x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(actorScaleX(a, im) * (1 - breathe), 1 + breathe);
+  const nap = a.state === 'nap', joy = nap ? 0 : joyEyes(a);
+  if (im.puppet) drawPuppet(x, im, -wd / 2, -hgt, wd, hgt, { t: world.time + (a.seed ??= Math.random() * 9), seed: a.seed, tail: a.moving ? 1.6 : 1, closed: nap ? 1 : joy, smile: joy > 0 ? 1 : 0, breathe: 0 });
   else x.drawImage(im, -wd / 2, -hgt, wd, hgt);
   x.restore();
   return a.y - hgt - bob - hop; // 머리 꼭대기 y

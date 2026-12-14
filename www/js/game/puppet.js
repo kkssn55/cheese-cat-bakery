@@ -3,11 +3,19 @@
 //  - 눈 깜빡임 / 눈 감기(쓰다듬을 때) · 꼬리 살랑
 // 좌표는 원본 그림 픽셀. 새 고양이 그림을 넣을 때는 RIGS 에 눈 · 꼬리 · 목 위치만 적으면 된다.
 export const RIGS = {
+  // face: 원본 그림이 바라보는 쪽(-1 왼쪽 · 1 오른쪽). 걷는 방향(a.dir)으로 얼굴이 향하게 뒤집을 때 쓴다 (render.js actorScaleX)
+  //  → 그림의 눈 가운데가 몸통(불투명 픽셀) 무게중심보다 어느 쪽에 있는지와 같아야 한다 (스모크 테스트가 그림에서 잰다)
+  // glint: 크레용 점눈 위에 작은 반짝임(하이라이트)을 얹어 멍해 보이지 않게 한다 (감으면 눈꺼풀 조각이 함께 덮는다)
   // ears: 귀 조각 [x, y, w, h, 피벗x, 피벗y, 방향(-1 왼쪽 / 1 오른쪽)]. 모자 · 리본에 가린 귀는 넣지 않는다
-  cheese: { eyes: [[101, 133, 9], [169, 146, 9]], neck: 172, ears: [[50, 52, 58, 58, 88, 108, -1]], tail: { x: 214, y: 232, w: 76, h: 88, px: 226, py: 276, under: 16 } }, // under: 꼬리 칸 위쪽에 걸친 스카프는 제자리에도 깔아 둔다
-  choco:  { eyes: [[92, 108, 9], [169, 107, 9]],  neck: 150, ears: [[50, 22, 52, 52, 80, 72, -1]], tail: { x: 256, y: 158, w: 64, h: 82, px: 264, py: 226 }, eyeShine: true },
-  milk:   { eyes: [[142, 107, 9]],                neck: 150, ears: [[88, 28, 52, 50, 115, 76, -1], [212, 30, 52, 50, 236, 78, 1]] },
-  calico: { eyes: [[112, 98, 9], [180, 97, 9]],   neck: 138, ears: [[52, 8, 66, 62, 95, 68, -1], [172, 6, 66, 62, 200, 66, 1]], tail: { x: 264, y: 182, w: 56, h: 72, px: 270, py: 240 } },
+  cheese: { face: -1, glint: true, eyes: [[101, 133, 9], [169, 146, 9]], neck: 172, ears: [[50, 52, 58, 58, 88, 108, -1]], tail: { x: 214, y: 232, w: 76, h: 88, px: 226, py: 276, under: 16 } }, // under: 꼬리 칸 위쪽에 걸친 스카프는 제자리에도 깔아 둔다
+  choco:  { face: -1, eyes: [[92, 108, 9], [169, 107, 9]],  neck: 150, ears: [[50, 22, 52, 52, 80, 72, -1]], tail: { x: 256, y: 158, w: 64, h: 82, px: 264, py: 226 }, eyeShine: true },
+  // 밀크 원본은 오른눈이 윙크(>)로 그려져 있다 → 불러올 때 털로 덮고 왼눈을 옮겨 그려 두 눈을 뜬 얼굴로 만든다(openBakedWink).
+  // 윙크는 이제 가끔만(WINK_P) 깜빡임 대신 나온다
+  milk:   { face: 1, glint: true, eyes: [[142, 107, 9], [216, 107, 9]], neck: 150, ears: [[88, 28, 52, 50, 115, 76, -1], [212, 30, 52, 50, 236, 78, 1]],
+    bakedWink: { erase: [203, 92, 27, 26], fur: [-34, -22], copy: [142, 108.5], to: [216, 107], r: 10 } },
+  calico: { face: -1, glint: true, eyes: [[112, 98, 9], [180, 97, 9]],   neck: 138, ears: [[52, 8, 66, 62, 95, 68, -1], [172, 6, 66, 62, 200, 66, 1]], tail: { x: 264, y: 182, w: 56, h: 72, px: 270, py: 240 } },
+  // 코드로 그린 동물 손님(art.js makeCritter, 140x160): 앞을 보는 좌우 대칭 그림. 눈 없는 밑그림(base)으로 눈꺼풀을 뜬다
+  critter: { face: 1, eyes: [[49, 92, 6], [91, 92, 6]], neck: 118 },
 };
 const STRIPS = 24;
 const LID_LW = 3.4; // 감은 눈 선 굵기(원본 px): 크레용 외곽선과 비슷하게
@@ -64,6 +72,34 @@ function eyeLayer(src, ex, ey, r, shine) {
   return { patch: sc, half, rd, ink: `rgb(${ink.join(',')})` };
 }
 
+// 그림에 박힌 윙크(>)를 털로 덮고 반대쪽 뜬 눈을 옮겨 그린다 → 두 눈을 다 뜬 얼굴(캔버스)
+//  erase: 윙크 선이 든 상자 [x, y, w, h] · fur: 덮을 털을 떠 올 곳(상자에서의 어긋남) · copy → to: 뜬 눈 가운데 · r: 옮길 반지름
+export function openBakedWink(im, { erase: [bx, by, bw, bh], fur: [fx, fy], copy: [sx, sy], to: [tx, ty], r }) {
+  const [c, x] = mk(im.width, im.height);
+  x.drawImage(im, 0, 0);
+  const W = c.width, H = c.height, src = x.getImageData(0, 0, W, H), d = src.data, out = x.getImageData(0, 0, W, H), o = out.data;
+  const at = (px, py) => (Math.max(0, Math.min(H - 1, Math.round(py))) * W + Math.max(0, Math.min(W - 1, Math.round(px)))) * 4;
+  const lum = (i) => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  const pink = (i) => d[i] - d[i + 2] > 40 && lum(i) > 150; // 볼터치는 남긴다
+  const ink = [];
+  for (let y = by; y < by + bh; y++) for (let xx = bx; xx < bx + bw; xx++) { const i = at(xx, y); if (d[i + 3] && lum(i) < 215 && !pink(i)) ink.push([xx, y]); }
+  const mix = (j, i, w) => { for (let k = 0; k < 4; k++) o[j + k] = Math.round(o[j + k] * (1 - w) + d[i + k] * w); };
+  for (let y = by - 3; y < by + bh + 3; y++) for (let xx = bx - 3; xx < bx + bw + 3; xx++) {
+    let q = 9;
+    for (const [ix, iy] of ink) q = Math.min(q, Math.hypot(xx - ix, y - iy));
+    let w = q <= 1.2 ? 1 : Math.max(0, 1 - (q - 1.2) / 1.8); // 선 둘레는 부드럽게 섞는다
+    if (w <= 0) continue;
+    if (pink(at(xx, y)) && q > 1) w *= 0.3;
+    mix(at(xx, y), at(xx + fx, y + fy), w);
+  }
+  for (let y = Math.floor(ty - r - 2); y <= ty + r + 2; y++) for (let xx = Math.floor(tx - r - 2); xx <= tx + r + 2; xx++) {
+    const w = Math.max(0, Math.min(1, (r - Math.hypot(xx - tx, y - ty)) / 2.5));
+    if (w > 0) mix(at(xx, y), at(xx - tx + sx, y - ty + sy), w);
+  }
+  x.putImageData(out, 0, 0);
+  return c;
+}
+
 /**
  * 그림(im)에 리그를 붙인다: 꼬리를 떼어 낸 몸 레이어, 꼬리 레이어, 눈 레이어. dy = 위쪽 여백(액세서리용)
  * opt.base = 액세서리를 얹기 전 그림(눈 둘레 털을 여기서 뜬다), opt.over = 액세서리만 그린 레이어(감은 눈 위에 다시 얹는다)
@@ -78,6 +114,7 @@ export function rigSprite(im, rig, dy = 0, opt = {}) {
   const tilt = eyes.length > 1 ? Math.atan2(eyes[1].y - eyes[0].y, eyes[1].x - eyes[0].x) : 0;
   // 검은 고양이처럼 털이 어두우면 눈이 묻힌다: 눈동자를 또렷하게 다시 그리고 반짝임을 넣는다
   if (rig.eyeShine) for (const e of eyes) drawShineEye(bx, e.x, e.y, e.r, 0);
+  if (rig.glint) for (const e of eyes) drawGlint(bx, e.x, e.y, e.rd);
   let tail = null;
   if (rig.tail) {
     const t = rig.tail, [tc, tx] = mk(t.w, t.h);
@@ -124,17 +161,33 @@ function drawShineEye(x, ex, ey, r, c) {
   }
 }
 
+// 점눈 반짝임: 왼쪽 위 큰 점 + 오른쪽 아래 작은 점 (빛은 늘 왼쪽 위에서). 크레용 결에 맞게 아주 살짝 흐리게
+function drawGlint(x, ex, ey, rd) {
+  x.save();
+  x.fillStyle = 'rgba(255,253,246,0.95)'; x.shadowColor = 'rgba(255,253,246,0.6)'; x.shadowBlur = 1.2;
+  x.beginPath(); x.arc(ex - rd * 0.34, ey - rd * 0.36, Math.max(1.6, rd * 0.32), 0, 7); x.fill();
+  x.beginPath(); x.arc(ex + rd * 0.32, ey + rd * 0.3, Math.max(0.8, rd * 0.14), 0, 7); x.fill();
+  x.restore();
+}
+
 const ease = (v) => v * v * (3 - 2 * v);
 // 귀 쫑긋: 5~7초에 한 번, 0.3초 동안 두 번 턴다
 function earTwitch(t, seed) {
   const T = 5.2 + (seed * 0.61) % 2, u = (t + seed * 2.7) % T;
   return u < 0.3 ? Math.sin((u / 0.3) * Math.PI * 2) * (1 - u / 0.3) : 0;
 }
-// 저절로 깜빡이는 눈: 빠르게 감고(0.07초) 잠깐 멈췄다가 천천히 뜬다. 세 번에 한 번은 두 번 연달아 깜빡인다.
-function autoBlink(t, seed) {
+// 저절로 깜빡이는 눈: 두 눈이 함께 빠르게 감고(0.07초) 잠깐 멈췄다가 천천히 뜬다. 세 번에 한 번은 두 번 연달아 깜빡인다.
+// 아주 가끔(WINK_P, 깜빡임 열다섯 번에 한 번쯤) 한쪽 눈만 웃는 눈(⌒)으로 찡긋 — 윙크. → { c: 감긴 정도, eye: 윙크하는 눈(-1 = 두 눈) }
+export const WINK_P = 0.065;
+const hash = (n, s) => { const v = Math.sin(n * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+export function blinkAt(t, seed = 0, eyes = 2) {
   const T = 3.3 + (seed * 0.37) % 1.3, tt = t + seed * 1.9, u = tt % T, n = Math.floor(tt / T);
+  if (eyes > 1 && n % 3 !== 2 && hash(n, seed) < WINK_P) { // 윙크는 조금 더 오래(0.5초) 머문다
+    const v = u < 0.09 ? u / 0.09 : u < 0.5 ? 1 : u < 0.68 ? 1 - (u - 0.5) / 0.18 : 0;
+    return { c: ease(v), eye: hash(n + 0.5, seed) < 0.5 ? 0 : 1 };
+  }
   const one = (v) => (v < 0 ? 0 : v < 0.07 ? v / 0.07 : v < 0.1 ? 1 : v < 0.24 ? 1 - (v - 0.1) / 0.14 : 0);
-  return ease(Math.max(one(u), n % 3 === 2 ? one(u - 0.3) : 0));
+  return { c: ease(Math.max(one(u), n % 3 === 2 ? one(u - 0.3) : 0)), eye: -1 };
 }
 
 /**
@@ -179,12 +232,16 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
     x.restore();
   }
 
-  // 눈: 깜빡임(저절로) 과 감은 눈(쓰다듬는 동안 · 낮잠) 중 더 감긴 쪽
-  const c = Math.max(Math.min(1, pose.closed || 0), pose.blink === false ? 0 : autoBlink(t, pose.seed || 0));
-  if (c > 0.02) {
-    const e = ease(c), a = Math.min(1, c / 0.16), smile = pose.smile ?? 0;
+  // 눈: 깜빡임(저절로, 두 눈 함께 · 가끔 윙크) 과 감은 눈(쓰다듬는 동안 · 낮잠 · 기쁠 때) 중 더 감긴 쪽. 눈마다 따로 정한다
+  const base = Math.min(1, pose.closed || 0);
+  const bl = pose.wink != null ? { c: 1, eye: pose.wink } : pose.blink === false ? { c: 0, eye: -1 } : blinkAt(t, pose.seed || 0, rig.eyeL.length);
+  const cs = rig.eyeL.map((_, i) => (bl.eye < 0 || bl.eye === i ? Math.max(base, bl.c) : base));
+  if (Math.max(...cs) > 0.02) {
     let top = STRIPS, bot = 0;
-    for (const eye of rig.eyeL) {
+    for (const [i, eye] of rig.eyeL.entries()) {
+      const c = cs[i];
+      if (c <= 0.02) continue;
+      const e = ease(c), a = Math.min(1, c / 0.16), smile = bl.eye === i && bl.c > base ? 0.85 : pose.smile ?? 0; // 윙크하는 눈은 웃는 눈(⌒)
       const strip = Math.min(STRIPS - 1, Math.floor(eye.y / sh));
       top = Math.min(top, Math.floor((eye.y - eye.half) / sh)); bot = Math.max(bot, Math.floor((eye.y + eye.half) / sh));
       const cx = dx + (eye.x + lean((strip + 0.5) * sh)) * k, cy = dy + eye.y * k; // 눈이 놓인 띠와 똑같이 밀어 어긋나지 않게
@@ -212,4 +269,22 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
     if (rig.over) strips(rig.over, Math.max(0, top), Math.min(STRIPS - 1, bot)); // 안경처럼 눈 위에 걸친 액세서리는 다시 얹는다
   }
   x.restore();
+}
+
+// 화면(패널) 속 살아 있는 고양이: 카드에 퍼펫을 그려 숨 쉬고 · 눈을 깜빡이고 · 가끔 윙크한다. 패널이 닫히면(캔버스가 문서에서 빠지면) 멈춘다
+export function livePuppet(im, cssH, cls = 'pup') {
+  if (!im?.puppet) return null;
+  // 그림은 예전 <img> 와 같은 크기(cssH)로 그리고, 숨쉬기 · 머리 흔들림이 잘리지 않게 캔버스만 둘레로 조금 넓힌다
+  const r = Math.min(2, globalThis.devicePixelRatio || 1), c = document.createElement('canvas'), cssW = cssH * im.width / im.height, m = 4;
+  c.className = cls; c.style.height = cssH + m + 'px'; c.style.width = Math.round(cssW + m * 2) + 'px'; c.style.margin = `${-m}px ${-m}px 0`;
+  c.width = Math.round((cssW + m * 2) * r); c.height = Math.round((cssH + m) * r);
+  const x = c.getContext('2d'), seed = Math.random() * 9, t0 = performance.now();
+  const frame = (now) => {
+    if (!c.isConnected && now - t0 > 1000) return;
+    x.clearRect(0, 0, c.width, c.height);
+    drawPuppet(x, im, m * r, m * r, cssW * r, cssH * r, { t: (now - t0) / 1000 + seed, seed, breathe: 1 });
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return c;
 }

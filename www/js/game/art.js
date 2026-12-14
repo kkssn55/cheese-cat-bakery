@@ -2,7 +2,7 @@
 import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
-import { RIGS, rigSprite } from './puppet.js';
+import { RIGS, rigSprite, openBakedWink } from './puppet.js';
 import { loadGuestArt } from './guest_art.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
@@ -28,8 +28,11 @@ export async function loadArt() {
     ...['cheese', 'choco', 'milk', 'calico'].map((n) => load(n, `assets/img/cats/${n}.png`)),
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
+  // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
+  img.milk = await canvasImage(openBakedWink(img.milk, RIGS.milk.bakedWink));
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
-  CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = makeCritter(c); });
+  // 동물 손님도 눈을 깜빡인다: 눈을 뺀 밑그림으로 눈꺼풀 조각을 뜬다
+  CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = rigSprite(makeCritter(c), RIGS.critter, 0, { base: makeCritter(c, false) }); });
   await loadGuestArt(img); // 손님 파츠 시트(27~70): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
   img.coin = makeCoin();
   img.gem = makeGem();
@@ -39,6 +42,11 @@ export async function loadArt() {
   // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
   for (const n of ['milk', 'choco', 'calico']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n]); }
   composeMyCat('none');
+}
+
+// 캔버스 → <img> (src 가 있어야 하는 화면: 포토카드 · 직원 카드)
+function canvasImage(c) {
+  return new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = c.toDataURL(); });
 }
 
 function silhouette(src) {
@@ -128,7 +136,7 @@ function makeCoin() {
 const ell = (x, cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); x.stroke(); };
 
 // 동글동글한 동물 손님 (140 x 160). 정식 아트가 나오면 이미지로 교체.
-function makeCritter({ id, body, accent }) {
+function makeCritter({ id, body, accent }, eyes = true) {
   const [c, x] = canvas(140, 160);
   x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE;
   // 귀 (몸통 뒤)
@@ -166,8 +174,12 @@ function makeCritter({ id, body, accent }) {
   // 얼굴
   x.fillStyle = '#f7a8a0'; x.strokeStyle = 'transparent';
   ell(x, 34, 106, 11, 7); ell(x, 106, 106, 11, 7);
-  x.fillStyle = '#6b4433';
-  ell(x, 49, 92, 5.5, 5.5); ell(x, 91, 92, 5.5, 5.5);
+  if (eyes) { // 점눈 + 반짝임(왼쪽 위 큰 점 · 오른쪽 아래 작은 점): 멍해 보이지 않게 (RIGS.critter.eyes 와 같은 자리)
+    x.fillStyle = '#6b4433';
+    ell(x, 49, 92, 5.5, 5.5); ell(x, 91, 92, 5.5, 5.5);
+    x.fillStyle = '#fffdf6';
+    for (const ex of [49, 91]) { ell(x, ex - 1.9, 90, 1.9, 1.9); ell(x, ex + 1.9, 94, 0.9, 0.9); }
+  }
   x.strokeStyle = LINE; x.lineWidth = 4;
   if (id === 'chick') {
     x.fillStyle = accent;

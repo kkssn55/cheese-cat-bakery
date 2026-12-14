@@ -374,7 +374,9 @@ function checkCards() {
 }
 
 // ───────── 손님 (분위기 연출) ─────────
-function moveTo(a, tx, ty, speed, dt) {
+export const JOY = 0.9; // 기쁜 눈(⌒) 시간: 톡 · 인사 · 일 마침 (render.js joyEyes)
+// 걸어가기: a.dir 은 가로로 움직이는 쪽(1 = 오른쪽). 대각선도 가로 성분으로 정한다 — 그림은 render.js actorScaleX 가 이쪽을 보게 뒤집는다
+export function moveTo(a, tx, ty, speed, dt) {
   const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
   if (d < 2) { a.x = tx; a.y = ty; a.moving = false; return true; }
   const step = Math.min(d, speed * dt);
@@ -478,7 +480,7 @@ function updateCustomer(c, dt) {
 
 /** 손님을 톡: 인사 (손님마다 한 번 하트 +1) */
 export function greetCustomer(c) {
-  c.hop = 0.3;
+  c.hop = 0.3; c.joy = JOY;
   fxHearts(c.x, c.y - 120, 1);
   if (!c.greeted) { c.greeted = true; say(c, pick(['안녕하세요!', '냥냥~', '또 올게요!']), 1.5); giveHeart(c); }
   sfx.tap();
@@ -491,6 +493,7 @@ function updateStaff(a, dt) {
   if (a.state === 'idle' && a.t <= 0) { a.state = 'walk'; a.tx = a.home[0] + rand(-24, 6); } // 손님 자리 쪽(오른쪽)으로는 거의 가지 않는다
   if (a.state === 'walk' && moveTo(a, a.tx, a.home[1], 60, dt)) {
     a.state = 'idle'; a.t = rand(2.5, 5); a.hop = 0.25;
+    if (Math.random() < 0.3) a.joy = JOY * 0.8; // 일을 마치면 가끔 뿌듯한 웃는 눈
     if (a.id === 'choco') world.pulse.oven = 0.15;
     if (a.id === 'milk') world.pulse.pantry = 0.15;
   }
@@ -534,7 +537,7 @@ function updateMyCat(a, dt) {
     if (moveTo(a, ST.tower.x - 100, 672, 95, dt)) {
       const p = perchPos();
       a.state = 'nap'; a.t = rand(14, 22); a.napT = 0;
-      a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = 1;
+      a.x = p.x; a.y = p.y; a.sortY = ST.tower.y + 1; a.hop = 0.3; a.dir = -1; // 캣타워(오른쪽 끝)에서는 가게 안쪽(왼쪽)을 본다
     }
   } else if (a.state === 'nap') {
     if ((a.napT += dt) >= 2) { a.napT = 0; addMood(1); } // 낮잠은 기분을 회복시킨다
@@ -617,6 +620,7 @@ export function update(dt) {
   updateMyCat(world.cat, dt);
   for (const a of [...world.customers, ...Object.values(world.staff), ...Object.values(world.helpers), world.cat]) {
     a.hop = Math.max(0, a.hop - dt);
+    if (a.joy > 0) a.joy = Math.max(0, a.joy - dt);
     if (a.bubbleT > 0 && (a.bubbleT -= dt) <= 0) a.bubble = null;
     if (!a.moving) a.walkT += dt * 0.4;
   }
@@ -653,7 +657,7 @@ export function applyOffline() {
 }
 
 export function tapActor(a) {
-  a.hop = 0.3;
+  a.hop = 0.3; a.joy = JOY;
   sfx.tap();
 }
 export { say };
