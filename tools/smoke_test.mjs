@@ -450,7 +450,8 @@ try {
   const got = await p.evaluate(async () => {
     const g0 = __game.S.gold;
     document.querySelector('#offline-double').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 0));
+    // 마이크로태스크만 기다린다: setTimeout(0) 은 매크로태스크라 그 사이 화면 프레임이 돌아 8초 틱(약 4코인)이 끼어들 수 있다(CI 에서 30392 = 30388 + 4 로 실패)
+    for (let i = 0; i < 8; i++) await Promise.resolve();
     return { d: __game.S.gold - g0, open: !!document.querySelector('#offline-double') };
   });
   await p.waitForTimeout(400);
