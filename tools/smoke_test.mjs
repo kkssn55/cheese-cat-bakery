@@ -153,9 +153,40 @@ try {
       seen.push(k);
     }
     // 걷기: 왼쪽 · 오른쪽 · 대각선 네 방향 → a.dir = 가로로 가는 쪽
-    const moves = [[-200, 0], [200, 0], [-150, -60], [150, 60], [150, -60], [-150, 60]].map(([dx, dy]) => {
+    const MOVES = [[-200, 0], [200, 0], [-150, -60], [150, 60], [150, -60], [-150, 60]];
+    const moves = MOVES.map(([dx, dy]) => {
       const a = { x: 500, y: 500, dir: dx > 0 ? -1 : 1, walkT: 0 }; Wd.moveTo(a, 500 + dx, 500 + dy, 80, 0.1); return a.dir === Math.sign(dx);
     });
+    // 실제로 그려서 확인: 걷는 캐릭터 전부(손님 · 비밀 고양이 · 직원 · 알바생 · 내 고양이)를 render.js 와 같은 뒤집기(actorScaleX)로 그렸을 때
+    // 두 눈(뜬 눈 − 감은 눈 픽셀 차이)의 가운데가 몸(불투명 픽셀) 무게중심보다 가는 쪽에 2px 이상 (키 150px). 앞만 보는 대칭 그림은 0 이라 걸린다
+    const gazeOf = (im, dir) => {
+      const H = 150, wd = (H * im.width) / im.height, cw = Math.ceil(wd) + 40, ch = H + 20;
+      const draw = (closed) => {
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d');
+        x.translate(cw / 2, H + 10); x.scale(Rd.actorScaleX({ dir }, im), 1);
+        P.drawPuppet(x, im, -wd / 2, -H, wd, H, { t: 0, blink: false, idle: 0, breathe: 0, closed, smile: 0 });
+        return x.getImageData(0, 0, cw, ch).data;
+      };
+      const o = draw(0), cl = draw(1); let bx = 0, bn = 0, ex = 0, en = 0;
+      for (let i = 0; i < o.length; i += 4) {
+        const px = (i / 4) % cw;
+        if (o[i + 3] > 128) { bx += px; bn++; }
+        if (Math.abs(o[i] - cl[i]) + Math.abs(o[i + 1] - cl[i + 1]) + Math.abs(o[i + 2] - cl[i + 2]) > 90) { ex += px; en++; }
+      }
+      return en > 20 ? ex / en - bx / bn : NaN;
+    };
+    const { CUSTOMERS } = await import('./js/data/customers.js');
+    const walkers = [...CUSTOMERS.map((c) => c.id), 'milk_pup', 'calico_pup', 'choco_pup', ...Object.keys(img).filter((k) => k.startsWith('h_')), 'mycat'].filter((k) => img[k]?.puppet);
+    const gaze = (window.__gaze = {}), look = [];
+    for (const k of walkers) {
+      for (const dir of [-1, 1]) gaze[k + (dir > 0 ? '+' : '-')] = gazeOf(img[k], dir);
+      for (const [dx, dy] of MOVES) { // 반대쪽을 보던 캐릭터가 이 방향으로 한 걸음 → 그린 얼굴이 가는 쪽을 본다
+        const a = { x: 500, y: 500, dir: -Math.sign(dx), walkT: 0 }; Wd.moveTo(a, 500 + dx, 500 + dy, 80, 0.1);
+        const g = gaze[k + (a.dir > 0 ? '+' : '-')];
+        if (a.dir !== Math.sign(dx) || !(Math.sign(g) === Math.sign(dx) && Math.abs(g) >= 2)) bad.push(`${k}: (${dx},${dy}) 로 걷는데 그린 눈이 ${Number.isNaN(g) ? '안 보임' : g.toFixed(1) + 'px'} 쪽`);
+      }
+      look.push(Math.min(Math.abs(gaze[k + '+']), Math.abs(gaze[k + '-'])));
+    }
     // 깜빡임 10분: 두 눈이 함께 감는 게 기본, 윙크(한쪽 눈)는 드물게
     let ev = 0, wink = 0, prev = false;
     for (let t = 0; t < 600; t += 1 / 60) { const b = P.blinkAt(t, 2.2, 2), on = b.c > 0.5; if (on && !prev) { ev++; if (b.eye >= 0) wink++; } prev = on; }
@@ -170,9 +201,10 @@ try {
     }
     // 기쁜 눈: 톡 하면 잠깐 웃는 눈(⌒)
     const cat = __game.G.world.cat; Wd.tapActor(cat);
-    return { bad, seen: seen.length, moves, ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
+    return { bad, seen: seen.length, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
   });
-  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈'); assert.ok(face.seen >= 17, `퍼펫 ${face.seen}개`);
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 17, `퍼펫 ${face.seen}개`);
+  assert.equal(face.walkers, face.kinds + 3 + 5 + 1, `걷는 캐릭터 전부를 그려 봤다: 손님 ${face.kinds} + 직원 3 + 알바생 5 + 내 고양이`);
   assert.deepEqual(face.moves, [true, true, true, true, true, true], '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽');
   assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
@@ -182,7 +214,7 @@ try {
   await p.evaluate(() => __game.UI.openHire('helpers')); await p.waitForTimeout(150);
   assert.equal(await p.evaluate(() => document.querySelectorAll('.shop-card canvas.pup').length), 5, '알바생 카드도 퍼펫');
   await tap('.x');
-  step(`얼굴 방향 · 깜빡임: 퍼펫 ${face.seen}종 걷는 쪽을 봄(왼쪽 · 오른쪽 · 대각선) · 두 눈 깜빡임 ${face.ev}번 중 윙크 ${face.wink}번 · 밀크 박힌 윙크 고침 · 모집 카드 퍼펫`);
+  step(`얼굴 방향 · 깜빡임: 걷는 캐릭터 ${face.walkers}종 × 6방향(← → ↖ ↗ ↙ ↘) 그린 눈이 가는 쪽(최소 ${face.look.toFixed(1)}px) · 두 눈 깜빡임 ${face.ev}번 중 윙크 ${face.wink}번 · 밀크 박힌 윙크 고침 · 모집 카드 퍼펫`);
 
   // 겹침 0: 손님끼리 · 손님과 고양이/직원/알바생이 한 프레임도 겹치지 않는다 (2분 빨리 돌리기)
   const overlap = await p.evaluate(async () => {
@@ -192,6 +224,8 @@ try {
     const box = (a, hgt, wd) => ({ l: a.x - wd / 2, r: a.x + wd / 2, t: a.y - hgt, b: a.y });
     const hit = (p, q) => p.l < q.r - 4 && q.l < p.r - 4 && p.t < q.b - 4 && q.t < p.b - 4;
     let worst = null, frames = 0, maxGuests = 0, maxHelpers = 0, badges = 0, talk = 0, bubbleHit = null, wideHit = 0, hidden = 0, drawn = 0, blocked = 0;
+    // 걷는 방향 = 바라보는 방향: 실제로 돌아다니는 동안 프레임마다, 가로로 움직인 캐릭터의 a.dir 과 그 그림이 그 dir 로 보는 쪽(얼굴 방향 단계의 __gaze)이 움직인 쪽과 같다
+    const lastX = new Map(), walk = { l: 0, r: 0, diag: 0, who: new Set() }; let badWalk = null;
     // 말풍선: 실제 그리기(render.js)에서 보인 말풍선끼리 한 프레임도 안 겹친다. 글꼴이 넓은 기기(글자마다 18px)라고 쳐도
     // world.js 가 미리 비켜 줘서 겹칠 뻔한 프레임이 드물어야 한다 (숨겨지는 말풍선이 적다)
     const B = await import('./js/game/bubbles.js'), Rd = await import('./js/game/render.js'), L = await import('./js/game/layout.js');
@@ -201,6 +235,15 @@ try {
     for (let i = 0; i < 4800; i++) {
       if (i === 1200) { w.cat.gift = 40; w.flyer = 30; } // 탭하는 말풍선(선물 · 전단지)이 떠 있는 동안에도 말 말풍선이 덮지 않는지 본다
       g.G.update(0.05); frames++;
+      for (const [a, k] of [...w.customers.map((c) => [c, c.kind]), ...Object.values(w.staff).map((s) => [s, s.id + '_pup']), ...Object.values(w.helpers).map((s) => [s, 'h_' + s.id]), [w.cat, 'mycat']]) {
+        const pv = lastX.get(a); lastX.set(a, [a.x, a.y]);
+        if (!pv || !a.moving) continue;
+        const dx = a.x - pv[0], dy = a.y - pv[1];
+        if (Math.abs(dx) < 0.3) continue; // 세로로만 오르내리면 보던 쪽 그대로
+        walk[dx > 0 ? 'r' : 'l']++; if (Math.abs(dy) > 0.3) walk.diag++; walk.who.add(k);
+        const gz = window.__gaze[k + (a.dir > 0 ? '+' : '-')];
+        if (a.dir !== Math.sign(dx) || Math.sign(gz) !== Math.sign(dx)) badWalk ||= { i, k, state: a.state, dx: +dx.toFixed(2), dy: +dy.toFixed(2), dir: a.dir, gz };
+      }
       maxHelpers = Math.max(maxHelpers, Object.keys(w.helpers).length); Object.keys(w.helpers).forEach((id) => seen.add(id));
       const cs = w.customers.map((c) => box(c, 138, bodyW(c.kind, 138)));
       maxGuests = Math.max(maxGuests, w.customers.length);
@@ -227,18 +270,22 @@ try {
     g.S.gold += 1e7; badges = Object.keys(g.S.stations).filter((st) => g.G.upgradeBadge() === st).length; g.S.gold -= 1e7;
     for (let i = 0; i < 6; i++) g.UI.toast('알림 ' + i);
     const toasts = document.querySelectorAll('#toasts .toast').length;
-    return { worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, wideHit, hidden, drawn, blocked, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
+    return { badWalk, walk: { ...walk, who: [...walk.who] }, worst, frames, maxGuests, maxHelpers, shifts: seen.size, badges, toasts, talk, bubbleHit, wideHit, hidden, drawn, blocked, visits: g.S.stats.visits, kinds: [...new Set(w.customers.map((c) => c.kind))] };
   });
   assert.ok(overlap.maxHelpers <= 2 && overlap.shifts >= 3, '알바생은 두 자리에서 교대: ' + JSON.stringify([overlap.maxHelpers, overlap.shifts]));
   assert.equal(overlap.badges, 1, '업그레이드 배지는 하나만');
   assert.ok(overlap.toasts <= 3, '토스트는 최근 3개만: ' + overlap.toasts);
   assert.equal(overlap.worst, null, '겹침: ' + JSON.stringify(overlap.worst));
+  assert.equal(overlap.badWalk, null, '돌아다니는 동안 걷는 쪽과 다른 쪽을 봄: ' + JSON.stringify(overlap.badWalk));
+  assert.ok(overlap.walk.l > 100 && overlap.walk.r > 100 && overlap.walk.diag > 50, '왼쪽 · 오른쪽 · 대각선 걸음을 실제로 봤다: ' + JSON.stringify(overlap.walk));
+  for (const k of ['mycat', 'milk_pup', 'calico_pup', 'choco_pup']) assert.ok(overlap.walk.who.includes(k), `${k} 가 걷는 모습을 봤다: ${overlap.walk.who}`);
   assert.equal(overlap.bubbleHit, null, '말풍선 겹침: ' + JSON.stringify(overlap.bubbleHit));
   assert.ok(overlap.blocked > 50, '선물 · 전단지 말풍선이 떠 있는 프레임을 실제로 그려 봤다: ' + overlap.blocked);
   assert.ok(overlap.talk > 100 && overlap.drawn > 30, '말풍선이 실제로 떴다: ' + JSON.stringify([overlap.talk, overlap.drawn]));
   // 넓은 글꼴로 쳐도 겹칠 뻔한 프레임 · 숨겨진 말풍선이 1% 이하 (중요한 말끼리 동시에 뜨는 드문 경우만 허용)
   assert.ok(overlap.wideHit <= overlap.talk * 0.01 && overlap.hidden <= overlap.drawn * 0.01, '넓은 글꼴 말풍선 비켜 주기: ' + JSON.stringify([overlap.wideHit, overlap.talk, overlap.hidden, overlap.drawn]));
   assert.ok(overlap.maxGuests >= 2, '손님이 여러 마리 와도');
+  step(`걷는 쪽 = 보는 쪽 (게임 4분 동안 ${overlap.walk.who.length}종 · 왼쪽 ${overlap.walk.l} · 오른쪽 ${overlap.walk.r} · 대각선 ${overlap.walk.diag}걸음, 어긋남 0)`);
   step(`손님 겹침 0 (${overlap.frames}프레임 = 게임 4분 · 최대 ${overlap.maxGuests}마리 동시 · 실제 스프라이트 폭) · 말풍선 겹침 0 (${overlap.talk}프레임 · 실제 그리기 ${overlap.drawn}번 · 넓은 글꼴 겹칠 뻔 ${overlap.wideHit} · 숨김 ${overlap.hidden} · 선물/전단지 말풍선과도 겹침 0 (${overlap.blocked}번)) · 알바생 교대 ${overlap.shifts}마리 · 배지 1개 · 토스트 ≤3`);
 
   // 내 고양이: 쓰다듬기(하트 사용) / 간식 / 꾸미기

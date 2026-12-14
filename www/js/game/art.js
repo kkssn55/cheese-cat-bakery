@@ -3,6 +3,7 @@ import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { RIGS, rigSprite, openBakedWink } from './puppet.js';
+const CRITTER_EYES = RIGS.critter.eyes; // 동물 손님 눈 자리(3/4 얼굴) — 퍼펫 눈꺼풀과 같은 곳
 import { loadGuestArt } from './guest_art.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
@@ -136,22 +137,26 @@ function makeCoin() {
 const ell = (x, cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); x.stroke(); };
 
 // 동글동글한 동물 손님 (140 x 160). 정식 아트가 나오면 이미지로 교체.
+// 동물 손님은 얼굴을 오른쪽으로 돌린 3/4 얼굴로 그린다(RIGS.critter.face = 1): 몸통 · 발 · 손은 그대로, 눈 · 볼 · 입 · 주둥이는 TURN 만큼,
+// 귀 · 머리 깃은 그 절반쯤 오른쪽으로. 먼 쪽(오른쪽) 눈 · 볼은 덜 옮기고 작게 그려 좁아 보이게.
+// 걸을 때 render.js actorScaleX 가 뒤집어 늘 가는 쪽을 본다 (예전엔 정면 대칭이라 어느 쪽으로 가도 앞만 봤다)
+export const CRITTER_TURN = 11;
 function makeCritter({ id, body, accent }, eyes = true) {
-  const [c, x] = canvas(140, 160);
+  const [c, x] = canvas(140, 160), T = CRITTER_TURN, mx = 70 + T, ex = T * 0.4; // mx: 돌린 얼굴의 가운데(입 · 주둥이), ex: 귀가 옮겨 가는 만큼
   x.lineWidth = 5; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE;
   // 귀 (몸통 뒤)
   x.fillStyle = body;
   if (id === 'bunny') {
-    ell(x, 48, 34, 13, 30, -0.15); ell(x, 92, 34, 13, 30, 0.15);
+    ell(x, 48 + ex, 34, 13, 30, -0.15); ell(x, 92 + ex, 34, 12, 30, 0.15); // 귀도 머리와 같이 조금 돌아간다 (먼 귀는 조금 좁게)
     x.fillStyle = accent; x.strokeStyle = 'transparent';
-    ell(x, 48, 36, 6, 19, -0.15); ell(x, 92, 36, 6, 19, 0.15);
+    ell(x, 48 + ex, 36, 6, 19, -0.15); ell(x, 92 + ex, 36, 5.5, 19, 0.15);
     x.strokeStyle = LINE;
   } else if (id === 'bear') {
-    ell(x, 34, 58, 16, 16); ell(x, 106, 58, 16, 16);
+    ell(x, 34 + ex, 58, 16, 16); ell(x, 106 + ex, 58, 15, 16);
   } else if (id === 'pig') {
     x.fillStyle = accent;
-    x.beginPath(); x.moveTo(26, 70); x.lineTo(30, 42); x.lineTo(54, 56); x.closePath(); x.fill(); x.stroke();
-    x.beginPath(); x.moveTo(114, 70); x.lineTo(110, 42); x.lineTo(86, 56); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(26 + ex, 70); x.lineTo(30 + ex, 42); x.lineTo(54 + ex, 56); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(114 + ex, 70); x.lineTo(110 + ex, 42); x.lineTo(88 + ex, 56); x.closePath(); x.fill(); x.stroke();
   }
   // 발
   x.fillStyle = id === 'chick' ? accent : body;
@@ -161,36 +166,37 @@ function makeCritter({ id, body, accent }, eyes = true) {
   ell(x, 70, 100, 56, 50);
   if (id === 'puppy') { // 늘어진 귀
     x.fillStyle = accent;
-    ell(x, 22, 92, 13, 26, 0.25); ell(x, 118, 92, 13, 26, -0.25);
+    ell(x, 22 + ex, 92, 13, 26, 0.25); ell(x, 118 + ex * 0.5, 92, 11, 26, -0.25); // 먼 귀는 머리 옆으로 조금만 보인다
   }
   if (id === 'chick') { // 머리 깃
-    x.beginPath(); x.moveTo(70, 50); x.quadraticCurveTo(58, 34, 66, 30); x.moveTo(70, 50); x.quadraticCurveTo(80, 32, 76, 28); x.stroke();
+    const hx = 70 + ex;
+    x.beginPath(); x.moveTo(hx, 50); x.quadraticCurveTo(hx - 12, 34, hx - 4, 30); x.moveTo(hx, 50); x.quadraticCurveTo(hx + 10, 32, hx + 6, 28); x.stroke();
   }
   if (id === 'bear') { // 주둥이
     x.fillStyle = accent; x.strokeStyle = 'transparent';
-    ell(x, 70, 104, 20, 15);
+    ell(x, mx, 104, 19, 15);
     x.strokeStyle = LINE;
   }
-  // 얼굴
+  // 얼굴 (돌린 쪽 = 오른쪽): 가까운 볼은 크게, 먼 볼은 작게
   x.fillStyle = '#f7a8a0'; x.strokeStyle = 'transparent';
-  ell(x, 34, 106, 11, 7); ell(x, 106, 106, 11, 7);
+  ell(x, 35 + T, 106, 11, 7); ell(x, 106 + T * 0.45, 106, 8, 6.5);
   if (eyes) { // 점눈 + 반짝임(왼쪽 위 큰 점 · 오른쪽 아래 작은 점): 멍해 보이지 않게 (RIGS.critter.eyes 와 같은 자리)
     x.fillStyle = '#6b4433';
-    ell(x, 49, 92, 5.5, 5.5); ell(x, 91, 92, 5.5, 5.5);
+    for (const [eyeX] of CRITTER_EYES) ell(x, eyeX, 92, 5.5, 5.5);
     x.fillStyle = '#fffdf6';
-    for (const ex of [49, 91]) { ell(x, ex - 1.9, 90, 1.9, 1.9); ell(x, ex + 1.9, 94, 0.9, 0.9); }
+    for (const [eyeX] of CRITTER_EYES) { ell(x, eyeX - 1.9, 90, 1.9, 1.9); ell(x, eyeX + 1.9, 94, 0.9, 0.9); }
   }
   x.strokeStyle = LINE; x.lineWidth = 4;
   if (id === 'chick') {
     x.fillStyle = accent;
-    x.beginPath(); x.moveTo(60, 98); x.lineTo(80, 98); x.lineTo(70, 110); x.closePath(); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(mx - 10, 98); x.lineTo(mx + 10, 98); x.lineTo(mx + 2, 110); x.closePath(); x.fill(); x.stroke();
   } else if (id === 'pig') {
-    x.fillStyle = accent; ell(x, 70, 104, 14, 10);
-    x.fillStyle = '#b86a75'; x.strokeStyle = 'transparent'; ell(x, 65, 104, 2.5, 3.5); ell(x, 75, 104, 2.5, 3.5);
+    x.fillStyle = accent; ell(x, mx, 104, 13, 10);
+    x.fillStyle = '#b86a75'; x.strokeStyle = 'transparent'; ell(x, mx - 5, 104, 2.5, 3.5); ell(x, mx + 5, 104, 2.3, 3.5);
     x.strokeStyle = LINE;
   } else {
-    x.beginPath(); x.arc(64, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
-    x.beginPath(); x.arc(76, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+    x.beginPath(); x.arc(mx - 6, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
+    x.beginPath(); x.arc(mx + 6, 100, 6, 0.1, Math.PI - 0.1); x.stroke();
   }
   // 손
   x.lineWidth = 5; x.fillStyle = id === 'chick' ? body : '#fffaf3';

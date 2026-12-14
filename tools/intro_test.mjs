@@ -82,6 +82,68 @@ try {
   }
   step('슬롯 없음 → 2.5D (667×375 · 932×430 · 1280×720, HUD 숨김 · 제목과 안 겹침 · 화면 안)');
 
+  // 1-1) 타이틀(2.5D) 치즈 귀 · 귀가 있는 퍼펫 전부: 귀는 머리에 붙어 살짝만 움직이고, 두 겹(원래 귀 + 움직이는 귀)으로 보이지 않고, 효과선(!)과 섞이지 않는다
+  {
+    const { p, errors } = await open('none');
+    await waitReason(p, /no-slot/);
+    const ear = await p.evaluate(async () => {
+      const A = await import('./js/game/art.js'), { img } = A, P = await import('./js/game/puppet.js');
+      // 쫑긋 세기: 늘 -1~1, 5~7초에 0.3초만. (예전엔 나머지 연산이 음수를 돌려줘 타이틀 첫 2.7초 동안 왼쪽 귀가 10배로 튀어 77° 넘게 꺾였다)
+      let maxTw = 0, on = 0, n = 0;
+      for (const seed of [-1, 0, 1, 2.5, 8.3]) for (let t = 0; t < 30; t += 0.01) { const v = Math.abs(P.earTwitch(t, seed)); maxTw = Math.max(maxTw, v); if (v > 0) on++; n++; }
+      const bad = [], rows = [];
+      for (const k of Object.keys(img).filter((q) => img[q]?.puppet && img[q].rig.earL?.length)) {
+        const im = img[k], r = im.rig, W = im.width, H = im.height;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+        x.drawImage(r.src, 0, 0); const src = x.getImageData(0, 0, W, H).data;
+        x.clearRect(0, 0, W, H); x.drawImage(im, 0, 0); const body = x.getImageData(0, 0, W, H).data; // 몸 레이어(귀 자리를 비운 것)
+        let tq = 0; for (let t = 0; t < 20; t += 0.01) if (r.earL.every((e) => P.earTwitch(t, e.side) === 0)) { tq = t; break; }
+        x.clearRect(0, 0, W, H); P.drawPuppet(x, im, 0, 0, W, H, { t: tq, idle: 0, blink: false, breathe: 0 }); const rest = x.getImageData(0, 0, W, H).data;
+        let left = 0, torn = 0, inFx = 0, area = 0, diff = 0, cells = 0;
+        for (const e of r.earL) {
+          const pc = e.img.getContext('2d').getImageData(0, 0, e.w, e.h).data, mh = e.m.length / e.w;
+          for (let y = 0; y < mh; y++) for (let xx = 0; xx < e.w; xx++) {
+            if (!e.m[y * e.w + xx]) continue;
+            const gx = e.x + xx, gy = e.y + y, g = (gy * W + gx) * 4, l = (y * e.w + xx) * 4; area++;
+            if (body[g + 3] > 0) left++; // 몸에 원래 귀가 남아 있으면 귀가 움직일 때 두 겹으로 보인다
+            if (Math.abs(pc[l + 3] - src[g + 3]) > 2 || (src[g + 3] > 0 && Math.abs(pc[l] - src[g]) + Math.abs(pc[l + 1] - src[g + 1]) + Math.abs(pc[l + 2] - src[g + 2]) > 6)) torn++; // 귀 조각 = 원본 귀
+            if ((r.fx || []).some(([fx, fy, fw, fh]) => gx >= fx && gx < fx + fw && gy - r.dy >= fy && gy - r.dy < fy + fh)) inFx++;
+          }
+          for (let gy = Math.max(0, e.by - 6); gy < Math.min(H, e.by + e.bh + 2); gy++) for (let gx = Math.max(0, e.bx - 6); gx < Math.min(W, e.bx + e.bw + 6); gx++) {
+            const g = (gy * W + gx) * 4; cells++;
+            if (Math.abs(rest[g + 3] - src[g + 3]) > 40 || (src[g + 3] > 128 && Math.abs(rest[g] - src[g]) + Math.abs(rest[g + 1] - src[g + 1]) + Math.abs(rest[g + 2] - src[g + 2]) > 90)) diff++;
+          }
+        }
+        if (left || torn || inFx || diff > cells * 0.005) bad.push({ k, left, torn, inFx, diff, cells });
+        rows.push([k, r.earL.length, area]);
+      }
+      // 귀에 걸친 액세서리(꽃 · 리본 …)는 귀 자리를 비워도 지워지지 않는다: 가만히 있으면 액세서리를 얹은 원본과 같다
+      const accBad = [];
+      for (const acc of ['flower', 'ribbon', 'star', 'beret', 'crown', 'glasses']) {
+        const im = A.composeMyCat(acc), r = im.rig, W = im.width, H = im.height, e = r.earL[0];
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+        x.drawImage(r.src, 0, 0); const src = x.getImageData(0, 0, W, H).data;
+        let tq = 0; for (let t = 0; t < 20; t += 0.01) if (P.earTwitch(t, e.side) === 0) { tq = t; break; }
+        x.clearRect(0, 0, W, H); P.drawPuppet(x, im, 0, 0, W, H, { t: tq, idle: 0, blink: false, breathe: 0 }); const rest = x.getImageData(0, 0, W, H).data;
+        let diff = 0, cells = 0;
+        for (let gy = e.by; gy < e.by + e.bh; gy++) for (let gx = e.bx; gx < e.bx + e.bw; gx++) {
+          const g = (gy * W + gx) * 4; cells++;
+          if (Math.abs(rest[g + 3] - src[g + 3]) > 40 || (src[g + 3] > 128 && Math.abs(rest[g] - src[g]) + Math.abs(rest[g + 1] - src[g + 1]) + Math.abs(rest[g + 2] - src[g + 2]) > 90)) diff++;
+        }
+        if (diff > cells * 0.005) accBad.push({ acc, diff, cells });
+      }
+      A.composeMyCat('none');
+      return { maxTw, duty: on / n, bad, rows, accBad };
+    });
+    assert.ok(ear.maxTw <= 1 && ear.maxTw > 0.5 && ear.duty < 0.07, `귀 쫑긋 세기 ${ear.maxTw.toFixed(2)} · 움직이는 시간 ${(ear.duty * 100).toFixed(1)}%`);
+    assert.deepEqual(ear.bad, [], '귀 자리 몸에 남은 픽셀 0 · 귀 조각 = 원본 귀 · 효과선 제외 · 가만히 있으면 원본과 같음');
+    assert.deepEqual(ear.accBad, [], '귀에 걸친 액세서리가 지워지지 않음');
+    assert.ok(ear.rows.some(([k]) => k === 'mycat') && ear.rows.length >= 10, '귀가 있는 퍼펫: ' + ear.rows.map(([k]) => k).join(','));
+    assert.deepEqual(errors, []);
+    await p.close();
+    step(`타이틀 치즈 귀 · 귀 퍼펫 ${ear.rows.length}종: 쫑긋 최대 ${ear.maxTw.toFixed(2)}(≤1) · 몸에 남은 원래 귀 0px(두 겹 없음) · 귀 조각 = 원본 · 효과선 제외 · 정지 = 원본 · 귀에 걸친 액세서리 6종 그대로`);
+  }
+
   // 2) 모델이 있으면 2.5D 가 먼저 뜨고 → 3D 로 넘어간다. 타이틀을 닫으면 3D 도 멈춘다. 게임 경제와는 무관
   {
     const { p, errors } = await open({ delay: 600, then: 'ok' });

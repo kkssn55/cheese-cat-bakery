@@ -6,16 +6,22 @@ export const RIGS = {
   // face: 원본 그림이 바라보는 쪽(-1 왼쪽 · 1 오른쪽). 걷는 방향(a.dir)으로 얼굴이 향하게 뒤집을 때 쓴다 (render.js actorScaleX)
   //  → 그림의 눈 가운데가 몸통(불투명 픽셀) 무게중심보다 어느 쪽에 있는지와 같아야 한다 (스모크 테스트가 그림에서 잰다)
   // glint: 크레용 점눈 위에 작은 반짝임(하이라이트)을 얹어 멍해 보이지 않게 한다 (감으면 눈꺼풀 조각이 함께 덮는다)
-  // ears: 귀 조각 [x, y, w, h, 피벗x, 피벗y, 방향(-1 왼쪽 / 1 오른쪽)]. 모자 · 리본에 가린 귀는 넣지 않는다
-  cheese: { face: -1, glint: true, eyes: [[101, 133, 9], [169, 146, 9]], neck: 172, ears: [[50, 52, 58, 58, 88, 108, -1]], tail: { x: 214, y: 232, w: 76, h: 88, px: 226, py: 276, under: 16 } }, // under: 꼬리 칸 위쪽에 걸친 스카프는 제자리에도 깔아 둔다
+  // ears: 귀 조각 [x, y, w, h, 피벗x, 피벗y, 방향(-1 왼쪽 / 1 오른쪽), 윤곽?]. 모자 · 리본에 가린 귀는 넣지 않는다
+  //  윤곽(원본 px 좌표 [x0,y0, x1,y1, …]) 이 있으면 그 다각형이 귀, 없으면 칸에 꼭 맞는 타원 중 피벗 위쪽이 귀 (earLayer)
+  //  윤곽은 바깥(배경) 쪽으로 넉넉히: 귀의 흰 테두리가 몸에 한 줄이라도 남으면 귀가 움직일 때 그 줄이 잔상(두 번째 윤곽)으로 보인다
+  // fx: 그림에 같이 그려진 효과선(!) 칸 [x, y, w, h]. 귀 마스크에서 빼서 귀와 함께 움직이지 않게 한다 (귀 파츠와 효과선이 겹쳐 두 겹으로 보이지 않게)
+  // 치즈 귀: 오른쪽 귀는 모자 아래라 왼쪽 귀만. 옆의 노란 효과선 · 모자 챙은 넣지 않는다. 아래 변(119,92 → 43,112)이 머리와 만나는 귀뿌리
+  cheese: { face: -1, glint: true, eyes: [[101, 133, 9], [169, 146, 9]], neck: 172, fx: [[0, 38, 53, 42], [0, 70, 41, 42]],
+    ears: [[43, 45, 78, 68, 82, 102, -1, [43, 112, 45, 104, 48, 96, 50, 88, 54, 80, 58, 71, 64, 62, 72, 53, 81, 47, 90, 45, 97, 50, 103, 58, 109, 64, 114, 69, 118, 76, 120, 84, 119, 92]]], tail: { x: 214, y: 232, w: 76, h: 88, px: 226, py: 276, under: 16 } }, // under: 꼬리 칸 위쪽에 걸친 스카프는 제자리에도 깔아 둔다
   choco:  { face: -1, eyes: [[92, 108, 9], [169, 107, 9]],  neck: 150, ears: [[50, 22, 52, 52, 80, 72, -1]], tail: { x: 256, y: 158, w: 64, h: 82, px: 264, py: 226 }, eyeShine: true },
   // 밀크 원본은 오른눈이 윙크(>)로 그려져 있다 → 불러올 때 털로 덮고 왼눈을 옮겨 그려 두 눈을 뜬 얼굴로 만든다(openBakedWink).
   // 윙크는 이제 가끔만(WINK_P) 깜빡임 대신 나온다
-  milk:   { face: 1, glint: true, eyes: [[142, 107, 9], [216, 107, 9]], neck: 150, ears: [[88, 28, 52, 50, 115, 76, -1], [212, 30, 52, 50, 236, 78, 1]],
+  milk:   { face: 1, glint: true, eyes: [[142, 107, 9], [216, 107, 9]], neck: 150, fx: [[272, 40, 45, 60]], ears: [[88, 28, 52, 50, 115, 76, -1], [212, 30, 52, 50, 236, 78, 1]],
     bakedWink: { erase: [203, 92, 27, 26], fur: [-34, -22], copy: [142, 108.5], to: [216, 107], r: 10 } },
   calico: { face: -1, glint: true, eyes: [[112, 98, 9], [180, 97, 9]],   neck: 138, ears: [[52, 8, 66, 62, 95, 68, -1], [172, 6, 66, 62, 200, 66, 1]], tail: { x: 264, y: 182, w: 56, h: 72, px: 270, py: 240 } },
-  // 코드로 그린 동물 손님(art.js makeCritter, 140x160): 앞을 보는 좌우 대칭 그림. 눈 없는 밑그림(base)으로 눈꺼풀을 뜬다
-  critter: { face: 1, eyes: [[49, 92, 6], [91, 92, 6]], neck: 118 },
+  // 코드로 그린 동물 손님(art.js makeCritter, 140x160): 얼굴을 오른쪽으로 돌린 3/4 그림(CRITTER_TURN 11px — 가까운 눈 49→60, 먼 눈 91→99).
+  // 예전 정면 대칭 그림은 어느 쪽으로 걸어도 앞만 봤다. 눈 없는 밑그림(base)으로 눈꺼풀을 뜬다. 눈 자리는 그림(art.js)도 여기 값을 쓴다
+  critter: { face: 1, eyes: [[60, 92, 6], [99, 92, 5.5]], neck: 118 },
 };
 const STRIPS = 24;
 const LID_LW = 3.4; // 감은 눈 선 굵기(원본 px): 크레용 외곽선과 비슷하게
@@ -100,6 +106,97 @@ export function openBakedWink(im, { erase: [bx, by, bw, bh], fur: [fx, fy], copy
   return c;
 }
 
+// 귀 레이어. 예전엔 몸에 낸 구멍(흐린 타원)이 귀 조각보다 작아, 원래 귀의 윤곽이 몸에 남은 채 그 위에서 돌아가는 귀가 겹쳐
+// 귀가 두 겹(이중 윤곽)으로 보였다. 이제는
+//  - 마스크: 귀 윤곽(다각형) 또는 타원 ∩ 피벗 위쪽. 0/1 로 딱 떨어지게 → 귀 조각 = 몸 구멍 (가만히 있으면 원본과 똑같다)
+//  - 귀 조각: 마스크 + 그 아래 귀뿌리 줄(EAR_ROOT). 몸 아래에 그리므로 뿌리는 머리에 가려지고, 귀가 돌아도 머리와 떨어져 보이지 않는다
+//  - 밑판(back): 비운 자리를 둘레 픽셀로 바깥부터 채운 '귀 없는 머리'. 귀가 비켜난 틈에는 배경 · 흰 테두리 · 털이 그대로 이어진다
+//  그리는 순서: 밑판 → 귀 → 몸 (drawPuppet)
+const EAR_ROOT = 0.3; // 귀뿌리 줄: 귀 높이의 30%
+const EAR_STRIP = 2;  // 귀를 휠 때 가로 띠 높이(원본 px)
+const EAR_GROW = 0.4; // 타원 마스크를 바깥 · 위로 넓히는 비율 (칸 크기 기준)
+const EAR_OUT = 8;    // …단 칸 밖으로는 이만큼(px)까지만 (귀의 흰 테두리 폭 정도)
+function earLayer(src, bx, e) {
+  const W = src.width, H = src.height, d = src.data;
+  const [, mx] = mk(W, H);
+  mx.beginPath();
+  if (e.poly) { mx.moveTo(e.poly[0], e.poly[1]); for (let i = 2; i < e.poly.length; i += 2) mx.lineTo(e.poly[i], e.poly[i + 1]); mx.closePath(); }
+  // 타원: 바깥(배경) 쪽 · 위로만 넓힌다(EAR_GROW) → 귀의 외곽선 · 흰 테두리를 자르지 않고 통째로 담는다. 안쪽(머리 가운데 · 모자 · 리본) 쪽은 칸 안에
+  else mx.ellipse(e.ex + e.ew * (0.5 + EAR_GROW * 0.5 * e.side), e.ey + e.eh * (0.5 - EAR_GROW * 0.5), e.ew * (0.5 + EAR_GROW / 2), e.eh * (0.5 + EAR_GROW / 2), 0, 0, 7);
+  mx.fill();
+  if (!e.poly) { // 피벗(귀뿌리) 아래는 머리. 칸 밖으로는 바깥 · 위로 EAR_OUT px 까지만: 옆의 효과선(밀크 오른쪽의 파란 선 등)은 귀에 넣지 않는다
+    mx.clearRect(0, e.py, W, H); mx.clearRect(0, 0, W, Math.max(0, e.ey - EAR_OUT));
+    mx.clearRect(0, 0, Math.max(0, e.ex - (e.side < 0 ? EAR_OUT : 0)), H); mx.clearRect(e.ex + e.ew + (e.side > 0 ? EAR_OUT : 0), 0, W, H);
+  }
+  for (const [fx, fy, fw, fh] of e.fx || []) mx.clearRect(fx, fy, fw, fh); // 효과선은 귀가 아니다
+  const md = mx.getImageData(0, 0, W, H).data, M = new Uint8Array(W * H);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let i = 0; i < W * H; i++) {
+    if (md[i * 4 + 3] < 128) continue;
+    M[i] = 1; const x = i % W, y = (i / W) | 0;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  if (x1 < 0) return null;
+  const copy = (out, s, t) => { for (let c = 0; c < 4; c++) out[t * 4 + c] = d[s * 4 + c]; };
+  // 귀 조각 (+ 열마다 마스크 바로 아래 귀뿌리 줄)
+  const root = Math.round(e.eh * EAR_ROOT), w = x1 - x0 + 1, h = y1 - y0 + 1 + root;
+  const [pc, pcx] = mk(w, h), pd = pcx.createImageData(w, h);
+  for (let x = x0; x <= x1; x++) {
+    let bot = -1;
+    for (let y = y0; y <= y1; y++) if (M[y * W + x]) { bot = y; copy(pd.data, y * W + x, (y - y0) * w + x - x0); }
+    if (bot >= 0) for (let y = bot + 1; y <= Math.min(H - 1, bot + root); y++) if (!M[y * W + x]) copy(pd.data, y * W + x, (y - y0) * w + x - x0);
+  }
+  pcx.putImageData(pd, 0, 0);
+  // 몸에서 귀 자리를 비운다
+  const hh = y1 - y0 + 1, bd = bx.getImageData(x0, y0, w, hh), m = new Uint8Array(w * hh);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (M[y * W + x]) { bd.data[((y - y0) * w + x - x0) * 4 + 3] = 0; m[(y - y0) * w + x - x0] = 1; }
+  bx.putImageData(bd, x0, y0);
+  // 밑판: 둘레 PAD 칸을 더 보고, 아는 이웃 픽셀의 평균(투명도 곱)으로 한 겹씩 안쪽으로 채운다.
+  // 마스크 밖 PAD 칸(원본 그대로)까지 밑판에 넣어 둔다: 그림을 키우고 줄일 때 몸 · 귀 경계가 반투명해져 생기는 가는 이음선을 밑에서 메운다
+  const PAD = 2, gx = Math.max(0, x0 - PAD), gy = Math.max(0, y0 - PAD), gw = Math.min(W - 1, x1 + PAD) - gx + 1, gh = Math.min(H - 1, y1 + PAD) - gy + 1;
+  const F = new Float32Array(gw * gh * 4), known = new Uint8Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const gi = (y + gy) * W + x + gx, li = y * gw + x;
+    if (M[gi]) continue;
+    const a = d[gi * 4 + 3] / 255; known[li] = 1;
+    F[li * 4] = d[gi * 4] * a; F[li * 4 + 1] = d[gi * 4 + 1] * a; F[li * 4 + 2] = d[gi * 4 + 2] * a; F[li * 4 + 3] = a;
+  }
+  for (let add = [null]; add.length;) {
+    add = [];
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const li = y * gw + x;
+      if (known[li]) continue;
+      const v = [0, 0, 0, 0]; let n = 0;
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const xx = x + ox, yy = y + oy, q = yy * gw + xx;
+        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh || !known[q]) continue;
+        for (let c = 0; c < 4; c++) v[c] += F[q * 4 + c];
+        n++;
+      }
+      if (n) add.push([li, v.map((u) => u / n)]);
+    }
+    for (const [li, v] of add) { known[li] = 1; F.set(v, li * 4); }
+  }
+  const near = (x, y) => { // 마스크에서 PAD 칸 안
+    for (let oy = -PAD; oy <= PAD; oy++) for (let ox = -PAD; ox <= PAD; ox++) {
+      const xx = x + gx + ox, yy = y + gy + oy;
+      if (xx >= 0 && yy >= 0 && xx < W && yy < H && M[yy * W + xx]) return true;
+    }
+    return false;
+  };
+  const [kc, kcx] = mk(gw, gh), kd = kcx.createImageData(gw, gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const li = y * gw + x, a = F[li * 4 + 3];
+    if (a <= 0 || !near(x, y)) continue;
+    if (!M[(y + gy) * W + x + gx] && a < 0.98) continue; // 마스크 밖은 불투명한 곳만: 반투명 가장자리를 몸과 두 번 그리면 진해진다
+    if (M[(y + gy) * W + x + gx] && d[((y + gy) * W + x + gx) * 4 + 3] < 250) continue; // 귀의 반투명 가장자리 밑은 비워 둔다: 가만히 있을 때 원본과 똑같게
+    for (let c = 0; c < 3; c++) kd.data[li * 4 + c] = F[li * 4 + c] / a;
+    kd.data[li * 4 + 3] = a * 255;
+  }
+  kcx.putImageData(kd, 0, 0);
+  return { img: pc, x: x0, y: y0, w, h, m, back: kc, bx: gx, by: gy, bw: gw, bh: gh, px: e.px, py: e.py, side: e.side }; // m: 귀 자리(조각 왼쪽 위 기준, w × 마스크 높이)
+}
+
 /**
  * 그림(im)에 리그를 붙인다: 꼬리를 떼어 낸 몸 레이어, 꼬리 레이어, 눈 레이어. dy = 위쪽 여백(액세서리용)
  * opt.base = 액세서리를 얹기 전 그림(눈 둘레 털을 여기서 뜬다), opt.over = 액세서리만 그린 레이어(감은 눈 위에 다시 얹는다)
@@ -127,23 +224,17 @@ export function rigSprite(im, rig, dy = 0, opt = {}) {
     bx.fillStyle = g; bx.fillRect(t.x, t.y + dy, t.w, t.h);
     bx.restore();
   }
-  // 귀: 조각으로 떼어 내고, 몸에서는 지우되 머리에 붙는 아래쪽은 남겨 이음매가 보이지 않게 한다
-  const earL = (rig.ears || []).map(([ex, ey, ew, eh, px, py, side]) => {
-    const [ec, ecx] = mk(ew, eh);
-    ecx.drawImage(body, ex, ey + dy, ew, eh, 0, 0, ew, eh);
-    // 귀 조각과 몸의 구멍을 같은 타원(가장자리는 흐리게)으로 뜬다: 귀가 돌아가도 네모난 이음매가 보이지 않는다
-    const oval = (c, cx, cy, op, inner, outer) => {
-      c.save(); c.globalCompositeOperation = op;
-      c.translate(cx, cy); c.scale(ew / 2, eh / 2);
-      const g = c.createRadialGradient(0, 0, inner, 0, 0, outer);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = g; c.fillRect(-1, -1, 2, 2);
-      c.restore();
-    };
-    oval(ecx, ew / 2, eh / 2, 'destination-in', 0.82, 1);   // 조각: 가운데는 꽉 차고 가장자리만 흐리게
-    oval(bx, ex + ew / 2, ey + dy + eh / 2, 'destination-out', 0.3, 0.7); // 구멍: 조각보다 작게 → 겹치는 곳이 비지 않는다
-    return { img: ec, x: ex, y: ey + dy, w: ew, h: eh, px, py: py + dy, side };
-  });
+  // 귀: 귀 모양 그대로(딱 떨어지는 경계) 떼어 내고 몸에서는 그 자리를 비운다 → earLayer. 액세서리는 귀에 붙이지 않는다(over 가 맨 위에 다시 얹는다)
+  const earL = (rig.ears || []).map(([ex, ey, ew, eh, px, py, side, poly]) =>
+    earLayer(src, bx, { ex, ey: ey + dy, ew, eh, px, py: py + dy, side, poly: poly && poly.map((v, i) => (i % 2 ? v + dy : v)), fx: (rig.fx || []).map(([fx, fy, fw, fh]) => [fx, fy + dy, fw, fh]) })).filter(Boolean);
+  // 귀에 걸친 액세서리(꽃 · 리본)는 귀 자리를 비울 때 같이 지워졌다 → 그 자리에 액세서리만 다시 그려 둔다: 액세서리는 머리에 꽂힌 채 있고 귀만 그 밑에서 움직인다
+  if (opt.over) for (const e of earL) {
+    const mh = e.m.length / e.w, [mc, mcx] = mk(e.w, mh), md = mcx.createImageData(e.w, mh);
+    e.m.forEach((v, i) => { md.data[i * 4 + 3] = v ? 255 : 0; });
+    mcx.putImageData(md, 0, 0); mcx.globalCompositeOperation = 'source-in';
+    mcx.drawImage(opt.over, e.x, e.y, e.w, mh, 0, 0, e.w, mh);
+    bx.drawImage(mc, e.x, e.y);
+  }
   body.rig = { ...rig, dy, earL, tailImg: tail, eyeL: eyes, tilt, over: opt.over || null, src: im };
   body.puppet = true;
   return body;
@@ -172,8 +263,11 @@ function drawGlint(x, ex, ey, rd) {
 
 const ease = (v) => v * v * (3 - 2 * v);
 // 귀 쫑긋: 5~7초에 한 번, 0.3초 동안 두 번 턴다
-function earTwitch(t, seed) {
-  const T = 5.2 + (seed * 0.61) % 2, u = (t + seed * 2.7) % T;
+// 귀 쫑긋: 5~7초에 한 번 0.3초 동안 털고 멈춘다 (-1 ~ 1). 나머지(%)는 음수에서 음수가 나와 — 타이틀처럼 t 가 작고 seed 가 음수(왼쪽 귀 = -1)면
+// u 가 음수로 '쫑긋 중'으로 잡히고 (1 - u/0.3) 이 10 까지 커져 귀가 77° 넘게 꺾였다 → 0 이상으로 감아 쓴다
+const wrap = (v, m) => ((v % m) + m) % m;
+export function earTwitch(t, seed) {
+  const T = 5.2 + wrap(seed * 0.61, 2), u = wrap(t + seed * 2.7, T);
   return u < 0.3 ? Math.sin((u / 0.3) * Math.PI * 2) * (1 - u / 0.3) : 0;
 }
 // 저절로 깜빡이는 눈: 두 눈이 함께 빠르게 감고(0.07초) 잠깐 멈췄다가 천천히 뜬다. 세 번에 한 번은 두 번 연달아 깜빡인다.
@@ -222,15 +316,24 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
       x.drawImage(src, 0, sy, im.width, hh, dx + off, dy + sy * k, w, hh * k);
     }
   };
-  strips(im);
-  // 귀: 가끔 쫑긋(짧게 털기), 쓰다듬으면(pose.ears) 옆으로 눕는다. 머리와 같이 기울어진다
+  // 귀: 가끔 쫑긋(짧게 털기), 쓰다듬으면(pose.ears) 옆으로 눕는다. 몸 아래에 그린다(밑판 → 귀 → 몸): 몸에 비워 둔 귀 자리로만 보이고
+  // 뿌리는 머리에 가려진다. 통째로 돌리지 않고 Live2D 처럼 휜다: 뿌리(피벗 높이)는 제자리, 위로 갈수록 더 옆으로(끝이 a 라디안만큼 기운 거리).
+  // 머리가 기울면 귀도 몸 띠와 같은 기울기(피벗 → 귀 끝 lean 차이만큼 비스듬히)로 따라간다
   for (const e of rig.earL || []) {
     const tw = earTwitch(t, (pose.seed || 0) + e.side), a = e.side * (tw * 0.16 + (pose.ears || 0) * 0.3);
+    const sk = (lean(e.y) - lean(e.py)) / (e.y - e.py || 1), len = e.py - e.y, n = Math.ceil(e.h / EAR_STRIP);
     x.save();
-    x.translate(dx + (e.px + lean(e.py)) * k, dy + e.py * k); x.rotate(a);
-    x.drawImage(e.img, (e.x - e.px) * k, (e.y - e.py) * k, e.w * k, e.h * k);
+    x.translate(dx + (e.px + lean(e.py)) * k, dy + e.py * k); x.transform(1, 0, sk, 1, 0, 0);
+    x.drawImage(e.back, (e.bx - e.px) * k, (e.by - e.py) * k, e.bw * k, e.bh * k);
+    if (Math.abs(a * len) < 0.05) x.drawImage(e.img, (e.x - e.px) * k, (e.y - e.py) * k, e.w * k, e.h * k); // 가만히: 한 장으로(원본과 똑같이)
+    else for (let i = 0; i < n; i++) {
+      const sy = i * EAR_STRIP, hs = Math.min(EAR_STRIP, e.h - sy), up = Math.max(0, (e.py - (e.y + sy + hs / 2)) / len);
+      const off = a * len * up ** 1.4, hh = hs + (i < n - 1 ? 0.6 : 0); // 띠 사이 틈이 안 보이게 살짝 겹친다
+      x.drawImage(e.img, 0, sy, e.w, Math.min(hh, e.h - sy), (e.x - e.px + off) * k, (e.y + sy - e.py) * k, e.w * k, Math.min(hh, e.h - sy) * k);
+    }
     x.restore();
   }
+  strips(im);
 
   // 눈: 깜빡임(저절로, 두 눈 함께 · 가끔 윙크) 과 감은 눈(쓰다듬는 동안 · 낮잠 · 기쁠 때) 중 더 감긴 쪽. 눈마다 따로 정한다
   const base = Math.min(1, pose.closed || 0);
