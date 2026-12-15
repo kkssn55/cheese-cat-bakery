@@ -6,10 +6,14 @@
 // - 구역을 탭하면 카메라가 그쪽으로 미끄러지고 안내 카드가 뜬다. 카드의 버튼이 기존 창(상점 · 놀이 · 이웃…)을 연다.
 // - 마을이 열려 있는 동안 2D 베이커리는 그리지 않는다(경제 시뮬레이션은 계속). 닫으면 three.js 자원을 모두 해제한다.
 // - WebGL 이 없으면 같은 투영으로 2D 캔버스에 간단히 그린다.
-import { S } from '../core/state.js';
+import { S, saveState } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign } from '../data/town_content.js';
-import { createTownLayer } from '../game/town_layer.js';
+import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js';
+import { STICKER_DIR } from '../game/stickers.js';
+import { sceneShadows } from '../game/town_scene.js';
+import { landOwned, landState, buyLand } from '../data/town_land.js';
+import { ownedBox } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
@@ -21,8 +25,8 @@ import { grant, dayKey } from '../game/meta.js';
 import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
-  TOWN, PITCH, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
-  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam,
+  TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
+  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -161,7 +165,7 @@ function bindInput(t) {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, pt(e));
     if (pinch && touches.size >= 2) {
       const [a, b] = [...touches.values()];
-      const c = pinchCam(t.cam, pinch.zoom0, pinch.d0, Math.hypot(a.x - b.x, a.y - b.y), pinch.anchor, (a.x + b.x) / 2, (a.y + b.y) / 2, VIEW.w, VIEW.h);
+      const c = pinchCam(t.cam, pinch.zoom0, pinch.d0, Math.hypot(a.x - b.x, a.y - b.y), pinch.anchor, (a.x + b.x) / 2, (a.y + b.y) / 2, VIEW.w, VIEW.h, panBox());
       t.cam.cx = c.cx; t.cam.cz = c.cz; t.cam.zoom = t.zoomTo = c.zoom;
       return;
     }
@@ -169,8 +173,7 @@ function bindInput(t) {
     const p = pt(e), now = performance.now();
     if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
     if (down.drag) {
-      const { ppu } = viewSpan(VIEW.w, VIEW.h, t.cam.zoom);
-      const dx = -(p.x - down.x) / ppu, dz = -(p.y - down.y) / (ppu * Math.sin(PITCH));
+      const { dx, dz } = dragDelta(p.x - down.x, p.y - down.y, t.cam.zoom, VIEW.w, VIEW.h);
       const before = { ...t.cam };
       t.cam.cx += dx; t.cam.cz += dz;
       clampCam(t, t.cam);
@@ -205,7 +208,7 @@ function bindInput(t) {
   t.root.addEventListener('wheel', (e) => {
     e.preventDefault();
     const p = pt(e), anchor = unproject(p.x, p.y, t.cam, VIEW.w, VIEW.h);
-    const c = pinchCam(t.cam, t.cam.zoom, 1, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), anchor, p.x, p.y, VIEW.w, VIEW.h);
+    const c = pinchCam(t.cam, t.cam.zoom, 1, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), anchor, p.x, p.y, VIEW.w, VIEW.h, panBox());
     t.cam.cx = c.cx; t.cam.cz = c.cz; t.cam.zoom = t.zoomTo = c.zoom; t.goal = null; t.vel.x = t.vel.z = 0;
     t.root.classList.add('seen');
   }, { passive: false });
@@ -236,8 +239,40 @@ function select(t, z) {
     h('p', { class: 'use' }, z.use),
     h('p', { class: 'move' }, h('b', {}, '동선 '), z.move),
     zoneCardStatus(z, zoneSign(S, z.id)),
-    ...(open ? [h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)] : []));
+    ...(open ? [h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)] : [landButton(t, z)]));
   t.card.hidden = false;
+}
+
+/** 잠긴 땅 카드의 '땅 넓히기' 버튼(data/town_land.js) — 살 수 있으면 누르면 바로 넓히고 마을을 다시 세운다 */
+function landButton(t, z) {
+  const L = landState(S, z.id);
+  const txt = { buy: `🪙 ${L.cost.toLocaleString()} 땅 넓히기`, gold: `🪙 ${L.cost.toLocaleString()} 코인이 모자라요`, goal: `할 일 ${L.goalLeft}개 더 하면 넓힐 수 있어요` }[L.state] || '넓힐 수 없어요';
+  return h('button', { class: 'btn' + (L.state === 'buy' ? '' : ' off'), id: 'town-buy', disabled: L.state !== 'buy', onTap: () => {
+    if (!buyLand(S, z.id)) { sfx.tap(); toast(L.state === 'gold' ? '코인이 조금 모자라요' : '아직 넓힐 수 없어요'); return; }
+    saveState(); sfx.coin?.(); toast(`새 땅을 넓혔어요! ${z.name}이(가) 열렸어요`);
+    rebuild(t, z);
+  } }, txt);
+}
+
+/** 땅을 넓힌 뒤 마을을 그 자리에서 다시 세운다(카메라 · 화면은 그대로) */
+async function rebuild(t, z) {
+  if (t.rebuilding) return; t.rebuilding = true;
+  t.root.classList.add('loading');
+  try {
+    if (t.mode === 'webgl') {
+      t.layer?.dispose(); t.layer = null; t.ground = null;
+      t.giftMats?.forEach((m) => m.dispose()); t.gifts = [];
+      for (const o of [...t.scene.children]) if (!o.isLight) { t.scene.remove(o); o.traverse?.((c) => { if (c.isInstancedMesh) c.dispose(); }); }
+      t.kit.dispose(); t.kit = makeKit(); Object.assign(t, { spin: [], puffs: [], water: [] });
+      const pack = globalThis.__TOWN_LEGACY ? null : await ensureTownPack({ onProgress: () => {}, skip: Promise.resolve() }).catch(() => null);
+      t.layer = await createTownLayer(THREE, S, { mat: t.kit.mat, lean: true, maxTex: 512, slim: true, url: pack?.url });
+      pack?.release?.();
+      buildTown(t);
+      t.walkers = []; makeWalkers(t); buildWalkerMeshes(t); buildGifts(t);
+    } else { t.walkers = []; makeWalkers(t); }
+    t.rebuilt = (t.rebuilt || 0) + 1;
+  } finally { t.rebuilding = false; t.root.classList.remove('loading'); }
+  select(t, z);
 }
 
 /** 구역의 상호작용 */
@@ -250,14 +285,21 @@ function act(z) {
   else toast('준비 중이에요');
 }
 
+/** 카메라가 다닐 수 있는 곳: 내 땅 상자(+ 큰길) */
+const panBox = () => ownedBox(ZONES.map((z) => z.id).filter((id) => landOwned(S, id)));
 function clampCam(t, c) {
-  const r = clampPan(c.cx, c.cz, VIEW.w, VIEW.h, c.zoom);
+  const r = clampPan(c.cx, c.cz, VIEW.w, VIEW.h, c.zoom, panBox());
   c.cx = r.cx; c.cz = r.cz;
 }
 
 // ───────── 손님 · 내 고양이 · 수레 ─────────
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
+
+/** 내 땅 안 · 길 위 노드만(잠긴 땅 구름 속으로 걸어 들어가지 않게) */
+const nodeOK = (n) => { const z = zoneAt(NODES[n][0], NODES[n][1]); return !z || landOwned(S, z.id); };
+const origins = () => ORIGINS.filter(nodeOK);
+const leisure = () => { const l = LEISURE.filter(nodeOK); return l.length ? l : ['yard']; };
 
 function makeWalkers(t) {
   const kinds = CUSTOMERS.filter((c) => !c.secret && (!c.cond || S.dex[c.id]));
@@ -268,23 +310,26 @@ function makeWalkers(t) {
     const w = base({ kind: 'guest', body: c.body, accent: c.accent, speed: rnd(1.5, 2.3), lane: rnd(0.35, 0.95) * (Math.random() < 0.5 ? -1 : 1), bread: false });
     spawn(w);
     // 처음부터 마을이 북적이게: 경로 중간 아무 곳에서 시작
-    if (Math.random() < 0.3) { const L = pick(LEISURE); rest(w, L, rnd(0, 5)); w.bread = true; w.state = 'rest'; }
+    if (Math.random() < 0.3) { const L = pick(leisure()); rest(w, L, rnd(0, 5)); w.bread = true; w.state = 'rest'; }
     else advance(w, rnd(0, 0.9) * w.total);
     settle(w);
     t.walkers.push(w);
   }
   // 내 고양이: 문 앞 마당 ↔ 분수 광장을 산책하다 가게에 들른다
-  const cat = base({ kind: 'cat', body: '#f7b955', accent: '#fff3d6', speed: 1.4, lane: -0.4, loop: ['yard', 'plaza', 'yard', 'door'] });
+  const cat = base({ kind: 'cat', body: '#f7b955', accent: '#fff3d6', speed: 1.4, lane: -0.4, loop: ['yard', landOwned(S, 'plaza') ? 'plaza' : 'cross', 'yard', 'door'] });
   rest(cat, 'yard', 1.5);
   // 재료 수레: 농장 → 문 앞 마당 → 농장
-  const cart = base({ kind: 'cart', body: '#c98a54', speed: 1.8, lane: 0.9, loop: ['yard', 'farm'] });
-  rest(cart, 'farm', 0.5);
-  for (const w of [cat, cart]) { settle(w); t.walkers.push(w); }
+  const extra = [cat];
+  if (landOwned(S, 'farm')) { // 재료 수레는 농장을 넓힌 뒤부터
+    const cart = base({ kind: 'cart', body: '#c98a54', speed: 1.8, lane: 0.9, loop: ['yard', 'farm'] });
+    rest(cart, 'farm', 0.5); extra.push(cart);
+  }
+  for (const w of extra) { settle(w); t.walkers.push(w); }
 }
 
 function spawn(w) {
   w.state = 'go'; w.bread = false; w.vis = true;
-  setPath(w, route(pick(ORIGINS), 'door'));
+  setPath(w, route(pick(origins()), 'door'));
 }
 function setPath(w, names) {
   w.path = names.map((n) => NODES[n]); w.seg = 0; w.s = 0; w.walked = 0; w.to = names.at(-1);
@@ -341,7 +386,7 @@ function step(w, dt) {
       setPath(w, route(w.at, next)); w.state = 'walk';
       return;
     }
-    if (w.state === 'in') { w.bread = true; w.state = 'out'; setPath(w, route('door', pick(LEISURE))); }
+    if (w.state === 'in') { w.bread = true; w.state = 'out'; setPath(w, route('door', pick(leisure()))); }
     else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at)))); }
     return;
   }
@@ -494,7 +539,7 @@ function buildGifts(t) {
   t.gifts = [];
   const mat = new THREE.SpriteMaterial({ map: giftTexture(), alphaTest: 0.3 });
   const sparkMat = new THREE.SpriteMaterial({ map: sparkTexture(), transparent: true, depthWrite: false, depthTest: false, opacity: 0.85 });
-  for (const sp of walkSpots(w.day)) {
+  for (const sp of walkSpots(w.day, ZONES.map((z) => z.id).filter((id) => landOwned(S, id)))) {
     if (w.got.includes(sp.id)) continue;
     const box = new THREE.Sprite(mat); box.center.set(0.5, 0); box.scale.set(1.6, 1.6, 1);
     const glow = new THREE.Sprite(sparkMat); glow.scale.set(1.1, 1.1, 1); glow.renderOrder = 5;
@@ -593,12 +638,6 @@ function buildTown(t) {
     m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, Math.PI / 2, 0);
     return m;
   };
-  const pyramid = (x, z, w, hgt, y, color) => add(G.cone4, color, [x, y + hgt / 2, z], [w * 0.75, hgt, w * 0.75], [0, Math.PI / 4, 0]);
-  const tree = (x, z, s = 1, color = '#7cc463') => {
-    const g = t.layer.shape('street_tree', x, z, s); if (g) { scene.add(g); return; } // 마을 가로수 GLB
-    block(x, z, 0.35 * s, 0.35 * s, 1.1 * s, '#9a6a45');
-    add(G.ball, color, [x, 1.6 * s, z], [1.05 * s, 1.0 * s, 1.05 * s]);
-  };
   const sign = (text, x, y, z, w, bg = '#fff6e4', fg = '#7a4e36', hgt = 0.9) => {
     const c = document.createElement('canvas');
     c.width = 512; c.height = Math.round(512 * hgt / w);
@@ -615,15 +654,17 @@ function buildTown(t) {
     const m = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, hgt)), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
     kit.texs.push({ dispose: () => m.material.dispose() });
     m.position.set(x, y, z);
-    m.rotation.x = -PITCH * 0.75; // 카메라 쪽으로 젖혀 글씨가 납작해 보이지 않게
+    m.rotation.order = 'YXZ'; m.rotation.set(-PITCH * 0.75, YAW, 0); // 카메라 쪽으로 돌리고 젖혀 글씨가 납작해 보이지 않게
     scene.add(m);
     return m;
   };
-  t.make = { add, block, tree };
+  t.make = { add, block };
 
-  // 땅 · 구역 바닥 · 길 · 횡단보도는 지면 묶음(game/town_ground.js, 아래 14번)이 깐다
+  // 12-15 아이소메트릭 · 땅 넓히기 재설계: 마을은 잔디 섬 하나(game/town_scene.js). 내 땅(data/town_land.js)에만 구역이 서고,
+  // 건물 · 나무 · 소품은 땅마다 설계한 자리(data/town_plots.js) — 코드 상자 집 · 공 모양 나무 · 둘레 숲 · 섬 밖 이웃 동네는 없앴다('찰흙').
+  const own = (id) => landOwned(S, id);
 
-  // ── 베이커리 ──
+  // ── 베이커리(늘 내 땅): GLB 건물, 없으면 코드 건물 ──
   const bx = -9.5, bz = -9.2;
   if (t.layer.useCode('bakery_building')) {
   block(bx, bz, 9, 6, 4, '#fff1dc');
@@ -633,149 +674,39 @@ function buildTown(t) {
   t.chimney = [bx + 2.6, 6.8, bz - 1.2];
   for (let i = 0; i < 9; i++) block(bx - 4 + i * 1 + 0.5, bz + 3.45, 1, 0.9, 0.25, i % 2 ? '#fffaf0' : '#f2735c', 2.9); // 차양
   block(bx, bz + 3.02, 1.5, 0.1, 2.3, '#a8693f');                       // 문
-  block(bx + 0.45, bz + 3.08, 0.12, 0.08, 0.12, '#ffd36a', 1.1);         // 손잡이
   for (const dx of [-3, 3]) { block(bx + dx, bz + 3.02, 2, 0.1, 1.4, '#bfe6f5', 0.9); block(bx + dx, bz + 3.04, 2.2, 0.08, 0.16, '#fffaf0', 0.8); }
-  sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0); // 간판도 코드 건물일 때만(GLB 정면 문 · 창을 가림)
+  sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0);
   } else { scene.add(t.layer.base.bakery_building); t.chimney = null; }
-  // 문 앞 마당: 테라스 자리 · 입간판 · 화분
-  for (const [x, z] of [[-13, -2.5], [-6, -2.5]]) {
-    add(G.cyl, '#fffaf0', [x, 0.75, z], [0.7, 0.08, 0.7]); add(G.cyl, '#b07a52', [x, 0.38, z], [0.1, 0.75, 0.1]);
-    add(G.cyl, '#b07a52', [x, 1.3, z], [0.06, 1.3, 0.06]); add(G.cone8, '#f59a8a', [x, 2.0, z], [1.25, 0.55, 1.25]);
-    for (const s of [-1, 1]) block(x + s * 1.0, z, 0.5, 0.5, 0.45, '#e2a46c');
-  }
-  // 입간판 (A자 칠판)
-  for (const s of [-1, 1]) add(G.box, s > 0 ? '#5f7a5a' : '#c98a54', [-6.2, 0.55, -0.9 + s * 0.16], [0.9, 1.15, 0.08], [s * 0.28, 0, 0]);
-  block(-6.2, -0.9 + 0.24, 0.6, 0.02, 0.06, '#fffaf0', 0.75); // 쉬는 자리 · 수레 길을 비켜 테라스와 벤치 사이
-  for (const x of [-14.3, -4.7]) { add(G.cyl, '#d8835a', [x, 0.3, -4.6], [0.35, 0.6, 0.35]); add(G.ball, '#8fd06e', [x, 0.85, -4.6], [0.5, 0.45, 0.5]); }
 
-  // ── 확장 예정지: 가게 단계만큼 별관이 올라간다 ──
-  for (let x = -2.6; x <= 4.6; x += 0.9) { block(x, -11.6, 0.14, 0.14, 0.7, '#c99a6b'); block(x, -2.6, 0.14, 0.14, 0.7, '#c99a6b'); }
-  for (let z = -11.6; z <= -2.6; z += 0.9) { block(-2.6, z, 0.14, 0.14, 0.7, '#c99a6b'); block(4.6, z, 0.14, 0.14, 0.7, '#c99a6b'); }
-  const floors = S.shopLv - 1;
-  if (floors > 0) {
-    block(1, -7.8, 6, 5, 2.2 * floors, '#fde8cf');
-    for (let f = 0; f < floors; f++) block(1, -5.25, 4.6, 0.08, 0.9, '#bfe6f5', f * 2.2 + 0.8);
-    roof(1, -7.8, 6.4, 5.4, 1.6, 2.2 * floors, '#e8885a');
-  } else {
-    for (const [x, z, s] of [[-0.5, -8, 1], [0.6, -8.3, 0.8], [2.6, -6, 0.9], [0, -8.1, 0.7]]) block(x, z, s, s, s * 0.8, '#d9a36c', z === -8.1 ? 0.8 : 0);
-    sign('확장 예정', 1, 1.0, -4.0, 2.4, '#fff6e4', '#7a4e36', 0.8).position.y = 1.2;
-    add(G.cyl, '#9a6a45', [1, 0.4, -4.1], [0.06, 0.8, 0.06]);
+  // ── 확장 예정지: 낮은 크림색 울타리(울타리 기둥 + 가로대), 별관은 땅 설계(GLB)가 가게 단계에 맞춰 세운다 ──
+  if (own('lot')) {
+    const rail = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); add(G.box, '#fff6e4', [(x0 + x1) / 2, 0.5, (z0 + z1) / 2], [x1 === x0 ? 0.08 : L, 0.1, x1 === x0 ? L : 0.08]); };
+    for (let x = -2.6; x <= 4.6; x += 1.8) { block(x, -11.8, 0.16, 0.16, 0.7, '#f3e3c8'); }
+    for (let z = -11.8; z <= -4.6; z += 1.8) { block(-2.6, z, 0.16, 0.16, 0.7, '#f3e3c8'); block(4.6, z, 0.16, 0.16, 0.7, '#f3e3c8'); }
+    rail(-2.6, -11.8, 4.6, -11.8); rail(-2.6, -11.8, -2.6, -4.6); rail(4.6, -11.8, 4.6, -4.6);
   }
 
-  // ── 분수 광장 ──
-  const px = 12.5, pz = -7.5;
-  add(G.cyl, '#f6ead6', [px, 0.09, pz], [5.6, 0.1, 5.6]);
-  if (t.layer.useCode('plaza_fountain')) {
-    add(G.cyl, '#e2d2b6', [px, 0.35, pz], [2.4, 0.6, 2.4]);
-    t.water.push(add(G.cyl, '#8fd4f2', [px, 0.645, pz], [2.1, 0.06, 2.1])); // 출렁여도 윗면이 그릇(0.65) 위 — 깜빡임 없음
-    add(G.cyl, '#e2d2b6', [px, 1.1, pz], [0.35, 1.4, 0.35]);
-    add(G.cyl, '#e2d2b6', [px, 1.8, pz], [1.0, 0.2, 1.0]);
-    t.spout = add(G.ball, '#bfe9fb', [px, 2.2, pz], [0.45, 0.6, 0.45], null, scene, { transparent: true, opacity: 0.85 });
-  } else { scene.add(t.layer.base.plaza_fountain); t.spout = null; }
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.5;
-    const x = px + Math.cos(a) * 4.4, z = pz + Math.sin(a) * 4.4;
-    if (z > pz && Math.abs(x - NODES.plaza[0]) < 1.8) continue; // 광장 입구(손님이 들어와 쉬는 자리)에는 세우지 않는다
-    const lamp = t.layer.shape('plaza_bread_lamp', x, z); if (lamp) { scene.add(lamp); continue; } // 빵 가로등 GLB
-    add(G.cyl, '#8a6a52', [x, 1.2, z], [0.08, 2.4, 0.08]);
-    add(G.ball, '#fff1b8', [x, 2.5, z], [0.24, 0.24, 0.24], null, scene, { emissive: 0x6b5a20 });
-  }
-  for (const [x, z, r] of [[px - 3.3, pz - 4.6, 0], [px + 3.3, pz - 4.6, 0], [px - 4.8, pz + 3.0, Math.PI / 2]]) {
-    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = r; scene.add(b);
-    block(0, 0, 1.8, 0.6, 0.12, '#c98a54', 0.45, b); block(0, -0.25, 1.8, 0.12, 0.6, '#c98a54', 0.5, b);
-    block(-0.75, 0, 0.12, 0.5, 0.45, '#8a6a52', 0, b); block(0.75, 0, 0.12, 0.5, 0.45, '#8a6a52', 0, b);
-  }
-  block(px + 4.6, pz + 4.2, 1.6, 0.2, 1.2, '#fff6e4', 0.8); block(px + 4.0, pz + 4.2, 0.12, 0.12, 2, '#8a6a52'); block(px + 5.2, pz + 4.2, 0.12, 0.12, 2, '#8a6a52');
-  for (const [x, z] of [[px - 5, pz - 5], [px + 5, pz - 5.5]]) tree(x, z, 1.1, '#94d36d');
-
-  // ── 상점가 ──
-  const shops = [['꽃집', '#fbd3dc', '#f08ca2'], ['잡화점', '#d3e6f8', '#6fa7d9'], ['젤리', '#e9d6f8', '#a77ad9']];
-  shops.forEach(([name, wall, roof], i) => {
-    const x = 21.8 + i * 3.7, z = -8.4, hgt = 3 + (i % 2) * 0.8;
-    if (i === 1 && !t.layer.useCode('shops_milk_shop')) { scene.add(t.layer.base.shops_milk_shop); return; } // 가운데 잡화점 → 우유 가게 GLB
-    block(x, z, 3.3, 4.4, hgt, wall);
-    pyramid(x, z, 3.6, 1.5, hgt, roof);
-    for (let k = 0; k < 4; k++) block(x - 1.25 + k * 0.83, z + 2.45, 0.83, 0.7, 0.2, k % 2 ? '#fffaf0' : roof, 2.1);
-    block(x, z + 2.22, 1.0, 0.08, 1.7, '#a8693f');
-    sign(name, x, hgt - 0.35, z + 2.6, 2.4, '#fffaf0', '#7a4e36', 0.7);
-    if (i === 0) for (let k = 0; k < 3; k++) { add(G.cyl, '#d8835a', [x - 1.4 + k * 0.45, 0.2, z + 3.1], [0.18, 0.4, 0.18]); add(G.ball, ['#ff8fa3', '#ffd36a', '#b49af0'][k], [x - 1.4 + k * 0.45, 0.55, z + 3.1], [0.26, 0.24, 0.26]); }
-  });
-  for (const x of [20.6, 30.6]) tree(x, -1.8, 0.9);
-
-  // ── 재료 농장: 밀밭 · 헛간 · 풍차 ──
-  if (t.layer.useCode('farm_wheat')) for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
-  else scene.add(t.layer.base.farm_wheat);
-  block(-20.3, -9.5, 4.4, 4.6, 2.6, '#de6b52');
-  roof(-20.3, -9.5, 4.8, 5.0, 1.8, 2.6, '#a8483a');
-  block(-20.3, -7.15, 1.8, 0.08, 1.8, '#fff1dc');
-  add(G.cyl6, '#fff1dc', [-27.5, 2.2, -2.9 - 1], [0.9, 4.4, 0.9]);
-  add(G.cone8, '#de6b52', [-27.5, 4.9, -3.9], [1.05, 1.0, 1.05]);
-  const mill = new THREE.Group(); mill.position.set(-27.5, 3.8, -2.85); scene.add(mill);
-  for (let k = 0; k < 4; k++) add(G.box, '#fffaf0', [Math.sin(k * Math.PI / 2) * 1.6, Math.cos(k * Math.PI / 2) * 1.6, 0], [0.4, 3.4, 0.08], [0, 0, -(k * Math.PI) / 2], mill);
-  add(G.ball, '#c98a54', [0, 0, 0.05], [0.28, 0.28, 0.2], null, mill);
-  t.spin.push({ obj: mill, axis: 'z', speed: 0.9 });
-  for (const [x, z] of [[-17.8, -3], [-30.6, -1.6]]) tree(x, z, 1);
-  for (let x = -31; x <= -17.4; x += 1.1) if (Math.abs(x - NODES.farm[0]) > 1.7) block(x, -1.7, 0.12, 0.12, 0.6, '#c99a6b'); // 수레 길 폭만큼 울타리 문
-
-  // ── 정류장: 버스 · 지붕 · 표지판 ──
-  block(-26, 9.4, 4.2, 1.6, 0.1, '#c9ced9');
-  for (const x of [-27.8, -24.2]) block(x, 9.0, 0.14, 0.14, 2.3, '#7f8aa3');
-  block(-26, 9.2, 4.4, 1.8, 0.16, '#6fa7d9', 2.3);
-  block(-26, 9.7, 3.4, 0.4, 0.15, '#c98a54', 0.5);
-  block(-24, 12.2, 5.6, 2.2, 2.2, '#ffd36a', 0.35);
-  for (let k = 0; k < 4; k++) block(-25.9 + k * 1.25, 11.08, 0.9, 0.06, 0.8, '#bfe6f5', 1.4);
-  for (const x of [-25.8, -22.2]) for (const z of [11.1, 13.3]) add(G.cyl, '#5d5d6b', [x, 0.38, z], [0.38, 0.22, 0.38], [Math.PI / 2, 0, 0]);
-  block(-29.4, 7.8, 0.12, 0.12, 2.4, '#7f8aa3'); add(G.cyl, '#6fa7d9', [-29.4, 2.5, 7.8], [0.5, 0.08, 0.5], [Math.PI / 2, 0, 0]);
-  for (const [x, z] of [[-30.6, 13.6], [-21.8, 6.8]]) tree(x, z, 0.9);
-
-  // ── 냥냥 공원: 연못 · 놀이터 · 벤치 · 나무 ──
-  t.water.push(add(G.cyl, '#8fd4f2', [-13.5, 0.06, 15.5], [3.6, 0.08, 2.6]));
-  add(G.cyl, '#e8dcc0', [-13.5, 0.04, 15.5], [3.9, 0.06, 2.9]);
-  for (const [x, z] of [[-14.8, 14.8], [-12.4, 16.4]]) add(G.cyl, '#6fbf5a', [x, 0.12, z], [0.45, 0.04, 0.45]);
-  block(-5.5, 11.4, 1.2, 1.2, 2.0, '#f2735c'); // 미끄럼틀 계단탑
-  add(G.box, '#ffd36a', [-5.5, 1.0, 13.0], [0.9, 0.12, 2.6], [-0.65, 0, 0]);
-  for (const x of [-9.2, -7.4]) block(x, 11.2, 0.12, 0.12, 2.0, '#6fa7d9');
-  block(-8.3, 11.2, 2.0, 0.14, 0.14, '#6fa7d9', 2.0);
-  for (const x of [-8.9, -7.7]) { block(x, 11.2, 0.04, 0.04, 1.2, '#7a4e36', 0.8); block(x, 11.2, 0.5, 0.3, 0.08, '#c98a54', 0.75); }
-  block(-17.5, 11.8, 0.6, 1.8, 0.45, '#c98a54'); block(-1.6, 17.2, 1.8, 0.6, 0.45, '#c98a54');
-  for (const [x, z, s] of [[-18, 8, 1.2], [-16.5, 18.8, 1.1], [-10, 19, 1], [-3.2, 8.4, 1.1], [-1.3, 19, 0.9], [-18.5, 15.4, 1], [-7.6, 17.6, 0.8]]) tree(x, z, s, Math.random() < 0.3 ? '#6fbf5a' : '#86cf68');
-  for (const [x, z, c] of [[-10.5, 9.6, '#ff8fa3'], [-15.6, 10.2, '#ffd36a'], [-4, 16.4, '#b49af0']]) for (let k = 0; k < 5; k++) add(G.ball, c, [x + (k % 3) * 0.4, 0.2, z + ((k / 3) | 0) * 0.4], [0.22, 0.2, 0.22]);
-
-  // ── 이웃 마을: 집 여섯 채 ──
-  const roofs = ['#e8885a', '#6fa7d9', '#f08ca2', '#8fbf5a', '#b49af0', '#f2b84b'];
-  for (let i = 0; i < 6; i++) {
-    const x = 10.5 + (i % 3) * 7.5, z = 10.2 + ((i / 3) | 0) * 6.6, hgt = 2.2 + (i % 2) * 0.5;
-    block(x, z, 3.6, 3.2, hgt, i % 2 ? '#fff1dc' : '#fde8cf');
-    pyramid(x, z, 4.0, 1.6, hgt, roofs[i]);
-    block(x - 0.7, z + 1.62, 0.8, 0.08, 1.3, '#a8693f');
-    block(x + 0.8, z + 1.62, 0.9, 0.08, 0.7, '#bfe6f5', 1.0);
-    for (let k = -2; k <= 2; k++) if (Math.abs(x + k * 0.8 - NODES.homes[0]) > 1.8 || Math.abs(z + 2.6 - NODES.homes[1]) > 1.2) block(x + k * 0.8, z + 2.6, 0.12, 0.12, 0.55, '#fffaf0'); // 쉬는 자리 쪽은 대문
-    tree(x + 2.6, z - 1.2, 0.75);
-  }
-
-  // 마을 둘레 숲 (테두리)
-  const edge = [];
-  for (let x = TOWN.x0 - 4; x <= TOWN.x1 + 4; x += 3.2) { edge.push([x, TOWN.z0 - 2.5 + Math.sin(x) * 0.8]); edge.push([x + 1.5, TOWN.z1 + 2.5 + Math.cos(x) * 0.8]); }
-  for (let z = TOWN.z0; z <= TOWN.z1; z += 3.2) if (Math.abs(z - ROAD_Z) > 3) { edge.push([TOWN.x0 - 2.5, z]); edge.push([TOWN.x1 + 2.5, z + 1]); }
-  const trunk = new THREE.InstancedMesh(G.box, mat('#9a6a45'), edge.length);
-  const crown = new THREE.InstancedMesh(G.ball, mat('#79bd5e'), edge.length);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
-  edge.forEach(([x, z], i) => {
-    const k = 1.1 + ((i * 37) % 10) / 14;
-    trunk.setMatrixAt(i, m4.compose(v.set(x, 0.55 * k, z), q, s.set(0.4 * k, 1.1 * k, 0.4 * k)));
-    crown.setMatrixAt(i, m4.compose(v.set(x, 1.7 * k, z), q, s.set(1.3 * k, 1.2 * k, 1.3 * k)));
-  });
-  scene.add(trunk, crown);
-
-  // 굴뚝 연기
+  // 굴뚝 연기(코드 베이커리일 때만)
   for (let i = 0; i < 5; i++) t.puffs.push(add(G.ball, '#ffffff', [0, 0, 0], [0.4, 0.4, 0.4], null, scene, { transparent: true, opacity: 0.7 }));
-  // 14) 지면 묶음(잔디 결 · 구역 바닥 · 길 · 지면 장식 GLB · 마을 밖 이웃 동네) — 나무 · 건물을 다 그린 뒤 깐다(나무 그늘 · 건물 그림자 자리를 장면에서 뽑음)
-  t.ground = t.layer.ground({ town: TOWN, zones: ZONES, nodes: NODES, roads: ROADS, roadW: ROAD_W, roadX: ROAD_X, roadZ: ROAD_Z, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } }, scene);
+  // 섬 · 땅 그림 · 땅 설계 건물/나무/소품 · 구름(잠긴 땅)
+  const owned = ZONES.map((z) => z.id).filter(own);
+  const roads = [[TOWN.x0 - 3, ROAD_Z, TOWN.x1 + 3, ROAD_Z, ROAD_W, 'cobble'], [ROAD_X, ROAD_Z + ROAD_W / 2, ROAD_X, TOWN.z1 + 2, ROAD_W, 'cobble']];
+  for (const [a, b2] of ROADS) {
+    const A = NODES[a], B = NODES[b2];
+    if ((A[1] === ROAD_Z && B[1] === ROAD_Z) || (A[0] === ROAD_X && B[0] === ROAD_X)) continue; // 큰길
+    const zone = zoneAt(B[0], B[1]) || zoneAt(A[0], A[1]);
+    if (zone && !own(zone.id)) continue;
+    if (zone?.id === 'front' || zone?.id === 'bakery') continue; // 문 앞 마당은 나무 데크가 길
+    roads.push([A[0], A[1], B[0], B[1], 1.8, ['bakery', 'front', 'plaza', 'shops', 'station'].includes(zone?.id) ? 'stone' : 'dirt']);
+  }
+  const extra = t.layer.base.bakery_building ? [[-9.5, -8.95, 4.9, 3.65, 6.6]] : [[bx, bz, 4.6, 3.1, 6]];
+  t.ground = t.layer.ground({ owned, roads, cross: [ROAD_X, ROAD_Z, 4.2], shadows: sceneShadows(owned, t.layer.ids, extra, plotGLBList(S)) });
   if (t.ground) scene.add(t.ground.group);
-  // 7) 구역 소품(단계별) — 물 높이는 각자 기억, 움직이는 것 표시
+  // 구역 단계 소품(GLB) · 바닥 교체(분수 등)
   scene.add(t.layer.props);
+  for (const id of ['plaza_fountain', 'shops_milk_shop']) if (t.layer.base[id]) scene.add(t.layer.base[id]);
   for (const m of t.water) m.userData.y0 = m.position.y;
-  for (const o of [mill, t.spout, ...t.water, ...t.puffs]) if (o) o.userData.dyn = true;
+  for (const o of [...t.water, ...t.puffs]) if (o) o.userData.dyn = true;
   mergeStatic(t);
 }
 
@@ -801,33 +732,40 @@ function mergeStatic(t) {
   t.scene.children.filter((o) => o.isGroup && !o.children.length).forEach((o) => t.scene.remove(o));
 }
 
+/** 걷는 손님 · 내 고양이: 파스텔 스티커 고양이 판(2D, 카메라를 봄). 수레: 빵 자전거 GLB */
+const WALKER_STICKERS = ['tuxedo_cat', 'siamese_cat', 'ragdoll_grey', 'persian_white', 'longhair_tabby', 'tabby_cat_grey', 'blue_bicolor_cat', 'white_cat_bow', 'grey_cat_bowtie', 'brown_cat_gingham', 'odd_eye_white_cat', 'cream_cat_apron'];
+const MY_CAT_STICKER = 'chef_cat_orange';
 function buildWalkerMeshes(t) {
   const { add } = t.make, G = t.G, { mat } = t.kit;
-  const shadow = mat('#000000', { transparent: true, opacity: 0.16, depthWrite: false });
-  for (const w of t.walkers) {
+  const shadow = mat('#4a5a3a', { transparent: true, opacity: 0.18, depthWrite: false });
+  const loader = new THREE.TextureLoader(), mats = new Map();
+  const spriteMat = (name) => {
+    if (!mats.has(name)) {
+      const m = new THREE.SpriteMaterial({ alphaTest: 0.35 });
+      loader.load(STICKER_DIR + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
+      mats.set(name, m); t.kit.texs.push({ dispose: () => m.dispose() });
+    }
+    return mats.get(name);
+  };
+  const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
+  t.walkers.forEach((w, i) => {
     const g = new THREE.Group();
     t.scene.add(g);
     w.mesh = g;
-    const sh = add(G.disc, shadow, [0, 0.13, 0], [0.55, 0.55, 1], [-Math.PI / 2, 0, 0], g);
+    const sh = add(G.disc, shadow, [0.15, 0.05, -0.1], [0.5, 0.32, 1], [-Math.PI / 2, 0, 0], g);
     sh.renderOrder = 1;
     if (w.kind === 'cart') {
-      add(G.box, w.body, [0, 0.75, 0], [1.4, 0.6, 1.0], null, g);
-      add(G.ball, '#f2d36b', [0, 1.15, 0], [0.6, 0.35, 0.45], null, g);
-      for (const x of [-0.5, 0.5]) for (const z of [-0.55, 0.55]) add(G.cyl, '#7a4e36', [x, 0.32, z], [0.32, 0.1, 0.32], [Math.PI / 2, 0, 0], g);
-      sh.scale.set(1.0, 0.8, 1);
-      continue;
+      const bike = t.layer.glbObj(WALKER_GLB.cart, 1.5);
+      if (bike) { g.add(bike); w.glbBody = bike; }
+      else { add(G.box, w.body, [0, 0.75, 0], [1.4, 0.6, 1.0], null, g); }
+      sh.scale.set(0.9, 0.6, 1);
+      return;
     }
-    const big = w.kind === 'cat' ? 1.25 : 1;
-    const body = new THREE.Group(); body.scale.setScalar(big); g.add(body); w.body3 = body;
-    add(G.cyl, w.body, [0, 0.45, 0], [0.34, 0.6, 0.3], null, body);
-    add(G.ball, w.body, [0, 1.0, 0], [0.4, 0.36, 0.38], null, body);
-    for (const s of [-1, 1]) add(G.cone4, w.accent, [s * 0.22, 1.33, 0], [0.13, 0.26, 0.11], [0, Math.PI / 4, -s * 0.25], body);
-    add(G.ball, '#5b3a2a', [-0.13, 1.03, 0.33], [0.05, 0.06, 0.03], null, body);
-    add(G.ball, '#5b3a2a', [0.13, 1.03, 0.33], [0.05, 0.06, 0.03], null, body);
-    add(G.cyl, w.body, [0, 0.55, -0.32], [0.06, 0.6, 0.06], [-0.7, 0, 0], body); // 꼬리
-    if (w.kind === 'cat') add(G.cyl, '#f2735c', [0, 0.72, 0], [0.36, 0.1, 0.32], null, body); // 스카프
-    w.breadMesh = add(G.box, '#d9a05b', [0.28, 0.55, 0.22], [0.34, 0.18, 0.22], null, body);
-  }
+    const body = new THREE.Group(); g.add(body); w.body3 = body;
+    w.sprite = new THREE.Sprite(spriteMat(w.kind === 'cat' ? MY_CAT_STICKER : WALKER_STICKERS[i % WALKER_STICKERS.length]));
+    w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
+    w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); // 산 빵 봉투
+  });
 }
 
 function drawGL(t) {
@@ -837,7 +775,7 @@ function drawGL(t) {
   camera.left = -w / 2 / ppu; camera.right = w / 2 / ppu; camera.top = hgt / 2 / ppu; camera.bottom = -hgt / 2 / ppu;
   camera.updateProjectionMatrix();
   const D = 120;
-  camera.position.set(cam.cx, Math.sin(PITCH) * D, cam.cz + Math.cos(PITCH) * D);
+  camera.position.set(...cameraPos(cam, D));
   camera.lookAt(cam.cx, 0, cam.cz);
   // 낮밤: 2D 베이커리와 같은 시계
   if (t.frames % 30 === 1) {
@@ -863,10 +801,14 @@ function drawGL(t) {
     m.visible = wk.vis;
     if (!wk.vis) continue;
     m.position.set(wk.x, 0, wk.z);
-    m.rotation.y = wk.dir;
+    if (wk.glbBody) m.rotation.y = wk.dir + Math.PI / 2; // 빵 자전거는 옆으로 길다
+    if (wk.sprite) { // 화면에서 왼쪽으로 가면 그림을 뒤집는다
+      const left = Math.sin(wk.dir) * Math.cos(YAW) - Math.cos(wk.dir) * Math.sin(YAW) < 0;
+      wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * (left ? 1 : -1);
+    }
     if (wk.body3) {
       wk.body3.position.y = Math.abs(Math.sin(wk.bob)) * (wk.state === 'rest' ? 0.02 : 0.12);
-      wk.body3.rotation.z = Math.sin(wk.bob) * (wk.state === 'rest' ? 0.02 : 0.08);
+      if (!wk.sprite) wk.body3.rotation.z = Math.sin(wk.bob) * (wk.state === "rest" ? 0.02 : 0.08);
       wk.breadMesh.visible = !!wk.bread;
     }
   }
@@ -875,6 +817,7 @@ function drawGL(t) {
     gf.glow.position.set(0.55, 1.55 + gf.box.position.y, 0); gf.glow.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(t.time * 3 + i * 2));
     gf.glow.scale.setScalar(0.9 + 0.35 * Math.sin(t.time * 3 + i * 2));
   }
+  t.ground?.update?.(t.time);
   t.layer?.update(cam, w, hgt); // 화면 삼각형 예산: 화면 밖 GLB 는 끄고 먼 것부터 단순한 판으로(game/town_lod.js)
   renderer.render(scene, camera);
 }

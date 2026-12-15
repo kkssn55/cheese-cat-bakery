@@ -1,5 +1,6 @@
 // 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
 import { BREADS } from '../data/breads.js';
+import { landFromOldSave } from '../data/town_land.js';
 
 const KEY = 'cheesecat.save.v1';
 export const SAVE_VERSION = 2; // 2: 반자동 경영으로 전환 (주문 처리 코어 폐기)
@@ -19,6 +20,7 @@ export function defaultState() {
     themes: { classic: true }, theme: 'classic',
     pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
     daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+    land: { owned: ['bakery', 'front'] }, // 마을 내 땅(data/town_land.js): 처음엔 가게 + 문 앞 마당
     walk: { day: '', got: [] },  // 마을 산책 선물: 그날 연 상자 id (구역 성장과 무관한 하루 보상 — daily 와 같은 종류)
     account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
     social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
@@ -61,7 +63,7 @@ export function loadState() {
   S = defaultState();
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) merge(S, JSON.parse(raw));
+    if (raw) { const o = JSON.parse(raw); merge(S, o); if (!o.land) S.land = landFromOldSave(o); }
   } catch (e) {
     console.warn('세이브 로드 실패, 새 게임으로 시작', e);
     S = defaultState();
@@ -98,7 +100,9 @@ export const exportSave = () => JSON.stringify({ ...S, photos: [] });
 /** 클라우드에서 받은 세이브로 교체 */
 export function importSave(json) {
   const photos = S?.photos || [];
-  S = merge(defaultState(), JSON.parse(json));
+  const o = JSON.parse(json);
+  S = merge(defaultState(), o);
+  if (!o.land) S.land = landFromOldSave(o);
   migrate(S);
   S.photos = photos;
   S.v = SAVE_VERSION;

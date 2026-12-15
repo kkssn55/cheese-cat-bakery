@@ -21,21 +21,27 @@ export const TOWN_SCREEN_BUDGET = 120000;
 export const TOWN_CODE_RESERVE = 25000;
 export const TOWN_LAYER_BUDGET = TOWN_SCREEN_BUDGET - TOWN_CODE_RESERVE;
 export const TOWN_LOD_LEVELS = [{ tris: Infinity }, { tris: 2000, error: 0.02 }, { tris: 400, error: 0.06 }, { tris: 400, error: 0.12, bake: true }];
-export const TOWN_PITCH = (55 * Math.PI) / 180;
+export const TOWN_PITCH = (35 * Math.PI) / 180; // data/town.js PITCH 와 같다(12-15 아이소메트릭)
+export const TOWN_YAW = (45 * Math.PI) / 180;    // data/town.js YAW
 export const TOWN_VIEW_UNITS = 22;
 
 /** 카메라(cx, cz, zoom)와 화면(w × h px)에서 보이는 넓이: 화면 가운데 기준 가로 ±hw, 세로 ±hh (월드 단위) */
-export function townView(cam, w, h, { pitch = TOWN_PITCH, viewUnits = TOWN_VIEW_UNITS } = {}) {
+export function townView(cam, w, h, { pitch = TOWN_PITCH, yaw = TOWN_YAW, viewUnits = TOWN_VIEW_UNITS } = {}) {
   const hh = viewUnits / (2 * (cam.zoom || 1));
-  return { cx: cam.cx, cz: cam.cz, hw: hh * (w / h), hh, s: Math.sin(pitch), c: Math.cos(pitch) };
+  return { cx: cam.cx, cz: cam.cz, hw: hh * (w / h), hh, s: Math.sin(pitch), c: Math.cos(pitch), cy: Math.cos(yaw), sy: Math.sin(yaw) };
 }
 
-/** 월드 상자 box = [x0, x1, y0, y1, z0, z1] 가 화면에 걸치는가 (직교: 화면 y = (Z − cz)·sin − Y·cos) */
+/** 월드 상자 box = [x0, x1, y0, y1, z0, z1] 가 화면에 걸치는가 (직교 · 카메라 yaw: 화면 x = dx·cos − dz·sin, 화면 y = (dx·sin + dz·cos)·sinP − Y·cosP) */
 export function townBoxVisible(box, v) {
   const [x0, x1, y0, y1, z0, z1] = box;
-  if (x1 - v.cx < -v.hw || x0 - v.cx > v.hw) return false;
-  const top = (z0 - v.cz) * v.s - y1 * v.c, bottom = (z1 - v.cz) * v.s - y0 * v.c;
-  return !(bottom < -v.hh || top > v.hh);
+  const cy = v.cy ?? 1, sy = v.sy ?? 0;
+  let ax0 = Infinity, ax1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (const x of [x0, x1]) for (const z of [z0, z1]) {
+    const dx = x - v.cx, dz = z - v.cz, a = dx * cy - dz * sy, b = (dx * sy + dz * cy) * v.s;
+    ax0 = Math.min(ax0, a); ax1 = Math.max(ax1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b);
+  }
+  if (ax1 < -v.hw || ax0 > v.hw) return false;
+  return !(b1 - y0 * v.c < -v.hh || b0 - y1 * v.c > v.hh);
 }
 
 /**

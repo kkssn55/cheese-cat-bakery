@@ -9,12 +9,12 @@
 //     그 위에 지면 장식 GLB(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭, data/town_ground.js GROUND_ACCENTS 자리)를 지면 묶음 안
 //     'townGroundGLB' 묶음으로 얹는다 — 화면 예산(LOD 1 단계부터)에 같이 들고, GLB 가 없으면 그 자리는 코드 잔디 그대로.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
-import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';
-import { groundAccentsShown, hamletShown } from '../data/town_ground.js';
+import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage } from '../data/town_content.js';
+import { plotGLBState, plotBBState } from '../data/town_plots.js';
+import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
-import { buildTownGround, collectGroundBoxes } from './town_ground.js';
-import { buildTownBillboards } from './town_billboards.js';
+import { buildTownScene } from './town_scene.js';
 
 /**
  * @param THREE three.js 모듈
@@ -36,13 +36,21 @@ import { buildTownBillboards } from './town_billboards.js';
  *   root = 나무 · 건물을 다 그린 장면(합치기 mergeStatic 전) — 나무 그늘 · 건물 둘레 그림자 자리를 뽑는다. 다시 부르면 앞 것을 풀고 새로 짓고, dispose 가 같이 푼다.
  *   반환의 accents 는 group 안 지면 장식 GLB 묶음(지금 열린 구역 · 구역 사이 잔디 자리만, accentIds = 깔린 슬롯 id), tris 는 코드 지면만(장식은 update 예산이 센다).
  */
+const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
+/** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
+export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza') });
+export const plotGLBList = (S) => plotGLBState(ownedOf(S), plotState(S));
+/** 걷는 것(수레)에 쓰는 GLB */
+export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
+
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
   const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
-    ...groundAccentsShown(S).map(([id]) => id), ...hamletShown(S).map(([id]) => id)]) : null;
+    ...plotGLBList(S).map(([, id]) => id), WALKER_GLB.cart]) : null;
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
   const kit = townPropKit(THREE, mat ? { mat } : {});
-  const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z));
+  // 12-15 재설계: 코드 도형 소품(상자 · 원기둥 — '찰흙')은 그리지 않고 GLB 소품만 단계대로 선다
+  const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z)).filter((id) => loaded.glbs.has(id));
   // 바닥 교체부터: GLB 건물이면 그 건물에 맞춘 소품 자리(glbProps)로 소품을 짓는다
   const baseObjs = Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [id, null]));
   for (const z of TOWN_ZONE_IDS) for (const id of zoneBase(S, z)) baseObjs[id] = buildTownBase(THREE, id, loaded.glbs);
@@ -56,8 +64,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   const lod = attachTownLOD(THREE, [...group.children, ...Object.values(baseObjs).filter(Boolean)]);
   let gone = false, ground = null;
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
-  let billboards = null;
-  const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); billboards?.dispose(); billboards = null; ground?.dispose(); ground = null; };
+  const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
   return {
     props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, skipped: loaded.skipped, lods: loaded.lods,
     useCode: (id) => (TOWN_SHAPES[id] ? !loaded.glbs.has(id) : !baseObjs[id]),
@@ -67,30 +74,14 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       return o;
     },
     update: (cam, w, h, opts) => lod.update(cam, w, h, opts),
-    ground: (map, root) => {
+    /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
+    glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
+    ground: (map) => {
       if (gone) return null;
       dropGround();
-      ground = buildTownGround(THREE, map, { boxes: root ? collectGroundBoxes(THREE, root) : [] });
-      const acc = new THREE.Group(); acc.name = 'townGroundGLB';
-      const accentIds = [];
-      for (const [id, x, z, rot, s] of groundAccentsShown(S)) {
-        const o = buildTownGroundGLB(THREE, id, loaded.glbs, x, z, rot, s);
-        if (!o) continue;
-        acc.add(o); accents.push(o); accentIds.push(id);
-      }
-      // 마을 밖 이웃 동네(동 · 서쪽 들판, 가게 단계 연동) — accents 목록에 같이 넣어 LOD · 다시 짓기를 함께 탄다
-      const ham = new THREE.Group(); ham.name = 'townHamletGLB';
-      const hamletIds = [];
-      for (const [id, x, z, rot, s] of hamletShown(S)) {
-        const o = buildTownGroundGLB(THREE, id, loaded.glbs, x, z, rot, s);
-        if (!o) continue;
-        ham.add(o); accents.push(o); hamletIds.push(id);
-      }
-      ground.group.add(acc); ground.group.add(ham); // 이웃 동네는 지면 장식 묶음 옆(같은 지면 묶음 안 — 다시 짓기/풀기를 같이 탄다)
-      for (const o of accents) lod.add(o);
-      ground.accents = acc; ground.accentIds = accentIds; ground.hamlet = ham; ground.hamletIds = hamletIds;
-      // 파스텔 스티커 마을 빌보드(나무 · 꽃 · 놀이기구 · 골목 가게 — 2D 판, 이웃 동네 띠 남쪽 끝). 브라우저에서만(그림을 읽는다)
-      if (typeof document !== 'undefined') { billboards = buildTownBillboards(THREE); ground.group.add(billboards.group); ground.billboards = billboards; }
+      // 12-15 아이소메트릭 · 땅 넓히기: 잔디 섬 + 땅마다 설계한 건물 · 나무 · 소품, 잠긴 땅은 구름(game/town_scene.js)
+      ground = buildTownScene(THREE, { ...map, owned: ownedOf(S), glbList: plotGLBList(S), bbList: plotBBState(ownedOf(S), plotState(S)) }, loaded.glbs);
+      for (const o of ground.objects) { accents.push(o); lod.add(o); }
       return ground;
     },
     lod,

@@ -1,15 +1,16 @@
 // 마을(탑뷰) 데이터와 순수 계산: 구역 · 길 · 카메라 투영 · 패닝 한계 · 탭/드래그 구분.
 // 화면(ui/town.js)과 테스트가 같은 값을 쓴다. DOM · three.js 에 의존하지 않는다.
-import { HAMLET_PAN_MARGIN_X } from './town_ground.js';
 //
 // 좌표: 땅은 XZ 평면(1 단위 ≈ 고양이 한 마리 폭). +X 는 동쪽(화면 오른쪽), +Z 는 남쪽(화면 아래), Y 는 높이.
 // 가게 문은 남쪽(큰길)을 보고 있어서, 2D 베이커리 화면의 오른쪽 문으로 나가면 '문 앞 마당'에 선다.
 
 export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
-export const PITCH = (55 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
+// 12-15 아이소메트릭: 카메라를 45° 돌려(남동쪽 위) 땅이 마름모로 보이게, 35° 로 낮게 내려다봐 건물 정면 · 옆면이 함께 보인다
+export const PITCH = (35 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
+export const YAW = (45 * Math.PI) / 180;   // 카메라가 도는 각도: +X(동) 는 화면 오른쪽 아래, +Z(남) 는 왼쪽 아래
 export const VIEW_UNITS = 22;              // 화면 세로에 들어오는 길이(단위)
-export const ZOOM_MIN = 0.75, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위(1 = 기본 탑뷰)
-export const PAN_MARGIN = 2.5;             // 마을 끝에서 이만큼까지만 더 밀린다
+export const ZOOM_MIN = 0.6, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위
+export const PAN_MARGIN = 3;               // 내 땅 끝에서 이만큼까지 화면 가운데를 밀 수 있다
 export const TAP_SLOP = 9;                 // 이보다 적게 움직이고 (화면 px)
 export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, 아니면 드래그/길게 누름
 export const ROAD_Z = 3;                   // 큰길(동서) 중심선
@@ -96,42 +97,53 @@ export function zoneAt(x, z) {
 }
 
 // ───────── 카메라 (직교 투영, 남쪽 위에서 PITCH 각도로 내려다본다) ─────────
-/** 화면 크기(w, h) 에서 1 단위가 몇 px 인지, 한 화면에 땅이 얼마나 들어오는지 */
+/** 화면 크기(w, h) 에서 1 단위가 몇 px 인지 */
 export function viewSpan(w, h, zoom = 1, pitch = PITCH) {
   const ppu = (h / VIEW_UNITS) * zoom;
   return { ppu, vw: w / ppu, vd: h / (ppu * Math.sin(pitch)) };
 }
+const CY = Math.cos(YAW), SY = Math.sin(YAW);
+/** 땅 위 변위(dx, dz) → 화면 가로 a · 화면 세로(땅 깊이) b 축 성분 */
+export const toView = (dx, dz) => ({ a: dx * CY - dz * SY, b: dx * SY + dz * CY });
+/** 화면 축 성분(a, b) → 땅 위 변위 */
+export const fromView = (a, b) => ({ dx: a * CY + b * SY, dz: -a * SY + b * CY });
 
-/** 카메라 중심(cx, cz)을 마을 안으로 제한한다. 화면이 마을보다 넓으면 가운데에 고정. */
-export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MARGIN, marginX = HAMLET_PAN_MARGIN_X) {
-  const { vw, vd } = viewSpan(w, h, zoom, pitch);
-  const lim = (v, lo, hi, span, m) => {
-    const a = lo + span / 2 - m, b = hi - span / 2 + m;
-    return a > b ? (lo + hi) / 2 : Math.max(a, Math.min(b, v));
-  };
-  // 동서는 둘레 숲 너머 이웃 동네(data/town_ground.js GROUND_HAMLET)까지 보이게 넓게, 남북은 마을 끝 + PAN_MARGIN
-  return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, marginX), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };
+/** 카메라 중심(cx, cz)을 내 땅 상자(box = {x0, z0, x1, z1}) 안 + margin 으로 제한한다 */
+export function clampPan(cx, cz, w, h, zoom = 1, box = TOWN, margin = PAN_MARGIN) {
+  return { cx: Math.max(box.x0 - margin, Math.min(box.x1 + margin, cx)), cz: Math.max(box.z0 - margin, Math.min(box.z1 + margin, cz)) };
 }
 
 /** 핀치 줌: 두 손가락 거리 비율로 줌을 바꾸고, 손가락 가운데(mx, my) 아래 땅 지점(anchor)이 그대로 손가락 아래 남게 카메라를 옮긴다 */
-export function pinchCam(cam, zoom0, d0, d, anchor, mx, my, w, h, pitch = PITCH) {
+export function pinchCam(cam, zoom0, d0, d, anchor, mx, my, w, h, box = TOWN, pitch = PITCH) {
   const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom0 * (d / Math.max(1, d0))));
   const { ppu } = viewSpan(w, h, zoom, pitch);
-  const cx = anchor.x - (mx - w / 2) / ppu, cz = anchor.z - (my - h / 2) / (ppu * Math.sin(pitch));
-  const c = clampPan(cx, cz, w, h, zoom, pitch);
+  const o = fromView((mx - w / 2) / ppu, (my - h / 2) / (ppu * Math.sin(pitch)));
+  const c = clampPan(anchor.x - o.dx, anchor.z - o.dz, w, h, zoom, box);
   return { cx: c.cx, cz: c.cz, zoom };
+}
+
+/** 화면에서 (px, py) 만큼 끌었을 때 카메라 중심이 움직일 땅 변위 */
+export function dragDelta(px, py, zoom, w, h, pitch = PITCH) {
+  const { ppu } = viewSpan(w, h, zoom, pitch);
+  return fromView(-px / ppu, -py / (ppu * Math.sin(pitch)));
 }
 
 /** 월드 (X, Y, Z) → 화면 px */
 export function project(X, Y, Z, cam, w, h, pitch = PITCH) {
-  const { ppu } = viewSpan(w, h, cam.zoom, pitch);
-  return { x: w / 2 + (X - cam.cx) * ppu, y: h / 2 + ((Z - cam.cz) * Math.sin(pitch) - Y * Math.cos(pitch)) * ppu };
+  const { ppu } = viewSpan(w, h, cam.zoom, pitch), v = toView(X - cam.cx, Z - cam.cz);
+  return { x: w / 2 + v.a * ppu, y: h / 2 + (v.b * Math.sin(pitch) - Y * Math.cos(pitch)) * ppu };
 }
 
 /** 화면 px → 높이 Y 인 평면 위의 월드 (x, z) */
 export function unproject(sx, sy, cam, w, h, Y = 0, pitch = PITCH) {
   const { ppu } = viewSpan(w, h, cam.zoom, pitch);
-  return { x: cam.cx + (sx - w / 2) / ppu, z: cam.cz + ((sy - h / 2) / ppu + Y * Math.cos(pitch)) / Math.sin(pitch) };
+  const o = fromView((sx - w / 2) / ppu, ((sy - h / 2) / ppu + Y * Math.cos(pitch)) / Math.sin(pitch));
+  return { x: cam.cx + o.dx, z: cam.cz + o.dz };
+}
+
+/** 카메라 위치(three.js): 바라보는 점(cx, 0, cz)에서 남동쪽 위로 D 만큼 */
+export function cameraPos(cam, D = 120, pitch = PITCH) {
+  return [cam.cx + SY * Math.cos(pitch) * D, Math.sin(pitch) * D, cam.cz + CY * Math.cos(pitch) * D];
 }
 
 /** 누른 뒤 (dx, dy) px 움직이고 ms 만에 뗐을 때 탭인가 */
