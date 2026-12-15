@@ -13,6 +13,7 @@ import {
   findPlaced, decoRenderList, decoGLBs, turn, snap,
 } from '../www/js/core/deco.js';
 import { defaultState } from '../www/js/core/state.js';
+import { ZONES } from '../www/js/data/town.js';
 import { SHOP_LEVELS } from '../www/js/data/meta.js';
 const { DEFAULTS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
@@ -130,7 +131,8 @@ test('기본 땅(zoneLand): 열린 구역만 · 가게 건물 · 확장지 · �
   assert.equal(placeProblem(land, [], 'd_mailbox', -9.5, -2), null, '문 앞 마당');
   assert.match(placeProblem(land, [], 'd_mailbox', -9.5, -9), /내 땅/, '가게 건물 자리');
   assert.match(placeProblem(land, [], 'd_mailbox', 12.5, -7), /내 땅/, '아직 안 열린 광장');
-  S.goal.i = 99;
+  // 구역이 열리는 규칙: main 은 할 일 진행(goal.i), 비주얼 재작업 브랜치는 땅 사기(S.land.owned). 둘 다 열어 둔다
+  S.goal.i = 99; S.land = { ...(S.land || {}), owned: ZONES.map((z) => z.id) };
   assert.equal(placeProblem(zoneLand(S), [], 'd_mailbox', 12.5, -7), null, '열리면 광장에도');
   assert.match(placeProblem(zoneLand(S), [], 'd_mailbox', 3, 3), /길|내 땅/);
 });

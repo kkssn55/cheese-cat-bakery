@@ -265,7 +265,9 @@ try {
   await openShop();
   const star = await p.evaluate(() => import('./js/core/deco.js').then((m) => m.townBeauty(__game.S)));
   assert.match(await p.textContent('.deco-star'), new RegExp(`★ ${star}`));
-  assert.ok(!(await p.$('.deco-bonus')), '수익 연결 전에는 수익 % 를 보이지 않는다');
+  const live = await p.evaluate(() => import('./js/core/deco.js').then((m) => m.BEAUTY_INCOME_LIVE));
+  if (live) assert.ok(await p.$('.deco-bonus'), '수익 연결 뒤에는 수익 % 를 보인다');
+  else assert.ok(!(await p.$('.deco-bonus')), '수익 연결 전에는 수익 % 를 보이지 않는다');
   step(`S.deco 저장 → 재로드: 놓인 6 · 보관함 ${Object.keys(reloaded.inv).length}종 · 세트 기록 같음 · 아름다움 ★${star}`, 3);
 
   assert.deepEqual(errors, [], '콘솔 오류 없음');
