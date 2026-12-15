@@ -8,7 +8,7 @@ import { emit } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import { spendGems, grant } from '../game/meta.js';
 import { DECO, DECO_BY_ID, DECO_CATS, DECO_SET_BY_ID, decoPrice, dailyDeals, setItems, DECO_MAX_EACH } from '../data/deco_shop.js';
-import { buyDeco, buyProblem, ownedCount, invCount, sellDeco, sellPrice, townBeauty, beautyBonus, setProgress, decoState, BEAUTY_INCOME_LIVE } from '../core/deco.js';
+import { buyDeco, buyProblem, ownedCount, invCount, sellDeco, sellPrice, sellProblem, editOpen, townBeauty, beautyBonus, setProgress, decoState, BEAUTY_INCOME_LIVE } from '../core/deco.js';
 import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, closeLive } from './ui.js';
 
@@ -89,12 +89,16 @@ export function decoShopBody(st, redraw, opt = {}) {
         h('img', { src: DECO_ICON(d.id), alt: '', draggable: false, loading: 'lazy' }),
         h('b', { class: 'nm' }, d.name), h('span', { class: 'count' }, `×${invCount(S, d.id)}`),
         h('small', { class: 'meta' }, `★ ${d.star}`),
-        sellPrice(d.id) ? h('button', { class: 'btn ghost deco-sell', 'data-sell': d.id, onTap: async () => {
-          if (!(await confirmDialog(`'${d.name}' 하나를 ${fmt(sellPrice(d.id))} 코인에 팔까요?`))) return;
-          const n = sellDeco(S, d.id);
-          if (n) { grant({ gold: n }, 'decoSell:' + d.id); sfx.coin?.(); toast(`${fmt(n)} 코인을 받았어요`); opt.edit && (opt.edit.draft.inv[d.id] = Math.max(0, (opt.edit.draft.inv[d.id] || 0) - 1)); emit('decoBought', d.id); }
-          redraw();
-        } }, '팔기 ', coin(fmt(sellPrice(d.id)))) : h('small', { class: 'deco-nosell' }, '젤리 장식은 팔 수 없어요'))))
+        !sellPrice(d.id) ? h('small', { class: 'deco-nosell' }, '젤리 장식은 팔 수 없어요')
+          : editOpen() ? h('small', { class: 'deco-nosell' }, '꾸미기를 마친 뒤 팔 수 있어요')
+            : h('button', { class: 'btn ghost deco-sell', 'data-sell': d.id, onTap: async () => {
+              if (!(await confirmDialog(`'${d.name}' 하나를 ${fmt(sellPrice(d.id))} 코인에 팔까요?`))) return;
+              const why = sellProblem(S, d.id);
+              if (why) { sfx.no?.(); toast(why); redraw(); return; }
+              const n = sellDeco(S, d.id);
+              if (n) { grant({ gold: n }, 'decoSell:' + d.id); sfx.coin?.(); toast(`${fmt(n)} 코인을 받았어요`); emit('decoBought', d.id); }
+              redraw();
+            } }, '팔기 ', coin(fmt(sellPrice(d.id)))))))
         : h('p', { class: 'deco-empty' }, '보관함이 비었어요. 상점에서 장식을 골라 보세요!'),
       h('p', { class: 'fx-line center' }, '마을 → 꾸미기에서 보관함 장식을 내 땅에 놓아요'));
   }

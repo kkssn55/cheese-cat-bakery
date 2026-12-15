@@ -13,6 +13,7 @@
 //     makeObj(glb, s),      // 장식 GLB 복제본(Object3D) — 아직 못 읽었으면 null
 //     objOf(uid),           // 마을이 이미 세운 놓인 장식(decoRenderList 의 uid) — 없으면 null(편집기가 새로 만든다)
 //     land,                 // 놓을 땅 { rects, blockers, road } — 없으면 core/deco.js zoneLand(S)
+//     groundY?,             // 땅 높이(고원 위 섬이면 그 높이, 기본 0). toGround 는 이 높이 평면으로 풀어 준다
 //     onExit(changed),      // 끝남. changed 면 마을이 decoRenderList(S) 로 장식을 다시 세운다
 //   });
 //   매 프레임 ctl.frame() — 확인 버튼을 고른 장식 위에 따라 붙인다. 마을을 닫을 때 ctl.exit(false).
@@ -34,6 +35,7 @@ import { toast, confirmDialog } from './ui.js';
 
 const TAP_PX = 10, TAP_MS = 450, GHOST_HIT = 64;
 let active = null;
+const gy = (c) => c.host.groundY || 0;
 on('decoBought', () => active && draw(active)); // 상점(창 · 서랍)에서 사면 서랍을 새로 그린다 — 버스는 떼는 길이 없어 한 번만 단다
 export const decoEditing = () => active;
 /** 테스트 · 디버그용 */
@@ -57,7 +59,7 @@ export function enterDecoEdit(host) {
   host.root.append(c.top, c.drawer, c.tools);
   // 장면: 내 땅 표시 · 고른 장식 자리 원
   const { THREE, scene } = host;
-  c.group = new THREE.Group(); c.group.name = 'deco-edit';
+  c.group = new THREE.Group(); c.group.name = 'deco-edit'; c.group.position.y = gy(c);
   c.landMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.28, depthWrite: false });
   for (const [x0, z0, x1, z1] of land.rects) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), c.landMat);
@@ -122,7 +124,7 @@ function sync(c, list = c.E.draft.placed) {
       if (!o) continue;
       c.host.scene.add(o); c.made.add(o); c.objs.set(p.uid, o);
     }
-    o.visible = true; o.position.set(p.x, 0, p.z); o.rotation.y = p.rot || 0;
+    o.visible = true; o.position.set(p.x, gy(c), p.z); o.rotation.y = p.rot || 0;
     o.userData.decoUid = p.uid;
   }
 }
@@ -163,7 +165,7 @@ function show(c) {
   const s = c.sel;
   if (!s) { c.ring.visible = c.disc.visible = false; c.tools.hidden = true; return; }
   const d = DECO_BY_ID[s.id], bad = problem(c), r = decoRadius(d) + 0.15;
-  s.obj.visible = true; s.obj.position.set(s.x, 0, s.z); s.obj.rotation.y = s.rot;
+  s.obj.visible = true; s.obj.position.set(s.x, gy(c), s.z); s.obj.rotation.y = s.rot;
   for (const m of [c.ring, c.disc]) { m.visible = true; m.position.set(s.x, 0.04, s.z); m.scale.setScalar(r / 1); }
   c.ringMat.color.set(bad ? 0xf07a7a : 0x7ccf6a); c.disc.material.color.set(bad ? 0xf07a7a : 0x7ccf6a);
   c.tools.replaceChildren(
@@ -197,7 +199,7 @@ function store(c) {
 /** 확인 버튼 묶음을 고른 장식 위에 붙인다(매 프레임) */
 export function frame(c = active) {
   if (!c?.sel || c.tools.hidden) return;
-  const d = DECO_BY_ID[c.sel.id], p = c.host.toScreen(c.sel.x, decoHeight(d) + 0.3, c.sel.z);
+  const d = DECO_BY_ID[c.sel.id], p = c.host.toScreen(c.sel.x, gy(c) + decoHeight(d) + 0.3, c.sel.z);
   const r = c.host.root.getBoundingClientRect(), k = r.width / c.host.view.w;
   c.tools.style.transform = `translate(${Math.round(p.x * k)}px, ${Math.round(p.y * k)}px) translate(-50%, -100%)`;
 }
@@ -218,7 +220,7 @@ function bindInput(c) {
     try { root.setPointerCapture(e.pointerId); } catch {}
     if (touches.size === 2) { const [a, b] = [...touches.values()]; down = { pinch: Math.hypot(a.x - b.x, a.y - b.y) }; return; }
     if (touches.size > 2) return;
-    const g = c.sel && c.host.toScreen(c.sel.x, 0.4, c.sel.z);
+    const g = c.sel && c.host.toScreen(c.sel.x, gy(c) + 0.4, c.sel.z);
     down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), moved: false, ghost: !!g && Math.hypot(g.x - p.x, g.y - p.y) < GHOST_HIT };
   };
   const onMove = (e) => {

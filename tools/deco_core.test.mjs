@@ -237,3 +237,50 @@ test('세이브: 예전 초안(uid 없음) · 빈 세이브도 읽고, 그릴 �
   assert.equal(turn(Math.PI * 7 / 4), 0);
   assert.equal(turn(0, -1), Math.PI * 7 / 4);
 });
+
+test('꾸미기 중에는 팔 수 없다(초안 · 세이브 보관함이 달라 복제되지 않게)', async () => {
+  const { sellProblem, editOpen } = await import('../www/js/core/deco.js');
+  const S = fresh();
+  buyDeco(S, 'd_mailbox', 'gold', pay(S));
+  const E = beginEdit(S, LAND);
+  assert.equal(editOpen(), E);
+  assert.ok(editPlace(E, 'd_mailbox', 5, 5));
+  assert.match(sellProblem(S, 'd_mailbox'), /꾸미기/);
+  assert.equal(sellDeco(S, 'd_mailbox'), 0, '팔리지 않는다');
+  commitEdit(E);
+  assert.equal(editOpen(), null);
+  const st = decoState(S);
+  assert.equal(st.placed.length + (st.inv.d_mailbox || 0), 1, '하나 그대로');
+  buyDeco(S, 'd_mailbox', 'gold', pay(S));
+  assert.equal(sellDeco(S, 'd_mailbox'), sellPrice('d_mailbox'), '끝나면 다시 팔 수 있다');
+  const C = beginEdit(S, LAND); cancelEdit(C);
+  assert.equal(editOpen(), null, '취소해도 닫힌다');
+});
+
+test('마을 어댑터(ui/deco_town.js): 화면 ↔ 땅 왕복 · 끌기 · 확대 · uid 로 물체 찾기 · 땅 조각 → 땅', async () => {
+  const { townDecoHost, landFromPlots, decoTownGLBs } = await import('../www/js/ui/deco_town.js');
+  const objs = [{ userData: { decoUid: 7 } }, { userData: {} }];
+  const t = { root: {}, scene: { traverse: (f) => objs.forEach(f) }, cam: { cx: -8, cz: -2, zoom: 1.5 }, goal: { cx: 0 }, vel: { x: 1, z: 1 }, zoomTo: 1.5 };
+  const H = townDecoHost(t, { glbObj: (id, s) => ({ id, s }), groundY: 0 });
+  for (const [x, z] of [[-9.5, -2], [-12, 0], [-5, -4]]) {
+    const s = H.toScreen(x, 0, z), g = H.toGround(s.x, s.y);
+    assert.ok(Math.abs(g.x - x) < 1e-9 && Math.abs(g.z - z) < 1e-9, '왕복');
+  }
+  const before = H.toGround(640, 360);
+  H.panBy(60, 0);
+  assert.equal(t.goal, null); assert.deepEqual(t.vel, { x: 0, z: 0 }, '끌면 진행 중인 카메라 이동을 멈춘다');
+  assert.ok(Math.abs(H.toGround(700, 360).x - before.x) < 1e-6, '끈 만큼 땅이 손가락을 따라온다');
+  const anchor = H.toGround(400, 300);
+  H.zoomBy(1.2, 400, 300);
+  assert.ok(Math.abs(t.cam.zoom - 1.8) < 1e-9 && t.zoomTo === t.cam.zoom);
+  const a2 = H.toGround(400, 300);
+  assert.ok(Math.hypot(a2.x - anchor.x, a2.z - anchor.z) < 0.05, '확대 고정점');
+  assert.equal(H.objOf(7), objs[0]); assert.equal(H.objOf(8), null);
+  assert.deepEqual(H.makeObj('hamlet_mailbox', 1.1), { id: 'hamlet_mailbox', s: 1.1 });
+  const L = landFromPlots({ a: [0, 0, 10, 10], b: [10, 0, 20, 10] }, ['a'], { glbs: [['a', 'x', 2, 2, 0, 2], ['b', 'y', 12, 2, 0, 1], [null, 'z', 5, 5, 0, 1]], trees: [['a', 't', 8, 8]] });
+  assert.deepEqual(L.rects, [[0, 0, 10, 10]]);
+  assert.deepEqual(L.blockers, [[2, 2, 1.8], [5, 5, 0.9], [8, 8, 0.8]]);
+  assert.match(placeProblem(L, [], 'd_mailbox', 2, 2.5), /건물/);
+  assert.equal(placeProblem(L, [], 'd_mailbox', 5, 8), null);
+  assert.ok(decoTownGLBs().includes('hamlet_tulip_bed'));
+});

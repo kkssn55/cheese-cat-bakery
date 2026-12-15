@@ -61,10 +61,21 @@ export function buyDeco(S, id, via, spend, { day = dayNumber(), edit = null } = 
 }
 /** 판 값(코인). 젤리로만 사는 장식은 0 = 못 판다 */
 export const sellPrice = (id) => Math.floor((DECO_BY_ID[id]?.gold || 0) * SELL_RATE);
+/** 지금 열린 편집 세션(없으면 null). 팔기를 막는 데 쓴다 */
+let liveEdit = null;
+export const editOpen = () => (liveEdit && !liveEdit.closed ? liveEdit : null);
+/** 팔 수 없는 이유(null = 됨). 꾸미기 중에는 못 판다: 초안(놓인 것 · 보관한 것)과 세이브 보관함이 달라
+ *  세이브 쪽에서 빼면 완료할 때 초안이 되살려 코인과 장식을 둘 다 갖게 된다(복제) */
+export function sellProblem(S, id) {
+  if (!sellPrice(id)) return '젤리 장식은 팔 수 없어요';
+  if (editOpen()) return '꾸미기를 마친 뒤 팔 수 있어요';
+  if (!decoState(S).inv[id]) return '보관함에 없어요';
+  return null;
+}
 /** 보관함에 있는 것 하나를 판다 → 받은 코인(못 팔면 0). 코인은 부르는 쪽이 준다(grant) */
 export function sellDeco(S, id) {
   const st = decoState(S), n = sellPrice(id);
-  if (!n || !st.inv[id]) return 0;
+  if (sellProblem(S, id)) return 0;
   st.inv[id]--; if (!st.inv[id]) delete st.inv[id];
   st.sold++;
   return n;
@@ -131,7 +142,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 /** 편집 시작: S.deco 의 초안을 뜬다 */
 export function beginEdit(S, land) {
   const st = decoState(S);
-  return { S, land, draft: clone({ inv: st.inv, placed: st.placed, seq: st.seq }), hist: [], closed: false, changed: false };
+  return (liveEdit = { S, land, draft: clone({ inv: st.inv, placed: st.placed, seq: st.seq }), hist: [], closed: false, changed: false });
 }
 const push = (E) => { E.hist.push(clone(E.draft)); if (E.hist.length > 40) E.hist.shift(); E.changed = true; };
 export const editProblem = (E, id, x, z, skipUid = 0) => placeProblem(E.land, E.draft.placed, id, x, z, skipUid);
