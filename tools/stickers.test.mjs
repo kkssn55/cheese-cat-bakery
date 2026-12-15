@@ -117,3 +117,11 @@ test('교감: 방 테마 4(호감도 1 ~ 4) · 포즈 12(쓰다듬기 횟수 순
   assert.equal(POSES.length, 12); assert.equal(POSES[0].pets, 0);
   for (let i = 1; i < POSES.length; i++) assert.ok(POSES[i].pets > POSES[i - 1].pets);
 });
+
+test('옆을 보는 손님은 보는 쪽(face)이 그림과 맞다 — 틀리면 가게에서 뒷걸음질한다', () => {
+  // 눈으로 확인한 값(12-15 사용자 영상): 왼쪽 = 머리가 왼쪽 · 꼬리가 오른쪽
+  const left = ['squirrel', 'persian_white', 'ragdoll_grey', 'longhair_tabby', 'ginger_cat_whisk', 'grey_cat_bowtie', 'bengal_cat_croissant', 'silver_tabby_cookie', 'chick'];
+  const right = ['chipmunk'];
+  for (const n of left) assert.equal(man[n].face, -1, `${n} 은 왼쪽을 본다`);
+  for (const n of right) assert.equal(man[n].face, 1, `${n} 은 오른쪽을 본다`);
+});
