@@ -14,12 +14,12 @@ function rng(seed) {
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 /** 꽃밭 종류별 바탕 · 꽃 색 */
 const MEADOW = {
-  wildflower: { base: '#b3df92', dots: [['#ffb3c6', '#fff'], ['#ffe08a', '#ffb870'], ['#c8b6ff', '#fff'], ['#a8dcff', '#fff']], size: 2.4, dens: 1 },
-  clover: { base: '#a8d98a', dots: [['#ffffff', '#f4f9ee']], size: 1.8, dens: 0.8, leaf: '#93c873' },
-  lavender: { base: '#b6d99c', dots: [['#b49ae6', '#cdb6f5'], ['#a58ad9', '#d8c6fb']], size: 2.0, dens: 1.2, stalk: true },
-  tulip: { base: '#b0dd8e', dots: [['#ff8fa8', '#ffd0dc'], ['#ffd36a', '#fff0b8'], ['#ff9c7a', '#ffd6c4']], size: 2.8, dens: 0.8, cup: true },
-  herb: { base: '#a6d389', dots: [['#e8f3a0', '#ffffff'], ['#c9e48a', '#f6f9d8']], size: 1.6, dens: 0.7, leaf: '#86bd69' },
-  daisy: { base: '#bce5a0', dots: [['#ffffff', '#fff7c8']], size: 2.2, dens: 1, eye: '#ffd24a' },
+  wildflower: { base: '#c9fb9d', dots: [['#ffb3c6', '#fff'], ['#ffe08a', '#ffb870'], ['#c8b6ff', '#fff'], ['#a8dcff', '#fff']], size: 2.4, dens: 1 },
+  clover: { base: '#c7fa9b', dots: [['#ffffff', '#f4f9ee']], size: 1.8, dens: 0.8, leaf: '#a2d485' },
+  lavender: { base: '#c8f99d', dots: [['#b49ae6', '#cdb6f5'], ['#a58ad9', '#d8c6fb']], size: 2.0, dens: 1.2, stalk: true },
+  tulip: { base: '#caf99e', dots: [['#ff8fa8', '#ffd0dc'], ['#ffd36a', '#fff0b8'], ['#ff9c7a', '#ffd6c4']], size: 2.8, dens: 0.8, cup: true },
+  herb: { base: '#ccfb9c', dots: [['#eef7a8', '#ffffff'], ['#d4ec96', '#f6f9d8']], size: 1.6, dens: 0.7, leaf: '#9dcc7f' },
+  daisy: { base: '#ccfd9e', dots: [['#ffffff', '#fff7c8']], size: 2.2, dens: 1, eye: '#ffd24a' },
 };
 
 /** 매끈한 닫힌/열린 곡선(캐트멀-롬 → 베지어) */
@@ -44,7 +44,7 @@ function blobPts(r, cx, cy, rx, ry, wob = 0.07, n = 28, sharp = 4) {
   });
 }
 
-const GRASS = { base: '#bfe7a0', light: '#d2f2b2', dark: '#a9d98c', blade: ['#a6d685', '#b4e092', '#c9eea8', '#98cc79'] };
+const GRASS = { base: '#c8fa9c', light: '#d7fcb2', dark: '#b6ea8e', blade: ['#b4e98b', '#c1f098', '#d2f9aa', '#a9df83'] }; // 12-14 "잔디 밝게": 옛 한 색 땅(#bfe09a)보다 밝고 맑게
 const WILD = { base: '#a3cf86', blade: ['#8fbf73', '#9dcb7f', '#b2d996'] };
 const FLOWERS = [['#ffb3c6', '#fff'], ['#ffe08a', '#ffb870'], ['#c8b6ff', '#fff'], ['#ff9c9c', '#ffd0c4'], ['#a8dcff', '#fff']];
 const SURF = {
@@ -213,7 +213,9 @@ export function paintPlateau(map, seed = 1215) {
   }
   // 큰길 · 샛길: 곡선(점 목록을 매끈하게). 큰길은 연석 + 둥근 돌 + 양쪽 꽃 가장자리
   const offset = (pts, d) => pts.map(([x, y], i) => { const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / L) * d, y + ((bx - ax) / L) * d]; });
-  for (const { pts, w, kind } of map.roads || []) {
+  // 예전 선분 꼴 [ax, az, bx, bz, w, kind] 도 받는다(두 점짜리 곡선)
+  const roadList = (map.roads || []).map((r) => (Array.isArray(r) ? { pts: [[r[0], r[1]], [r[2], r[3]]], w: r[4], kind: r[5] } : r));
+  for (const { pts, w, kind } of roadList) {
     const pp = px(pts);
     if (kind === 'cobble') {
       flowerEdge(offset(pp, w * PX / 2 + 9), 9, 1.1); flowerEdge(offset(pp, -(w * PX / 2 + 9)), 9, 1.1);

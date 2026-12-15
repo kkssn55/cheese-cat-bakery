@@ -53,7 +53,8 @@ export function landFromOldSave(raw) {
   for (const id of Object.keys(LAND)) {
     if (owned.includes(id)) continue;
     const key = ZONE_UNLOCK[id];
-    if (gi > 0 && (!key || gi >= UNLOCK_AT[key])) owned.push(id);
+    // 열림 조건이 없던 땅(농장)은 땅 이전 버전에서 처음부터 열려 있었다 → 옛 세이브면 할 일 진행과 상관없이 내 땅
+    if (!key || (gi > 0 && gi >= UNLOCK_AT[key])) owned.push(id);
   }
   return { owned };
 }
