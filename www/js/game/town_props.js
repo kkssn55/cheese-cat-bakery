@@ -960,7 +960,8 @@ export function townMatteScene(scene, v) {
 /** 마을 GLB 동시 받기 수 · 파일 하나 제한 시간(ms) */
 export const TOWN_LOAD_PAR = 6, TOWN_LOAD_MS = 25000;
 
-export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0 } = {}) {
+export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0, url = null } = {}) {
+  // url(id) → 그 GLB 주소(Promise 가능) — 마을 화면은 에셋 팩(game/town_pack.js: 기기 캐시 또는 앱에 든 소형본)을 준다
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [], skipped: [], lods: {}, graded: {}, matte: {}, shrunk: {} };
   let list, m;
   try {
@@ -1003,7 +1004,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
     try {
       let timer;
       const gltf = await Promise.race([
-        loader.loadAsync(base + townPropFile(id)),
+        Promise.resolve(url ? url(id) : base + townPropFile(id)).then((u) => loader.loadAsync(u)),
         new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${TOWN_LOAD_MS / 1000}초 안에 못 받음`)), TOWN_LOAD_MS); }),
       ]).finally(() => clearTimeout(timer));
       let meshes = 0;

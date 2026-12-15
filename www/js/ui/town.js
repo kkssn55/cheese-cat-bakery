@@ -10,6 +10,7 @@ import { S } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign } from '../data/town_content.js';
 import { createTownLayer } from '../game/town_layer.js';
+import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
 import { CUSTOMERS } from '../data/customers.js';
@@ -18,7 +19,7 @@ import { sfx } from '../core/sfx.js';
 import { h, $ } from './dom.js';
 import {
   TOWN, PITCH, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
-  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap,
+  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -31,23 +32,28 @@ let cur = null;              // 열려 있는 마을
 
 export const townOpen = () => !!cur;
 /** 테스트 · 디버그용 상태 */
+/** 측정용: 보이는 텍스처 크기 목록(큰 것부터) */
+export const texList = () => { if (!cur?.scene) return null; const m = new Map(); cur.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; for (const mt of [].concat(o.material || [])) for (const [k, v] of Object.entries(mt)) if (v?.isTexture && v.image?.width) m.set(v, `${v.image.width}x${v.image.height} ${k} ${o.name || o.parent?.name || ''}`); }); return [...m.values()].sort((a, b) => parseInt(b) - parseInt(a)).slice(0, 25).join('\n'); };
 export const townState = () => cur && {
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
-  visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps,
+  visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
+  openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
 };
 
 export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
 
 /** 마을 열기. from = 'door'(가게 문으로 나옴) | 'menu' */
 export async function openTown(from = 'door', { flat = false } = {}) {
+  if (cur?.closing) cur.finish();
   if (cur) return cur;
   closeLive();
   const front = zoneById('front');
   const cam = { cx: front.at[0], cz: front.at[1] - 1.5, zoom: 1.9 };
   const t = {
+    t0: performance.now(), openMs: 0,
     mode: '2d', cam, goal: { cx: front.at[0] + 5, cz: front.at[1] - 0.5, zoom: 1 }, zoomTo: 1, vel: { x: 0, z: 0 },
-    selected: null, walkers: [], frames: 0, cost: 0, drags: 0, taps: 0, time: 0, raf: 0, last: 0, closing: false,
+    selected: null, walkers: [], frames: 0, cost: 0, drags: 0, taps: 0, pinches: 0, time: 0, raf: 0, last: 0, closing: false,
   };
   cur = t;
   const canvas = h('canvas', { class: 'town-gl' });
@@ -57,8 +63,15 @@ export async function openTown(from = 'door', { flat = false } = {}) {
     canvas, labels,
     h('div', { class: 'town-top' },
       h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
-      h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그해서 둘러보고, 구역을 눌러 보세요'))),
-    card, h('div', { class: 'town-loading' }, h('b', {}, '마을로 나가는 중…')));
+      h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요'))),
+    card, h('div', { class: 'town-loading' },
+      h('div', { class: 'town-loading-box' },
+        h('b', {}, '마을로 나가는 중…'),
+        h('div', { class: 'town-dl', hidden: true },
+          h('p', { class: 'town-dl-msg' }, '처음 한 번 마을 그림을 받아요'),
+          h('div', { class: 'town-dl-bar' }, h('i', {})),
+          h('p', { class: 'town-dl-num' }, ''),
+          h('button', { class: 'btn ghost', id: 'town-dl-skip', onTap: () => { sfx.tap(); t.skipPack?.(); } }, '작게 보고 들어가기')))));
   $('#stage').insertBefore(root, $('#layer-pop'));
   Object.assign(t, { root, canvas, labels, card, loading: true });
   root.classList.add('in', 'loading'); // 마을 모형을 읽는 동안 '나가는 중' 을 바로 보여 준다(문을 눌렀는데 아무 일 없는 것처럼 보이지 않게)
@@ -76,7 +89,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
   if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
-  t.loading = false; root.classList.remove('loading');
+  t.loading = false; root.classList.remove('loading'); t.openMs = Math.round(performance.now() - t.t0);
   bindInput(t);
   t.onResize = () => resize(t);
   addEventListener('resize', t.onResize);
@@ -93,37 +106,60 @@ export function closeTown(then) {
   const t = cur;
   if (!t || t.closing) return false;
   t.closing = true;
+  t.skipPack?.(); // 팩을 받는 중이면 멈춘다
   sfx.tap();
   const b = zoneById('bakery').at;
   t.goal = { cx: b[0], cz: b[1] + 3, zoom: 1.9 }; t.zoomTo = 1.9; // 가게 문으로 다가가며 닫힌다
   t.root.classList.add('out');
-  setTimeout(() => {
+  // 닫기 마무리는 한 번만: 닫히는 중(280 ms)에 문을 다시 누르면 openTown 이 바로 마무리하고 새로 연다(느린 기기에서 타이머가 밀려도 문이 먹히게)
+  t.finish = () => {
+    if (t.finished) return; t.finished = true;
     cancelAnimationFrame(t.raf);
     removeEventListener('resize', t.onResize);
     disposeGL(t);
     t.root.remove();
     if (cur === t) cur = null;
     then?.();
-  }, 280);
+  };
+  setTimeout(t.finish, 280);
   return true;
 }
 
 // ───────── 입력: 드래그 패닝 · 관성 · 탭 ─────────
 function bindInput(t) {
-  let down = null;
+  let down = null, pinch = null;
+  const touches = new Map(); // pointerId → 화면 좌표(VIEW px)
   const pt = (e) => {
     const r = t.root.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * VIEW.w, y: ((e.clientY - r.top) / r.height) * VIEW.h };
   };
+  const pinchStart = () => {
+    const [a, b] = [...touches.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), zoom0: t.cam.zoom, anchor: unproject(mx, my, t.cam, VIEW.w, VIEW.h) };
+    if (down) { if (!down.drag) { down.drag = true; } down = null; } // 두 번째 손가락 = 핀치. 첫 손가락의 탭/드래그는 취소
+    t.vel.x = t.vel.z = 0; t.goal = null;
+    t.root.classList.add('dragging', 'seen');
+  };
   t.root.addEventListener('pointerdown', (e) => {
-    if (down || t.closing) return; // 두 번째 손가락은 무시
+    if (t.closing) return;
     const p = pt(e);
+    touches.set(e.pointerId, p);
+    try { t.root.setPointerCapture(e.pointerId); } catch {}
+    if (touches.size === 2) { pinchStart(); t.pinches++; return; }
+    if (touches.size > 2 || down) return;
     down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target };
     t.vel.x = t.vel.z = 0;
     t.goal = null; // 누르면 진행 중이던 카메라 이동을 멈춘다 (줌 연출은 따로 끝까지 간다)
-    try { t.root.setPointerCapture(e.pointerId); } catch {}
   });
   t.root.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, pt(e));
+    if (pinch && touches.size >= 2) {
+      const [a, b] = [...touches.values()];
+      const c = pinchCam(t.cam, pinch.zoom0, pinch.d0, Math.hypot(a.x - b.x, a.y - b.y), pinch.anchor, (a.x + b.x) / 2, (a.y + b.y) / 2, VIEW.w, VIEW.h);
+      t.cam.cx = c.cx; t.cam.cz = c.cz; t.cam.zoom = t.zoomTo = c.zoom;
+      return;
+    }
     if (!down || e.pointerId !== down.id) return;
     const p = pt(e), now = performance.now();
     if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
@@ -141,6 +177,11 @@ function bindInput(t) {
     down.x = p.x; down.y = p.y; down.tl = now;
   });
   const up = (e) => {
+    touches.delete(e.pointerId);
+    if (pinch) {
+      if (touches.size < 2) { pinch = null; t.root.classList.remove('dragging'); }
+      return; // 핀치 뒤 남은 손가락은 떼고 다시 눌러야 드래그(갑자기 튀지 않게)
+    }
     if (!down || e.pointerId !== down.id) return;
     const d = down;
     down = null;
@@ -155,6 +196,14 @@ function bindInput(t) {
   };
   t.root.addEventListener('pointerup', up);
   t.root.addEventListener('pointercancel', up);
+  // 마우스 휠 · 트랙패드 핀치(ctrl+wheel) 줌 — 커서 아래 지점 고정
+  t.root.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = pt(e), anchor = unproject(p.x, p.y, t.cam, VIEW.w, VIEW.h);
+    const c = pinchCam(t.cam, t.cam.zoom, 1, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), anchor, p.x, p.y, VIEW.w, VIEW.h);
+    t.cam.cx = c.cx; t.cam.cz = c.cz; t.cam.zoom = t.zoomTo = c.zoom; t.goal = null; t.vel.x = t.vel.z = 0;
+    t.root.classList.add('seen');
+  }, { passive: false });
 }
 
 function tapAt(t, x, y, target) {
@@ -171,8 +220,8 @@ function select(t, z) {
   for (const { z: zz, el } of t.tags) { const sg = zoneSign(S, zz.id); el.className = zoneTagClass(sg) + (zz === z ? ' on' : ''); el.replaceChildren(...zoneTagParts(zz, sg)); }
   if (!z) { t.card.hidden = true; return; }
   // 카드가 오른쪽을 가리므로 구역이 화면 왼쪽 2/5 쯤에 오게 맞춘다
-  const { vw } = viewSpan(VIEW.w, VIEW.h, 1);
-  t.goal = { cx: z.at[0] + vw * 0.13, cz: z.at[1] + 0.8, zoom: 1 };
+  const { vw } = viewSpan(VIEW.w, VIEW.h, t.zoomTo);
+  t.goal = { cx: z.at[0] + vw * 0.13, cz: z.at[1] + 0.8, zoom: t.zoomTo };
   clampCam(t, t.goal);
   const open = zoneUnlocked(z);
   t.card.replaceChildren(
@@ -387,9 +436,38 @@ async function initGL(t) {
   scene.add(hemi, sun);
   const kit = makeKit();
   Object.assign(t, { renderer, scene, camera, hemi, sun, kit, spin: [], puffs: [], water: [] });
-  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512 }); // 지금 보이는 GLB 만 · 텍스처 512(휴대폰 메모리) // 구역 소품 · 바닥 교체 · 모양 교체 · 지면(GLB 는 town.json ready 만)
+  // 마을 에셋 팩: 처음엔 받으면서 진행률 표시 → 다음부터 기기 캐시. 실패 · 오프라인 · 건너뛰기면 앱에 든 소형본
+  // (__TOWN_LEGACY: 측정용 — 팩 이전 방식, Drive 원본 GLB 를 그대로 읽고 런타임에 텍스처를 줄인다)
+  const legacy = !!globalThis.__TOWN_LEGACY;
+  t.pack = legacy ? null : await ensureTownPack({ onProgress: (p) => packProgress(t, p), skip: new Promise((ok) => { t.skipPack = ok; }) });
+  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512, url: t.pack?.url });
+  t.pack?.release(); // 캐시에서 만든 blob 주소는 다 읽었으면 놓는다 // 지금 보이는 GLB 만 · 텍스처 512(휴대폰 메모리) // 구역 소품 · 바닥 교체 · 모양 교체 · 지면(GLB 는 town.json ready 만)
   buildTown(t);
   buildWalkerMeshes(t);
+}
+
+/** 기기 부하 재기: 텍스처 · 도형 수, 텍스처 GPU 메모리 어림(밉맵 포함 ×4/3), 삼각형 */
+function gpuInfo(t) {
+  const seen = new Set(); let tex = 0, tris = 0;
+  t.scene.traverse((o) => {
+    if (!o.isMesh || !o.visible) return;
+    const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
+    tris += n * (o.isInstancedMesh ? o.count : 1);
+    for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v?.isTexture && v.image && !seen.has(v.image)) {
+      seen.add(v.image); const im = v.image; if (im?.width) // LOD 복제는 같은 그림을 나눠 쓴다 → 그림 기준으로 센다
+      tex += im.width * im.height * 4 * 4 / 3;
+    }
+  });
+  return { textures: t.renderer.info.memory.textures, geometries: t.renderer.info.memory.geometries, texMB: +(tex / 1048576).toFixed(1), tris: Math.round(tris) };
+}
+
+function packProgress(t, { done, total, files, of }) {
+  const box = t.root.querySelector('.town-dl');
+  if (!box || !total) return;
+  box.hidden = false;
+  const k = Math.min(1, done / total), mb = (b) => (b / 1048576).toFixed(1);
+  box.querySelector('.town-dl-bar i').style.width = (k * 100).toFixed(1) + '%';
+  box.querySelector('.town-dl-num').textContent = `${mb(done)} / ${mb(total)} MB · ${Math.round(k * 100)}% (${files}/${of})`;
 }
 
 function makeKit() {

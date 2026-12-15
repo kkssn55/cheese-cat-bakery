@@ -12,7 +12,8 @@ const inRect = (px, py, st, pad = 0) =>
   px > st.x - st.w / 2 - pad && px < st.x + st.w / 2 + pad && py > st.y - st.h - pad && py < st.y + pad;
 const onActor = (px, py, a, hgt, half) => Math.abs(px - a.x) < half && py > a.y - hgt && py < a.y + 8;
 // 꾸미기 자리의 탭 영역 (가구 크기에 맞춘 대략적인 상자)
-const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [60, 45, 45], menu: [60, 45, 45], cushion: [60, 34, 12], vase: [20, 60, 6], garland: [140, 10, 60], lamp: [105, 0, 50] };
+const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [60, 45, 45], menu: [60, 45, 45], cushion: [60, 34, 12], vase: [20, 60, 6], garland: [140, 10, 60], lamp: [105, 0, 50],
+  register: [32, 66, 6], jar: [30, 60, 6], donut: [28, 72, 6], dome: [24, 40, 6], cake: [30, 46, 6], pin: [26, 50, 6], chalk: [40, 112, 8], jam: [52, 104, 8] }; // 3D 꾸미기(decor glb): 반폭 · 위 · 아래 px
 
 /** ui: { upgrade(st), rush(), unlock(bread), hire(), catRoom(), staff(id), tower(), decor(slot), town(), flyer(), play() } */
 export function handleTap(px, py, ui) {

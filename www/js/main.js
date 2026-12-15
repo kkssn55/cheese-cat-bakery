@@ -15,7 +15,7 @@ import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
 import { mountIntro } from './ui/intro.js';
-import { openTown, closeTown, townOpen, townState } from './ui/town.js';
+import { openTown, closeTown, townOpen, townState, texList } from './ui/town.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -120,4 +120,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState } };
+window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState, texList } };
