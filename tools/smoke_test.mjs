@@ -21,7 +21,8 @@ const browser = await chromium.launch();
 const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
-p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const townWarn = [];
+p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); else if (m.type() === 'warning' && /town|마을/i.test(m.text())) townWarn.push(m.text().slice(0, 200)); });
 const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
 const S = () => p.evaluate(() => JSON.parse(JSON.stringify(__game.S)));
 const dismissCards = async () => { await p.waitForTimeout(1300); while (await p.$('.card-get .btn')) { await tap('.card-get .btn'); await p.waitForTimeout(150); } };
@@ -472,7 +473,9 @@ try {
   const townT0 = Date.now();
   await p.mouse.click(1215, 380);
   assert.ok(await p.$('#town'), '문(OPEN) 탭 → 바로 마을 화면(불러오는 중 표시)');
-  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5; }, null, { timeout: 240000 });
+  const townWait = (extra = '') => p.waitForFunction(new Function(`const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 ${extra};`), null, { timeout: 240000 })
+    .catch(async (e) => { throw new Error(e.message + ' 마을: ' + JSON.stringify(await p.evaluate(() => __game.Town.townState())) + ' · 경고: ' + townWarn.slice(-6).join(' | ')); });
+  await townWait();
   const town = () => p.evaluate(() => __game.Town.townState());
   const townMs = Date.now() - townT0;
   let tw = await town();
@@ -488,7 +491,7 @@ try {
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
   await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
   await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
-  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && !document.querySelector("#town.out"); }, null, { timeout: 240000 });
+  await townWait('&& !document.querySelector("#town.out")');
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
   const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
   let bb = await box('front');
