@@ -1,0 +1,103 @@
+// 마을 합격 기준 독립 실측 — 땅 설계(data/town_design.js)의 반지름 · coverage() 를 쓰지 않고, 실제로 그리는 자료로만 다시 잰다.
+//   ① 같은 에셋 화면당 최대 3회: 마을 카메라(data/town.js project · PITCH 35° · YAW 45°)로 화면비 4 × 줌 6 단계를 내 땅 끝까지 1 단위 간격으로 훑어
+//      화면 안에 든 물체를 에셋(GLB · 2D 나무 · 소품 · 바닥 교체 건물)별로 센다.
+//   ② 맨땅 땅 조각마다 15% 이하: 0.25 단위 칸마다 길(ui/town.js 가 그리는 큰길 · 샛길 폭) · 바닥 · 밭 · 연못 · 꽃밭(town_paint 와 같은 모양 함수) ·
+//      물체 실제 바닥(GLB foot × 크기, 소품 foot, 바닥 교체 foot — 돌린 사각형)으로 덮였는지 본다.
+// 후반 상태(땅 모두 · 모든 구역 최대 단계 · 가게 5단계)가 가장 붐비는 마을이다.
+//   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_audit.mjs
+import { PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, zoneProps, zoneBase, zoneStage } from '../www/js/data/town_content.js';
+import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
+
+export const lateState = () => ({
+  goal: { i: 99 }, shopLv: 5, decor: Object.fromEntries([...Array(12)].map((_, i) => [`d${i}`, true])), cards: Object.fromEntries([...Array(12)].map((_, i) => [`c${i}`, 1])),
+  stats: { visits: 5000, pets: 999 }, stations: { pantry: 15 }, helpers: { a: 1, b: 1, c: 1, d: 1, e: 1 }, mini: { plays: 99 }, land: { owned: TOWN_ZONE_IDS.slice() },
+});
+
+/** 지금 그리는 물체 전부: { asset, kind, x, z, w, d, rot, h } (w · d = 바닥 크기) */
+export function townObjects(S = lateState()) {
+  const owned = TOWN_ZONE_IDS.filter((id) => S.land.owned.includes(id));
+  const st = { shopLv: S.shopLv, plazaStage: zoneStage(S, 'plaza'), shopsStage: zoneStage(S, 'shops') };
+  const out = [];
+  for (const [, id, x, z, rot, s] of plotGLBState(owned, st)) {
+    const def = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id];
+    out.push({ asset: id, kind: 'glb', x, z, w: def.foot[0] * s, d: def.foot[1] * s, rot, h: def.h * s });
+  }
+  for (const [zone, id, x, z, h] of PLOT_TREES) if (owned.includes(zone)) out.push({ asset: id, kind: 'tree', x, z, w: h * 0.48, d: h * 0.48, rot: 0, h });
+  for (const [zone, id, x, z, h, cond] of PLOT_BB) if (owned.includes(zone) && (!cond || (cond === 'emptyLot' && S.shopLv <= 1))) out.push({ asset: id, kind: 'bb', x, z, w: h * 0.6, d: h * 0.6, rot: 0, h });
+  for (const zone of TOWN_ZONE_IDS) {
+    for (const id of zoneProps(S, zone)) {
+      const p = TOWN_PROPS[id]; if (p.mount === 'wall') continue; // 벽 소품은 건물의 일부
+      const [x, z, rot] = PROP_AT[id] || [...p.at, p.rot || 0], [w, d] = p.foot || p.fit || [0.6, 0.6];
+      out.push({ asset: id, kind: 'prop', x, z, w, d, rot, h: p.h || 1 });
+    }
+    for (const id of zoneBase(S, zone)) { const b = TOWN_BASE[id]; out.push({ asset: id, kind: 'base', x: b.at[0], z: b.at[1], w: b.foot[0], d: b.foot[1], rot: b.rot || 0, h: b.h }); }
+  }
+  return out;
+}
+
+/** ui/town.js 가 그리는 길(큰길 · 남쪽 길 · 샛길 사슬)과 같은 폭 */
+export function townRoads(owned = TOWN_ZONE_IDS) {
+  const zoneOf = (x, z) => Object.entries(PLOTS).find(([, [x0, z0, x1, z1]]) => x >= x0 && x < x1 && z >= z0 && z < z1)?.[0];
+  const roads = [{ pts: mainRoadLine(), w: ROAD_W }, { pts: southRoadLine(ROAD_Z + 1), w: ROAD_W }];
+  for (const [g, n] of SPURS) {
+    const zone = zoneOf(...NODES[n]);
+    if (zone && !owned.includes(zone)) continue;
+    if (zone === 'front' || zone === 'bakery') continue;
+    roads.push({ pts: [NODES[g], NODES[`${n}_bend`], NODES[n]].filter(Boolean), w: ['plaza', 'shops', 'station'].includes(zone) ? 1.8 : 1.6 });
+  }
+  return roads;
+}
+
+const inRot = (o, x, z, m = 0) => { const c = Math.cos(-o.rot || 0), s = Math.sin(-o.rot || 0), dx = x - o.x, dz = z - o.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + m && Math.abs(v) <= o.d / 2 + m; };
+
+/** 땅 조각별 맨땅 비율(0.25 단위 칸, 큰길 칸은 땅 넓이에서 뺀다) */
+export function bareByPlot(S = lateState(), cell = 0.25) {
+  const objs = townObjects(S), roads = townRoads(S.land.owned);
+  const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
+  const main = roads.slice(0, 2), side = roads.slice(2);
+  const out = {};
+  for (const [zone, [x0, z0, x1, z1]] of Object.entries(PLOTS)) {
+    let land = 0, bare = 0;
+    for (let z = z0 + cell / 2; z < z1; z += cell) for (let x = x0 + cell / 2; x < x1; x += cell) {
+      if (main.some((r) => lineDist(r.pts, x, z) < r.w / 2)) continue;
+      land++;
+      const covered = side.some((r) => lineDist(r.pts, x, z) < r.w / 2)
+        || PAINT.paths.some(([, , w, pts, closed]) => lineDist(pts, x, z, closed) < w / 2)
+        || shapes.some((p) => inPoly(p, x, z))
+        || objs.some((o) => inRot(o, x, z));
+      if (!covered) bare++;
+    }
+    out[zone] = { land, bare, pct: (100 * bare) / land };
+  }
+  return out;
+}
+
+/** 화면마다 같은 에셋 수(최대) — 물체 바닥 가운데가 화면 안이면 센다 */
+export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1 } = {}) {
+  const objs = townObjects(S), box = ownedBox(S.land.owned), h = 720;
+  let views = 0; const worst = {};
+  for (const ar of ratios) for (const zoom of zooms) {
+    const w = Math.round(h * ar);
+    // 패닝 범위: ui/town.js clampCam(clampPan + 내 땅 상자) — 그 범위를 촘촘히
+    for (let cx = box.x0 - PAN_MARGIN; cx <= box.x1 + PAN_MARGIN + 1e-9; cx += step) for (let cz = box.z0 - PAN_MARGIN; cz <= box.z1 + PAN_MARGIN + 1e-9; cz += step) {
+      const c = clampPan(cx, cz, w, h, zoom, box); if (Math.abs(c.cx - cx) > 1e-9 || Math.abs(c.cz - cz) > 1e-9) continue;
+      const cam = { cx, cz, zoom }; views++;
+      const n = {};
+      for (const o of objs) { const p = project(o.x, 0, o.z, cam, w, h); if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) n[o.asset] = (n[o.asset] || 0) + 1; }
+      for (const [a, k] of Object.entries(n)) if (!worst[a] || k > worst[a].n) worst[a] = { n: k, view: `${w}×${h} 줌 ${zoom} (${cx}, ${cz})` };
+    }
+  }
+  return { views, worst, max: Math.max(...Object.values(worst).map((v) => v.n)) };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const S = lateState();
+  const bare = bareByPlot(S);
+  console.log('맨땅(땅 조각별, 0.25 칸, 실제 그리는 자료):');
+  for (const [z, v] of Object.entries(bare)) console.log(`  ${z.padEnd(8)} ${v.pct.toFixed(1).padStart(5)}%  (${v.bare}/${v.land} 칸)`);
+  const ps = perScreenMax(S);
+  const top = Object.entries(ps.worst).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
+  console.log(`화면당 같은 에셋(훑은 화면 ${ps.views}개): 최대 ${ps.max}회`);
+  for (const [a, v] of top) console.log(`  ${a.padEnd(28)} ${v.n}회  ${v.view}`);
+}

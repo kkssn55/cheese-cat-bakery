@@ -114,3 +114,20 @@ test('⑦ 맨땅 땅 조각마다 15% 이하', () => {
   }
   console.log('  맨땅 ' + rows.join(' · '));
 });
+
+// ───────── 독립 실측(tools/town_audit.mjs): 설계 반지름 · coverage() 없이 실제로 그리는 자료(길 폭 · 그림 모양 · GLB/소품/건물 바닥)로 ─────────
+test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 1 단위 간격)', async () => {
+  const { perScreenMax } = await import('./town_audit.mjs');
+  const r = perScreenMax();
+  assert.ok(r.views > 50000, `훑은 화면 ${r.views}`);
+  const over = Object.entries(r.worst).filter(([, v]) => v.n > 3).map(([a, v]) => `${a} ${v.n}회 @ ${v.view}`);
+  assert.deepEqual(over, []);
+  console.log(`  화면당 같은 에셋 최대 ${r.max}회 (화면 ${r.views}개)`);
+});
+
+test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 바닥)', async () => {
+  const { bareByPlot } = await import('./town_audit.mjs');
+  const r = bareByPlot();
+  for (const [z, v] of Object.entries(r)) assert.ok(v.pct <= 15, `${z} 맨땅 ${v.pct.toFixed(1)}%`);
+  console.log('  맨땅(실측) ' + Object.entries(r).map(([z, v]) => `${z} ${v.pct.toFixed(1)}%`).join(' · '));
+});

@@ -196,7 +196,7 @@ export function coverage(zone, { meadows = PAINT.meadows, items = LAYOUT } = {})
         : floors.some((f) => inPoly(f, x, z)) ? 'floor'
           : ponds.some((p) => inPoly(p, x, z) || lineDist(p, x, z, true) < 0.4) ? 'pond'
             : fields.some((f) => inPoly(f, x, z)) ? 'field'
-              : its.some((i) => (i.rect ? x > i.rect[0] && x < i.rect[2] && z > i.rect[1] && z < i.rect[3] : Math.hypot(i.x - x, i.z - z) < i.r + 0.25)) ? 'item'
+              : its.some((i) => (i.rect ? x > i.rect[0] && x < i.rect[2] && z > i.rect[1] && z < i.rect[3] : Math.hypot(i.x - x, i.z - z) < i.r * 0.8)) ? 'item' // 보수적으로(실제 바닥보다 좁게) — tools/town_audit.mjs 실측과 어긋나지 않게
                 : mds.some((d) => inPoly(d.pts, x, z)) ? 'meadow' : null;
     cells.push([x, z, by]);
   }
