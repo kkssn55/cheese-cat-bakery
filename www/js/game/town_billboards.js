@@ -1,7 +1,13 @@
-// 마을 빌보드: 파스텔 스티커(data/stickers.js TOWN_BILLBOARDS)를 카메라를 보는 판(THREE.Sprite)으로 세운다.
-// 발밑에 옅은 동그란 그림자(가게 2D 그림 · 손님과 같은 그늘) — 하늘 장식(띄움 > 0)은 그림자 없이. 그림을 못 읽으면 그 판만 빠진다.
+// 마을 빌보드: 파스텔 스티커(data/stickers.js TOWN_BILLBOARDS 남쪽 줄 38 + data/town_billboard_fill.js 빈 밭 채움)를 카메라를 보는 판으로 세운다.
+// 마을 카메라는 55°(town_lod.js TOWN_PITCH)로 고정 · 정사영이라, 판을 그 각도로 한 번 기울이면 THREE.Sprite 와 똑같이 보인다 →
+// 같은 스티커끼리 InstancedMesh 하나(그림 한 장 = draw call 하나), 발밑 그림자는 전부 InstancedMesh 하나. 200장 넘게 세워도 draw call ≈ 그림 종류 + 1.
+// 하늘 장식(띄움 > 0)은 그림자 없이. 그림을 못 읽으면 그 스티커 판만 빠진다(경고 한 줄).
 import { TOWN_BILLBOARDS } from '../data/stickers.js';
+import { TOWN_BILLBOARD_FILL } from '../data/town_billboard_fill.js';
 import { STICKER_DIR, WARN_TAG } from './stickers.js';
+import { TOWN_PITCH } from './town_lod.js';
+
+export const TOWN_BILLBOARDS_ALL = [...TOWN_BILLBOARDS, ...TOWN_BILLBOARD_FILL];
 
 let shadowTex = null;
 function blobTexture(THREE) {
@@ -14,30 +20,45 @@ function blobTexture(THREE) {
   return shadowTex;
 }
 
-/** @returns {{ group, ready: Promise<{loaded:number, failed:string[]}>, dispose() }} */
-export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS) {
+/** @returns {{ group, ready: Promise<{loaded:number, failed:string[], kinds:number}>, dispose() }} */
+export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = TOWN_PITCH) {
   const group = new THREE.Group(); group.name = 'townBillboards';
-  const loader = new THREE.TextureLoader(), mats = [], texs = [], failed = [];
-  const shadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(THREE), transparent: true, depthWrite: false, opacity: 0.5 });
-  const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
+  const loader = new THREE.TextureLoader(), mats = [], texs = [], geos = [], failed = [];
+  // 아랫변 가운데가 원점인 1×1 판을 카메라 쪽으로 기울인다(위쪽 = 화면 위쪽 (0, cos P, −sin P))
+  const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0); quad.rotateX(-pitch); geos.push(quad);
+  const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2); geos.push(plane);
+  const byName = new Map();
+  for (const row of list) { if (!byName.has(row[0])) byName.set(row[0], []); byName.get(row[0]).push(row); }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const shadows = []; // [x, z, w]
   let loaded = 0;
-  const ready = Promise.all(list.map(([name, x, z, h, lift = 0]) => new Promise((done) => {
+  const ready = Promise.all([...byName].map(([name, rows]) => new Promise((done) => {
     loader.load(STICKER_DIR + name + '.webp', (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; texs.push(tex);
-      const mat = new THREE.SpriteMaterial({ map: tex, alphaTest: 0.35, transparent: false }); mats.push(mat);
-      const sp = new THREE.Sprite(mat), w = (h * tex.image.width) / tex.image.height;
-      sp.center.set(0.5, 0); sp.scale.set(w, h, 1); sp.position.set(x, lift, z);
-      sp.name = 'billboard:' + name; sp.userData.sticker = name;
-      group.add(sp);
-      if (!lift) { const sh = new THREE.Mesh(plane, shadowMat); sh.scale.set(w * 0.9, 1, Math.min(1.2, w * 0.4)); sh.position.set(x, 0.02, z); sh.renderOrder = -1; group.add(sh); }
-      loaded++; done();
+      const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.35, side: THREE.DoubleSide }); mats.push(mat);
+      const im = new THREE.InstancedMesh(quad, mat, rows.length), ar = tex.image.width / tex.image.height;
+      rows.forEach(([, x, z, h, lift = 0], i) => {
+        const w = h * ar;
+        im.setMatrixAt(i, m4.compose(v.set(x, lift, z), q, s.set(w, h, 1)));
+        if (!lift) shadows.push([x, z, w]);
+      });
+      im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.frustumCulled = false;
+      im.name = 'billboard:' + name; im.userData.sticker = name; im.userData.count = rows.length;
+      group.add(im); loaded += rows.length; done();
     }, undefined, () => { failed.push(name); done(); });
   }))).then(() => {
-    if (failed.length) console.warn(`${WARN_TAG} 마을 빌보드 못 읽음 ${failed.length}장: ${failed.join(', ')}`);
-    return { loaded, failed };
+    if (shadows.length) {
+      const shadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(THREE), transparent: true, depthWrite: false, opacity: 0.5 }); mats.push(shadowMat);
+      const sh = new THREE.InstancedMesh(plane, shadowMat, shadows.length);
+      shadows.forEach(([x, z, w], i) => sh.setMatrixAt(i, m4.compose(v.set(x, 0.02, z), q, s.set(w * 0.9, 1, Math.min(1.2, w * 0.4)))));
+      sh.instanceMatrix.needsUpdate = true; sh.frustumCulled = false; sh.renderOrder = -1; sh.name = 'billboardShadows';
+      group.add(sh);
+    }
+    if (failed.length) console.warn(`${WARN_TAG} 마을 빌보드 못 읽음 ${failed.length}종: ${failed.join(', ')}`);
+    return { loaded, failed, kinds: byName.size - failed.length };
   });
   return {
     group, ready,
-    dispose() { group.removeFromParent(); mats.forEach((m) => m.dispose()); texs.forEach((t) => t.dispose()); shadowMat.dispose(); plane.dispose(); },
+    dispose() { group.removeFromParent(); mats.forEach((m) => m.dispose()); texs.forEach((t) => t.dispose()); geos.forEach((g) => g.dispose()); },
   };
 }

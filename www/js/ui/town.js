@@ -440,7 +440,7 @@ async function initGL(t) {
   // (__TOWN_LEGACY: 측정용 — 팩 이전 방식, Drive 원본 GLB 를 그대로 읽고 런타임에 텍스처를 줄인다)
   const legacy = !!globalThis.__TOWN_LEGACY;
   t.pack = legacy ? null : await ensureTownPack({ onProgress: (p) => packProgress(t, p), skip: new Promise((ok) => { t.skipPack = ok; }) });
-  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512, url: t.pack?.url });
+  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512, slim: true, url: t.pack?.url });
   t.pack?.release(); // 캐시에서 만든 blob 주소는 다 읽었으면 놓는다 // 지금 보이는 GLB 만 · 텍스처 512(휴대폰 메모리) // 구역 소품 · 바닥 교체 · 모양 교체 · 지면(GLB 는 town.json ready 만)
   buildTown(t);
   buildWalkerMeshes(t);
