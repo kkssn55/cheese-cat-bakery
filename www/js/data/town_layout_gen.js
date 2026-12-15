@@ -1,5 +1,5 @@
 // 자동 생성: node tools/town_layout_build.mjs (원본 data/town_design.js) — 손으로 고치지 않는다
-// 물체 179 · 꽃밭 199
+// 물체 180 · 꽃밭 199
 export const LAYOUT_ITEMS = [
   { zone: "bakery", kind: "building", id: "bakery_building", x: -9.5, z: -8.95, r: 4.9, h: 6.6, center: true, rect: [-14.4,-12.6,-4.6,-5.3] },
   { zone: "bakery", kind: "tree", id: "cherry_blossom_tree", x: -14.2, z: -15.6, r: 1.344, h: 5.6, cluster: 0 },
@@ -23,9 +23,10 @@ export const LAYOUT_ITEMS = [
   { zone: "lot", kind: "prop", id: "lot_cafe_sign", x: 1, z: -7.34, r: 0, h: 1, mount: "wall", fixed: true },
   { zone: "lot", kind: "glb", id: "hamlet_flower_wheelbarrow", x: -1.4, z: -3.2, r: 0.696, h: 1.04, s: 1.3, rot: 0.6, cluster: 0 },
   { zone: "lot", kind: "glb", id: "hamlet_sunflowers", x: 0, z: -3.14, r: 0.47, h: 1.1, s: 1.1, cond: "before:3", cluster: 0 },
-  { zone: "lot", kind: "prop", id: "lot_mailbox", x: -0.62, z: -2.04, r: 0.46, h: 1.2, mount: "ground", cluster: 0 },
-  { zone: "lot", kind: "prop", id: "lot_delivery_bike", x: -2.12, z: -1.77, r: 0.712, h: 1.1, rot: -0.3, mount: "ground", cluster: 0 },
-  { zone: "lot", kind: "prop", id: "lot_planters", x: -2.4, z: -4.45, r: 0.701, h: 0.73, mount: "ground", cluster: 0 },
+  { zone: "lot", kind: "glb", id: "hamlet_bread_stall", x: -0.91, z: -1.47, r: 0.808, h: 1.89, s: 1.05, cond: "rival", cluster: 0 },
+  { zone: "lot", kind: "prop", id: "lot_mailbox", x: -2.27, z: -2.1, r: 0.46, h: 1.2, mount: "ground", cluster: 0 },
+  { zone: "lot", kind: "prop", id: "lot_delivery_bike", x: -2.4, z: -4.45, r: 0.712, h: 1.1, rot: -0.3, mount: "ground", cluster: 0 },
+  { zone: "lot", kind: "prop", id: "lot_planters", x: -0.68, z: -4.63, r: 0.701, h: 0.73, mount: "ground", cluster: 0 },
   { zone: "lot", kind: "tree", id: "ground_pine_trees", x: 1, z: -15.8, r: 1.638, h: 3.45, s: 2.117, cluster: 1 },
   { zone: "lot", kind: "tree", id: "bamboo", x: 3.79, z: -15.59, r: 1.008, h: 4.2, cluster: 1 },
   { zone: "plaza", kind: "base", id: "plaza_fountain", x: 12.5, z: -7.5, r: 2.4, h: 2.8, center: true },
@@ -227,7 +228,7 @@ export const MEADOWS = [
   ["lot","daisy",-1.75,-14.25,3.28,2.56,3019],
   ["lot","herb",4.75,-13.25,2.95,2.3,3020],
   ["lot","clover",5.25,-17.25,2.15,1.68,3021],
-  ["lot","daisy",-1.25,-0.75,1.78,1.39,3022],
+  ["lot","daisy",-2.75,-0.75,1.78,1.39,3022],
   ["lot","herb",2.75,-17.25,1.59,1.24,3023],
   ["lot","clover",-2.75,-11.25,1.59,1.24,3024],
   ["lot","daisy",5.25,-10.25,1.59,1.24,3025],

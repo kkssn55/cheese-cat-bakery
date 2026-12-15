@@ -32,7 +32,7 @@ export const DESIGN = {
     center: { g: g('hamlet_jam_cottage', 1.9, 0, 'annex'), at: [1.0, -9.2], alt: [b('storage_boxes', 1.3, 'emptyLot'), b('wood_sign', 1.4, 'emptyLot')] },
     fixed: [['p:lot_cafe_sign', 'annexFront']],
     clusters: [
-      { at: [-1.4, -3.2], m: [g('hamlet_flower_wheelbarrow', 1.3, 0.6), g('hamlet_sunflowers', 1.1, 0, 'before:3'), 'p:lot_mailbox', 'p:lot_planters', 'p:lot_delivery_bike'] },
+      { at: [-1.4, -3.2], m: [g('hamlet_flower_wheelbarrow', 1.3, 0.6), g('hamlet_sunflowers', 1.1, 0, 'before:3'), 'p:lot_mailbox', 'p:lot_planters', 'p:lot_delivery_bike', g('hamlet_bread_stall', 1.05, 0, 'rival')] }, // 라이벌 이벤트 D0: 확장 예정지 옆 마롱의 마카롱 살롱 가판(docs/rival-share-growth §3)
       { at: [1.0, -15.8], m: [t('ground_pine_trees', 3.45), t('bamboo', 4.2)] },
     ],
   },

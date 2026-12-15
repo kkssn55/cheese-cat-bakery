@@ -38,6 +38,21 @@ try {
   await closeAll();
   step('시작일 없음(기본) → 라이벌 버튼 · 이벤트 카드 없음', 2);
 
+  // ①-2 D0 가판: 확장 예정지(lot)를 가진 마을에서 이벤트 기간에만 마롱의 마카롱 살롱 가판 + 이름표
+  const stallOf = () => p.evaluate(async () => {
+    const [{ plotGLBList }, { S }] = await Promise.all([import('./js/game/town_layer.js'), import('./js/core/state.js')]);
+    const tag = document.querySelector('#town-rival-tag');
+    return { glb: plotGLBList(S).some((e) => e[1] === 'hamlet_bread_stall' && e[6] === 'rival'), tag: !!tag && !tag.hidden && tag.style.visibility !== 'hidden' };
+  });
+  await p.evaluate(async () => {
+    const { S } = await import('./js/core/state.js');
+    S.land = { owned: [...new Set([...(S.land?.owned || ['bakery', 'front']), 'farm', 'shops', 'plaza', 'lot'])] };
+    const m = await import('./js/ui/town.js'); m.closeTown?.(); m.openTown();
+  });
+  await p.waitForFunction(async () => { const m = await import('./js/ui/town.js'); return !m.townState()?.loading; }, null, { timeout: 15000 });
+  await p.waitForTimeout(400);
+  assert.deepEqual(await stallOf(), { glb: false, tag: false }, '시작일 없으면 가판 · 이름표 없음');
+
   // ② 오늘 시작
   await p.evaluate(async () => {
     const d = await import('./js/data/rival_event.js');
@@ -62,6 +77,19 @@ try {
   const imgOk = await p.evaluate(async () => { const ims = [...document.querySelectorAll('#rival-card img')]; await Promise.all(ims.map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))); return ims.every((i) => i.naturalWidth > 0); });
   assert.ok(imgOk, '도장 상점 아이콘 로드');
   step('시작일 = 오늘 → 마을 라이벌 버튼 → 이벤트 탭 맨 위 카드(과제 3 · 도장 상점 4 · 세트 숨김 · 아이콘 로드)', 6);
+
+  // ②-2 D0 가판이 마을에 섰다 → 이름표를 누르면 이벤트 탭
+  await closeAll();
+  await p.waitForFunction(async () => { const m = await import('./js/ui/town.js'); return !m.townState()?.loading && !document.querySelector('#town.loading, .town.loading'); }, null, { timeout: 15000 });
+  const [sx, sz] = await p.evaluate(async () => (await import('./js/data/town_plots.js')).RIVAL_STALL_AT);
+  await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x, z, 1.6), [sx, sz]);
+  await p.waitForFunction(() => { const t = document.querySelector('#town-rival-tag'); return t && !t.hidden && t.style.visibility !== 'hidden'; }, null, { timeout: 8000 });
+  assert.deepEqual(await stallOf(), { glb: true, tag: true }, '이벤트 기간 → 가판 · 이름표');
+  await p.waitForTimeout(600);
+  await shot('rival_town_stall');
+  await tap('#town-rival-tag');
+  await p.waitForSelector('#rival-card'); // 카드는 열어 둔다(③ 도장 상점이 이어서 쓴다)
+  step('D0 가판: 시작일 없으면 없음 · 이벤트 기간 확장 예정지에 가판 + 이름표 → 누르면 이벤트 카드', 3);
 
   // ③ 도장 상점
   assert.equal(await p.$eval('[data-rival-buy="rv_water_bowl"]', (b) => b.disabled), true, '도장 0 → 잠김');

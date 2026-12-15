@@ -7,7 +7,7 @@
 import { S, saveState } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
 import { RIVAL_EVENT, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING } from '../data/rival_event.js';
-import { updateRival, rivalShopBuy, rivalState, canBuyBundle, grantBundle, eventPhase } from '../core/rival_event.js';
+import { updateRival, rivalShopBuy, rivalState, canBuyBundle, grantBundle, eventPhase, rivalOpen } from '../core/rival_event.js';
 import { buildCardModel, renderCard, shareCard, CARD_SIZES } from '../core/share_card.js';
 import { parseInbound, recordInbound, claimWelcome } from '../data/growth.js';
 import { DECO_BY_ID, giveDeco } from '../data/town_deco.js';
@@ -19,7 +19,7 @@ import { toast, modal, confirmDialog } from './ui.js';
 
 const DECO_IMG = 'assets/img/deco/';
 /** 이벤트가 열려 있는가(시작 전 · 닫힘이면 화면에 아무것도 없다) */
-export const rivalLive = (now = Date.now(), ev = RIVAL_EVENT) => ['active', 'after'].includes(eventPhase(now, ev));
+export const rivalLive = (now = Date.now(), ev = RIVAL_EVENT) => rivalOpen(now, ev);
 
 /** 메인 루프(main.js 저장 주기)에서 부른다: 새 날 기준값 · 과제 달성 · 지난 날 결과. 새로 끝낸 과제가 있으면 알려 준다 */
 export function tickRival(now = Date.now(), ev = RIVAL_EVENT) {

@@ -20,6 +20,9 @@ export function eventDay(now, ev = RIVAL_EVENT) {
   if (!ev.start) return null;
   return kstDayNo(now) - dayNoOf(ev.start);
 }
+/** 이벤트가 화면에 보이는 기간인가(진행 · 여운). 마을 가판 · 이벤트 카드 · 마을 버튼이 같은 기준을 쓴다 */
+export const rivalOpen = (now = Date.now(), ev = RIVAL_EVENT) => ['active', 'after'].includes(eventPhase(now, ev));
+
 export function eventPhase(now, ev = RIVAL_EVENT) {
   const d = eventDay(now, ev);
   if (d === null) return 'closed';

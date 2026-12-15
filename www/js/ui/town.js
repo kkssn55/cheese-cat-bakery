@@ -17,7 +17,7 @@ import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_D
 import { emit } from '../core/bus.js';
 import * as M from '../data/meta.js';
 import { missionState, passClaimable } from '../game/meta.js';
-import { ownedBox, SHOP_TAG_AT } from '../data/town_plots.js';
+import { ownedBox, SHOP_TAG_AT, RIVAL_STALL_AT } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
@@ -158,6 +158,10 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   labels.append(t.catTag);
   // 상점가 가게 셋(꽃집 → 잡화점 → 카페): 열렸으면 가게 이름, 아니면 해금 예고
   t.shopTags = TOWN_SHOPS.map((sh) => { const el = h('div', { class: 'town-tag shop', 'data-shop': sh.id }); labels.append(el); return { sh, el }; });
+  // 라이벌 이벤트 D0: 확장 예정지 옆 마롱의 마카롱 살롱 가판 이름표(이벤트 기간에만) — 누르면 이벤트 탭
+  t.rivalTag = h('div', { class: 'town-tag shop rival', id: 'town-rival-tag', hidden: true, onTap: () => { sfx.tap(); openEvents('event'); } }, '🍬 마롱의 마카롱 살롱');
+  labels.append(t.rivalTag);
+  t.rivalOn = rivalLive();
 
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
@@ -353,7 +357,10 @@ function hud(t) {
   q('#town-wallet .j').textContent = (S.gems || 0).toLocaleString();
   const can = M.MISSIONS.some((m) => { const st = missionState(m); return st.done && !st.claimed; }) || !S.daily?.attended || passClaimable();
   q('#town-quest .dot').hidden = !can;
-  const rv = q('#town-rival'); if (rv) rv.hidden = !rivalLive(); // 이벤트 기간(+여운 기간)에만
+  const live = rivalLive();
+  const rv = q('#town-rival'); if (rv) rv.hidden = !live; // 이벤트 기간(+여운 기간)에만
+  if (t.rivalTag) t.rivalTag.hidden = !live || !RIVAL_STALL_AT || !landOwned(S, 'lot');
+  if (t.rivalOn !== live) { t.rivalOn = live; if (!t.loading) rebuild(t, null); } // 이벤트가 열리고 닫힐 때 가판을 세우고 걷는다
   for (const { sh, el } of t.shopTags || []) {
     const open = shopOpen(S, sh.id);
     el.className = 'town-tag shop' + (open ? '' : ' locked soon');
@@ -574,6 +581,11 @@ function placeLabels(t) {
   // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
   t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
   t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+  if (t.rivalTag && !t.rivalTag.hidden) {
+    const q = project(RIVAL_STALL_AT[0], 3.0, RIVAL_STALL_AT[1], t.cam, VIEW.w, VIEW.h);
+    t.rivalTag.style.visibility = placeBubbles([{ rect: tagRect(t.rivalTag, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
+    t.rivalTag.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
   for (const { sh, el } of t.shopTags || []) {
     if (el.hidden) continue;
     const at = SHOP_TAG_AT[sh.id], q = project(at[0], 4.6, at[1], t.cam, VIEW.w, VIEW.h);

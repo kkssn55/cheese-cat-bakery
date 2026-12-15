@@ -116,7 +116,9 @@ export const PLOT_BB = LAYOUT.filter((i) => i.kind === 'bb').map((i) => [i.zone,
 /** cond 판정: shopLv 가게 단계 · plazaStage · shopsStage 구역 단계(data/town_content.js zoneStage)
  *  milkShop · fountain: 그 바닥 교체 건물이 실제로 서 있는가(GLB 가 준비됐는가 — game/town_layer.js plotState).
  *  안 주면 단계만 본다. 건물 GLB 가 아직 없는데 단계만 보고 대체 건물을 치우면 땅 중심이 빈 바닥만 남는다 */
-const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1, milkShop = shopsStage >= 1, fountain = plazaStage >= 1, stages = {} } = {}, zone) => !cond
+const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1, milkShop = shopsStage >= 1, fountain = plazaStage >= 1, stages = {}, rival = false } = {}, zone) => !cond
+  // 'rival': 옆 가게 라이벌 오픈 이벤트 기간(+여운)에만 서는 마롱의 마카롱 살롱 가판(data/rival_event.js)
+  || (cond === 'rival' && rival)
   || (cond === 'annex' && shopLv > 1) || (cond === 'emptyLot' && shopLv <= 1) || (cond === 'noMilkShop' && !milkShop) || (cond === 'noFountain' && !fountain)
   // 'before:N': 그 땅 구역 단계가 N 보다 낮을 때만(구역 단계 소품이 군집을 채우기 전의 자리 지킴이). 단계를 모르면 선다
   || (cond.startsWith('before:') && !((stages[zone] ?? -1) >= +cond.slice(7)));
@@ -139,6 +141,8 @@ export function plotGLBState(owned, st = {}) {
 export const SHOP_SLOTS = { shops_milk_shop: 'flower', hamlet_milk_kiosk: 'flower', hamlet_bakery_market: 'general', hamlet_waffle_bookshop: 'cafe' };
 /** 가게 이름표 자리(ui/town.js): 가게 → [x, z] — 땅 설계(LAYOUT)에서 읽는다 */
 export const SHOP_TAG_AT = Object.fromEntries(Object.entries(SHOP_SLOTS).map(([id, shop]) => [shop, LAYOUT.find((i) => i.id === id)]).filter(([, i]) => i).map(([shop, i]) => [shop, [i.x, i.z]]));
+/** 라이벌 가판 이름표 자리(ui/town.js) — 땅 설계에서 cond 'rival' 인 것 */
+export const RIVAL_STALL_AT = (() => { const i = LAYOUT.find((q) => q.cond === 'rival'); return i ? [i.x, i.z] : null; })();
 /** 2D 소품: 확장 예정지 공사 상자 · 팻말은 빈터(가게 1단계)일 때만 */
 export const plotBBState = (owned, st = {}) => plotItems(PLOT_BB, owned).filter((e) => condOK(e[5], st, e[0]));
 

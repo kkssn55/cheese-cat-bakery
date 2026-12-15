@@ -501,8 +501,8 @@ try {
     // 대체 건물(정원 분수 · 우유 키오스크)은 바닥 교체 건물 GLB 가 실제로 설 때만 빠진다(받을 GLB 가 없으면 땅 중심이 빈 바닥으로 남으므로)
     const ready = new Set(JSON.parse(fs.readFileSync(new URL('../www/assets/models/town.json', import.meta.url), 'utf8')).ready);
     // 'before:N' 자리 지킴이는 구역 단계가 N 이 되면 물러난다 — 후반 상태는 모든 구역이 마지막 단계(N ≤ 마지막 단계는 tools/town_layout.test.mjs 가 본다)
-    const gone = (c) => c === 'emptyLot' || (c === 'noFountain' && ready.has('plaza_fountain')) || (c === 'noMilkShop' && ready.has('shops_milk_shop')) || !!c?.startsWith('before:');
-    assert.equal(r.accents, Pl.PLOT_GLB.filter((e) => !gone(e[6])).length, '후반 상태: 땅 설계 GLB 가 다 선다(빈 확장지 · GLB 로 선 분수 · 우유 가게 대신 놓는 것만 빠짐)');
+    const gone = (c) => c === 'emptyLot' || c === 'rival' || (c === 'noFountain' && ready.has('plaza_fountain')) || (c === 'noMilkShop' && ready.has('shops_milk_shop')) || !!c?.startsWith('before:');
+    assert.equal(r.accents, Pl.PLOT_GLB.filter((e) => !gone(e[6])).length, '후반 상태: 땅 설계 GLB 가 다 선다(빈 확장지 · GLB 로 선 분수 · 우유 가게 대신 놓는 것 · 라이벌 이벤트 가판(기간 밖)만 빠짐)');
     assert.equal(r.items, r.props + r.bases + r.accents, '예산 계획 대상 = GLB 소품 + 바닥 교체 + 땅 설계 GLB (예전 지면 장식 · 이웃 동네는 재설계로 빠짐)');
     for (const [id, t] of Object.entries(r.lods)) assert.ok(t.length === 4 && t[1] <= t[0] * 0.5 && t[2] <= t[1] && t[3] <= t[2], `${id}: 단계 0 > 1 > 2 ≥ 3(비상) (${t.join(' / ')})`);
     for (const x of r.rows) {
