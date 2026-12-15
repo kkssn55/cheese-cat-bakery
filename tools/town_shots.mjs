@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, newGame, ROOT } from './deco_harness.mjs';
 import { PLOTS } from '../www/js/data/town_plots.js';
-import { lateState, openedState, townObjects, townRoads } from './town_audit.mjs';
+import { lateState, openedState, startState, townObjects, townRoads } from './town_audit.mjs';
 import { PLATEAU } from '../www/js/data/town_plots.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -49,7 +49,8 @@ try {
   await look('town_all', 0, 3, 0.55);
   for (const [id, [x0, z0, x1, z1]] of Object.entries(PLOTS)) await look(`town_${id}`, (x0 + x1) / 2, (z0 + z1) / 2, 1);
   // 맨 잔디 픽셀 실측
-  const st = MODE === 'late' ? lateState() : MODE === 'opened' ? openedState() : null;
+  // start(새 게임): 내 땅(빵집 · 문 앞 마당) + 길가 띠를 잰다. 잠긴 땅은 안개(미리보기) 아래라 픽셀로 못 잰다 → 같은 땅 그림 · 같은 물체인 opened 로 잰다
+  const st = MODE === 'late' ? lateState() : MODE === 'opened' ? openedState() : MODE === 'start' ? startState() : null;
   if (st) {
     const objs = townObjects(st), main = townRoads(st.land.owned).slice(0, 2);
     const regions = Object.entries(PLOTS).filter(([id]) => st.land.owned.includes(id)).map(([id, r]) => [id, [r]]);

@@ -72,3 +72,28 @@ test('마을을 걷는 스티커는 얼굴이 화면에서 가는 쪽을 본다 
   assert.equal(walkerFlip(screenSide(up), 1, false).right, false);
   assert.equal(walkerFlip(0.05, -1, false).right, false, '거의 서 있으면 보던 쪽 그대로');
 });
+
+test('마을 3D 고양이(game/town_cat3d.js): 털색 5종 · 머리가 모델 앞(+Z) · 걸을 때만 다리가 움직이고 · 가볍다', async () => {
+  const THREE = await import('../www/vendor/three/three.module.js');
+  const { buildTownCat } = await import('../www/js/game/town_cat3d.js');
+  const { COATS } = await import('../www/js/data/coats.js');
+  for (const { id } of COATS) {
+    const cat = buildTownCat(THREE, id);
+    cat.root.updateMatrixWorld(true);
+    const head = new THREE.Vector3(), tail = new THREE.Vector3();
+    cat.head.getWorldPosition(head); cat.tail.at(-1).getWorldPosition(tail);
+    assert.ok(head.z > 0.25 && tail.z < -0.2, `${id}: 머리는 앞(+Z ${head.z.toFixed(2)}) · 꼬리는 뒤(${tail.z.toFixed(2)}) — 마을이 rotation.y = atan2(vx, vz) 로 돌리면 가는 쪽을 본다`);
+    assert.equal(cat.legs.length, 4);
+    assert.ok(cat.tris < 6000, `${id}: 삼각형 ${cat.tris}`);
+    const box = new THREE.Box3().setFromObject(cat.root);
+    assert.ok(box.min.y > -0.05 && box.min.y < 0.08 && box.max.y > 1 && box.max.y < 1.5, `${id}: 발이 땅에 닿고 키 ${box.max.y.toFixed(2)}`);
+    cat.animate(0.5, 0);
+    const still = cat.legs.map((l) => l.rotation.x);
+    cat.animate(0.12, 0);
+    assert.ok(cat.legs.every((l, i) => Math.abs(l.rotation.x - still[i]) < 0.02), `${id}: 서 있으면 다리가 거의 안 움직인다`);
+    const seen = [];
+    for (let k = 0; k < 30; k++) { cat.animate(1 / 30, 1.4); seen.push(cat.legs[0].rotation.x - cat.legs[1].rotation.x); }
+    assert.ok(Math.max(...seen) > 0.4 && Math.min(...seen) < -0.4, `${id}: 걸으면 대각선 짝 다리가 번갈아 앞뒤로`);
+    cat.dispose();
+  }
+});

@@ -12,6 +12,8 @@ import { zoneOpen, zoneSign } from '../data/town_content.js';
 import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js';
 import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
+import { buildTownCat } from '../game/town_cat3d.js';
+import { coatOf } from '../data/coats.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
 import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE, takeMoved100Note } from '../data/town_deco.js';
 import { emit } from '../core/bus.js';
@@ -65,7 +67,7 @@ export const townState = () => cur && {
 };
 
 /** 테스트 · 검수용: 꾸미기 모드 상태 — 놓을 자리 격자가 장면에 붙어 있나 · 고른 것(고스트)이 장면에 있나 */
-export const townEditInfo = () => cur?.edit && { grid: !!cur.edit.grid?.parent, gridShown: !!cur.edit.grid?.visible, sel: cur.edit.sel?.id || null, selInScene: !!cur.edit.sel?.obj?.parent, rebuilt: cur.rebuilt || 0, busy: !!cur.rebuilding };
+export const townEditInfo = () => cur?.edit && { grid: !!cur.edit.grid?.parent, gridShown: !!cur.edit.grid?.visible, sel: cur.edit.sel?.id || null, selAt: cur.edit.sel ? { wx: cur.edit.sel.x, wz: cur.edit.sel.z, ...project(cur.edit.sel.x, 0, cur.edit.sel.z, cur.cam, VIEW.w, VIEW.h) } : null, selInScene: !!cur.edit.sel?.obj?.parent, rebuilt: cur.rebuilt || 0, busy: !!cur.rebuilding };
 /** 테스트 · 검수용: 잠긴 땅 미리보기 — 선 GLB 수 · 그중 안개 재질 아닌 메시 수 · 미리보기 2D 판 수 · 미리보기 물체가 선 땅 */
 export const townPreviewInfo = () => {
   const g = cur?.ground?.preview;
@@ -694,7 +696,7 @@ function placeLabels(t) {
     fixed.push(tagRect(el, p, 9));
   }
   const c = t.walkers.find((w) => w.kind === 'cat');
-  const p = project(c.x, 2.0, c.z, t.cam, VIEW.w, VIEW.h);
+  const p = project(c.x, c.body3d ? 1.9 : 2.0, c.z, t.cam, VIEW.w, VIEW.h); // 3D 고양이(키 ≈ 1.7) 바로 위
   t.catTag.hidden = false;
   // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
   t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
@@ -993,7 +995,10 @@ function mergeStatic(t) {
 
 /** 걷는 손님 · 내 고양이: 파스텔 스티커 고양이 판(2D, 카메라를 봄). 수레: 빵 자전거 GLB */
 const WALKER_STICKERS = ['tuxedo_cat', 'siamese_cat', 'ragdoll_grey', 'persian_white', 'longhair_tabby', 'tabby_cat_grey', 'blue_bicolor_cat', 'white_cat_bow', 'grey_cat_bowtie', 'brown_cat_gingham', 'odd_eye_white_cat', 'cream_cat_apron'];
-const MY_CAT_STICKER = 'chef_cat_orange';
+/** 마을 3D 고양이 크기(모델 키 ≈ 1.15 → 화면에서 손님 스티커(1.35)보다 조금 작은 아기 고양이) */
+const CAT3D_SCALE = 1.2;
+/** 3D 고양이가 몸을 돌리는 빠르기(1/초) · 이 속도(단위/초) 넘게 움직일 때만 방향을 새로 잡는다(멈춘 자리에서 떨지 않게) */
+const CAT3D_TURN = 18, CAT3D_PIVOT = 36, CAT3D_MOVING = 0.25;
 function buildWalkerMeshes(t) {
   const { add } = t.make, G = t.G, { mat } = t.kit;
   const shadow = mat('#4a5a3a', { transparent: true, opacity: 0.18, depthWrite: false });
@@ -1025,7 +1030,15 @@ function buildWalkerMeshes(t) {
       return;
     }
     const body = new THREE.Group(); g.add(body); w.body3 = body;
-    w.sticker = w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length];
+    if (w.kind === 'cat') { // 내 고양이: 2D 스티커 판 대신 내 털색 3D 고양이(game/town_cat3d.js) — 몸이 실제로 가는 쪽을 본다
+      const cat = buildTownCat(THREE, coatOf(S).id);
+      cat.root.scale.setScalar(CAT3D_SCALE); body.add(cat.root);
+      w.body3d = cat; w.yaw = w.dir; t.kit.texs.push({ dispose: () => cat.dispose() });
+      sh.scale.set(0.62, 0.5, 1);
+      w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); w.breadMesh.visible = false;
+      return;
+    }
+    w.sticker = w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length];
     w.face = 1; // 그림이 원래 보는 쪽 — 아래 stickers.json 을 읽으면 채운다
     w.sprite = new THREE.Sprite(spriteMat(w.sticker));
     w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
@@ -1067,12 +1080,22 @@ function drawGL(t) {
     if (!wk.vis) continue;
     m.position.set(wk.x, 0, wk.z);
     if (wk.glbBody) m.rotation.y = wk.dir + Math.PI / 2; // 빵 자전거는 옆으로 길다
+    if (wk.body3d) { // 3D 고양이: 모델 앞(+Z)을 땅 위에서 실제로 움직인 쪽 atan2(vx, vz) 로 — 가는 쪽과 보는 쪽이 늘 같다
+      const dt = Math.min(0.1, Math.max(0, t.time - (wk.t3 ?? t.time))); wk.t3 = t.time;
+      const sp = Math.hypot(wk.vx || 0, wk.vz || 0);
+      if (sp > CAT3D_MOVING) { // 크게 돌아야 하면(쉬다가 반대쪽으로 출발 등) 제자리에서 빠르게 홱 돈다 — 뒤를 본 채 걷는 순간이 없게
+        const want = Math.atan2(wk.vx, wk.vz), gap = Math.atan2(Math.sin(want - wk.yaw), Math.cos(want - wk.yaw));
+        wk.yaw += gap * (1 - Math.exp(-dt * (Math.abs(gap) > 1 ? CAT3D_PIVOT : CAT3D_TURN)));
+      }
+      m.rotation.y = wk.yaw;
+      wk.body3d.animate(dt, wk.state === 'rest' || wk.state === 'in' ? 0 : sp);
+    }
     if (wk.sprite) { // 얼굴이 화면에서 가는 쪽을 보게: 가는 쪽(stepWalker 가 정한 wk.right) × 그림이 원래 보는 쪽(stickers.json face — 스티커마다 다르다)
       wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * walkerFlip(0, wk.face, wk.right ?? true).sx;
     }
     if (wk.body3) {
-      wk.body3.position.y = Math.abs(Math.sin(wk.bob)) * (wk.state === 'rest' ? 0.02 : 0.12);
-      if (!wk.sprite) wk.body3.rotation.z = Math.sin(wk.bob) * (wk.state === "rest" ? 0.02 : 0.08);
+      wk.body3.position.y = wk.body3d ? 0 : Math.abs(Math.sin(wk.bob)) * (wk.state === 'rest' ? 0.02 : 0.12); // 3D 고양이는 몸이 걸음마다 스스로 통통
+      if (!wk.sprite && !wk.body3d) wk.body3.rotation.z = Math.sin(wk.bob) * (wk.state === "rest" ? 0.02 : 0.08);
       wk.breadMesh.visible = !!wk.bread;
     }
   }
