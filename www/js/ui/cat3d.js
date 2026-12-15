@@ -764,14 +764,16 @@ function fitter(THREE, meshes, headAt, chestAt, s) {
 }
 
 // ───────── 동글 안경: 고양이마다 잰 눈 · 코 자리(rig.face)에 맞춘다 ─────────
-// 렌즈 가운데 = 눈(겉면보다 조금 앞), 반지름 = 두 눈 사이의 22%(눈을 감싸되 볼 · 입은 덮지 않게), 테는 가늘게(0.014),
+// 렌즈 가운데 = 눈(테가 얼굴에 붙게 겉면보다 조금 뒤), 반지름 = 두 눈 사이의 34%(0.22 ~ 0.3, 사용자 요청: 동글 안경은 크게), 테 0.018,
 // 렌즈는 바깥쪽이 뒤로 가게 살짝 돌려 둥근 얼굴을 따라가고, 다리(브리지)는 콧등 위로 얕게 휜다. 유리면 없이 작은 반짝임 호만.
 // 테 색: 기본은 진한 밤색. 검은 털(초코)에서는 밤색이 털에 묻혀 안 보여서 밝은 캐러멜색
 const GLASSES_FRAME = { choco: 0xe9b27c };
-let YAW = 0.42, FWD = 0.035; globalThis.__glassesTune = (y, f) => { YAW = y; FWD = f; };
-function makeGlasses(THREE, kit, g, face = { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, color = 0x7c4a36) {
+// 렌즈를 눈 겉면에서 얼마나 앞(+)/뒤(−)에 두나: 테 가장자리가 얼굴에 닿게. 둥근 큰 렌즈는 바깥이 뺨 쪽으로 돌아가므로(yaw)
+// 가운데를 겉면보다 조금 뒤에 둬야 테가 뜨지 않는다. 치즈 태비 GLB 는 얼굴이 더 납작해 한 칸 더 붙인다(털색 5 × 각도 · 거리 실측)
+const GLASSES_FWD = { cheese: -0.05 }, GLASSES_YAW = 0.42;
+function makeGlasses(THREE, kit, g, face = { eyes: [[-0.4, -0.04, 0.95], [0.4, -0.04, 0.95]], nose: [0, -0.25, 1.07] }, color = 0x7c4a36, fwdZ = -0.03) {
   const [eL, eR] = face.eyes[0][0] < face.eyes[1][0] ? face.eyes : [face.eyes[1], face.eyes[0]];
-  const gap = eR[0] - eL[0], r = Math.min(0.3, Math.max(0.22, gap * 0.34)), tube = 0.018, yaw = YAW, fwd = FWD;
+  const gap = eR[0] - eL[0], r = Math.min(0.3, Math.max(0.22, gap * 0.34)), tube = 0.018, yaw = GLASSES_YAW, fwd = fwdZ;
   const frame = kit.flat(color), shine = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
   const ringGeo = new THREE.TorusGeometry(r, tube, 8, 40), glintGeo = new THREE.TorusGeometry(r * 0.7, tube * 0.8, 6, 12, 0.85);
   const lenses = [eL, eR].map((e, i) => {
@@ -819,7 +821,7 @@ function makeAccessory(THREE, kit, id, face, coat) {
     g.rotation.set(-0.45, 0.5, -0.3);
     return { group: g, anchor: 'head' };
   }
-  if (id === 'glasses') return { group: makeGlasses(THREE, kit, g, face, GLASSES_FRAME[coat]), anchor: 'head' };
+  if (id === 'glasses') return { group: makeGlasses(THREE, kit, g, face, GLASSES_FRAME[coat], GLASSES_FWD[coat]), anchor: 'head' };
   if (id === 'ribbon') {
     const mat = kit.toon(COL.ribbon);
     for (const sx of [-1, 1]) add(sphere, mat, [sx * 0.2, 0, 0], [0.2, 0.15, 0.09], [0, 0, sx * 0.25]);

@@ -126,7 +126,7 @@ try {
   // 4) 꾸미기 맞춤(사용자 피드백: 안경이 얼굴에서 따로 놀았다 · 회색 태비는 리본 · 별이 몸속, 베레모 · 왕관이 머리에 박혔다).
   //    털색 5 × 꾸미기 6 = 30 가지를 실제 화면에서 다 씌워 본다:
   //    · 안경(사용자 피드백 2차: 동글 안경은 크게, 얼굴에 딱 붙게): 렌즈 가운데가 눈 자리(rig.face)에서 0.02 안, 반지름 ≥ 0.22 · 테 ≤ 0.022,
-//      테 뒤 얼굴 겉면까지 틈 ≤ 0.12(머리 반지름 1 기준, 떠 보이지 않게), 테가 85% 이상 보인다
+//      테 뒤 얼굴 겉면까지 틈 평균 ≤ 0.08 · 최대 ≤ 0.16(머리 반지름 1 기준, 고치기 전 치즈 0.122 · 0.176), 테가 85% 이상 보인다
   //    · 나머지: 카메라에서 꾸미기 정점까지 몸에 먼저 닿지 않는 비율 ≥ 0.6 (얹힌 베레의 아랫면만큼은 가려진다. 고치기 전 회색 리본 0.04 · 별 0 · 베레 0)
   //    · GLB 는 잰 머리 꼭대기가 있다. props.json 의 GLB 털색 슬롯은 모두 눈 2 + 코 자리(face)를 적는다
   {
@@ -142,9 +142,8 @@ try {
         assert.ok(r.a.visible >= 0.6, `${coat} ${acc}: 몸에 묻히지 않고 보인다 (${r.a.visible.toFixed(2)})`);
         if (r.glb && (acc === 'beret' || acc === 'crown')) assert.ok(r.a.fit?.top > 0.5, `${coat} ${acc}: 머리 꼭대기를 쟀다`);
         if (acc === 'glasses') {
-          console.log('GLASSES', coat, JSON.stringify({ r: r.g.r, tube: r.g.tube, vis: r.g.visible, gap: r.g.gap, gapMax: r.g.gapMax, off: r.g.off }));
           assert.ok(r.g.r >= 0.22 && r.g.tube <= 0.022, `${coat}: 동글 안경은 크게(반지름 ≥ 0.22) · 테는 가늘게 (r ${r.g.r}, 테 ${r.g.tube})`);
-          assert.ok(r.g.gapMax <= 0.12, `${coat}: 안경테가 얼굴에 붙어 떠 보이지 않는다 (틈 평균 ${r.g.gap} · 최대 ${r.g.gapMax})`);
+          assert.ok(r.g.gap <= 0.08 && r.g.gapMax <= 0.16, `${coat}: 안경테가 얼굴에 붙어 떠 보이지 않는다 (틈 평균 ${r.g.gap} · 최대 ${r.g.gapMax})`);
           assert.ok(r.g.off.every((d) => d < 0.02), `${coat}: 렌즈가 눈 위에 (${r.g.off})`);
           assert.ok(r.g.visible >= 0.85, `${coat}: 안경테가 얼굴에 묻히지 않는다 (${r.g.visible})`);
         }
