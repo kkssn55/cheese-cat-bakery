@@ -45,6 +45,7 @@ export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/t
 
 /** 마을 열기. from = 'door'(가게 문으로 나옴) | 'menu' */
 export async function openTown(from = 'door', { flat = false } = {}) {
+  if (cur?.closing) cur.finish();
   if (cur) return cur;
   closeLive();
   const front = zoneById('front');
@@ -110,14 +111,17 @@ export function closeTown(then) {
   const b = zoneById('bakery').at;
   t.goal = { cx: b[0], cz: b[1] + 3, zoom: 1.9 }; t.zoomTo = 1.9; // 가게 문으로 다가가며 닫힌다
   t.root.classList.add('out');
-  setTimeout(() => {
+  // 닫기 마무리는 한 번만: 닫히는 중(280 ms)에 문을 다시 누르면 openTown 이 바로 마무리하고 새로 연다(느린 기기에서 타이머가 밀려도 문이 먹히게)
+  t.finish = () => {
+    if (t.finished) return; t.finished = true;
     cancelAnimationFrame(t.raf);
     removeEventListener('resize', t.onResize);
     disposeGL(t);
     t.root.remove();
     if (cur === t) cur = null;
     then?.();
-  }, 280);
+  };
+  setTimeout(t.finish, 280);
   return true;
 }
 

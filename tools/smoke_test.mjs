@@ -506,8 +506,9 @@ try {
   assert.ok(Math.abs(tw.cam.zoom - zr[0]) < 1e-6, `휠로 끝까지 축소하면 ZOOM_MIN ${zr[0]} 에서 멈춤: ${tw.cam.zoom}`);
   for (let i = 0; i < 12; i++) await p.mouse.wheel(0, -400); await p.waitForTimeout(150);
   assert.ok(Math.abs((await town()).cam.zoom - zr[1]) < 1e-6, '휠로 끝까지 확대하면 ZOOM_MAX 에서 멈춤');
-  await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
-  await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
+  // 닫히는 중(280 ms 안)에 문을 다시 눌러도 열린다(느린 기기에서 닫기 타이머가 밀리던 경쟁)
+  await p.evaluate(() => { __game.Town.closeTown(); __game.UI.closeLive(); });
+  await p.mouse.click(1215, 380);
   await townWait('&& !document.querySelector("#town.out")');
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
   const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
