@@ -493,33 +493,33 @@ export const TOWN_HAMLET_GLB = {
   hamlet_cat_grey_apron:         { name: '앞치마 회색 고양이', foot: [0.5, 0.35], h: 0.7, minLevel: 1 }, // Drive 163 HD → 8000 삼각형 0.72 : 1 : 0.50
   hamlet_jam_jar_lamp:           { name: '잼병 가로등', foot: [1.45, 0.9], h: 1.7, minLevel: 1 }, // Drive 086 HD → 8000 삼각형 0.85 : 1 : 0.53
   // 넷째 띠(12-15 4차 — 사용자 "321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마"): 2차 · 3차 대조 때 뺐던 26종(중복 소형본 · 무텍스처 · 사람 캐릭터 포함).
-  // 같은 모양 소형본이 있던 것(061 · 057 · 058 · 060)은 HD판(002 · 003 · 004 · 005)으로. 무텍스처 4종(026 · 027 · 028 · 085)은 점토 · 돌빛 단색. 키 2.6 넘는 것은 2.6 으로.
-  hamlet_butter_bridge:          { name: '버터 다리', foot: [1.75, 1.13], h: 1.0, minLevel: 1 }, // Drive 002 HD → 8000 삼각형 1.75 : 1 : 1.13
-  hamlet_cookie_clock_tower:     { name: '쿠키 시계탑', foot: [1.13, 0.82], h: 2.6, minLevel: 1 }, // Drive 003 HD → 8000 삼각형 0.43 : 1 : 0.32
-  hamlet_macaron_ferris_wheel:   { name: '마카롱 관람차', foot: [2.44, 1.16], h: 2.6, minLevel: 1 }, // Drive 004 HD → 8000 삼각형 0.94 : 1 : 0.45
-  hamlet_egg_carton_greenhouse:  { name: '달걀판 온실', foot: [1.96, 1.53], h: 1.6, minLevel: 1 }, // Drive 005 HD → 8000 삼각형 1.22 : 1 : 0.96
-  hamlet_caramel_pudding:        { name: '카라멜 푸딩 조형', foot: [1.57, 1.42], h: 0.6, minLevel: 1 }, // Drive 024 HD → 8000 삼각형 2.61 : 1 : 2.37
-  hamlet_cat_cream_clay:         { name: '크림빛 점토 고양이', foot: [0.75, 0.81], h: 1.0, minLevel: 1 }, // Drive 026 HD → 8000 삼각형 0.75 : 1 : 0.81
-  hamlet_cat_peach_clay:         { name: '복숭아빛 점토 고양이', foot: [0.69, 0.76], h: 1.0, minLevel: 1 }, // Drive 027 HD → 8000 삼각형 0.69 : 1 : 0.76
-  hamlet_cat_lighthouse:         { name: '고양이 등대', foot: [1.13, 1.13], h: 2.0, minLevel: 1 }, // Drive 028 HD → 8000 삼각형 0.56 : 1 : 0.56
-  hamlet_pudding_trampoline:     { name: '푸딩 트램펄린', foot: [1.19, 1.18], h: 0.8, minLevel: 1 }, // Drive 059 HD → 8000 삼각형 1.48 : 1 : 1.48
-  hamlet_cheese_slide:           { name: '치즈 미끄럼틀', foot: [2.27, 1.6], h: 1.3, minLevel: 1 }, // Drive 062 HD → 8000 삼각형 1.74 : 1 : 1.23
-  hamlet_pretzel_arch:           { name: '프레첼 아치', foot: [2.06, 1.29], h: 1.8, minLevel: 1 }, // Drive 063 HD → 8000 삼각형 1.14 : 1 : 0.71
-  hamlet_hydrangea_blue:         { name: '파란 수국', foot: [1.18, 1.18], h: 0.6, minLevel: 1 }, // Drive 064 HD → 8000 삼각형 1.97 : 1 : 1.96
-  hamlet_picnic_blanket:         { name: '체크 피크닉 담요', foot: [1.25, 1.25], h: 0.3, minLevel: 1 }, // Drive 065 HD → 8000 삼각형 4.16 : 1 : 4.18
-  hamlet_hydrangea_pink:         { name: '분홍 수국', foot: [1.12, 1.12], h: 0.7, minLevel: 1 }, // Drive 066 HD → 8000 삼각형 1.60 : 1 : 1.60
-  hamlet_sunflower_tall:         { name: '키 큰 해바라기', foot: [1.9, 1.83], h: 1.0, minLevel: 1 }, // Drive 067 HD → 8000 삼각형 1.90 : 1 : 1.83
-  hamlet_wheat_plot:             { name: '밀밭 한 뙈기', foot: [1.37, 1.35], h: 0.5, minLevel: 1 }, // Drive 075 HD → 8000 삼각형 2.73 : 1 : 2.69
-  hamlet_flower_cart:            { name: '꽃 수레', foot: [1.32, 0.98], h: 1.2, minLevel: 1 }, // Drive 077 HD → 8000 삼각형 1.10 : 1 : 0.82
-  hamlet_wisteria_patch:         { name: '등나무 꽃 덩굴', foot: [2.01, 1.83], h: 1.6, minLevel: 1 }, // Drive 080 HD → 8000 삼각형 1.25 : 1 : 1.15
-  hamlet_pie_sign:               { name: '파이 가게 간판', foot: [0.9, 0.31], h: 1.4, minLevel: 1 }, // Drive 085 HD → 8000 삼각형 0.64 : 1 : 0.22
-  hamlet_flower_hedge:           { name: '꽃 울타리 덤불', foot: [1.51, 1.47], h: 1.1, minLevel: 1 }, // Drive 094 HD → 8000 삼각형 1.37 : 1 : 1.33
-  hamlet_traveler_sword:         { name: '검을 든 여행자', foot: [0.95, 0.79], h: 1.4, minLevel: 1 }, // Drive 131 HD → 8000 삼각형 0.68 : 1 : 0.57
-  hamlet_traveler_warrior:       { name: '전사 여행자', foot: [0.74, 0.7], h: 1.4, minLevel: 1 }, // Drive 136 HD → 8000 삼각형 0.53 : 1 : 0.50
-  hamlet_traveler_knight:        { name: '기사 여행자', foot: [1.14, 0.74], h: 1.4, minLevel: 1 }, // Drive 137 HD → 8000 삼각형 0.82 : 1 : 0.53
-  hamlet_kitten_black:           { name: '꼬리 긴 검은 고양이', foot: [0.42, 0.39], h: 0.6, minLevel: 1 }, // Drive 147 HD → 8000 삼각형 0.70 : 1 : 0.65
-  hamlet_kitten_white:           { name: '꼬리 긴 흰 고양이', foot: [0.45, 0.35], h: 0.6, minLevel: 1 }, // Drive 150 HD → 8000 삼각형 0.75 : 1 : 0.58
-  hamlet_cat_calico_plump:       { name: '통통 삼색 고양이', foot: [0.59, 0.48], h: 0.9, minLevel: 1 }, // Drive 152 HD → 8000 삼각형 0.65 : 1 : 0.53
+  // 같은 모양 소형본이 있던 것(061 · 057 · 058 · 060)은 HD판(002 · 003 · 004 · 005)으로. 무텍스처 4종(026 · 027 · 028 · 085)은 점토 · 돌빛 단색. 키 2.6 넘는 것은 2.6 으로. 삼각형은 5,000(화면 예산 — 21:9 가장 멀리 보기에서도 숨김 0).
+  hamlet_butter_bridge:          { name: '버터 다리', foot: [1.75, 1.13], h: 1.0, minLevel: 1 }, // Drive 002 HD → 5000 삼각형 1.75 : 1 : 1.13
+  hamlet_cookie_clock_tower:     { name: '쿠키 시계탑', foot: [1.13, 0.82], h: 2.6, minLevel: 1 }, // Drive 003 HD → 5000 삼각형 0.43 : 1 : 0.32
+  hamlet_macaron_ferris_wheel:   { name: '마카롱 관람차', foot: [2.44, 1.16], h: 2.6, minLevel: 1 }, // Drive 004 HD → 5000 삼각형 0.94 : 1 : 0.45
+  hamlet_egg_carton_greenhouse:  { name: '달걀판 온실', foot: [1.96, 1.53], h: 1.6, minLevel: 1 }, // Drive 005 HD → 5000 삼각형 1.22 : 1 : 0.96
+  hamlet_caramel_pudding:        { name: '카라멜 푸딩 조형', foot: [1.57, 1.42], h: 0.6, minLevel: 1 }, // Drive 024 HD → 5000 삼각형 2.61 : 1 : 2.37
+  hamlet_cat_cream_clay:         { name: '크림빛 점토 고양이', foot: [0.75, 0.81], h: 1.0, minLevel: 1 }, // Drive 026 HD → 5000 삼각형 0.75 : 1 : 0.81
+  hamlet_cat_peach_clay:         { name: '복숭아빛 점토 고양이', foot: [0.69, 0.76], h: 1.0, minLevel: 1 }, // Drive 027 HD → 5000 삼각형 0.69 : 1 : 0.76
+  hamlet_cat_lighthouse:         { name: '고양이 등대', foot: [1.13, 1.13], h: 2.0, minLevel: 1 }, // Drive 028 HD → 5000 삼각형 0.56 : 1 : 0.56
+  hamlet_pudding_trampoline:     { name: '푸딩 트램펄린', foot: [1.19, 1.18], h: 0.8, minLevel: 1 }, // Drive 059 HD → 5000 삼각형 1.48 : 1 : 1.48
+  hamlet_cheese_slide:           { name: '치즈 미끄럼틀', foot: [2.27, 1.6], h: 1.3, minLevel: 1 }, // Drive 062 HD → 5000 삼각형 1.74 : 1 : 1.23
+  hamlet_pretzel_arch:           { name: '프레첼 아치', foot: [2.06, 1.29], h: 1.8, minLevel: 1 }, // Drive 063 HD → 5000 삼각형 1.14 : 1 : 0.71
+  hamlet_hydrangea_blue:         { name: '파란 수국', foot: [1.18, 1.18], h: 0.6, minLevel: 1 }, // Drive 064 HD → 5000 삼각형 1.97 : 1 : 1.96
+  hamlet_picnic_blanket:         { name: '체크 피크닉 담요', foot: [1.25, 1.25], h: 0.3, minLevel: 1 }, // Drive 065 HD → 5000 삼각형 4.16 : 1 : 4.18
+  hamlet_hydrangea_pink:         { name: '분홍 수국', foot: [1.12, 1.12], h: 0.7, minLevel: 1 }, // Drive 066 HD → 5000 삼각형 1.60 : 1 : 1.60
+  hamlet_sunflower_tall:         { name: '키 큰 해바라기', foot: [1.9, 1.83], h: 1.0, minLevel: 1 }, // Drive 067 HD → 5000 삼각형 1.90 : 1 : 1.83
+  hamlet_wheat_plot:             { name: '밀밭 한 뙈기', foot: [1.37, 1.35], h: 0.5, minLevel: 1 }, // Drive 075 HD → 5000 삼각형 2.73 : 1 : 2.69
+  hamlet_flower_cart:            { name: '꽃 수레', foot: [1.32, 0.98], h: 1.2, minLevel: 1 }, // Drive 077 HD → 5000 삼각형 1.10 : 1 : 0.82
+  hamlet_wisteria_patch:         { name: '등나무 꽃 덩굴', foot: [2.01, 1.83], h: 1.6, minLevel: 1 }, // Drive 080 HD → 5000 삼각형 1.25 : 1 : 1.15
+  hamlet_pie_sign:               { name: '파이 가게 간판', foot: [0.9, 0.31], h: 1.4, minLevel: 1 }, // Drive 085 HD → 5000 삼각형 0.64 : 1 : 0.22
+  hamlet_flower_hedge:           { name: '꽃 울타리 덤불', foot: [1.51, 1.47], h: 1.1, minLevel: 1 }, // Drive 094 HD → 5000 삼각형 1.37 : 1 : 1.33
+  hamlet_traveler_sword:         { name: '검을 든 여행자', foot: [0.95, 0.79], h: 1.4, minLevel: 1 }, // Drive 131 HD → 5000 삼각형 0.68 : 1 : 0.57
+  hamlet_traveler_warrior:       { name: '전사 여행자', foot: [0.74, 0.7], h: 1.4, minLevel: 1 }, // Drive 136 HD → 5000 삼각형 0.53 : 1 : 0.50
+  hamlet_traveler_knight:        { name: '기사 여행자', foot: [1.14, 0.74], h: 1.4, minLevel: 1 }, // Drive 137 HD → 5000 삼각형 0.82 : 1 : 0.53
+  hamlet_kitten_black:           { name: '꼬리 긴 검은 고양이', foot: [0.42, 0.39], h: 0.6, minLevel: 1 }, // Drive 147 HD → 5000 삼각형 0.70 : 1 : 0.65
+  hamlet_kitten_white:           { name: '꼬리 긴 흰 고양이', foot: [0.45, 0.35], h: 0.6, minLevel: 1 }, // Drive 150 HD → 5000 삼각형 0.75 : 1 : 0.58
+  hamlet_cat_calico_plump:       { name: '통통 삼색 고양이', foot: [0.59, 0.48], h: 0.9, minLevel: 1 }, // Drive 152 HD → 5000 삼각형 0.65 : 1 : 0.53
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

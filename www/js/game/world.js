@@ -11,6 +11,7 @@ import { BREADS, BREAD_BY_ID } from '../data/breads.js';
 import { currentGoal, UNLOCK_AT } from '../data/goals.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { CUSTOMERS, CUSTOMER_BY_ID, DEX_GEMS, SECRET_CHANCE } from '../data/customers.js';
+import { SIDE_SNACKS, SIDE_CHANCE } from '../data/stickers.js';
 import { MINI_COST, AD_LIMIT, FLYER_GOAL, FLYER_SHOW_SEC, HELPERS, HELPER_BY_ID } from '../data/meta.js';
 import { CARDS, ACCESSORIES } from '../data/cat.js';
 import { DECOR_BY_ID } from '../data/decor.js';
@@ -419,6 +420,7 @@ function guestLeaves(c) {
   const sp = slotPos(BREADS.findIndex((b) => b.id === c.want));
   fxFly(c.want, { x: sp.x, y: sp.y - 30 }, { x: c.x, y: c.y - 50 }, 48);
   c.has = true;
+  if (Math.random() < SIDE_CHANCE) c.side = pick(SIDE_SNACKS); // 파스텔 스티커 곁들임(디저트 · 과일 · 음료)을 같이 들고 간다 — 그림만
   if (!S.dex[c.kind]) { // 도감 첫 등록
     const gems = who.secret ? DEX_GEMS.secret : DEX_GEMS.normal;
     S.gems += gems;

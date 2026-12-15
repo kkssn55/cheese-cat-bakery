@@ -13,7 +13,7 @@ const inRect = (px, py, st, pad = 0) =>
 const onActor = (px, py, a, hgt, half) => Math.abs(px - a.x) < half && py > a.y - hgt && py < a.y + 8;
 // 꾸미기 자리의 탭 영역 (가구 크기에 맞춘 대략적인 상자)
 const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [60, 45, 45], menu: [60, 45, 45], cushion: [60, 34, 12], vase: [20, 60, 6], garland: [140, 10, 60], lamp: [105, 0, 50],
-  register: [32, 66, 6], jar: [30, 60, 6], donut: [28, 72, 6], dome: [24, 40, 6], cake: [30, 46, 6], pin: [26, 50, 6], chalk: [40, 112, 8], jam: [52, 104, 8] }; // 3D 꾸미기(decor glb): 반폭 · 위 · 아래 px
+  register: [32, 66, 6], jar: [30, 60, 6], donut: [28, 72, 6], dome: [24, 40, 6], cake: [30, 46, 6], pin: [26, 50, 6], chalk: [40, 112, 8], jam: [52, 104, 8], tray: [32, 24, 6], bowl: [28, 50, 6], stand: [28, 60, 6], eggs: [30, 50, 6] }; // 3D 꾸미기(decor glb): 반폭 · 위 · 아래 px
 
 /** ui: { upgrade(st), rush(), unlock(bread), hire(), catRoom(), staff(id), tower(), decor(slot), town(), flyer(), play() } */
 export function handleTap(px, py, ui) {
@@ -56,7 +56,7 @@ export function handleTap(px, py, ui) {
   // 5) 꾸미기 자리 (가구가 있거나, 지금 놓을 수 있는 빈자리)
   const hint = decorHintSlot();
   for (const [slot, p] of Object.entries(DECOR_POS)) {
-    const [hw, up, down] = DECOR_HIT[slot];
+    const [hw, up, down] = DECOR_HIT[slot] || [p.h * 0.6, p.h, 6]; // 파스텔 스티커 꾸미기: 그림 키(h)로
     const owned = Object.keys(S.decor).some((id) => id.startsWith(slot));
     if (!owned && slot !== hint) continue;
     if (Math.abs(px - p.x) < Math.max(hw, 30) && py > p.y - Math.max(up, 30) && py < p.y + Math.max(down, 10)) { sfx.tap(); return ui.decor(slot); }

@@ -31,6 +31,8 @@ import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
 import { openTown } from './town.js';
+import { ROOM_THEMES, POSES } from '../data/stickers.js';
+import { STICKER_DIR } from '../game/stickers.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
 export { openShop, openExpand, openEvents, openMini };
@@ -366,7 +368,23 @@ export function openCatRoom() {
     x.drawImage(c, 0, 0, c.width, c.height, 0, 0, cv.width, cv.width * c.height / c.width);
   };
   const tip = h('p', { class: 'cat-tip' }, '쓰다듬어 주세요');
-  const stage = h('div', { class: 'cat-stage' }, cv3, cv, tip);
+  // 교감 방 테마(파스텔 스티커 131 · 149 · 157 · 184): 3D 고양이 뒤 무대에 가구 그림. 호감도 단계로 열리고 고른 것은 S.cat.room
+  const roomBack = h('div', { class: 'room-back' });
+  const themeOf = () => ROOM_THEMES.find((t) => t.id === S.cat.room && S.cat.level >= t.lv) || ROOM_THEMES[0];
+  const drawRoom = () => {
+    const t = themeOf();
+    roomBack.dataset.theme = t.id;
+    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: STICKER_DIR + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
+      style: { left: it.x * 100 + '%', top: it.y * 100 + '%', height: it.h * 100 + '%' }, onerror: (e) => e.target.remove() })));
+  };
+  drawRoom();
+  const stage = h('div', { class: 'cat-stage' }, roomBack, cv3, cv, tip);
+  // 포즈 앨범: 열린 포즈를 톡 하면 무대 구석에 잠깐 띄운다
+  const showPose = (ps) => {
+    stage.querySelector('.pose-pop')?.remove();
+    const el = h('img', { class: 'pose-pop', src: STICKER_DIR + ps.name + '.webp', alt: ps.label, 'data-sticker': ps.name });
+    stage.append(el); setTimeout(() => el.remove(), 2400);
+  };
   let cat3d = null, closed = false, purring = false;
   const onPurr25 = (lv) => {
     sfx.purr(lv);
@@ -447,6 +465,16 @@ export function openCatRoom() {
       !max && h('div', { class: 'next-lv' }, h('b', {}, `Lv.${c.level + 1} 달성 시`),
         h('span', {}, `수익 +${c.level * 5}%` + (nextAcc ? ` · ${nextAcc.name} 꾸미기` : ''))),
       // 간식 · 꾸미기는 처음에는 숨겨 두고, 호감도 Lv.2 부터 보여 준다
+      h('div', { class: 'room-row' }, h('b', {}, '방'), ROOM_THEMES.map((t) => h('button', {
+        class: 'chip' + (themeOf().id === t.id ? ' on' : ''), disabled: c.level < t.lv, 'data-room': t.id,
+        onTap: () => { c.room = t.id; saveState(); sfx.tap(); drawRoom(); update(); },
+      }, t.name, c.level < t.lv && h('small', {}, `Lv.${t.lv}`)))),
+      h('div', { class: 'pose-row' }, h('b', {}, `포즈 앨범 ${POSES.filter((ps) => (S.stats.pets || 0) >= ps.pets).length}/${POSES.length}`),
+        h('div', { class: 'poses' }, POSES.map((ps) => {
+          const ok = (S.stats.pets || 0) >= ps.pets;
+          return h('button', { class: 'pose' + (ok ? '' : ' locked'), 'data-pose': ps.name, title: ok ? ps.label : `쓰다듬기 ${ps.pets}번`, onTap: () => ok && (sfx.tap(), showPose(ps)) },
+            h('img', { src: STICKER_DIR + ps.name + '.webp', alt: ps.label, draggable: false }));
+        }))),
       c.level >= 2 && h('h3', {}, '간식 주기'),
       c.level >= 2 && h('div', { class: 'row' }, TREATS.map((t) =>
         h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
