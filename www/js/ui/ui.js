@@ -29,12 +29,11 @@ import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
-import { openTown } from './town.js';
+import { openTown, openTownDecoShop } from './town.js';
 import { ROOM_THEMES, POSES } from '../data/stickers.js';
 import { STICKER_DIR } from '../game/stickers.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
-import { openDecoShop } from './deco_shop.js';
 export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
@@ -89,7 +88,7 @@ export function initHud() {
         item('btn-photo', '사진', startPhoto),
         item('btn-cards', '앨범', () => openCards()),
         item('btn-shop', '상점', () => openShop(), 'shop'),
-        item('btn-deco-shop', '마을 꾸미기', () => openDecoShop(), 'shop'),
+        item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'), // 마을 꾸미기 상점(#104) — 산 장식을 바로 마을에 놓는다
         item('btn-events', '선물', () => openEvents(), 'events'),
         item('btn-mini', '놀이', () => openMini(), 'mini'),
         item('btn-social', '이웃', () => openSocial(), 'social'),

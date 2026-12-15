@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 마을 꾸미기 스모크(헤드리스 브라우저): ① HUD '마을 꾸미기' 상점 창에서 사고 · 팔기 ② 꾸미기 모드(ui/deco_edit.js)로 놓기 · 끌기 · 돌리기 · 되돌리기 · 완료.
+// 마을 꾸미기 스모크(헤드리스 브라우저): ① #100 상점 창(ui/deco_shop.js)에서 사고 · 팔기 ② 꾸미기 모드(ui/deco_edit.js)로 놓기 · 끌기 · 돌리기 · 되돌리기 · 완료.
 // ②는 마을 화면 대신 작은 시험 장면(진짜 three · 진짜 마을 GLB)을 어댑터로 붙인다 — 마을 화면 연결 전에도 편집기 전체를 돌려 본다.
 //   node tools/deco_smoke.mjs            (npm test 에 들어 있다)
 //   node tools/deco_smoke.mjs --shots    (docs/screenshots/deco_shop.png · deco_edit.png 도 찍는다)
@@ -42,10 +42,8 @@ try {
   await p.evaluate(() => { Object.assign(__game.S, { gold: 20000, gems: 300, shopLv: 2 }); __game.S.goal.i = 99; });
   await p.waitForTimeout(400);
 
-  // ① 상점 창: HUD 메뉴 → 마을 꾸미기
-  await tap('#btn-menu');
-  await p.waitForSelector('#btn-deco-shop:not([hidden])');
-  await tap('#btn-deco-shop');
+  // ① 상점 창(#100 ui/deco_shop.js). HUD 메뉴 '마을 꾸미기'는 이제 마을 꾸미기 상점(#104 town_edit)을 연다 → tools/rival_e2e.mjs 가 본다
+  await p.evaluate(() => import('./js/ui/deco_shop.js').then((m) => m.openDecoShop()));
   await p.waitForSelector('.deco-panel .deco-card');
   const cards = await p.$$eval('.deco-panel .deco-grid > .deco-card', (els) => els.length);
   assert.ok(cards >= 50, `카드 ${cards}`);

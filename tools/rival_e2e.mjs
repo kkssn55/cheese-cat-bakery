@@ -4,6 +4,7 @@
 //  ② 시작일을 오늘로 두면: 마을 버튼 → 선물 › 이벤트 탭 맨 위 라이벌 카드(과제 3개 · 도장 상점 4종 · 기념 세트는 스토어 등록 전이라 숨김)
 //  ③ 도장 상점: 도장 부족이면 버튼 잠김 → 도장 채우고 교환 → 마을 꾸미기 보관함(S.deco) +1 · 다시 열면 '받음'
 //  ④ 내 고양이 카드: 미리보기 이미지 1200×675 · 이름 보이기 기본 끔 · 세로 전환 1080×1350 · 공유 버튼 3개
+//  ⑥ HUD 메뉴 '마을 꾸미기' → 마을이 열리고 마을 꾸미기 상점(#104 town_edit, 산 장식을 마을에 바로 놓는 상점)이 뜬다
 //  ⑤ 유입: ?c=profile&coat=calico&utm_source=x 로 새로 시작 → S.growth 기록 · 환영 장식(삼색 → p_cat_calico) 1개 · 클라우드 세이브(exportSave)에는 growth 없음
 //   node tools/rival_e2e.mjs            (RIVAL_SHOTS=폴더 → 이벤트 카드 · 공유 카드 창 스크린샷)
 import assert from 'node:assert/strict';
@@ -106,6 +107,19 @@ try {
   assert.deepEqual(await dim(), [1080, 1350]);
   await shot('rival_share_modal');
   step('내 고양이 카드: 1200×675 미리보기 · 이름 기본 끔 · 세로 1080×1350 · 공유 버튼 3개', 4);
+  await closeAll();
+
+  // ⑥ HUD 메뉴 '마을 꾸미기'
+  await p.evaluate(() => import('./js/ui/town.js').then((m) => m.closeTown?.()));
+  await p.waitForFunction(() => !__game.Town.townState(), null, { timeout: 10000 });
+  await p.evaluate(() => { __game.S.goal.i = 99; }); await p.waitForTimeout(400); // 메뉴 '상점' 묶음이 열린 상태(tools/deco_smoke.mjs 와 같다)
+  await tap('#btn-menu');
+  await p.waitForSelector('#btn-deco-shop:not([hidden])');
+  await tap('#btn-deco-shop');
+  await p.waitForSelector('.tdeco-shop-panel');
+  const menuShop = await p.evaluate(() => ({ town: !!__game.Town.townState(), old: !!document.querySelector('.deco-panel') }));
+  assert.ok(menuShop.town, '마을이 열린다'); assert.equal(menuShop.old, false, '#100 상점 창은 안 뜬다');
+  step(`메뉴 '마을 꾸미기' → 마을 + 마을 꾸미기 상점(#104) · #100 상점 창 없음`, 2);
   await closeAll();
 
   // ⑤ 유입(새 기기에서 공유 링크로 시작)

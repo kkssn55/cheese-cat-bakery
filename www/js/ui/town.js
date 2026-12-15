@@ -97,6 +97,17 @@ export function townSizes() {
 export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
 
 /** 마을 열기. from = 'door'(가게 문으로 나옴) | 'menu' */
+/**
+ * HUD 메뉴 '마을 꾸미기': 마을을 열고 그 위에 마을 꾸미기 상점(#104 town_edit)을 띄운다.
+ * 예전에는 #100 상점(ui/deco_shop.js)을 열어, 거기서 산 장식은 마을에 놓을 수 없었다(같은 S.deco 키, 다른 카탈로그).
+ */
+export function openTownDecoShop() {
+  const opening = openTown('menu'); // cur 는 동기로 정해진다(첫 await 전)
+  const t = cur;
+  openDecoShop('today', (id) => startEdit(t, id));
+  return opening;
+}
+
 export async function openTown(from = 'door', { flat = false } = {}) {
   if (cur?.closing) cur.finish();
   if (cur) return cur;
