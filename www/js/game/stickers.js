@@ -17,9 +17,11 @@ export function loadSticker(name) {
   if (cache.has(name)) return cache.get(name);
   const p = new Promise((ok) => {
     const im = new Image();
-    stickerManifest().then((m) => { im.face = m.items?.[name]?.face ?? 1; });
+    im.face = 1;
     im.decoding = 'async';
-    im.onload = () => { im.sticker = name; im.guestSheet = true; cache.set(name, im); stickerStatus.loaded++; ok(im); };
+    im.onload = () => stickerManifest().then((m) => { // 보는 쪽(face)까지 정해진 뒤에 넘긴다
+      im.face = m.items?.[name]?.face ?? 1; im.sticker = name; im.guestSheet = true; cache.set(name, im); stickerStatus.loaded++; ok(im);
+    });
     im.onerror = () => { cache.set(name, null); stickerStatus.failed.push(name); ok(null); };
     im.src = STICKER_DIR + name + '.webp';
   });

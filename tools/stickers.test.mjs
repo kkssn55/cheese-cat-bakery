@@ -68,7 +68,7 @@ test('손님: 스티커 손님 30(바꾼 4 + 새 26) · 이름 겹침 없음 · 
 test('가게 꾸미기: 스티커 17종 = 젤리 전용 +1% · 자리마다 하나 · 자리 이름이 다른 자리의 앞부분이 아님(산 것 판정 startsWith)', () => {
   const st = DECOR.filter((d) => d.sticker);
   assert.equal(st.length, 17);
-  for (const d of st) assert.ok(d.gems > 0 && !d.cost && d.bonus === 0.01 && d.id === d.slot + '1');
+  for (const d of st) assert.ok(d.gems > 0 && !d.cost && d.bonus === 0 && d.id === d.slot + '1');
   const slots = [...new Set(DECOR.map((d) => d.slot))];
   for (const s of slots) assert.deepEqual(DECOR.filter((d) => d.id.startsWith(s)).map((d) => d.slot).filter((x) => x !== s), [], `${s}: 다른 자리 id 와 안 겹침`);
   for (const t of SHOP_STICKERS) assert.ok(t.x > 0 && t.x < 1280 && t.y > t.h && t.y <= 720 && ['wall', 'floor', 'flat'].includes(t.layer), t.name);

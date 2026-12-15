@@ -20,7 +20,7 @@ export const CUSTOMERS = [
   { id: 'cat_grey_tabby',  name: '회색 줄무늬 고양이', body: '#bfc1c4', accent: '#f4c7a8', hint: '손님 15마리를 맞이하면', cond: (S) => S.stats.visits >= 15, sticker: 'tabby_cat_grey' },
   { id: 'cat_cream',       name: '크림 고양이',       body: '#fbeedd', accent: '#ffe08a', hint: '손님 25마리를 맞이하면', cond: (S) => S.stats.visits >= 25, sticker: 'cream_cat_apron' },
   { id: 'cat_brown',       name: '초코 고양이',       body: '#8a6650', accent: '#bcd4f0', hint: '손님 35마리를 맞이하면', cond: (S) => S.stats.visits >= 35, sticker: 'brown_cat_gingham' },
-  { id: 'cat_white_bow',   name: '리본 흰 고양이',    body: '#fffaf6', accent: '#f9b8c8', hint: '손님 50마리를 맞이하면', cond: (S) => S.stats.visits >= 50, sticker: 'white_cat_bow' },
+  { id: 'cat_white_bow',   name: '리본 흰 고양이',    body: '#fffaf6', accent: '#f9b8c8', hint: '손님 55마리를 맞이하면', cond: (S) => S.stats.visits >= 55, sticker: 'white_cat_bow' },
   { id: 'chef_orange',     name: '셰프 치즈냥',       body: '#f6b36a', accent: '#fff4e0', hint: '메뉴가 두 가지가 되면',   cond: (S) => menuCount(S) >= 2, sticker: 'chef_cat_orange' },
   { id: 'chef_white',      name: '셰프 흰냥',         body: '#fffaf6', accent: '#f9c4c8', hint: '메뉴가 세 가지가 되면',   cond: (S) => menuCount(S) >= 3, sticker: 'chef_cat_white' },
   { id: 'chef_black',      name: '셰프 까만냥',       body: '#3c3438', accent: '#a9c6ec', hint: '메뉴가 네 가지가 되면',   cond: (S) => menuCount(S) >= 4, sticker: 'chef_cat_black' },

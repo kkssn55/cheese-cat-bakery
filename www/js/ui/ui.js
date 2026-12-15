@@ -274,7 +274,7 @@ export function openDecor(focus) {
       return h('div', { class: 'decor-card' + (focus === slot ? ' focus' : '') + (!nextD ? ' owned' : ''), 'data-slot': slot },
         h('small', {}, SLOT_NAMES[slot]),
         h('b', {}, show.name),
-        h('span', { class: 'bonus' }, `수익 +${Math.round(show.bonus * 100)}%`),
+        h('span', { class: 'bonus' }, show.bonus ? `수익 +${Math.round(show.bonus * 100)}%` : '꾸미기'),
         have && nextD && h('em', {}, `지금: ${have.name}`),
         !nextD ? h('div', { class: 'tag' }, '놓았어요')
           : nextD.gems ? h('button', { class: 'btn', 'data-decor': nextD.id, onTap: () => G.buyDecor(nextD.id, Meta.spendGems) }, h('i', { class: 'gem' }), ` ${nextD.gems}`)

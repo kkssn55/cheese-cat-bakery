@@ -202,7 +202,7 @@ export function buyDecor(id, spendGems) {
   S.decor[id] = true;
   const p = DECOR_POS[d.slot];
   fxSparkle(p.x, p.y - 30, 14);
-  fxText(p.x, p.y - 70, `수익 +${Math.round(d.bonus * 100)}%`, '#e0803c', 24);
+  fxText(p.x, p.y - 70, d.bonus ? `수익 +${Math.round(d.bonus * 100)}%` : '반짝!', '#e0803c', 24);
   emit('progress', 'decor', 1);
   sfx.ding();
   saveState();

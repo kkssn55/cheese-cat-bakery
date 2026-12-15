@@ -30,8 +30,9 @@ export const DECOR = [
   { id: 'bowl1',     slot: 'bowl',     tier: 1, name: '반죽 그릇',       bonus: 0.01, gems: 40, glb: true },
   { id: 'stand1',    slot: 'stand',    tier: 1, name: '컵케이크 3단 스탠드', bonus: 0.01, gems: 60, glb: true },
   { id: 'eggs1',     slot: 'eggs',     tier: 1, name: '달걀 밀짚 바구니', bonus: 0.01, gems: 50, glb: true },
-  // 12-15 Tripo 이미지 합격본(파스텔 스티커) 가게 꾸미기 17종 — 2D 그림(data/stickers.js SHOP_STICKERS: 자리 · 키), 자리마다 하나 · 젤리 전용 · 수익 +1% 씩
-  ...SHOP_STICKERS.map((t) => ({ id: `stk_${t.name}1`, slot: `stk_${t.name}`, tier: 1, name: t.label, bonus: 0.01, gems: t.gems, sticker: t.name })),
+  // 12-15 Tripo 이미지 합격본(파스텔 스티커) 가게 꾸미기 17종 — 2D 그림(data/stickers.js SHOP_STICKERS: 자리 · 키), 자리마다 하나 · 젤리 전용 · 꾸미기만(수익 그대로)
+  // 파스텔 스티커 꾸미기(12-15): 보기만 바뀌고 수익 배율은 그대로(bonus 0) — 17개가 다 +1% 면 최대 수익이 서버 이상 감지 한도(goldBurst)를 넘는다
+  ...SHOP_STICKERS.map((t) => ({ id: `stk_${t.name}1`, slot: `stk_${t.name}`, tier: 1, name: t.label, bonus: 0, gems: t.gems, sticker: t.name })),
 ];
 export const DECOR_BY_ID = Object.fromEntries(DECOR.map((d) => [d.id, d]));
 export const DECOR_SLOTS = [...new Set(DECOR.map((d) => d.slot))];

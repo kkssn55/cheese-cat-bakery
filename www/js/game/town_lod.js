@@ -161,8 +161,12 @@ function bakeLevel(THREE, S, g, src, target, error, texels) {
   }
   if (!idx.length) return null;
   let res;
-  try { res = S.simplifyWithAttributes(Uint32Array.from(idx), pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, error, ['Prune'])[0]; } catch { return null; }
+  const run = (err) => { try { return S.simplifyWithAttributes(Uint32Array.from(idx), pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
+  res = run(error);
   if (!res?.length) return null;
+  // 목표(400)의 1.2 배를 넘으면 오차 한도를 두 배로 한 번 더(12-15 4차: 넷째 띠까지 21:9 · 줌 0.75 전체 보기에 다 들어와 비상 단계 합이 예산을 2곳 넘음 —
+  // 비상 단계는 가장 먼 것이라 화면에서 몇 픽셀, 0.24 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
+  if (res.length > target * 3 * 1.2) { const r2 = run(error * 2); if (r2?.length && r2.length < res.length) res = r2; }
   // 쓰는 꼭짓점만 남긴다(붙인 판은 받은 도형과 버퍼를 나누지 않으므로 작게)
   const use = new Int32Array(m).fill(-1), out = new Uint32Array(res.length);
   let k = 0;
@@ -222,8 +226,9 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
       for (const lv of levels.slice(1)) {
         const prev = out[out.length - 1];
         const target = Math.max(3, Math.round((lv.tris * triCount(g)) / total)) * 3;
-        // 비상 단계는 2 단계가 목표의 1.5 배 안이면 만들지 않는다(앞 단계 그대로 = 계획에서 없는 셈)
-        if ((lv.bake || lv.permissive) && triCount(prev) * 3 <= target * 1.5) { out.push(prev); continue; }
+        // 비상 단계는 2 단계가 목표의 1.15 배 안이면 만들지 않는다(앞 단계 그대로 = 계획에서 없는 셈) — 12-15 4차: 1.5 배였을 때 450 ~ 600면 판이 그대로 남아
+        // 넷째 띠까지 다 보이는 21:9 · 줌 0.75 에서 비상 단계 합이 예산을 넘었다
+        if ((lv.bake || lv.permissive) && triCount(prev) * 3 <= target * 1.15) { out.push(prev); continue; }
         if (lv.bake) { // 꼭짓점 색 굽기(위 bakeLevel) — 거의 안 줄거나 못 구우면 앞 단계 그대로
           const b = bakeLevel(THREE, S, g, [].concat(m.material)[0], target, lv.error, texels);
           if (b && triCount(b.geo) < triCount(prev) * 0.9) {
