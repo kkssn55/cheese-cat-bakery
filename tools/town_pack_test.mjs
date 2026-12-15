@@ -33,9 +33,14 @@ for (const n of names) {
   packBytes += pack.length; liteBytes += lite; origBytes += fs.statSync(path.join(MODELS, n)).size;
 }
 assert.equal(man.bytes, packBytes);
+// 마을 GLB 에 뼈대(skin)가 없다: 마을 LOD 가 도형을 바꾸면 SkinnedMesh 가 경계 구를 못 구해 마을이 멈춘다(12-15 3차 — 이웃 고양이 4종에서 드래그 중 TypeError)
+for (const n of names) for (const dir of ['', 'pack', 'lite']) {
+  const b = fs.readFileSync(path.join(MODELS, dir, n)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+  assert.ok(!j.skins?.length, `${dir || '원본'}/${n}: 뼈대 ${j.skins?.length}`);
+}
 assert.ok(fs.readdirSync(path.join(MODELS, 'pack')).length === names.length + 1 && fs.readdirSync(path.join(MODELS, 'lite')).length === names.length, '남는 파일 없음');
 const hd = names.filter((n) => man.files[n].src.startsWith('hd:'));
-assert.ok(hd.length >= 18, `Drive HD 원본으로 만든 팩 ${hd.length}개`);
+assert.ok(hd.length >= 26, `Drive HD 원본으로 만든 팩(12-15 2차 17 + 3차 같은 모델 HD 재업로드 9) ${hd.length}개`);
 step(`목록 ${man.version}: ${names.length}개 · 팩 ${(packBytes / 1048576).toFixed(1)} MB · 소형본 ${(liteBytes / 1048576).toFixed(1)} MB (원본 ${(origBytes / 1048576).toFixed(1)} MB) · HD 원본 ${hd.length}개`);
 
 // ── 2) 앱 번들 정리 ──

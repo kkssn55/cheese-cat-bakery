@@ -208,7 +208,9 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
     const g = m.geometry;
     if (LODS.has(g)) { LODS.get(g).forEach((x, k) => (sum[k] += triCount(x))); continue; }
     const out = [g];
-    if (S && g.index && g.attributes.position && (g.groups?.length || 0) <= 1) {
+    // 뼈대가 붙은 메시(SkinnedMesh)는 단순한 판을 만들지 않는다: 바꾼 도형엔 뼈 속성(skinIndex)이 없어 three.js 가 경계 구를 못 구하고 멈춘다
+    // (12-15 2차 이웃 고양이 4종 — 파일에서도 뼈대를 뗐다. 다시 들어와도 마을이 멈추지 않게)
+    if (S && !m.isSkinnedMesh && g.index && g.attributes.position && (g.groups?.length || 0) <= 1) {
       const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count;
       const pos = new Float32Array(n * 3), attr = new Float32Array(n * 5);
       for (let i = 0; i < n; i++) {
@@ -238,6 +240,8 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         // 그래도 반을 넘으면(12-14 정원 풍경 3차 장미 아치: 가는 덩굴 · 이음매가 많아 0.04 에서 51%) 네 배로 한 번 더 — 1 단계는 화면에서 작게 보일 때라 2 단계 오차(0.06 ~ 0.12)와 비슷하다
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 4); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        // 12-15 3차 Drive 고양이(털 결 · 이음매가 잘게 나뉜 치즈 줄무늬 아기 고양이 52%): 네 배로도 반을 넘으면 이음매를 넘어 줄이는 Permissive 로 한 번 더
+        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { try { const r2 = S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, lv.error * 4, ['Prune', 'Permissive'])[0]; if (r2 && r2.length && r2.length < res.length) res = r2; } catch { /* 그대로 */ } }
         // 2 단계(원)도 목표(400)의 두 배를 넘으면 오차 한도를 두 배로 한 번 더(12-14 지면 2차: 소품 77 · 지면 장식 26 이 21:9 전체 보기에 다 들어와 2 단계 합이 예산을 넘음 —
         // 원 단계는 화면에서 수 픽셀이라 0.12 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
         if (out.length === 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }

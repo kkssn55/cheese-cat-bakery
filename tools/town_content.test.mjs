@@ -219,8 +219,9 @@ test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 �
     'ground_windmill', 'ground_mushroom_ring', 'ground_cat_statue', 'ground_garden_fountain', 'ground_gazebo', 'ground_mailbox', 'ground_herb_garden', 'ground_clothesline',
     'ground_blossom_tree', 'ground_lantern_rocks', 'ground_clay_oven', 'ground_wooden_swing', 'ground_milk_crate',
     'hamlet_jam_cottage', 'hamlet_waffle_bookshop', 'hamlet_muffin_station', 'hamlet_strawberry_windmill', 'hamlet_cupcake_lighthouse', 'hamlet_pancake_terrace', 'hamlet_cinnamon_carousel', 'hamlet_gingerbread_stop', 'hamlet_honey_well', 'hamlet_donut_fountain', 'hamlet_croissant_bench', 'hamlet_teacup_planter', 'hamlet_baguette_lamp', 'hamlet_clover_plant',
-    'hamlet_honeypot_stand', 'hamlet_flower_arbor', 'hamlet_honeycomb_cottage', 'hamlet_topiary_pots', 'hamlet_wood_signpost', 'hamlet_white_fence', 'hamlet_garden_gazebo', 'hamlet_water_pump', 'hamlet_birdhouse', 'hamlet_street_lamp', 'hamlet_picnic_umbrella', 'hamlet_veg_garden', 'hamlet_beehive', 'hamlet_pretzel_stand', 'hamlet_chicken_coop', 'hamlet_flower_wheelbarrow', 'hamlet_hay_bale', 'hamlet_stone_oven', 'hamlet_cat_statue', 'hamlet_cat_signpost', 'hamlet_plaza_fountain', 'hamlet_bread_stall', 'hamlet_bakery_sign', 'hamlet_cat_white', 'hamlet_cat_calico', 'hamlet_cat_black', 'hamlet_cat_kitten'],
-    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) + 07:27 대기열 6종(22:36 Drive) + 2차 대기열 6종(22:58 Drive) + 08:16 대기열 4종(23:16 Drive) + 08:29 대기열 4종(23:29 Drive) + 08:43 대기열 3종(23:43 Drive) + 09:00 확정 4종(00:00 Drive) — 실제 파일만(가짜 에셋 금지) + 12-14 정기 체크 5종(00:44 · 00:54 Drive, 오두막 · 레몬 타르트 배 + 지면 장식 3종) + 12-14 정기 체크 지면 2차 8종(01:24 · 01:39 Drive, 지면 장식 4종 + 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자) + 12-14 정기 체크 정원 풍경 3차 9종(02:02 · 02:18 · 02:36 Drive, 장미 아치 · 꽃 손수레 + 지면 장식 7종) + 12-14 정기 체크 정원 풍경 4차 17종(02:49 ~ 03:55 Drive, 벤치 · 발바닥 화단 · 토분 셋 + 지면 장식 11종 + 나무 3종, 수국 덤불 탈락) + 12-14 정기 체크 정원 풍경 5차 7종(04:01 · 04:16 Drive, 들꽃 들판 둘 · 버섯 숲 + 소나무 · 버드나무 연못 · 대나무 · 돌우물) + 12-14 정기 체크 정원 풍경 6차 24종(04:25 ~ 05:22 Drive, 납작한 지면 장식 16종 + 키 큰 지면 장식 8종 — 클로버 · 해바라기는 같은 슬롯 새 판, 수국 v2 · 새 피크닉 돗자리는 반입 안 함) + 정원 풍경 7차 8종(05:29 · 05:38 Drive — 풍차 · 버섯 고리 · 고양이 조각 · 정원 분수 · 정자 · 우체통 · 허브 텃밭 · 빨랫줄) + 12-15 Drive 전체 대조 이웃 동네 14종(TOWN_HAMLET_GLB) + 12-15 2차 Drive HD 경량화 이웃 동네 바깥 띠 27종');
+    'hamlet_honeypot_stand', 'hamlet_flower_arbor', 'hamlet_honeycomb_cottage', 'hamlet_topiary_pots', 'hamlet_wood_signpost', 'hamlet_white_fence', 'hamlet_garden_gazebo', 'hamlet_water_pump', 'hamlet_birdhouse', 'hamlet_street_lamp', 'hamlet_picnic_umbrella', 'hamlet_veg_garden', 'hamlet_beehive', 'hamlet_pretzel_stand', 'hamlet_chicken_coop', 'hamlet_flower_wheelbarrow', 'hamlet_hay_bale', 'hamlet_stone_oven', 'hamlet_cat_statue', 'hamlet_cat_signpost', 'hamlet_plaza_fountain', 'hamlet_bread_stall', 'hamlet_bakery_sign', 'hamlet_cat_white', 'hamlet_cat_calico', 'hamlet_cat_black', 'hamlet_cat_kitten',
+    'hamlet_cheese_cat_arch', 'hamlet_curved_path', 'hamlet_sunflowers', 'hamlet_blossom_topiary', 'hamlet_sunflower_patch', 'hamlet_round_tree', 'hamlet_bread_bicycle', 'hamlet_tulip_bed', 'hamlet_crescent_bed', 'hamlet_cat_roof_well', 'hamlet_cheese_block_bench', 'hamlet_mailbox', 'hamlet_pot_lamp', 'hamlet_ceramic_cat_basket', 'hamlet_ceramic_cat_baker', 'hamlet_ceramic_cat_scarf', 'hamlet_ceramic_cat_arch', 'hamlet_ceramic_cat_sit', 'hamlet_ceramic_cat_bag', 'hamlet_cat_ginger_tabby', 'hamlet_sunflower_tuft', 'hamlet_cat_chubby_baker', 'hamlet_cheese_bread_rock', 'hamlet_cat_chibi_white', 'hamlet_cat_blob_black', 'hamlet_cat_black_bow', 'hamlet_cat_orange_baker', 'hamlet_cat_cookie_baker', 'hamlet_cat_calico_glasses', 'hamlet_cat_white_apron', 'hamlet_bakery_oven', 'hamlet_cat_tower', 'hamlet_cat_calico_vest', 'hamlet_cat_orange_scarf', 'hamlet_pastry_counter', 'hamlet_tiny_cottage', 'hamlet_bakery_corner', 'hamlet_rose_cat_arch', 'hamlet_milk_kiosk', 'hamlet_croissant_lamp', 'hamlet_fruit_tree', 'hamlet_jam_stall', 'hamlet_fruit_stall', 'hamlet_cream_windmill', 'hamlet_cat_white_fluffy', 'hamlet_cat_black_ribbon', 'hamlet_cat_calico_kitten', 'hamlet_cat_ginger', 'hamlet_cat_black_round', 'hamlet_cat_brown_kitten', 'hamlet_cat_black_kitten', 'hamlet_cat_white_kitten', 'hamlet_cat_calico_round', 'hamlet_cat_grey_chibi', 'hamlet_flower_tree', 'hamlet_cat_lamp_sign', 'hamlet_cat_water_bowl', 'hamlet_garden_fountain', 'hamlet_rose_gate', 'hamlet_bakery_market', 'hamlet_green_roof_bakery', 'hamlet_cat_grey_apron', 'hamlet_jam_jar_lamp'],
+    '반입된 마을 GLB: 베이커리 건물(main e0b3a52) + Tripo 리토폴로지본 3종(12-14 03:52 Drive) + 신규 3종(04:20 Drive) + 신규 4종(04:48 Drive) + 신규 3종(05:15 Drive) + 정기 체크 5종(20:49 Drive) + 정기 체크 2차 9종(21:10 · 21:23 · 21:37 Drive) + 07:20 3종(22:12 · 22:19 Drive) + 07:27 대기열 6종(22:36 Drive) + 2차 대기열 6종(22:58 Drive) + 08:16 대기열 4종(23:16 Drive) + 08:29 대기열 4종(23:29 Drive) + 08:43 대기열 3종(23:43 Drive) + 09:00 확정 4종(00:00 Drive) — 실제 파일만(가짜 에셋 금지) + 12-14 정기 체크 5종(00:44 · 00:54 Drive, 오두막 · 레몬 타르트 배 + 지면 장식 3종) + 12-14 정기 체크 지면 2차 8종(01:24 · 01:39 Drive, 지면 장식 4종 + 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자) + 12-14 정기 체크 정원 풍경 3차 9종(02:02 · 02:18 · 02:36 Drive, 장미 아치 · 꽃 손수레 + 지면 장식 7종) + 12-14 정기 체크 정원 풍경 4차 17종(02:49 ~ 03:55 Drive, 벤치 · 발바닥 화단 · 토분 셋 + 지면 장식 11종 + 나무 3종, 수국 덤불 탈락) + 12-14 정기 체크 정원 풍경 5차 7종(04:01 · 04:16 Drive, 들꽃 들판 둘 · 버섯 숲 + 소나무 · 버드나무 연못 · 대나무 · 돌우물) + 12-14 정기 체크 정원 풍경 6차 24종(04:25 ~ 05:22 Drive, 납작한 지면 장식 16종 + 키 큰 지면 장식 8종 — 클로버 · 해바라기는 같은 슬롯 새 판, 수국 v2 · 새 피크닉 돗자리는 반입 안 함) + 정원 풍경 7차 8종(05:29 · 05:38 Drive — 풍차 · 버섯 고리 · 고양이 조각 · 정원 분수 · 정자 · 우체통 · 허브 텃밭 · 빨랫줄) + 12-15 Drive 전체 대조 이웃 동네 14종(TOWN_HAMLET_GLB) + 12-15 2차 Drive HD 경량화 이웃 동네 바깥 띠 27종 + 12-15 3차 Drive 신규 84개 대조 셋째 띠 63종');
   // Tripo 반입 상태: 탈락(rejected) · 재생성본 검수 대기(recheck) · 반입 대기 메모(_intake) 모두 실제 슬롯 이름
   assert.deepEqual(manifest.rejected, {}, '지금 막힌 판 없음');
   assert.deepEqual(Object.keys(manifest.recheck), ['shops_flower_cart', 'homes_post_sign', 'homes_cheese_lamp', 'plaza_donut_parasol', 'farm_honey_beehive', 'homes_cupcake_topiary'], '꽃수레: rev 1 큰 타원 눈 탈락 → rev 2 검수 대기 · 우체국 간판: rev 1 글자 오류(ONE PI9E) 탈락 → 글자 없는 rev 2 검수 통과 · 치즈 가로등: rev 1 갈색(치즈 정체성 약함) 탈락 → 노란 치즈 rev 2 검수 통과 · 도넛 파라솔: rev 1 기둥 없이 뜬 도넛 탈락 → rev 2 검수 통과 · 꿀단지 벌통 · 컵케이크 토피어리: 앞 판 탈락 → 재생성본 Drive 업로드(22:36 UTC) 뒤 반입 때 눈 검수 통과');
@@ -1272,8 +1273,8 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 157개를 단순화(단
   for (const id of manifest.ready) { const sc = readGLBScene(THREE, path.join(ROOT, 'www/assets/models', townPropFile(id))); glbs.set(id, sc); lods[id] = await L.buildTownLODs(THREE, sc); }
   for (const [id, t] of Object.entries(lods)) assert.ok(t.length === 4 && t[1] <= t[0] * 0.5 && t[2] <= t[1] && t[3] <= t[2], `${id}: ${t.join(' / ')}`);
   const sum = (k) => Object.values(lods).reduce((n, t) => n + t[k], 0);
-  assert.equal(sum(0), 1297329, '반입본 원본 합계 = 문서의 1,297,329 (12-15 2차 바깥 띠 27종 211,268 + 1,086,061: 이웃 동네 14종 99,264 + 그 전 986,797: 08:56 배치 2종까지 503,330 + 12-14 정기 체크 5종 45,887 + 지면 2차 8종 45,197 + 정원 풍경 3차 9종 51,438 + 4차 17종 94,771 + 5차 7종 39,530 + 6차 새 24종 133,247 · 클로버 새 판 −192 · 해바라기 새 판 +44 + 7차 8종 45,037 + 8차 5종 28,508)'); // 합계 상한은 반입이 늘 때마다 같이 오른다(파일 전체 합) — 실제로 막는 것은 아래 화면 예산(이 층 ≤ 95,000 · 숨김 0)
-  assert.ok(sum(1) < 445000 && sum(2) < 196000 && sum(3) < 78000, `단순한 판 합계 ${sum(1)} / ${sum(2)} / 비상 ${sum(3)} (4차 뒤 226,343 / 93,749 / 44,322 → 5차 뒤 242,898 / 100,657 / 47,326 → 6차 뒤 297,641 / 126,448 / 굽기 52,945 → 7차 뒤 317,572 / 135,559 / 굽기 56,066 → 8차 뒤 328,785 / 141,175 / 굽기 58,043 → 12-15 이웃 동네 14종 뒤 358,431 / 152,449 / 굽기 63,952 → 12-15 2차 바깥 띠 27종 뒤 435,873 / 190,687 / 굽기 75,201 — 노드는 텍스처가 없어 색 없이 노멀로만 접은 값)`);
+  assert.equal(sum(0), 1787641, '반입본 원본 합계 = 문서의 1,787,641 (12-15 3차 셋째 띠 63종 490,312 + 1,297,329: 12-15 2차 바깥 띠 27종 211,268 + 1,086,061: 이웃 동네 14종 99,264 + 그 전 986,797: 08:56 배치 2종까지 503,330 + 12-14 정기 체크 5종 45,887 + 지면 2차 8종 45,197 + 정원 풍경 3차 9종 51,438 + 4차 17종 94,771 + 5차 7종 39,530 + 6차 새 24종 133,247 · 클로버 새 판 −192 · 해바라기 새 판 +44 + 7차 8종 45,037 + 8차 5종 28,508)'); // 합계 상한은 반입이 늘 때마다 같이 오른다(파일 전체 합) — 실제로 막는 것은 아래 화면 예산(이 층 ≤ 95,000 · 숨김 0)
+  assert.ok(sum(1) < 600000 && sum(2) < 270000 && sum(3) < 105000, `단순한 판 합계 ${sum(1)} / ${sum(2)} / 비상 ${sum(3)} (12-15 3차 셋째 띠 63종 뒤 587,636 / 263,115 / 굽기 101,923 ← 4차 뒤 226,343 / 93,749 / 44,322 → 5차 뒤 242,898 / 100,657 / 47,326 → 6차 뒤 297,641 / 126,448 / 굽기 52,945 → 7차 뒤 317,572 / 135,559 / 굽기 56,066 → 8차 뒤 328,785 / 141,175 / 굽기 58,043 → 12-15 이웃 동네 14종 뒤 358,431 / 152,449 / 굽기 63,952 → 12-15 2차 바깥 띠 27종 뒤 435,873 / 190,687 / 굽기 75,201 — 노드는 텍스처가 없어 색 없이 노멀로만 접은 값)`);
   const kit = T.townPropKit(THREE);
   const { group } = T.buildTownProps(THREE, kit, Object.keys(TOWN_PROPS), glbs, TOWN_BASE.bakery_building.glbProps);
   const base = Object.keys(TOWN_BASE).map((id) => T.buildTownBase(THREE, id, glbs)).filter(Boolean);
@@ -1293,10 +1294,10 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 157개를 단순화(단
   }
   for (const [k, it] of acc.entries()) { const id = G.GROUND_ACCENTS[k][0]; assert.ok(it.key.startsWith(`ground:${id}:`) && !it.fixed, it.key); assert.equal(it.tris[0], lods[id][1], `${it.key}: 단계 1 부터 (${it.tris.join(' / ')})`); }
   // 12-15 마을 밖 이웃 동네(TOWN_HAMLET_GLB · GROUND_HAMLET 19곳, 후반 상태 모두): 지면 장식과 같은 복제 · LOD 1 단계부터
-  assert.deepEqual(G.hamletShown(late()), G.GROUND_HAMLET, '후반 상태: 이웃 동네 55곳 모두');
+  assert.deepEqual(G.hamletShown(late()), G.GROUND_HAMLET, '후반 상태: 이웃 동네 118곳 모두');
   for (const [id, x, z, rot, s] of G.GROUND_HAMLET) { const it = lod.add(T.buildTownGroundGLB(THREE, id, glbs, x, z, rot, s)); assert.equal(it.tris[0], lods[id][1], `${id}: 단계 1 부터`); }
-  assert.equal(lod.items.length, 99 + 2 + 145 + 55, '소품 99 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수) + 지면 장식 145 + 이웃 동네 55(안 띠 19 + 바깥 띠 36)');
-  assert.equal(lod.items.filter((x) => !x.fixed).length, 69 + 2 + 145 + 55, 'GLB 235개만 끄고 바꾼다, 코드 도형 30개는 고정 몫(4차: 벤치 · 발바닥 화단 · 토분 셋이 GLB 로)');
+  assert.equal(lod.items.length, 99 + 2 + 145 + 118, '소품 99 + 바닥 교체 GLB 2(베이커리 건물 · 고양이 발바닥 분수) + 지면 장식 145 + 이웃 동네 118(안 띠 19 + 바깥 띠 36 + 셋째 띠 63)');
+  assert.equal(lod.items.filter((x) => !x.fixed).length, 69 + 2 + 145 + 118, 'GLB 235개만 끄고 바꾼다, 코드 도형 30개는 고정 몫(4차: 벤치 · 발바닥 화단 · 토분 셋이 GLB 로)');
   // 마을 브랜치 data/town.js TOWN · PAN_MARGIN(z) — x 는 이웃 동네까지 보이게 넓힌 여유(HAMLET_PAN_MARGIN_X, merge-checklist 6.3 열셋째)
   const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5, MX = G.HAMLET_PAN_MARGIN_X;
   let before = 0, after = 0, views = 0; const emergency = {};
@@ -2004,12 +2005,12 @@ test('채움 나무(12-15 2차 채움 23 + 3차 이웃 마을 8): 31그루 · �
 });
 
 // ───────── 12-15 Drive 'cheese-cat tripo' 전체 대조: 마을 밖 이웃 동네 14종(TOWN_HAMLET_GLB · GROUND_HAMLET) ─────────
-test('이웃 동네 14종 + 바깥 띠 27종(Drive HD 경량화): 받은 파일 그대로 / 8,000 삼각형 경량화 · 55곳이 동 · 서쪽 들판 띠 안 · 서로 · 흙길 · 둘레 숲과 안 겹침 · 넓힌 동서 패닝으로 화면에 들어옴 · 가게 단계 연동 · 실물이 바닥에 서고 선언 상자 안', async () => {
+test('이웃 동네 14종 + 바깥 띠 27종 + 셋째 띠 63종(Drive HD 경량화): 받은 파일 그대로 / 8,000 삼각형 경량화 · 118곳이 동 · 서쪽 들판 띠 안 · 서로 · 흙길 · 둘레 숲과 안 겹침 · 넓힌 동서 패닝으로 화면에 들어옴 · 가게 단계 연동 · 실물이 바닥에 서고 선언 상자 안', async () => {
   const G = await import('../www/js/data/town_ground.js');
   const dir = path.join(ROOT, 'www/assets/models'), manifest = JSON.parse(fs.readFileSync(path.join(dir, 'town.json'), 'utf8'));
   const ids = Object.keys(TOWN_HAMLET_GLB);
-  assert.equal(ids.length, 14 + 27);
-  assert.deepEqual(manifest.ready.slice(-41), ids, 'ready 끝 41개 = 이웃 동네(슬롯 순서)');
+  assert.equal(ids.length, 14 + 27 + 63);
+  assert.deepEqual(manifest.ready.slice(-104), ids, 'ready 끝 104개 = 이웃 동네(슬롯 순서)');
   const first = ids.slice(0, 14), hd = ids.slice(14);
   for (const id of hd) {
     const size = fs.statSync(path.join(dir, townPropFile(id))).size;
@@ -2032,7 +2033,7 @@ test('이웃 동네 14종 + 바깥 띠 27종(Drive HD 경량화): 받은 파일 
   for (const id of first) assert.equal(!!manifest.matte[id], !['hamlet_jam_cottage', 'hamlet_croissant_bench', 'hamlet_teacup_planter', 'hamlet_baguette_lamp'].includes(id), `${id}: matte`);
   // 자리: 띠 안 · 흙길에서 0.6 비킴 · 서로 0.4 띄움 · 높이 상한 · 둘레 숲 갓과 안 겹침
   const B = G.HAMLET_BAND, boxes = G.GROUND_HAMLET.map((a) => [a, G.hamletBox(a)]);
-  assert.equal(boxes.length, 55);
+  assert.equal(boxes.length, 118);
   for (const [a, b] of boxes) {
     const tag = `${a[0]} (${a[1]}, ${a[2]})`, ax = [Math.abs(b[0]), Math.abs(b[2])];
     assert.ok(Math.min(...ax) >= B.xIn - 1e-9 && Math.max(...ax) <= B.xOut + 1e-9 && b[1] >= B.z0 && b[3] <= B.z1 && Math.sign(b[0]) === Math.sign(b[2]), `${tag}: 띠 안`);
@@ -2048,12 +2049,13 @@ test('이웃 동네 14종 + 바깥 띠 27종(Drive HD 경량화): 받은 파일 
   const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
   const seen = (m) => boxes.filter(([, b]) => Math.abs(b[0]) < TOWN.x1 + m && Math.abs(b[2]) < TOWN.x1 + m).length;
   assert.equal(seen(2.5), 0, 'PAN_MARGIN 2.5 그대로면 안 보임');
-  assert.equal(seen(G.HAMLET_PAN_MARGIN_X), 55, '넓힌 동서 패닝에서 모두 보임');
+  assert.equal(seen(G.HAMLET_PAN_MARGIN_X), 118, '넓힌 동서 패닝에서 모두 보임');
+  assert.equal(seen(20), 55, '셋째 띠 63곳은 12-15 3차에 넓힌 28 에서(예전 20 이면 안 띠 · 바깥 띠 55곳만)');
   assert.equal(seen(13), 19, '안 띠 19곳은 예전 여유 13 으로도 보임 · 바깥 띠는 넓힌 20 에서');
   for (const [a, b] of boxes) assert.ok(b[1] >= TOWN.z0 - 2.5 && b[3] <= TOWN.z1 + 2.5, `${a[0]}: z 패닝 안`);
   assert.ok(TOWN.x1 + G.HAMLET_PAN_MARGIN_X <= G.GROUND_EXTENT.x1 - 10, '보이는 끝 너머까지 땅이 깔림');
   // 가게 단계 연동: 새 게임 49 → 가게 2단계 52 → 3단계부터 55 (안 띠 17 → 18 → 19 + 바깥 띠 32 → 34 → 36)
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.hamletShown({ ...fresh(), shopLv: lv }).length), [49, 52, 55, 55, 55]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.hamletShown({ ...fresh(), shopLv: lv }).length), [112, 115, 118, 118, 118]);
   assert.deepEqual(G.hamletShown(late()), G.GROUND_HAMLET);
   // 실물(받은 GLB): 바닥이 땅(떠 있지 않음) · 위는 선언 높이 안 · 바닥 자리는 상자 안
   const THREE = await import('../www/vendor/three/three.module.js');
