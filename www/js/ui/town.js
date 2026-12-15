@@ -13,7 +13,7 @@ import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js'
 import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
-import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE } from '../data/town_deco.js';
+import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE, takeMoved100Note } from '../data/town_deco.js';
 import { emit } from '../core/bus.js';
 import * as M from '../data/meta.js';
 import { missionState, passClaimable } from '../game/meta.js';
@@ -202,6 +202,8 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   resize(t);
   root.classList.add('in');
   sfx.pop();
+  const moved = takeMoved100Note(S); // 예전 꾸미기(#100) 세이브를 옮겼으면 한 번 알린다
+  if (moved) { saveState(); toast(moved); }
   t.last = performance.now();
   t.raf = requestAnimationFrame((n) => loop(t, n));
   return t;
