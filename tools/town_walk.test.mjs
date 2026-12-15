@@ -1,4 +1,4 @@
-// 마을 산책 선물(www/js/data/town_walk.js): 자리는 날짜로 정해지고 길 위(비어 있는 곳)에 놓이며, 보상은 이상 감지 한도와 멀다
+// 마을 산책 선물(www/js/data/town_walk.js): 자리는 날짜로 정해지고 내 땅 길 위(비어 있는 곳)에 놓이며, 보상은 이상 감지 한도와 멀다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -7,11 +7,11 @@ import { PLOTS, PLOT_TREES, PLOT_BB, plotGLBState, ownedBox } from '../www/js/da
 import { LAND_START, LAND_ORDER } from '../www/js/data/town_land.js';
 import { defaultState } from '../www/js/core/state.js';
 const ALL = [...LAND_START, ...LAND_ORDER];
+const days = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 const { DEFAULTS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
 test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 내 땅 길 위 서로 다른 세 곳', () => {
   assert.deepEqual(walkSpots('2026-12-15'), walkSpots('2026-12-15'));
-  const days = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
   assert.ok(new Set(days.map((d) => JSON.stringify(walkSpots(d)))).size >= 25, '한 달 동안 자리가 바뀐다');
   for (const owned of [ALL, LAND_START, [...LAND_START, 'farm', 'plaza']]) {
     const box = ownedBox(owned), locked = Object.entries(PLOTS).filter(([id]) => !owned.includes(id)).map(([, r]) => r);

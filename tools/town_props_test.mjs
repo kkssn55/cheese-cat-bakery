@@ -614,7 +614,7 @@ try {
   }
   // 11) 지면(layer.ground): 12-15 아이소메트릭 재설계(game/town_scene.js)로 예전 코드 지면(game/town_ground.js buildTownGround — 지금은 아무도 부르지 않음)
   //     · 지면 장식 145 · 이웃 동네 145 는 더 깔지 않는다. 같은 약속을 새 지면에서 잰다: 다시 짓기/풀기 · lod 항목이 안 쌓임 · 땅 설계 GLB 는 1 단계부터 · 땅에 붙음 ·
-  //     램버트 재질 · draw call 상한 · 잠긴 땅은 구름 · 그림이 한 가지 색이 아니고 옛 한 색 땅 상자보다 밝고 맑다(12-14 20:23 "잔디 · 바닥 색 밝게") · 구역마다 빛이 다르다
+  //     램버트 재질 · draw call 상한 · 잠긴 땅은 덤불숲 + 안개(구름 판 없음) · 그림이 한 가지 색이 아니고 옛 한 색 땅 상자보다 밝고 맑다(12-14 20:23 "잔디 · 바닥 색 밝게") · 구역마다 빛이 다르다
   {
     const real = await open(null);
     const r = await real.p.evaluate(async () => {
@@ -685,7 +685,7 @@ try {
     assert.equal(l.objects, l.want, '새 게임: 내 땅(베이커리 · 문 앞 마당) 설계 GLB 만 선다');
     assert.equal(l.items[1] - l.items[0], l.objects, '땅 설계 GLB 는 lod 예산 계획에 들어간다'); assert.equal(l.items[2], l.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
     assert.equal(l.itemsAfterDispose, l.items[0], 'layer.dispose 뒤 지면 lod 항목은 빠진다'); assert.equal(l.afterDispose, null, 'layer.dispose 뒤 ground() 는 null');
-    assert.ok(l.clouds === l.puffs && l.puffs >= 3 * l.locked, `잠긴 땅 ${l.locked}곳은 구름(${l.puffs}개, 땅마다 3개 이상)으로 덮인다`);
+    assert.ok(l.clouds === 0 && l.puffs === 0, `잠긴 땅 ${l.locked}곳은 땅 그림(덤불숲 + 안개, #104 town_paint lockedHedge)으로만 덮는다 — 같은 구름 판을 되풀이하지 않는다`);
     assert.ok(r.plateau.length === 5 && r.plateau.every(Boolean), '섬 윗면 · 옆면 넷은 마을과 같은 램버트 재질');
     assert.equal(r.glb.length, r.want5, `후반 상태: 땅 설계 GLB(plotGLBState) ${r.want5}개가 모두 선다`);
     for (const b of r.glb) {
@@ -709,7 +709,7 @@ try {
       for (const [a, b] of [['farm', 'park'], ['farm', 'homes'], ['park', 'homes']]) assert.ok(d(Z[a], Z[b]) >= 4, `${a} · ${b} 화면 평균 색 거리 ${d(Z[a], Z[b]).toFixed(1)} ≥ 4`);
       zoneNote = Object.entries(Z).map(([k, z]) => `${k} L${z.L.toFixed(0)} rgb(${z.rgb.map((v) => v.toFixed(0)).join(',')})`).join(' · ');
     }
-    step(`지면(layer.ground = 섬 + 땅 설계 GLB ${r.glb.length}개 · 1 단계부터 · 땅에 붙음 · 잠긴 땅 구름 ${l.puffs}) · 땅 그림 draw call ${r.after.codeOnly.calls} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 ${r.before.grass.L.toFixed(0)} → ${r.after.grass.L.toFixed(0)} · 채도 ${r.before.grass.S.toFixed(2)} → ${r.after.grass.S.toFixed(2)}) · 큰길 밝기 ${r.before.road.L.toFixed(0)} → ${r.after.road.L.toFixed(0)} · 구역 ${zoneNote} · 다시 짓기/풀기 · 오류 0`);
+    step(`지면(layer.ground = 섬 + 땅 설계 GLB ${r.glb.length}개 · 1 단계부터 · 땅에 붙음 · 잠긴 땅 덤불숲 · 구름 판 ${l.puffs}) · 땅 그림 draw call ${r.after.codeOnly.calls} · 잔디 확대 색 ${r.before.grass.colors} → ${r.after.grass.colors}가지(밝기 ${r.before.grass.L.toFixed(0)} → ${r.after.grass.L.toFixed(0)} · 채도 ${r.before.grass.S.toFixed(2)} → ${r.after.grass.S.toFixed(2)}) · 큰길 밝기 ${r.before.road.L.toFixed(0)} → ${r.after.road.L.toFixed(0)} · 구역 ${zoneNote} · 다시 짓기/풀기 · 오류 0`);
   }
   console.log('PASS');
 } catch (e) {

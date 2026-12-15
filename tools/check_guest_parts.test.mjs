@@ -134,18 +134,22 @@ test('슬롯 표: 27 다람쥐 · 28 아기 고슴도치 · 29 부엉이 · 30 �
   assert.equal(by.meerkat.cond(U({ dex: Object.fromEntries([...Array(9)].map((_, i) => ['c' + i, 1])) }), {}), false);
   assert.equal(by.meerkat.cond(U({ dex: Object.fromEntries([...Array(10)].map((_, i) => ['c' + i, 1])) }), {}), true);
   // 53 카피바라: 마을 구역 세 곳이 2단계 이상 (가게 3단계 = 베이커리 2 · 별관 2, 꾸민 가구 6 = 문 앞 마당 2). 잠긴 구역은 세지 않는다
-  const V = (o = {}) => U({ shopLv: 1, decor: {}, goal: { i: 0 }, stations: { pantry: 1 }, ...o });
+  // 12-15 땅 넓히기: 구역은 그 땅이 내 땅일 때 열린다(data/town_land.js). 이 표의 손님 조건은 '구역 단계'를 보므로,
+  // 땅을 따로 주지 않으면 예전 열림 규칙(목표 진행)대로 넓힌 땅으로 둔다 — 농장은 처음부터, 나머지는 그 해금 목표를 넘으면
+  const OLD_UNLOCK = { lot: 'expand', plaza: 'events', shops: 'shop', station: 'helpers', park: 'mini', homes: 'social' };
+  const landByGoal = (g = 0) => ['bakery', 'front', 'farm', ...Object.entries(OLD_UNLOCK).filter(([, k]) => g >= UNLOCK_AT[k]).map(([z]) => z)];
+  const V = (o = {}) => U({ shopLv: 1, decor: {}, goal: { i: 0 }, stations: { pantry: 1 }, ...o, land: o.land || { owned: landByGoal(o.goal === undefined ? 0 : o.goal?.i) } });
   const decor6 = Object.fromEntries([...Array(6)].map((_, i) => ['d' + i, true]));
   assert.equal(by.capybara.cond(V({ shopLv: 3 }), {}), false, '베이커리만 2단계 (별관은 잠김)');
   assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6 }), {}), false, '두 곳');
-  assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, goal: { i: 8 } }), {}), true, '베이커리 · 문 앞 마당 · 별관(목표 8 에서 열림)');
-  assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, stations: { pantry: 6 } }), {}), true, '베이커리 · 문 앞 마당 · 농장');
+  assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, goal: { i: 8 }, land: { owned: ['bakery', 'front', 'lot'] } }), {}), true, '베이커리 · 문 앞 마당 · 별관(12-15 땅 넓히기: 별관 땅을 넓혀야 열림)');
+  assert.equal(by.capybara.cond(V({ shopLv: 3, decor: decor6, stations: { pantry: 6 }, land: { owned: ['bakery', 'front', 'farm'] } }), {}), true, '베이커리 · 문 앞 마당 · 농장(농장 땅을 넓힌 뒤)');
   assert.equal(by.capybara.cond(V({ goal: undefined, stations: undefined }), {}), false, '예전 세이브(goal · stations 없음)도 안전');
   // 54 쿼카: 마을 구역 하나가 끝까지(마지막 단계). 가게 5단계(베이커리 4 = 치즈냥 본점, 4단계 테라스 베이커리는 아직) · 꾸민 가구 9(문 앞 마당 3) · 별관 3단계는 별관이 열려 있어야
   const decor9 = Object.fromEntries([...Array(9)].map((_, i) => ['d' + i, true]));
   assert.equal(by.quokka.cond(V({ shopLv: 3, decor: decor6, goal: { i: 8 } }), {}), false, '카피바라 조건(2단계 세 곳)만으로는 아직');
   assert.equal(by.quokka.cond(V({ shopLv: 4 }), {}), false, '가게 4단계: 베이커리 3단계(테라스 베이커리, 끝은 4단계) · 별관은 잠김');
-  assert.equal(by.quokka.cond(V({ shopLv: 4, goal: { i: 8 } }), {}), true, '별관(가게 4단계 = 3층)이 열려 있으면 다 자람');
+  assert.equal(by.quokka.cond(V({ shopLv: 4, goal: { i: 8 }, land: { owned: ['bakery', 'front', 'lot'] } }), {}), true, '별관(가게 4단계 = 3층)이 열려 있으면(별관 땅을 넓힌 뒤) 다 자람');
   assert.equal(by.quokka.cond(V({ shopLv: 5 }), {}), true, '치즈냥 본점(베이커리 마지막 4단계)');
   assert.equal(by.quokka.cond(V({ decor: decor9 }), {}), true, '꽃 아치 마당(문 앞 마당 3단계)');
   assert.equal(by.quokka.cond(V({ goal: undefined, stations: undefined, decor: undefined }), {}), false, '예전 세이브도 안전');

@@ -10,7 +10,11 @@ import { DECO } from '../www/js/data/town_deco.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const www = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../www');
-const OUT = path.join(www, 'assets/img/deco');
+// 검수용: --glb a,b,c --out 폴더 → 그 GLB 슬롯만 찍는다(상품 후보 보기)
+const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const PICK = arg('--glb')?.split(',');
+const OUT = arg('--out') ? path.resolve(arg('--out')) : path.join(www, 'assets/img/deco');
+const LIST = PICK ? PICK.map((g) => ({ id: g, glb: g })) : DECO;
 fs.mkdirSync(OUT, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
@@ -48,11 +52,11 @@ const out = await p.evaluate(async (list) => {
     res[d.id] = r.domElement.toDataURL('image/webp', 0.9);
   }
   return res;
-}, DECO.map((d) => ({ id: d.id, glb: d.glb, rot0: d.rot0 })));
+}, LIST.map((d) => ({ id: d.id, glb: d.glb, rot0: d.rot0 })));
 let n = 0;
 for (const [id, url] of Object.entries(out)) {
   if (!url) { console.log('  ✗', id, 'GLB 없음'); continue; }
   fs.writeFileSync(path.join(OUT, `${id}.webp`), Buffer.from(url.split(',')[1], 'base64')); n++;
 }
-console.log(`장식 아이콘 ${n}/${DECO.length} → ${path.relative(process.cwd(), OUT)}`);
+console.log(`장식 아이콘 ${n}/${LIST.length} → ${path.relative(process.cwd(), OUT)}`);
 await browser.close(); server.close();

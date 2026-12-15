@@ -120,8 +120,21 @@ const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1, milkShop =
 export const annexScale = (shopLv) => Math.min(2.3, 1.9 + 0.1 * Math.max(0, shopLv - 2));
 /** 지금 그릴 땅 설계 GLB(내 땅 · 조건) */
 export function plotGLBState(owned, st = {}) {
-  return plotItems(PLOT_GLB, owned).filter((e) => condOK(e[6], st, e[0])).map((e) => (e[6] === 'annex' ? [e[0], e[1], e[2], e[3], e[4], annexScale(st.shopLv || 1), e[6]] : e));
+  const open = st.openShops; // 상점가 가게 셋은 마을 레벨로 열린다(data/town_deco.js TOWN_SHOPS). 안 열린 가게 자리는 '공사 예정' 팻말(#104 규칙)
+  return plotItems(PLOT_GLB, owned).filter((e) => condOK(e[6], st, e[0])).map((e) => {
+    if (e[6] === 'annex') return [e[0], e[1], e[2], e[3], e[4], annexScale(st.shopLv || 1), e[6]];
+    const slot = SHOP_SLOTS[e[1]];
+    if (slot && open && !open.includes(slot)) return [e[0], 'hamlet_wood_signpost', e[2], e[3] + 0.6, 0.3, 1.3, e[6]];
+    return e;
+  });
 }
+/**
+ * 상점가 가게 자리 GLB → 가게(data/town_deco.js TOWN_SHOPS id). 상점가 땅(마을 Lv.3)과 함께 여는 꽃집을 땅 중심 건물(우유 가게 자리)에 둬
+ * 땅을 산 순간부터 중심이 비지 않는다. 잡화점(Lv.5)은 서쪽, 카페(Lv.7)는 동쪽 — 그 전엔 팻말
+ */
+export const SHOP_SLOTS = { shops_milk_shop: 'flower', hamlet_milk_kiosk: 'flower', hamlet_bakery_market: 'general', hamlet_waffle_bookshop: 'cafe' };
+/** 가게 이름표 자리(ui/town.js): 가게 → [x, z] — 땅 설계(LAYOUT)에서 읽는다 */
+export const SHOP_TAG_AT = Object.fromEntries(Object.entries(SHOP_SLOTS).map(([id, shop]) => [shop, LAYOUT.find((i) => i.id === id)]).filter(([, i]) => i).map(([shop, i]) => [shop, [i.x, i.z]]));
 /** 2D 소품: 확장 예정지 공사 상자 · 팻말은 빈터(가게 1단계)일 때만 */
 export const plotBBState = (owned, st = {}) => plotItems(PLOT_BB, owned).filter((e) => condOK(e[5], st, e[0]));
 

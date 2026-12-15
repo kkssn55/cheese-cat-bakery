@@ -5,9 +5,8 @@
 //   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
 //   + 화면 삼각형 예산(town_lod.js): layer.update(cam, w, h) 를 그리기 전에 부르면 화면 밖 소품은 안 그리고(뷰 컬링),
 //     카메라 중심에서 먼 GLB 부터 단순한 판(LOD 2,000 · 400)으로 바꿔 이 층을 95,000(화면 12만 − 마을 코드 도형 몫 25,000) 안에 둔다.
-//   + 지면(game/town_ground.js): layer.ground(map, scene) — 한 가지 색 땅 · 구역 판 · 길 상자 대신 잔디 결 · 색 얼룩 · 돌길/흙길 · 구역 포장 · 꽃밭 · 풀숲 · 나무 그늘.
-//     그 위에 지면 장식 GLB(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭, data/town_ground.js GROUND_ACCENTS 자리)를 지면 묶음 안
-//     'townGroundGLB' 묶음으로 얹는다 — 화면 예산(LOD 1 단계부터)에 같이 들고, GLB 가 없으면 그 자리는 코드 잔디 그대로.
+//   + 지면(12-15 아이소메트릭 섬 · 땅 넓히기): layer.ground(map) → game/town_scene.js — 섬 땅 그림 한 장(game/town_paint.js) + 절벽 +
+//     땅 설계 GLB(data/town_plots.js) · 2D 나무. 땅 설계 GLB 는 화면 예산(LOD)에 같이 든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
 import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage } from '../data/town_content.js';
 import { plotGLBState, plotBBState, PROP_AT } from '../data/town_plots.js';
@@ -15,7 +14,7 @@ import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene } from './town_scene.js';
-import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
+import { decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
 
 /**
  * @param THREE three.js 모듈
@@ -44,6 +43,7 @@ let shownGLB = null;
 export const plotState = (S, has = shownGLB) => {
   const plazaStage = zoneStage(S, 'plaza'), shopsStage = zoneStage(S, 'shops');
   const st = { shopLv: S.shopLv || 1, plazaStage, shopsStage, stages: Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, zoneStage(S, z)])) };
+  st.openShops = TOWN_SHOPS.filter((sh) => shopOpen(S, sh.id)).map((sh) => sh.id); // 상점가 가게는 마을 레벨로 연다(data/town_deco.js)
   return has ? { ...st, milkShop: shopsStage >= 1 && has.has('shops_milk_shop'), fountain: plazaStage >= 1 && has.has('plaza_fountain') } : st;
 };
 /** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
@@ -87,6 +87,15 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       return o;
     },
     update: (cam, w, h, opts) => lod.update(cam, w, h, opts),
+    /** 꾸미기: 아직 안 읽은 장식 GLB 를 더 읽는다(사기 전에 놓아 보기). 읽은 id 목록 */
+    loadExtra: async (ids) => {
+      const need = ids.filter((id) => !loaded.glbs.has(id));
+      if (gone || !need.length) return ids.filter((id) => loaded.glbs.has(id));
+      const more = await loadTownGLBs(THREE, { base, only: new Set(need), maxTex, url, slim });
+      if (gone) { disposeTownGLBs(more.glbs); return []; }
+      for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
+      return ids.filter((id) => loaded.glbs.has(id));
+    },
     /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
     glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
     ground: (map) => {

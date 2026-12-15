@@ -21,11 +21,11 @@ export const DESIGN = {
     ],
   },
   front: {
-    center: { g: g('hamlet_bakery_sign', 1.1, -0.3), at: [-6.9, -0.8] },
+    center: { g: g('hamlet_bakery_sign', 1.1, -0.3), at: [-5.8, -1.9] },
     fixed: [['p:front_arch', [-9.5, -3.75]]],
     clusters: [
       { at: [-13.2, -2.5], m: [g('hamlet_topiary_pots', 1.25), g('hamlet_hydrangea_blue', 1.3, 0, 'before:1'), 'p:front_flowerbed', 'p:bakery_cheese_bench'] },
-      { at: [-5.6, -2.9], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), g('hamlet_picnic_blanket', 1.2, 0.4, 'before:2'), 'p:front_bench', 'p:front_bread_bench', 'p:front_streetlamp'] },
+      { at: [-4.4, -3.45], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), g('hamlet_picnic_blanket', 1.2, 0.4, 'before:2'), 'p:front_bench', 'p:front_bread_bench', 'p:front_streetlamp'] },
     ],
   },
   lot: {
