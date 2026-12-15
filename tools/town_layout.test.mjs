@@ -117,7 +117,8 @@ test('⑦ 맨땅 땅 조각마다 15% 이하', () => {
 
 // ───────── 독립 실측(tools/town_audit.mjs): 설계 반지름 · coverage() 없이 실제로 그리는 자료(길 폭 · 그림 모양 · GLB/소품/건물 바닥)로 ─────────
 test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 1 단위 간격)', async () => {
-  const { perScreenMax } = await import('./town_audit.mjs');
+  const { perScreenMax, openedState } = await import('./town_audit.mjs');
+  assert.equal(perScreenMax(openedState(), { step: 2 }).max <= 3, true, '땅 전부 · 단계 0 에서도 3회 이하');
   const r = perScreenMax();
   assert.ok(r.views > 50000, `훑은 화면 ${r.views}`);
   const over = Object.entries(r.worst).filter(([, v]) => v.n > 3).map(([a, v]) => `${a} ${v.n}회 @ ${v.view}`);
@@ -125,9 +126,62 @@ test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 
   console.log(`  화면당 같은 에셋 최대 ${r.max}회 (화면 ${r.views}개)`);
 });
 
-test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 바닥)', async () => {
-  const { bareByPlot } = await import('./town_audit.mjs');
-  const r = bareByPlot();
-  for (const [z, v] of Object.entries(r)) assert.ok(v.pct <= 15, `${z} 맨땅 ${v.pct.toFixed(1)}%`);
-  console.log('  맨땅(실측) ' + Object.entries(r).map(([z, v]) => `${z} ${v.pct.toFixed(1)}%`).join(' · '));
+test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 바닥 · 새 게임 · 땅 전부 단계 0 · 후반)', async () => {
+  const { bareByPlot, lateState, openedState, startState } = await import('./town_audit.mjs');
+  for (const [name, S] of [['새 게임', startState()], ['단계 0', openedState()], ['후반', lateState()]]) {
+    const r = bareByPlot(S);
+    assert.deepEqual(Object.keys(r).sort(), [...S.land.owned].sort(), `${name}: 내 땅만 잰다`);
+    for (const [z, v] of Object.entries(r)) assert.ok(v.pct <= 15, `${name} ${z} 맨땅 ${v.pct.toFixed(1)}%`);
+    console.log(`  맨땅(실측 · ${name}) ` + Object.entries(r).map(([z, v]) => `${z} ${v.pct.toFixed(1)}%`).join(' · '));
+  }
+});
+
+test('② 독립 실측: 실제로 그리는 것만 세도 군집마다 2개 이상 · 땅마다 중심이 선다(새 게임 · 땅 전부 단계 0 · 후반)', async () => {
+  // 12-15 재설계부터 GLB 없는 소품 · 건물은 그리지 않는다 → 설계상 군집이어도 화면엔 하나만 남으면 흩뿌리기, 중심이 빠지면 빈 바닥
+  const { visibleClusters, lateState, openedState, startState } = await import('./town_audit.mjs');
+  for (const [name, S] of [['새 게임', startState()], ['땅 전부 · 구역 단계 0', openedState()], ['후반', lateState()]]) {
+    const v = visibleClusters(S, L);
+    for (const [k, c] of Object.entries(v.clusters)) {
+      assert.ok(c.shown.length >= 2, `${name} ${k}: 보이는 멤버 [${c.shown}] (안 보임 [${c.hidden}])`);
+      assert.ok(c.gap <= 1.0, `${name} ${k}: 보이는 멤버 사이 틈 ${c.gap.toFixed(2)} > 1.0 (흩어져 보인다) [${c.shown}]`);
+    }
+    for (const z of S.land.owned) assert.ok(v.center[z] >= 1, `${name} ${z}: 중심이 화면에 없다`);
+  }
+});
+
+test('바닥 교체 건물 GLB 가 없으면 대체 건물(우유 키오스크 · 정원 분수)이 남는다', async () => {
+  const { plotGLBState } = await import('../www/js/data/town_plots.js');
+  const ids = (st) => plotGLBState(['shops', 'plaza'], { shopLv: 5, plazaStage: 2, shopsStage: 2, ...st }).map((e) => e[1]);
+  assert.ok(ids({ milkShop: false, fountain: false }).includes('hamlet_milk_kiosk'), '우유 가게 GLB 없음 → 키오스크');
+  assert.ok(ids({ milkShop: false, fountain: false }).includes('hamlet_garden_fountain'), '분수 GLB 없음 → 정원 분수');
+  assert.ok(!ids({ milkShop: true, fountain: true }).includes('hamlet_milk_kiosk'), '우유 가게가 서면 키오스크는 치운다');
+  assert.ok(!ids({ milkShop: true, fountain: true }).includes('hamlet_garden_fountain'), '분수가 서면 정원 분수는 치운다');
+  assert.ok(!ids({}).includes('hamlet_milk_kiosk'), '정보가 없으면 예전처럼 단계만 본다');
+});
+
+test('② 독립 실측: 구역 단계마다(0 ~ 마지막) 군집은 보이는 멤버 2개 이상 · 틈 1.0 이하, 자리 지킴이(before:N)는 마지막 단계 전에 물러난다', async () => {
+  const { visibleClusters, lateState, READY, bareByPlot } = await import('./town_audit.mjs');
+  const { PLOT_GLB } = await import('../www/js/data/town_plots.js');
+  const S = lateState();
+  let worstBare = 0;
+  for (const zone of Object.keys(DESIGN)) {
+    const max = ZONE_STAGES[zone].stages.length - 1;
+    for (let k = 0; k <= max; k++) {
+      const v = visibleClusters(S, L, READY, { [zone]: k });
+      for (const [key, c] of Object.entries(v.clusters)) {
+        if (!key.startsWith(zone + '#')) continue;
+        assert.ok(c.shown.length >= 2, `${key} 단계 ${k}: 보이는 멤버 [${c.shown}]`);
+        assert.ok(c.gap <= 1.0, `${key} 단계 ${k}: 틈 ${c.gap.toFixed(2)} [${c.shown}]`);
+      }
+      assert.ok(v.center[zone] >= 1, `${zone} 단계 ${k}: 중심 없음`);
+      const bare = bareByPlot(S, 0.5, { [zone]: k })[zone].pct; // 자리 지킴이가 물러나도 맨땅 15% 이하
+      assert.ok(bare <= 15, `${zone} 단계 ${k}: 맨땅 ${bare.toFixed(1)}%`);
+      worstBare = Math.max(worstBare, bare);
+    }
+  }
+  for (const [zone, id, , , , , cond] of PLOT_GLB.filter((e) => e[6]?.startsWith('before:'))) {
+    const n = +cond.slice(7);
+    assert.ok(n >= 1 && n <= ZONE_STAGES[zone].stages.length - 1, `${zone}/${id} ${cond}: 마지막 단계 ${ZONE_STAGES[zone].stages.length - 1} 안`);
+  }
+  console.log(`  단계마다 맨땅 최대 ${worstBare.toFixed(1)}% (0.5 칸)`);
 });

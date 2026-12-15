@@ -1,5 +1,5 @@
 // 마을 검수 스크린샷: 실제 마을 화면(ui/town.js)을 열고 전체 · 땅 조각별로 찍는다.
-//   node tools/town_shots.mjs [출력 폴더=docs/screenshots] [late|start]
+//   node tools/town_shots.mjs [출력 폴더=docs/screenshots] [late|opened|start]
 // late = 모든 땅을 사고 모든 구역이 최대 단계(가장 붐비는 마을), start = 새 게임 시작 땅만.
 // 파일: town_all.png(전체) · town_<땅>.png(줌 1, 그 땅 가운데). 합격 기준 검수는 tools/town_plots.test.mjs 가 숫자로 한다.
 import { createRequire } from 'node:module';
@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, newGame, ROOT } from './deco_harness.mjs';
 import { PLOTS } from '../www/js/data/town_plots.js';
+import { lateState, openedState } from './town_audit.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs/screenshots'));
@@ -21,13 +22,14 @@ p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
 try {
   await newGame(p, url);
-  if (MODE === 'late') {
-    await p.evaluate((ids) => Object.assign(__game.S, {
-      gold: 5e6, gems: 2e4, shopLv: 5, goal: { ...__game.S.goal, i: 99 }, land: { owned: ids },
-      decor: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`d${i}`, true])),
-      stats: { ...__game.S.stats, visits: 5000, pets: 999 }, stations: { ...__game.S.stations, pantry: 15 },
-      helpers: { ...__game.S.helpers }, mini: { ...__game.S.mini, plays: 99 },
-    }), Object.keys(PLOTS));
+  // 검수 실측(tools/town_audit.mjs)과 같은 상태: late = 모든 구역 최대 단계(포토카드 · 장식 포함), opened = 땅 전부 · 구역 단계 0
+  if (MODE === 'late' || MODE === 'opened') {
+    const st = MODE === 'late' ? lateState() : openedState();
+    await p.evaluate((st) => {
+      const S = __game.S;
+      Object.assign(S, { gold: 5e6, gems: 2e4, shopLv: st.shopLv, goal: { ...S.goal, ...st.goal }, land: st.land, decor: st.decor, cards: st.cards,
+        stats: { ...S.stats, ...st.stats }, stations: { ...S.stations, ...st.stations }, helpers: { ...S.helpers, ...st.helpers }, mini: { ...S.mini, ...st.mini } });
+    }, st);
   }
   await p.evaluate(() => __game.Town.openTown('menu'));
   await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 30; }, null, { timeout: 240000 });

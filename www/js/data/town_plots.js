@@ -109,17 +109,21 @@ export const PLOT_TREES = LAYOUT.filter((i) => i.kind === 'tree' && TREE_STICKER
 export const PLOT_BB = LAYOUT.filter((i) => i.kind === 'bb').map((i) => [i.zone, i.id, i.x, i.z, i.h, i.cond]);
 
 // ───────── 지금 상태에서 그릴 것 ─────────
-/** cond 판정: shopLv 가게 단계 · plazaStage · shopsStage 구역 단계(data/town_content.js zoneStage) */
-const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1 } = {}) => !cond
-  || (cond === 'annex' && shopLv > 1) || (cond === 'emptyLot' && shopLv <= 1) || (cond === 'noMilkShop' && shopsStage < 1) || (cond === 'noFountain' && plazaStage < 1);
+/** cond 판정: shopLv 가게 단계 · plazaStage · shopsStage 구역 단계(data/town_content.js zoneStage)
+ *  milkShop · fountain: 그 바닥 교체 건물이 실제로 서 있는가(GLB 가 준비됐는가 — game/town_layer.js plotState).
+ *  안 주면 단계만 본다. 건물 GLB 가 아직 없는데 단계만 보고 대체 건물을 치우면 땅 중심이 빈 바닥만 남는다 */
+const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1, milkShop = shopsStage >= 1, fountain = plazaStage >= 1, stages = {} } = {}, zone) => !cond
+  || (cond === 'annex' && shopLv > 1) || (cond === 'emptyLot' && shopLv <= 1) || (cond === 'noMilkShop' && !milkShop) || (cond === 'noFountain' && !fountain)
+  // 'before:N': 그 땅 구역 단계가 N 보다 낮을 때만(구역 단계 소품이 군집을 채우기 전의 자리 지킴이). 단계를 모르면 선다
+  || (cond.startsWith('before:') && !((stages[zone] ?? -1) >= +cond.slice(7)));
 /** 별관 크기: 가게 단계마다 조금씩 커진다(높이 4.2 → 5.1 — 둘레 나무 4.5 의 0.9 ~ 1.1 배) */
 export const annexScale = (shopLv) => Math.min(2.3, 1.9 + 0.1 * Math.max(0, shopLv - 2));
 /** 지금 그릴 땅 설계 GLB(내 땅 · 조건) */
 export function plotGLBState(owned, st = {}) {
-  return plotItems(PLOT_GLB, owned).filter((e) => condOK(e[6], st)).map((e) => (e[6] === 'annex' ? [e[0], e[1], e[2], e[3], e[4], annexScale(st.shopLv || 1), e[6]] : e));
+  return plotItems(PLOT_GLB, owned).filter((e) => condOK(e[6], st, e[0])).map((e) => (e[6] === 'annex' ? [e[0], e[1], e[2], e[3], e[4], annexScale(st.shopLv || 1), e[6]] : e));
 }
 /** 2D 소품: 확장 예정지 공사 상자 · 팻말은 빈터(가게 1단계)일 때만 */
-export const plotBBState = (owned, st = {}) => plotItems(PLOT_BB, owned).filter((e) => condOK(e[5], st));
+export const plotBBState = (owned, st = {}) => plotItems(PLOT_BB, owned).filter((e) => condOK(e[5], st, e[0]));
 
 /** 지금 그릴 것만: 내 땅(owned) 구역 것 + 구역 없는 것 */
 export const plotItems = (list, owned) => list.filter(([zone]) => !zone || owned.includes(zone));

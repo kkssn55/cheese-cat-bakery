@@ -5,33 +5,48 @@
 //      물체 실제 바닥(GLB foot × 크기, 소품 foot, 바닥 교체 foot — 돌린 사각형)으로 덮였는지 본다.
 // 후반 상태(땅 모두 · 모든 구역 최대 단계 · 가게 5단계)가 가장 붐비는 마을이다.
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_audit.mjs
+import { readFileSync } from 'node:fs';
 import { PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
-import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, zoneProps, zoneBase, zoneStage } from '../www/js/data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, zoneBase, zoneStage } from '../www/js/data/town_content.js';
 import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
+
+/** 받을 수 있는 GLB(assets/models/town.json ready) — 화면은 GLB 없는 소품 · 건물을 그리지 않는다(12-15 재설계) */
+export const READY = new Set(JSON.parse(readFileSync(new URL('../www/assets/models/town.json', import.meta.url), 'utf8')).ready);
 
 export const lateState = () => ({
   goal: { i: 99 }, shopLv: 5, decor: Object.fromEntries([...Array(12)].map((_, i) => [`d${i}`, true])), cards: Object.fromEntries([...Array(12)].map((_, i) => [`c${i}`, 1])),
   stats: { visits: 5000, pets: 999 }, stations: { pantry: 15 }, helpers: { a: 1, b: 1, c: 1, d: 1, e: 1 }, mini: { plays: 99 }, land: { owned: TOWN_ZONE_IDS.slice() },
 });
 
+/** 땅은 다 샀지만 구역 단계는 0(막 연 직후 — 가장 오래 보는 마을): 단계 소품 없이도 군집이 군집이어야 한다 */
+export const openedState = () => ({ ...lateState(), cards: {}, decor: {}, stats: { visits: 0, pets: 0 }, stations: {}, helpers: {}, mini: { plays: 0 } });
+export const startState = () => ({ ...lateState(), goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: {}, stations: {}, helpers: {}, mini: {}, land: { owned: ['bakery', 'front'] } });
+
 /** 지금 그리는 물체 전부: { asset, kind, x, z, w, d, rot, h } (w · d = 바닥 크기) */
-export function townObjects(S = lateState()) {
+/** force: { 땅: 단계 } — 그 땅만 그 구역 단계로 본다(단계마다 검사할 때) */
+export function townObjects(S = lateState(), ready = READY, force = {}) {
   const owned = TOWN_ZONE_IDS.filter((id) => S.land.owned.includes(id));
-  const st = { shopLv: S.shopLv, plazaStage: zoneStage(S, 'plaza'), shopsStage: zoneStage(S, 'shops') };
+  const stages = Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, force[z] ?? zoneStage(S, z)]));
+  const plazaStage = stages.plaza, shopsStage = stages.shops;
+  // game/town_layer.js plotState 와 같이: 바닥 교체 건물이 GLB 로 설 때만 대체 건물을 치운다
+  const st = { shopLv: S.shopLv, plazaStage, shopsStage, stages, milkShop: shopsStage >= 1 && ready.has('shops_milk_shop'), fountain: plazaStage >= 1 && ready.has('plaza_fountain') };
+  const propsOf = (zone) => (zone in force ? ZONE_STAGES[zone].stages.slice(1, force[zone] + 1).flatMap((x) => x.props || []) : zoneProps(S, zone));
+  const baseOf = (zone) => (zone in force ? Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === zone && force[zone] >= TOWN_BASE[k].stage) : zoneBase(S, zone));
   const out = [];
   for (const [, id, x, z, rot, s] of plotGLBState(owned, st)) {
+    if (!ready.has(id)) continue;
     const def = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id];
     out.push({ asset: id, kind: 'glb', x, z, w: def.foot[0] * s, d: def.foot[1] * s, rot, h: def.h * s });
   }
   for (const [zone, id, x, z, h] of PLOT_TREES) if (owned.includes(zone)) out.push({ asset: id, kind: 'tree', x, z, w: h * 0.48, d: h * 0.48, rot: 0, h });
   for (const [zone, id, x, z, h, cond] of PLOT_BB) if (owned.includes(zone) && (!cond || (cond === 'emptyLot' && S.shopLv <= 1))) out.push({ asset: id, kind: 'bb', x, z, w: h * 0.6, d: h * 0.6, rot: 0, h });
   for (const zone of TOWN_ZONE_IDS) {
-    for (const id of zoneProps(S, zone)) {
-      const p = TOWN_PROPS[id]; if (p.mount === 'wall') continue; // 벽 소품은 건물의 일부
+    for (const id of propsOf(zone)) {
+      const p = TOWN_PROPS[id]; if (p.mount === 'wall' || !ready.has(id)) continue; // 벽 소품은 건물의 일부
       const [x, z, rot] = PROP_AT[id] || [...p.at, p.rot || 0], [w, d] = p.foot || p.fit || [0.6, 0.6];
       out.push({ asset: id, kind: 'prop', x, z, w, d, rot, h: p.h || 1 });
     }
-    for (const id of zoneBase(S, zone)) { const b = TOWN_BASE[id]; out.push({ asset: id, kind: 'base', x: b.at[0], z: b.at[1], w: b.foot[0], d: b.foot[1], rot: b.rot || 0, h: b.h }); }
+    for (const id of baseOf(zone).filter((k) => ready.has(k))) { const b = TOWN_BASE[id]; out.push({ asset: id, kind: 'base', x: b.at[0], z: b.at[1], w: b.foot[0], d: b.foot[1], rot: b.rot || 0, h: b.h }); }
   }
   return out;
 }
@@ -52,12 +67,13 @@ export function townRoads(owned = TOWN_ZONE_IDS) {
 const inRot = (o, x, z, m = 0) => { const c = Math.cos(-o.rot || 0), s = Math.sin(-o.rot || 0), dx = x - o.x, dz = z - o.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + m && Math.abs(v) <= o.d / 2 + m; };
 
 /** 땅 조각별 맨땅 비율(0.25 단위 칸, 큰길 칸은 땅 넓이에서 뺀다) */
-export function bareByPlot(S = lateState(), cell = 0.25) {
-  const objs = townObjects(S), roads = townRoads(S.land.owned);
+export function bareByPlot(S = lateState(), cell = 0.25, force = {}) {
+  const objs = townObjects(S, READY, force), roads = townRoads(S.land.owned);
   const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
   const main = roads.slice(0, 2), side = roads.slice(2);
   const out = {};
   for (const [zone, [x0, z0, x1, z1]] of Object.entries(PLOTS)) {
+    if (!S.land.owned.includes(zone)) continue; // 안 산 땅은 구름에 덮여 있다
     let land = 0, bare = 0;
     for (let z = z0 + cell / 2; z < z1; z += cell) for (let x = x0 + cell / 2; x < x1; x += cell) {
       if (main.some((r) => lineDist(r.pts, x, z) < r.w / 2)) continue;
@@ -91,6 +107,26 @@ export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 
   return { views, worst, max: Math.max(...Object.values(worst).map((v) => v.n)) };
 }
 
+/** 땅 설계 군집 · 중심이 화면에 정말 보이는가: 군집마다 그리는 멤버 수, 땅마다 그리는 중심 수 (설계 LAYOUT 항목을 townObjects 와 자리로 맞춘다) */
+export function visibleClusters(S = lateState(), layout, ready = READY, force = {}) {
+  const objs = townObjects(S, ready, force), owned = S.land.owned;
+  const seen = (i) => objs.some((o) => o.asset === i.id && Math.hypot(o.x - i.x, o.z - i.z) < 0.05);
+  const cl = {}, center = {};
+  for (const i of layout) {
+    if (!owned.includes(i.zone)) continue;
+    if (i.cluster !== undefined) { const k = `${i.zone}#${i.cluster}`; (cl[k] ||= { shown: [], hidden: [], at: [] })[seen(i) ? 'shown' : 'hidden'].push(i.id); if (seen(i)) cl[k].at.push(i); }
+    if (i.center) center[i.zone] = (center[i.zone] || 0) + (seen(i) ? 1 : 0);
+  }
+  // 군집 틈: 보이는 멤버마다 가장 가까운 보이는 멤버까지 바닥 가장자리 거리 — 가장 먼 것(크면 흩어져 보인다)
+  for (const c of Object.values(cl)) {
+    c.gap = Math.max(0, ...c.at.map((a) => Math.min(...c.at.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.z - b.z) - (a.r || 0) - (b.r || 0)))));
+    delete c.at;
+  }
+  // 바닥 교체 건물(우유 가게 · 분수 · 빵집)은 LAYOUT 에 자리만 있고 TOWN_BASE 자리에 선다
+  for (const o of objs) if (o.kind === 'base') { const z = TOWN_BASE[o.asset].zone; if (z in center) center[z]++; }
+  return { clusters: cl, center };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const S = lateState();
   const bare = bareByPlot(S);
@@ -100,4 +136,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const top = Object.entries(ps.worst).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
   console.log(`화면당 같은 에셋(훑은 화면 ${ps.views}개): 최대 ${ps.max}회`);
   for (const [a, v] of top) console.log(`  ${a.padEnd(28)} ${v.n}회  ${v.view}`);
+  const { LAYOUT } = await import('../www/js/data/town_plots.js');
+  for (const [name, St] of [['새 게임', startState()], ['땅 전부 · 단계 0', openedState()], ['후반', S]]) {
+    const v = visibleClusters(St, LAYOUT);
+    const lone = Object.entries(v.clusters).filter(([, c]) => c.shown.length < 2);
+    const noCenter = Object.entries(v.center).filter(([, n]) => n < 1);
+    console.log(`${name}: 보이는 멤버 2 미만 군집 ${lone.length}개, 중심 없는 땅 ${noCenter.length}개`);
+    for (const [k, c] of lone) console.log(`  ${k}: 보임 [${c.shown}] 안 보임 [${c.hidden}]`);
+    for (const [z] of noCenter) console.log(`  ${z}: 중심 없음`);
+  }
 }

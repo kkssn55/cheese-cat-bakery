@@ -1,11 +1,11 @@
 // 마을 섬 설계 검사(data/town_plots.js) — 사용자 합격 기준(12-15)을 숫자로 지킨다.
 // - 모든 GLB · 나무 · 2D 소품은 섬 안, 자기 땅 조각 안, 큰길 · 남쪽 길 밖
 // - 같은 그림은 한 화면(줌 1, 가로 폰 화면)에 3번까지 — 카메라를 섬 위로 훑으며 센다
-// - 크기 위계: 나무 높이 3.0 ~ 3.6, 2D 소품 0.8 ~ 2.4
+// - 크기 위계: 나무 높이 = 같은 땅 가장 가까운 건물의 0.8 ~ 1.2배(사용자 합격 기준 — 예전 고정값 3.0 ~ 3.6 은 빵집 건물 옆 나무를 건물의 0.6배로 만들었다), 2D 소품 0.8 ~ 2.4
 // - 소품 단독 배치 금지: 모든 나무 · 2D 소품은 4 단위 안에 다른 것(나무 · 건물 · 소품)이 있다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
+import { PLATEAU, PLOTS, LAYOUT, PLOT_GLB, PLOT_TREES, PLOT_BB, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
 import { ROAD_Z, ROAD_X, ROAD_W, toView, viewSpan } from '../www/js/data/town.js';
 import { LAND_ORDER, LAND_START } from '../www/js/data/town_land.js';
 
@@ -42,7 +42,12 @@ test('같은 그림은 한 화면(줌 1)에 3번까지', () => {
 });
 
 test('크기 위계 · 홀로 선 소품 없음', () => {
-  for (const [, id, , , hgt] of PLOT_TREES) assert.ok(hgt >= 3.0 && hgt <= 3.6, `나무 ${id} 높이 ${hgt}`);
+  const bld = LAYOUT.filter((i) => i.kind === 'building' && !i.alt), med = bld.map((b) => b.h).sort((a, b) => a - b)[bld.length >> 1];
+  for (const t of LAYOUT.filter((i) => i.kind === 'tree')) {
+    const nb = bld.filter((b) => b.zone === t.zone).sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+    const k = t.h / (nb ? nb.h : med);
+    assert.ok(k >= 0.8 - 1e-6 && k <= 1.2 + 1e-6, `나무 ${t.zone}/${t.id} 높이 ${t.h} = ${nb ? nb.id : '건물 중앙값'} 의 ${k.toFixed(2)}배`);
+  }
   for (const [, id, , , hgt] of PLOT_BB) assert.ok(hgt >= 0.8 && hgt <= 2.4, `소품 ${id} 높이 ${hgt}`);
   const all = [...PLOT_GLB, ...PLOT_TREES, ...PLOT_BB];
   for (const it of [...PLOT_TREES, ...PLOT_BB]) {

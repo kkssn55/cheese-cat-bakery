@@ -39,10 +39,16 @@ import { decoRenderList, decoState } from '../core/deco.js';
  *   반환의 accents 는 group 안 지면 장식 GLB 묶음(지금 열린 구역 · 구역 사이 잔디 자리만, accentIds = 깔린 슬롯 id), tris 는 코드 지면만(장식은 update 예산이 센다).
  */
 const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
-/** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
-export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza'), shopsStage: zoneStage(S, 'shops') });
+/** 마지막으로 받은 마을 GLB 목록(createTownLayer) — 바닥 교체 건물(우유 가게 · 분수)이 정말 서는지 안다 */
+let shownGLB = null;
+/** 지금 세울 땅 설계 GLB · 2D 소품 목록. has: 받은 GLB 목록 — 주면 바닥 교체 건물이 GLB 로 설 때만 대체 건물(우유 키오스크 · 정원 분수)을 치운다 */
+export const plotState = (S, has = shownGLB) => {
+  const plazaStage = zoneStage(S, 'plaza'), shopsStage = zoneStage(S, 'shops');
+  const st = { shopLv: S.shopLv || 1, plazaStage, shopsStage, stages: Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, zoneStage(S, z)])) };
+  return has ? { ...st, milkShop: shopsStage >= 1 && has.has('shops_milk_shop'), fountain: plazaStage >= 1 && has.has('plaza_fountain') } : st;
+};
 /** 그릴 GLB: 땅 설계 + 내가 놓은 장식(core/deco.js decoRenderList — 끝의 uid 로 꾸미기 편집기가 물체를 찾는다) */
-export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoRenderList(S).map((d) => [null, d.glb, d.x, d.z, d.rot, d.s, d.uid])];
+export const plotGLBList = (S, has = shownGLB) => [...plotGLBState(ownedOf(S), plotState(S, has)), ...decoRenderList(S).map((d) => [null, d.glb, d.x, d.z, d.rot, d.s, d.uid])];
 /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
 export const decoInvGLB = (S) => Object.keys(decoState(S).inv).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
 /** 걷는 것(수레)에 쓰는 GLB */
@@ -51,8 +57,9 @@ export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
   const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
-    ...plotGLBList(S).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null;
+    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
+  shownGLB = new Set(loaded.glbs.keys());
   const kit = townPropKit(THREE, mat ? { mat } : {});
   // 12-15 재설계: 코드 도형 소품(상자 · 원기둥 — '찰흙')은 그리지 않고 GLB 소품만 단계대로 선다
   const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z)).filter((id) => loaded.glbs.has(id));

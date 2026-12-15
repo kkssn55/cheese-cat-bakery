@@ -1,13 +1,14 @@
 // 마을 섬 설계 원본(12-15 합격 기준): 땅마다 중심 1 + 군집 → 빈자리에 채워 넣기(pack) → 빈 땅을 재서 꽃밭으로 채우기.
 // 화면은 이 파일을 읽지 않는다(계산이 무겁다): node tools/town_layout_build.mjs 가 결과를 data/town_layout_gen.js 로 굳히고,
 // data/town_plots.js 가 그 값을 읽는다. tools/town_layout.test.mjs 가 굳힌 값 = 지금 설계로 다시 만든 값인지 본다.
-import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB } from './town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, ZONE_STAGES } from './town_content.js';
 import { onMainRoad } from './town.js';
 import { PLOTS, PAINT, LAYOUT, TREE_STICKERS, BUILDING_IDS, rng, inPoly, segDist, lineDist, SPUR_SEGS, SPUR_W, floorShape, fieldShape, pondShape, meadowShape } from './town_plots.js';
 
 // ───────── 설계: 땅마다 중심 1 + 군집 ─────────
 // 멤버: 'p:<소품 id>'(구역 단계 소품, data/town_content.js TOWN_PROPS) · ['g', GLB id, 배율, 회전] · ['t', 나무, 높이] · ['b', 스티커, 높이]
 // cond: 그 조건일 때만 그린다(plotGLBState) — 'annex'(가게 2단계부터 별관) · 'emptyLot'(가게 1단계 빈터) · 'noMilkShop'(우유 가게 전) · 'noFountain'(발바닥 분수 전)
+//   · 'before:N'(구역 단계 N 전까지 — 단계 소품이 군집을 채우면 물러나는 자리 지킴이. N 은 tools/town_layout.test.mjs 가 단계마다 군집 · 틈을 재서 정한다)
 const g = (id, s = 1, rot = 0, cond) => ['g', id, s, rot, cond];
 const t = (id, h) => ['t', id, h];
 const b = (id, h, cond) => ['b', id, h, cond];
@@ -23,15 +24,15 @@ export const DESIGN = {
     center: { g: g('hamlet_bakery_sign', 1.1, -0.3), at: [-6.9, -0.8] },
     fixed: [['p:front_arch', [-9.5, -3.75]]],
     clusters: [
-      { at: [-13.2, -2.5], m: [g('hamlet_topiary_pots', 1.25), 'p:front_flowerbed', 'p:bakery_cheese_bench'] },
-      { at: [-5.6, -2.9], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), 'p:front_bench', 'p:front_bread_bench', 'p:front_streetlamp'] },
+      { at: [-13.2, -2.5], m: [g('hamlet_topiary_pots', 1.25), g('hamlet_hydrangea_blue', 1.3, 0, 'before:1'), 'p:front_flowerbed', 'p:bakery_cheese_bench'] },
+      { at: [-5.6, -2.9], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), g('hamlet_picnic_blanket', 1.2, 0.4, 'before:2'), 'p:front_bench', 'p:front_bread_bench', 'p:front_streetlamp'] },
     ],
   },
   lot: {
     center: { g: g('hamlet_jam_cottage', 1.9, 0, 'annex'), at: [1.0, -9.2], alt: [b('storage_boxes', 1.3, 'emptyLot'), b('wood_sign', 1.4, 'emptyLot')] },
     fixed: [['p:lot_cafe_sign', 'annexFront']],
     clusters: [
-      { at: [-1.4, -3.2], m: ['p:lot_mailbox', 'p:lot_planters', g('hamlet_flower_wheelbarrow', 1.3, 0.6), 'p:lot_delivery_bike'] },
+      { at: [-1.4, -3.2], m: [g('hamlet_flower_wheelbarrow', 1.3, 0.6), g('hamlet_sunflowers', 1.1, 0, 'before:3'), 'p:lot_mailbox', 'p:lot_planters', 'p:lot_delivery_bike'] },
       { at: [1.0, -15.8], m: [t('ground_pine_trees', 3.45), t('bamboo', 4.2)] },
     ],
   },
@@ -40,20 +41,20 @@ export const DESIGN = {
     fixed: [['p:plaza_flowerbeds', [12.5, -14.5]]],
     clusters: [
       { at: [7.9, -12.9], m: [t('ground_cherry_tree', 3.7), 'p:plaza_pancake_stage', 'p:plaza_waffle_bench', g('hamlet_cheese_block_bench', 1.4)] },
-      { at: [17.3, -12.7], m: ['p:plaza_donut_carousel', 'p:plaza_meringue_lookout', t('twin_trees', 4.5)] },
-      { at: [8.4, -3.2], m: ['p:plaza_donut_parasol', 'p:plaza_popcorn_cart', 'p:plaza_balloon_cart', g('hamlet_baguette_lamp', 1.3)] },
-      { at: [16.7, -3.3], m: ['p:plaza_notice_board', 'p:plaza_flower_clock', 'p:plaza_macaron_lamp', g('hamlet_croissant_lamp', 1.25)] },
+      { at: [17.3, -12.7], m: ['p:plaza_donut_carousel', g('hamlet_flower_arbor', 1.0), 'p:plaza_meringue_lookout', t('twin_trees', 4.5)] },
+      { at: [8.4, -3.2], m: ['p:plaza_donut_parasol', g('hamlet_honeypot_stand', 1.2, 0), 'p:plaza_popcorn_cart', 'p:plaza_balloon_cart', g('hamlet_baguette_lamp', 1.3)] },
+      { at: [16.7, -3.3], m: ['p:plaza_notice_board', g('hamlet_flower_hedge', 1.2, 0, 'before:1'), 'p:plaza_flower_clock', 'p:plaza_macaron_lamp', g('hamlet_croissant_lamp', 1.25)] },
     ],
   },
   shops: {
     center: { base: 'shops_milk_shop', alt: [g('hamlet_milk_kiosk', 1.8, 0, 'noMilkShop')] },
     fixed: [['p:shops_lights', [25.6, -4.9]]],
     clusters: [
-      { at: [21.3, -9.0], m: [g('hamlet_bakery_market', 1.85), 'p:shops_baguette_sign', 'p:shops_milk_planter'] },
-      { at: [29.9, -9.0], m: [g('hamlet_waffle_bookshop', 1.68), 'p:shops_jam_planter'] },
-      { at: [22.0, -3.0], m: ['p:shops_fruit_stall', 'p:shops_milk_mailbox', 'p:shops_jam_lamp'] },
-      { at: [29.6, -3.0], m: ['p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
-      { at: [25.6, -4.0], m: ['p:shops_jam_stand', 'p:shops_milk_lamp'] },
+      { at: [21.3, -9.0], m: [g('hamlet_bakery_market', 1.85), g('hamlet_pretzel_stand', 1.2, 0, 'before:1'), 'p:shops_baguette_sign', 'p:shops_milk_planter'] },
+      { at: [29.9, -9.0], m: [g('hamlet_waffle_bookshop', 1.68), g('hamlet_teacup_planter', 1.3, 0, 'before:2'), 'p:shops_jam_planter'] },
+      { at: [22.0, -3.0], m: [g('hamlet_fruit_stall', 1.0), g('hamlet_mailbox', 1.2, 0, 'before:1'), 'p:shops_fruit_stall', 'p:shops_milk_mailbox', 'p:shops_jam_lamp'] },
+      { at: [29.6, -3.0], m: [g('hamlet_flower_cart', 1.2), g('hamlet_pie_sign', 1.2, 0, 'before:3'), 'p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
+      { at: [25.6, -4.0], m: [g('hamlet_jam_stall', 1.0), g('hamlet_pot_lamp', 1.0, 0, 'before:1'), 'p:shops_milk_lamp', 'p:shops_jam_stand'] },
       { at: [21.2, -15.3], m: [t('ground_maple_tree', 3.6), t('ground_cherry_tree', 4.3)] },
       { at: [31.4, -15.0], m: [t('ground_pine_trees', 3.6), t('ground_bamboo_grove', 3.6)] },
     ],
@@ -61,8 +62,8 @@ export const DESIGN = {
   station: {
     center: { g: g('hamlet_muffin_station', 2.0), at: [-27.8, 13.2] },
     clusters: [
-      { at: [-31.6, 8.7], m: ['p:station_bus_stop', 'p:station_town_sign', 'p:station_vending', g('hamlet_street_lamp', 1.25)] },
-      { at: [-22.4, 9.4], m: ['p:station_clock', 'p:station_bakery_kiosk', 'p:station_bike_rack', b('signpost', 1.6)] },
+      { at: [-31.6, 8.7], m: ['p:station_bus_stop', g('hamlet_gingerbread_stop', 1.2, 0, 'before:1'), 'p:station_town_sign', 'p:station_vending', g('hamlet_street_lamp', 1.25)] },
+      { at: [-22.4, 9.4], m: ['p:station_clock', g('hamlet_cat_signpost', 1.1, 0, 'before:2'), 'p:station_bakery_kiosk', 'p:station_bike_rack', b('signpost', 1.6)] },
       { at: [-33.4, 15.5], m: [t('bamboo', 3.9), t('ground_bamboo_grove', 3.7)] },
       { at: [-29.0, 21.4], m: [t('ground_cherry_tree', 3.6), t('apple_tree', 4.0)] },
     ],
@@ -71,10 +72,10 @@ export const DESIGN = {
     center: { g: g('hamlet_butter_bridge', 1.4, 0), at: [-8.0, 15.4] },
     fixed: [['p:park_duck_boat', [-12.6, 14.8]], ['p:park_lemon_boat', [-10.6, 16.2]], ['p:park_paw_bridge', [-15.0, 15.3]]],
     clusters: [
-      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 4.3)] },
+      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_pudding_trampoline', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 4.3)] },
       { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', b('park_bench', 1.1), t('cherry_blossom_tree', 4.4)] },
-      { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', t('twin_trees', 4.4)] },
-      { at: [-18.2, 21.6], m: ['p:park_acorn_library', 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 4.3)] },
+      { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', t('twin_trees', 4.4)] },
+      { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 4.3)] },
     ],
   },
   homes: {
@@ -84,16 +85,16 @@ export const DESIGN = {
       { at: [19.8, 9.4], m: [g('hamlet_tiny_cottage', 2.05), 'p:homes_cat_gate', 'p:homes_muffin_mailbox', 'p:homes_cat_well', 'p:homes_croissant_stop', t('ground_pine_trees', 3.5)] },
       { at: [29.4, 9.6], m: [g('hamlet_green_roof_bakery', 1.75), 'p:homes_picket_fence', 'p:homes_cookie_clock', 'p:homes_cupcake_topiary', 'p:homes_clothesline', g('hamlet_street_lamp', 1.25), t('ground_maple_tree', 3.6)] },
       { at: [11.0, 20.4], m: [g('hamlet_cupcake_lighthouse', 1.85), 'p:homes_milk_tower', 'p:homes_gingerbread_windmill', 'p:homes_butter_gazebo', 'p:homes_cheese_lamp', t('ground_bamboo_grove', 3.6)] },
-      { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },
+      { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), g('hamlet_hydrangea_pink', 1.3, 0, 'before:2'), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },
     ],
   },
   farm: {
     center: { g: g('hamlet_cream_windmill', 1.6, -0.3), at: [-22.8, -11.0] },
     fixed: [['p:farm_scarecrow', [-30.0, -10.2]]],
     clusters: [
-      { at: [-19.2, -5.6], m: ['p:farm_greenhouse', 'p:farm_cheese_bed', g('hamlet_water_pump', 1.25, 0.2), 'p:farm_flour_sacks', 'p:farm_bread_oven'] },
-      { at: [-23.6, -16.0], m: [g('hamlet_hay_bale', 1.3, 0.5), 'p:farm_cheese_windmill', 'p:farm_hay', 'p:farm_croissant_arch'] },
-      { at: [-31.6, -3.4], m: [g('hamlet_veg_garden', 1.5), 'p:farm_egg_cart', 'p:farm_pretzel_fence', 'p:farm_honey_beehive', 'p:farm_flower_barrow'] },
+      { at: [-19.2, -5.6], m: ['p:farm_greenhouse', g('hamlet_stone_oven', 1.2, 0, 'before:1'), 'p:farm_cheese_bed', g('hamlet_water_pump', 1.25, 0.2), 'p:farm_flour_sacks', 'p:farm_bread_oven'] },
+      { at: [-23.6, -16.0], m: [g('hamlet_hay_bale', 1.3, 0.5), g('hamlet_beehive', 1.2, 0, 'before:3'), 'p:farm_cheese_windmill', 'p:farm_hay', 'p:farm_croissant_arch'] },
+      { at: [-31.6, -3.4], m: [g('hamlet_veg_garden', 1.5), g('hamlet_chicken_coop', 1.0, 0, 'before:1'), 'p:farm_egg_cart', 'p:farm_pretzel_fence', 'p:farm_honey_beehive', 'p:farm_flower_barrow'] },
     ],
   },
 };
@@ -158,10 +159,13 @@ export function pack() {
       if (m.id === 'front_arch' || m.id === 'plaza_flowerbeds') { const [w, d] = TOWN_PROPS[m.id].foot; it.rect = [x - w / 2, z - d / 2, x + w / 2, z + d / 2]; }
       if (m.mount === 'wall' || m.mount === 'air') it.r = 0; // 벽 · 공중: 바닥을 차지하지 않는다
     }
-    // 군집: 기준점에서 가까운 빈자리부터(나선)
+    // 군집: 기준점에서 가까운 빈자리부터(나선). 늘 서 있는 멤버(GLB · 나무 · 2D)가 먼저 기준점 둘레를 차지하고 구역 단계 소품('p:')은 그 바깥에 붙는다
+    //   → 구역을 막 연 단계 0 에서도 늘 서는 멤버끼리 붙어 있다(단계 소품 자리가 사이에 끼면 흩뿌린 것처럼 보인다)
     D.clusters.forEach((cl, ci) => {
       const r0 = rng(ci * 97 + zone.length * 31 + 7)() * Math.PI * 2;
-      for (const raw of cl.m) {
+      //   단계 소품은 먼저 오는 단계부터(나중 단계 소품 자리가 먼저 선 것 사이에 끼지 않게)
+      const stageOf = (x) => ZONE_STAGES[zone].stages.findIndex((st) => (st.props || []).includes(x.slice(2)));
+      for (const raw of [...cl.m.filter((x) => typeof x !== 'string'), ...cl.m.filter((x) => typeof x === 'string').sort((a, b) => stageOf(a) - stageOf(b))]) {
         const m = member(raw);
         let spot = null;
         for (let d = 0; d <= 9 && !spot; d += 0.2) {
