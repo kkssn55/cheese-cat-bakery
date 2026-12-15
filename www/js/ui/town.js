@@ -10,7 +10,7 @@ import { S, saveState } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign } from '../data/town_content.js';
 import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js';
-import { STICKER_DIR } from '../game/stickers.js';
+import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
 import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE } from '../data/town_deco.js';
@@ -31,7 +31,7 @@ import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
+  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -56,6 +56,11 @@ export const townState = () => cur && {
   openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
   neighbor: ((w) => (w ? { x: +w.x.toFixed(2), z: +w.z.toFixed(2), vis: w.vis } : null))(cur.walkers.find((w) => w.kind === 'neighbor')), // 이웃 마롱(엔딩 뒤)
+  // 걷는 것마다: 화면 자리 · 그림 · 원래 보는 쪽 · 지금 좌우 배율 · 3D 몸이면 바라보는 각(검수: 가는 쪽과 보는 쪽이 같은가 — tools/town_walkers_e2e.mjs)
+  movers: cur.walkers.map((w, i) => [w, i]).filter(([w]) => w.vis && w.mesh).map(([w, i]) => ({ i, kind: w.kind, sticker: w.sticker || null, face: w.faceKnown ? w.face : null, state: w.state,
+    sx: w.sprite ? Math.sign(w.sprite.scale.x) : null, dir: +w.dir.toFixed(3), tdir: +w.tdir.toFixed(3), yaw3d: w.body3d ? +w.mesh.rotation.y.toFixed(3) : null,
+    wx: +w.x.toFixed(3), wz: +w.z.toFixed(3), vs: +screenDX(w.vx || 0, w.vz || 0).toFixed(3), right: w.right ?? null,
+    ...(cur.cam && project(w.x, 0, w.z, cur.cam, VIEW.w, VIEW.h)) })),
   decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
 
@@ -519,10 +524,27 @@ function spawn(w) {
   w.state = 'go'; w.bread = false; w.vis = true;
   setPath(w, route(pick(origins()), 'door'));
 }
-function setPath(w, names) {
+function setPath(w, names, from = null) {
   w.path = names.map((n) => NODES[n]); w.seg = 0; w.s = 0; w.walked = 0; w.to = names.at(-1);
+  if (from) { w.path[0] = from; w.ox = w.oz = w.tox = w.toz = 0; } // 쉬던 자리에서 바로 출발(길 가운데로 먼저 되돌아가며 뒷걸음질하지 않게)
   w.total = w.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - w.path[i][0], q[1] - w.path[i][1]), 0);
+  w.miter = laneMiters(w.path);
   [w.bx, w.bz] = w.path[0];
+}
+/**
+ * 꼭짓점마다 오른쪽 비켜 걷기 방향(마이터: 앞뒤 길의 오른쪽을 반씩, 모퉁이에서 같은 폭이 되게 늘림 · 최대 2배).
+ * 비켜 걷는 자리를 길 한 칸 동안 이 둘 사이로 천천히 옮긴다 — 예전처럼 모퉁이에서 반대편으로 건너뛰면 잠깐 뒷걸음질하며 돌아섰다(12-16).
+ */
+function laneMiters(path) {
+  const n = path.slice(1).map((b, i) => { const a = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; });
+  if (!n.length) return [[0, 0]];
+  return path.map((_, i) => {
+    const p = n[Math.max(0, i - 1)], q = n[Math.min(n.length - 1, i)];
+    const mx = p[0] + q[0], mz = p[1] + q[1], m = Math.hypot(mx, mz);
+    if (m < 1e-6) return q; // 되돌아가는 길(U턴): 새 길 쪽
+    const c = Math.max(0.5, (mx * p[0] + mz * p[1]) / m); // 꺾인 각의 절반 cos — 너무 뾰족하면 2배까지만
+    return [mx / m / c, mz / m / c];
+  });
 }
 /** 노드 L 근처에 멈춰 쉰다 (모두 한 점에 겹치지 않게 조금씩 흩어진다) */
 function rest(w, L, sec) {
@@ -545,9 +567,11 @@ function advance(w, d) {
     w.s += d;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
     w.bx = a[0] + ux * w.s; w.bz = a[1] + uz * w.s;
-    // 오른쪽 통행: 진행 방향 오른쪽으로 lane 만큼 비켜 걷는다. 출발 · 도착 지점(문 등) 가까이에서는 가운데로 모인다
+    // 오른쪽 통행: 진행 방향 오른쪽으로 lane 만큼 비켜 걷는다. 출발 · 도착 지점(문 등) 가까이에서는 가운데로 모인다.
+    // 비켜 가는 쪽은 이 길 양 끝 꼭짓점의 마이터 사이를 걸은 만큼 옮긴다 → 모퉁이에서도 끊기지 않고 늘 앞으로 간다
     const off = w.lane * Math.max(0, Math.min(1, w.walked / 1.5, (w.total - w.walked) / 1.5));
-    w.tox = -uz * off; w.toz = ux * off;
+    const m0 = w.miter[w.seg], m1 = w.miter[w.seg + 1], f = w.s / L;
+    w.tox = (m0[0] + (m1[0] - m0[0]) * f) * off; w.toz = (m0[1] + (m1[1] - m0[1]) * f) * off;
     w.tdir = Math.atan2(ux, uz);
     return false;
   }
@@ -562,8 +586,21 @@ function stepWalker(w, dt) {
   const k = 1 - Math.exp(-dt * 6);
   w.ox += (w.tox - w.ox) * k; w.oz += (w.toz - w.oz) * k;
   w.dir += (Math.atan2(Math.sin(w.tdir - w.dir), Math.cos(w.tdir - w.dir))) * (1 - Math.exp(-dt * 10));
+  const px = w.x, pz = w.z;
   w.x = w.bx + w.ox; w.z = w.bz + w.oz;
+  // 실제로 움직인 속도(땅 단위/초) — 보는 쪽은 길 방향이 아니라 이것으로 정한다(모퉁이 옆걸음 · 쉬는 자리로 미끄러질 때도 가는 쪽을 보게)
+  if (Math.hypot(w.x - px, w.z - pz) > 1) w.vx = w.vz = 0; // 새로 나타남(순간이동)은 걸음이 아니다
+  else if (dt > 0 && w.vis) {
+    const vx = (w.x - px) / dt, vz = (w.z - pz) / dt, e = 1 - Math.exp(-dt * 12);
+    w.vx = (w.vx || 0) + (vx - (w.vx || 0)) * e; w.vz = (w.vz || 0) + (vz - (w.vz || 0)) * e;
+  }
+  // 화면에서 보는 쪽(오른쪽?): 가로로 분명히(0.45 단위/초 넘게) 0.1초 이어 가야 돌아선다 — 모퉁이에서 깜빡 돌았다 되돌아오지 않게
+  const want = walkerFlip(screenDX(w.vx || 0, w.vz || 0), 1, w.right ?? screenDX(Math.sin(w.dir), Math.cos(w.dir)) > 0, TURN_MIN).right;
+  if (w.right == null) w.right = want;
+  else if (want === w.right) w.turnT = 0;
+  else if ((w.turnT = (w.turnT || 0) + dt) >= TURN_HOLD) { w.right = want; w.turnT = 0; }
 }
+const TURN_MIN = 0.45, TURN_HOLD = 0.1;
 
 function step(w, dt) {
   if (w.state === 'in' || w.state === 'rest') {
@@ -571,11 +608,11 @@ function step(w, dt) {
     w.vis = true;
     if (w.kind !== 'guest') { // 산책 고양이 · 수레: 정해진 곳을 돈다
       const next = w.loop[(w.loop.indexOf(w.at) + 1) % w.loop.length];
-      setPath(w, route(w.at, next)); w.state = 'walk';
+      setPath(w, route(w.at, next), [w.x, w.z]); w.state = 'walk';
       return;
     }
     if (w.state === 'in') { w.bread = true; w.state = 'out'; setPath(w, route('door', pick(leisure()))); }
-    else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at)))); }
+    else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at))), [w.x, w.z]); }
     return;
   }
   if (!advance(w, w.speed * dt)) return;
@@ -950,6 +987,8 @@ function buildWalkerMeshes(t) {
   const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
   // 이웃 마롱(흰 페르시안)이 있으면 손님 중 흰 페르시안은 빼서 헷갈리지 않게
   const guestStickers = t.walkers.some((w) => w.kind === 'neighbor') ? WALKER_STICKERS.filter((s) => s !== MARONG_STICKER) : WALKER_STICKERS;
+  const walkers = t.walkers;
+  stickerManifest().then((m) => { for (const w of walkers) if (w.sticker) { w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true; } });
   t.walkers.forEach((w, i) => {
     const g = new THREE.Group();
     t.scene.add(g);
@@ -964,7 +1003,9 @@ function buildWalkerMeshes(t) {
       return;
     }
     const body = new THREE.Group(); g.add(body); w.body3 = body;
-    w.sprite = new THREE.Sprite(spriteMat(w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length]));
+    w.sticker = w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length];
+    w.face = 1; // 그림이 원래 보는 쪽 — 아래 stickers.json 을 읽으면 채운다
+    w.sprite = new THREE.Sprite(spriteMat(w.sticker));
     w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
     w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); // 산 빵 봉투
   });
@@ -1004,9 +1045,8 @@ function drawGL(t) {
     if (!wk.vis) continue;
     m.position.set(wk.x, 0, wk.z);
     if (wk.glbBody) m.rotation.y = wk.dir + Math.PI / 2; // 빵 자전거는 옆으로 길다
-    if (wk.sprite) { // 화면에서 왼쪽으로 가면 그림을 뒤집는다
-      const left = Math.sin(wk.dir) * Math.cos(YAW) - Math.cos(wk.dir) * Math.sin(YAW) < 0;
-      wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * (left ? 1 : -1);
+    if (wk.sprite) { // 얼굴이 화면에서 가는 쪽을 보게: 가는 쪽(stepWalker 가 정한 wk.right) × 그림이 원래 보는 쪽(stickers.json face — 스티커마다 다르다)
+      wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * walkerFlip(0, wk.face, wk.right ?? true).sx;
     }
     if (wk.body3) {
       wk.body3.position.y = Math.abs(Math.sin(wk.bob)) * (wk.state === 'rest' ? 0.02 : 0.12);

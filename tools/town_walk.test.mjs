@@ -49,3 +49,26 @@ test('보상은 작다: 하루 세 상자 다 열어도 이상 감지 한도의 
 test('세이브 기본값', () => {
   assert.deepEqual(defaultState().walk, { day: '', got: [] });
 });
+
+test('마을을 걷는 스티커는 얼굴이 화면에서 가는 쪽을 본다 — 그림이 원래 보는 쪽(face)까지 곱한다', async () => {
+  const { walkerFlip, screenSide, project } = await import('../www/js/data/town.js');
+  const cam = { cx: 3, cz: -2, zoom: 1.2 };
+  for (let deg = 0; deg < 360; deg += 5) {
+    const dir = (deg * Math.PI) / 180, ux = Math.sin(dir), uz = Math.cos(dir);
+    const a = project(0, 0, 0, cam, 1280, 720), b = project(ux, 0, uz, cam, 1280, 720);
+    const dx = b.x - a.x; // 실제 화면에서 가는 가로 거리(px)
+    assert.ok(Math.sign(screenSide(dir)) === Math.sign(dx) || Math.abs(dx) < 1e-6, `${deg}°: 화면 가로 방향`);
+    if (Math.abs(screenSide(dir)) <= 0.2) continue; // 거의 세로: 보던 쪽 유지(아래)
+    for (const face of [1, -1]) {
+      const { sx } = walkerFlip(screenSide(dir), face, dx < 0); // 보던 쪽을 일부러 반대로 줘도
+      // 좌우 배율 sx 를 곱한 뒤 그림이 보는 쪽 = face × sx (1 = 오른쪽) — 가는 쪽과 같아야 한다
+      assert.equal(face * sx, Math.sign(dx), `${deg}° face ${face}: 보는 쪽 = 가는 쪽`);
+    }
+  }
+  // 거의 세로로 갈 때는 깜빡이지 않게 보던 쪽 그대로
+  const up = Math.atan2(-Math.SQRT1_2, -Math.SQRT1_2); // 화면 위쪽(북서) — 가로 성분 0
+  assert.ok(Math.abs(screenSide(up)) < 1e-9);
+  assert.equal(walkerFlip(screenSide(up), 1, true).right, true);
+  assert.equal(walkerFlip(screenSide(up), 1, false).right, false);
+  assert.equal(walkerFlip(0.05, -1, false).right, false, '거의 서 있으면 보던 쪽 그대로');
+});
