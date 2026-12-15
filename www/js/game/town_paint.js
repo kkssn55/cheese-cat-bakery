@@ -3,7 +3,7 @@
 // · 연못 · 곡선 길(큰길 · 샛길 · 공원 둘레 길) · 교차 광장(원) · 그림자(해 반대 한 방향)를 그린다. 모양은 모두 data/town_plots.js blobShape 로 같은 값을 쓴다.
 // 잠긴 땅은 짙은 들풀(위에 구름이 덮인다).
 // 좌표는 땅 단위(data/town_plots.js PLATEAU 기준). 브라우저 전용(캔버스).
-import { PLATEAU, PLOTS, PAINT, SHADOW_DIR, blobShape, floorShape, fieldShape, pondShape, meadowShape } from '../data/town_plots.js';
+import { PLATEAU, PLOTS, PAINT, SHADOW_DIR, blobShape, floorShape, fieldShape, pondShape, meadowShape, isRoadside, inPoly } from '../data/town_plots.js';
 
 export const PAINT_PX = 32; // 땅 1 단위 = 32 px (줌 1 화면 1 단위 ≈ 33 px)
 
@@ -15,10 +15,11 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 /** 꽃밭 종류별 바탕 · 꽃 색 */
 const MEADOW = {
   wildflower: { base: '#c9fb9d', dots: [['#ffb3c6', '#fff'], ['#ffe08a', '#ffb870'], ['#c8b6ff', '#fff'], ['#a8dcff', '#fff']], size: 2.4, dens: 1 },
-  clover: { base: '#c7fa9b', dots: [['#ffffff', '#f4f9ee']], size: 1.8, dens: 0.8, leaf: '#a2d485' },
+  // 클로버 · 허브: 흰 점만으로는 줌 1 화면에서 빈 잔디로 보였다(12-16 검수) → 바탕 빛을 바꾸고 점을 크고 촘촘하게
+  clover: { base: '#aeea8a', dots: [['#ffffff', '#ffe3ee']], size: 2.4, dens: 1.3, leaf: '#86c867' },
   lavender: { base: '#c8f99d', dots: [['#b49ae6', '#cdb6f5'], ['#a58ad9', '#d8c6fb']], size: 2.0, dens: 1.2, stalk: true },
   tulip: { base: '#caf99e', dots: [['#ff8fa8', '#ffd0dc'], ['#ffd36a', '#fff0b8'], ['#ff9c7a', '#ffd6c4']], size: 2.8, dens: 0.8, cup: true },
-  herb: { base: '#ccfb9c', dots: [['#eef7a8', '#ffffff'], ['#d4ec96', '#f6f9d8']], size: 1.6, dens: 0.7, leaf: '#9dcc7f' },
+  herb: { base: '#d9f59a', dots: [['#fff27a', '#ffffff'], ['#ffd36a', '#fff6c8']], size: 2.2, dens: 1.1, leaf: '#93c46f' },
   daisy: { base: '#ccfd9e', dots: [['#ffffff', '#fff7c8']], size: 2.2, dens: 1, eye: '#ffd24a' },
 };
 
@@ -68,7 +69,7 @@ export function paintPlateau(map, seed = 1215) {
   const owned = new Set(map.owned);
   const locked = Object.entries(PLOTS).filter(([id]) => !owned.has(id) && !(id === 'bakery' && owned.has('front'))).map(([, rc]) => rc);
   const inLocked = (x, z) => locked.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
-  const mine = (zone) => !zone || owned.has(zone);
+  const mine = (zone) => !zone || isRoadside(zone) || owned.has(zone); // 길가 띠는 누구 땅도 아니고 늘 보인다
 
   // 1) 잔디 바탕: 큰 얼룩으로 밝기 결(그라데이션), 잠긴 땅은 짙은 들풀
   g.fillStyle = GRASS.base; g.fillRect(0, 0, W, H);
@@ -145,16 +146,19 @@ export function paintPlateau(map, seed = 1215) {
     const isGrass = (px, py) => { const i = (Math.round(py) * W + Math.round(px)) * 4, R = img[i], Gc = img[i + 1], B = img[i + 2]; return Gc > R + 18 && Gc > B + 30; };
     const pal = [[FLOWERS[0], FLOWERS[2]], [FLOWERS[1], FLOWERS[3]], [FLOWERS[4], FLOWERS[0]], [FLOWERS[2], FLOWERS[1]]];
     const nz = (x, z) => Math.sin(x * 0.21 + 1.3) + Math.sin(z * 0.27 + 0.4) + Math.sin((x + z) * 0.13 + 2.1);
+    // 꽃밭(PAINT.meadows) 안은 비운다 — 풀밭이 꽃밭까지 덮으면 꽃밭 · 빈 잔디가 똑같아 보인다(12-16 검수)
+    const beds = PAINT.meadows.filter((m) => mine(m[0])).map((m) => { const p = meadowShape(m); return { p, x0: m[2] - m[4] * 1.3, x1: m[2] + m[4] * 1.3, z0: m[3] - m[5] * 1.3, z1: m[3] + m[5] * 1.3 }; });
+    const inBed = (x, z) => beds.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && inPoly(b.p, x, z));
     // 땅 조각 직사각형 안만 채우면 조각 사이 틈(구역 경계 띠)이 맨 잔디 띠로 남는다(12-16 검수) → 섬 전체를 훑고 잠긴 땅만 뺀다
     {
       const [x0, z0, x1, z1] = [P.x0, P.z0, P.x1, P.z1];
       for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.42) for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.42) {
         const jx = x + (r() - 0.5) * 0.4, jz = z + (r() - 0.5) * 0.4;
-        if (inLocked(jx, jz) || !isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
+        if (inLocked(jx, jz) || inBed(jx, jz) || !isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
         const k = nz(jx, jz), [c1, c2] = pal[Math.floor(((k + 3) / 6) * 3.999)];
         // 잎 덤불(아래) + 꽃 3 ~ 5 송이
         g.fillStyle = k > 0.8 ? '#bdf292' : '#cbf8a4'; g.beginPath(); g.ellipse(X(jx), Z(jz), 11 + r() * 4, 8 + r() * 3, 0, 0, 7); g.fill();
-        for (let f = 0, n = 5 + Math.floor(r() * 3); f < n; f++) {
+        for (let f = 0, n = 3 + Math.floor(r() * 2); f < n; f++) { // 풀밭은 성기게(꽃밭이 도드라지게)
           const fx = X(jx) + (r() - 0.5) * 18, fy = Z(jz) + (r() - 0.5) * 13;
           g.fillStyle = '#a8e083'; g.beginPath(); g.arc(fx + 1, fy + 2, 2.6, 0, 7); g.fill();
           g.fillStyle = r() < 0.72 ? c1[0] : c2[0]; g.beginPath(); g.arc(fx, fy, 2.3 + r() * 1.6, 0, 7); g.fill();

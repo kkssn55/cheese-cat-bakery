@@ -6,7 +6,7 @@
 // 후반 상태(땅 모두 · 모든 구역 최대 단계 · 가게 5단계)가 가장 붐비는 마을이다.
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_audit.mjs
 import { readFileSync } from 'node:fs';
-import { PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
+import { ROADSIDE, PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
 import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, zoneBase, zoneStage } from '../www/js/data/town_content.js';
 import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
 
@@ -89,6 +89,53 @@ export function bareByPlot(S = lateState(), cell = 0.25, force = {}) {
   return out;
 }
 
+/** 길가 띠(땅 조각 사이, 늘 보인다)의 맨땅 비율 — bareByPlot 과 같은 셈 */
+export function bareRoadside(S = lateState(), cell = 0.25) {
+  const objs = townObjects(S), roads = townRoads(S.land.owned);
+  const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
+  const main = roads.slice(0, 2), side = roads.slice(2);
+  let land = 0, bare = 0;
+  for (const [x0, z0, x1, z1] of Object.values(ROADSIDE)) for (let z = z0 + cell / 2; z < z1; z += cell) for (let x = x0 + cell / 2; x < x1; x += cell) {
+    if (main.some((r) => lineDist(r.pts, x, z) < r.w / 2)) continue;
+    land++;
+    if (!(side.some((r) => lineDist(r.pts, x, z) < r.w / 2) || PAINT.paths.some(([, , w, pts, closed]) => lineDist(pts, x, z, closed) < w / 2)
+      || shapes.some((p) => inPoly(p, x, z)) || objs.some((o) => inRot(o, x, z)))) bare++;
+  }
+  return { land, bare, pct: (100 * bare) / land };
+}
+
+/** 넓은 빈 잔디: 물체에서 r 넘게 떨어지고 길 · 바닥 · 밭 · 연못 · 꽃밭 밖인 0.5 칸 비율(땅 조각 + 길가 띠). 맨땅(물체 바닥만 셈)보다 눈에 가깝다 */
+export function openLawn(S = lateState(), r = 1.5, cell = 0.5) {
+  const objs = townObjects(S), roads = townRoads(S.land.owned);
+  const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
+  const regions = [...Object.entries(PLOTS).filter(([id]) => S.land.owned.includes(id)), ['길가', null]];
+  const out = {};
+  for (const [id, rc] of regions) {
+    let land = 0, open = 0;
+    for (const [x0, z0, x1, z1] of rc ? [rc] : Object.values(ROADSIDE)) for (let z = z0 + cell / 2; z < z1; z += cell) for (let x = x0 + cell / 2; x < x1; x += cell) {
+      if (roads.slice(0, 2).some((q) => lineDist(q.pts, x, z) < q.w / 2)) continue;
+      land++;
+      const covered = roads.some((q) => lineDist(q.pts, x, z) < q.w / 2) || PAINT.paths.some(([, , w, pts, cl]) => lineDist(pts, x, z, cl) < w / 2) || shapes.some((p) => inPoly(p, x, z));
+      if (!covered && !objs.some((o) => Math.hypot(x - o.x, z - o.z) - Math.max(o.w, o.d) / 2 < r)) open++;
+    }
+    out[id] = { land, open, pct: (100 * open) / land };
+  }
+  return out;
+}
+
+/** 단독 소품(흩뿌리기): 건물 · 큰 구조물(키 2.2 이상)이 아닌 물체 중, 가장 가까운 물체 · 연못 · 바닥 · 밭 가장자리와 gap 넘게 떨어진 것 */
+export function loneProps(S = lateState(), gap = 1.0) {
+  const o = townObjects(S), rad = (q) => Math.max(q.w, q.d) / 2;
+  const anchors = [...PAINT.ponds.map(pondShape), ...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape)];
+  const out = [];
+  for (const a of o) {
+    if (a.kind === 'base' || a.h >= 2.2) continue;
+    const g = Math.min(...o.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.z - b.z) - rad(a) - rad(b)), ...anchors.map((p) => (inPoly(p, a.x, a.z) ? 0 : lineDist(p, a.x, a.z, true) - rad(a))));
+    if (g > gap) out.push({ asset: a.asset, x: a.x, z: a.z, gap: g });
+  }
+  return out;
+}
+
 /** 화면마다 같은 에셋 수(최대) — 물체 바닥 가운데가 화면 안이면 센다 */
 /** 한 에셋에 나무가 여러 그루 든 것(12-16 검수 '소나무 3그루 초과로 보임'): 화면 개수는 그루 수로 센다 — 소나무 셋 GLB 1개 = 3회 */
 export const TREES_IN = { ground_pine_trees: 3, twin_trees: 2 };
@@ -135,6 +182,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const bare = bareByPlot(S);
   console.log('맨땅(땅 조각별, 0.25 칸, 실제 그리는 자료):');
   for (const [z, v] of Object.entries(bare)) console.log(`  ${z.padEnd(8)} ${v.pct.toFixed(1).padStart(5)}%  (${v.bare}/${v.land} 칸)`);
+  const rs = bareRoadside(S);
+  console.log(`  길가 띠 ${rs.pct.toFixed(1).padStart(5)}%  (${rs.bare}/${rs.land} 칸)`);
+  const ol = openLawn(S);
+  console.log('넓은 빈 잔디(물체에서 1.5 넘게 · 길/바닥/밭/연못/꽃밭 밖, 0.5 칸): ' + Object.entries(ol).map(([z, v]) => `${z} ${v.pct.toFixed(1)}%`).join(' · '));
+  for (const [name, St] of [['새 게임', startState()], ['땅 전부 · 단계 0', openedState()], ['후반', S]]) {
+    const lp = loneProps(St);
+    console.log(`단독 소품(${name}, 가장 가까운 물체 · 연못 · 바닥 · 밭과 틈 1.0 넘음): ${lp.length}개` + lp.map((q) => ` ${q.asset}(${q.x}, ${q.z}) 틈 ${q.gap.toFixed(2)}`).join(''));
+  }
   const ps = perScreenMax(S);
   const top = Object.entries(ps.worst).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
   console.log(`화면당 같은 에셋(훑은 화면 ${ps.views}개): 최대 ${ps.max}회`);

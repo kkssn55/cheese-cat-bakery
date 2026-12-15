@@ -30,6 +30,10 @@ export const PLOTS = {
   homes: [6, 6, 35, 24],
 };
 
+/** 땅 조각 사이 큰길 띠(누구 땅도 아니지만 늘 보인다). 꽃밭으로 채우는 자리 — 12-16 검수 '길가 넓은 빈 잔디' */
+export const ROADSIDE = { side_n: [-35, 0, 35, 6], side_c: [0, 6, 6, 24] };
+export const isRoadside = (zone) => zone in ROADSIDE;
+
 /** 해 방향(그림자가 지는 쪽, 땅 위 단위 벡터): 마을 해(ui/town.js sun (-18, 30, 14)) 반대 → 동북동 */
 export const SHADOW_DIR = (() => { const x = 18, z = -14, d = Math.hypot(x, z); return [x / d, z / d]; })();
 

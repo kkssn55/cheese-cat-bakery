@@ -3,7 +3,7 @@
 // data/town_plots.js 가 그 값을 읽는다. tools/town_layout.test.mjs 가 굳힌 값 = 지금 설계로 다시 만든 값인지 본다.
 import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, ZONE_STAGES } from './town_content.js';
 import { onMainRoad } from './town.js';
-import { PLOTS, PAINT, LAYOUT, TREE_STICKERS, BUILDING_IDS, rng, inPoly, segDist, lineDist, SPUR_SEGS, SPUR_W, floorShape, fieldShape, pondShape, meadowShape } from './town_plots.js';
+import { PLOTS, PAINT, LAYOUT, TREE_STICKERS, BUILDING_IDS, rng, inPoly, segDist, lineDist, SPUR_SEGS, SPUR_W, floorShape, fieldShape, pondShape, meadowShape, ROADSIDE, isRoadside } from './town_plots.js';
 
 // ───────── 설계: 땅마다 중심 1 + 군집 ─────────
 // 멤버: 'p:<소품 id>'(구역 단계 소품, data/town_content.js TOWN_PROPS) · ['g', GLB id, 배율, 회전] · ['t', 나무, 높이] · ['b', 스티커, 높이]
@@ -85,6 +85,7 @@ export const DESIGN = {
       { at: [19.8, 9.4], m: [g('hamlet_tiny_cottage', 2.05), 'p:homes_cat_gate', 'p:homes_muffin_mailbox', 'p:homes_cat_well', 'p:homes_croissant_stop', g('hamlet_flower_hedge', 1.1)] },
       { at: [29.4, 9.6], m: [g('hamlet_green_roof_bakery', 1.75), 'p:homes_picket_fence', 'p:homes_cookie_clock', 'p:homes_cupcake_topiary', 'p:homes_clothesline', g('hamlet_street_lamp', 1.25), t('ground_maple_tree', 3.6)] },
       { at: [11.0, 20.4], m: [g('hamlet_cupcake_lighthouse', 1.85), 'p:homes_milk_tower', 'p:homes_gingerbread_windmill', 'p:homes_butter_gazebo', 'p:homes_cheese_lamp', t('ground_bamboo_grove', 3.6)] },
+      { at: [21.9, 20.5], m: [g('hamlet_hydrangea_pink', 1.1), g('hamlet_teacup_planter', 1.1)] }, // 12-16 검수: 등대(중심)가 빈 꽃밭 위에 홀로 서 보였다 → 발치에 꽃 화분 군집
       { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), g('hamlet_hydrangea_pink', 1.3, 0, 'before:2'), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },
     ],
   },
@@ -187,11 +188,12 @@ export function pack() {
 export const CELL = 0.5;
 /** 땅 조각의 칸(CELL)마다 무엇이 덮고 있나(그림 · 물체). meadows 를 넣으면 꽃밭까지 — tools/town_layout.test.mjs 가 같은 함수로 잰다 */
 export function coverage(zone, { meadows = PAINT.meadows, items = LAYOUT } = {}) {
-  const [x0, z0, x1, z1] = PLOTS[zone], cells = [];
-  const floors = PAINT.floors.filter((f) => f[0] === zone).map(floorShape);
-  const ponds = PAINT.ponds.filter((p) => p[0] === zone).map(pondShape), fields = PAINT.wheat.filter((f) => f[0] === zone).map(fieldShape);
-  const paths = PAINT.paths.filter((p) => p[0] === zone);
-  const its = items.filter((i) => i.zone === zone && i.r > 0);
+  const [x0, z0, x1, z1] = REGIONS[zone], cells = [];
+  const side = isRoadside(zone), my = (z) => side || z === zone; // 길가 띠는 옆 땅의 바닥 · 물체가 걸쳐도 덮인 것으로 본다
+  const floors = PAINT.floors.filter((f) => my(f[0])).map(floorShape);
+  const ponds = PAINT.ponds.filter((p) => my(p[0])).map(pondShape), fields = PAINT.wheat.filter((f) => my(f[0])).map(fieldShape);
+  const paths = PAINT.paths.filter((p) => my(p[0]));
+  const its = items.filter((i) => my(i.zone) && i.r > 0);
   const mds = meadows.filter((m) => m[0] === zone).map((m) => ({ m, pts: meadowShape(m) }));
   for (let z = z0 + CELL / 2; z < z1; z += CELL) for (let x = x0 + CELL / 2; x < x1; x += CELL) {
     if (onMainRoad(x, z)) continue; // 큰길은 땅 조각 넓이에 안 센다
@@ -208,12 +210,14 @@ export function coverage(zone, { meadows = PAINT.meadows, items = LAYOUT } = {})
 }
 export const MEADOW_KINDS = ['wildflower', 'clover', 'lavender', 'tulip', 'herb', 'daisy'];
 const PLOT_MEADOW = { farm: ['herb', 'clover', 'daisy'], bakery: ['tulip', 'clover', 'daisy'], front: ['tulip', 'daisy'], lot: ['clover', 'daisy', 'herb'], plaza: ['lavender', 'tulip', 'clover'],
-  shops: ['daisy', 'clover', 'tulip'], station: ['clover', 'herb', 'wildflower'], park: ['wildflower', 'clover', 'daisy'], homes: ['tulip', 'lavender', 'clover', 'wildflower'] };
+  shops: ['daisy', 'clover', 'tulip'], station: ['clover', 'herb', 'wildflower'], park: ['wildflower', 'clover', 'daisy'], homes: ['tulip', 'lavender', 'clover', 'wildflower'],
+  side_n: ['wildflower', 'daisy', 'tulip', 'clover'], side_c: ['lavender', 'daisy', 'wildflower'] };
+const REGIONS = { ...PLOTS, ...ROADSIDE };
 /** [구역, 종류, x, z, 반폭, 반깊이, 씨앗] */
 export const EMPTY_MAX = 0.15;
 export function fillMeadows(items) {
   const out = [];
-  for (const zone of Object.keys(PLOTS)) {
+  for (const zone of Object.keys(REGIONS)) {
     const kinds = PLOT_MEADOW[zone];
     let seed = zone.length * 1000 + 17;
     for (let guard = 0; guard < 400; guard++) {
@@ -226,7 +230,7 @@ export function fillMeadows(items) {
       for (const [x, z] of empty) {
         let d = Infinity;
         for (const [cx, cz] of covered) { const q = Math.hypot(cx - x, cz - z); if (q < d) d = q; if (d < (best?.d ?? 0)) break; }
-        const [px0, pz0, px1, pz1] = PLOTS[zone]; d = Math.min(d, x - px0 + 0.6, px1 - x + 0.6, z - pz0 + 0.6, pz1 - z + 0.6);
+        const [px0, pz0, px1, pz1] = REGIONS[zone]; d = Math.min(d, x - px0 + 0.6, px1 - x + 0.6, z - pz0 + 0.6, pz1 - z + 0.6);
         if (!best || d > best.d) best = { x, z, d };
       }
       if (!best) break;

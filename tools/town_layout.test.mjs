@@ -137,6 +137,25 @@ test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 �
   }
 });
 
+test('⑦ 독립 실측: 길가 띠(땅 조각 사이) 맨땅 15% 이하 · 넓은 빈 잔디(물체 1.5 밖 · 그림 밖) 땅마다 15% 이하', async () => {
+  const { bareRoadside, openLawn, lateState, openedState, startState } = await import('./town_audit.mjs');
+  for (const [name, S] of [['새 게임', startState()], ['단계 0', openedState()], ['후반', lateState()]]) {
+    const rs = bareRoadside(S);
+    assert.ok(rs.pct <= 15, `${name} 길가 띠 맨땅 ${rs.pct.toFixed(1)}%`);
+    const ol = openLawn(S);
+    for (const [z, v] of Object.entries(ol)) assert.ok(v.pct <= 15, `${name} ${z} 넓은 빈 잔디 ${v.pct.toFixed(1)}%`);
+    console.log(`  길가 띠 맨땅(${name}) ${rs.pct.toFixed(1)}% · 빈 잔디 ` + Object.entries(ol).map(([z, v]) => `${z} ${v.pct.toFixed(1)}%`).join(' · '));
+  }
+});
+
+test('② 독립 실측: 단독 소품 0(가장 가까운 물체 · 연못 · 바닥 · 밭과 틈 1.0 이하, 새 게임 · 단계 0 · 후반)', async () => {
+  const { loneProps, lateState, openedState, startState } = await import('./town_audit.mjs');
+  for (const [name, S] of [['새 게임', startState()], ['단계 0', openedState()], ['후반', lateState()]]) {
+    const lp = loneProps(S);
+    assert.deepEqual(lp.map((q) => `${q.asset}(${q.x}, ${q.z}) 틈 ${q.gap.toFixed(2)}`), [], `${name} 단독 소품`);
+  }
+});
+
 test('② 독립 실측: 실제로 그리는 것만 세도 군집마다 2개 이상 · 땅마다 중심이 선다(새 게임 · 땅 전부 단계 0 · 후반)', async () => {
   // 12-15 재설계부터 GLB 없는 소품 · 건물은 그리지 않는다 → 설계상 군집이어도 화면엔 하나만 남으면 흩뿌리기, 중심이 빠지면 빈 바닥
   const { visibleClusters, lateState, openedState, startState } = await import('./town_audit.mjs');
