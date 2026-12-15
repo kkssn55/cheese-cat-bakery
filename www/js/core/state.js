@@ -21,7 +21,7 @@ export function defaultState() {
     pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
     daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
     land: { owned: ['bakery', 'front'] }, // 마을 내 땅(data/town_land.js): 처음엔 가게 + 문 앞 마당
-    deco: { inv: {}, placed: [], sets: {} }, // 마을 꾸미기(data/town_deco.js): 보관함 · 놓인 장식 · 받은 세트 보상
+    deco: { inv: {}, placed: [], sets: {}, seq: 0, sold: 0 }, // 마을 꾸미기(core/deco.js): 보관함 · 놓인 장식(uid) · 받은 세트 보상
     walk: { day: '', got: [] },  // 마을 산책 선물: 그날 연 상자 id (구역 성장과 무관한 하루 보상 — daily 와 같은 종류)
     account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
     social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },

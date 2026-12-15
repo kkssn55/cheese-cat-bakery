@@ -45,12 +45,10 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   // 땅마다 설계한 GLB
   const objects = [];
   const glbGroup = new THREE.Group(); glbGroup.name = 'plotGLB'; group.add(glbGroup);
-  let deco = 0;
-  for (const [zone, id, x, z, rot, s] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
+  for (const [zone, id, x, z, rot, s, uid] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
-    // 구역 없는 것 = 내가 놓은 장식(data/town_deco.js decoGLBList, 놓은 순서): 꾸미기 모드가 골라 옮길 수 있게 합치지 않는다
-    if (o && zone == null) Object.assign(o.userData, { dyn: true, decoIdx: deco });
-    if (zone == null) deco++;
+    // 구역 없는 것 = 내가 놓은 장식(core/deco.js decoRenderList): 꾸미기 편집기가 uid 로 골라 옮길 수 있게 합치지 않는다
+    if (o && zone == null) Object.assign(o.userData, { dyn: true, decoUid: uid });
     if (o) { glbGroup.add(o); objects.push(o); }
   }
   // 2D 나무 · 소품

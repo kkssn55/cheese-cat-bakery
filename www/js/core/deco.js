@@ -97,7 +97,7 @@ export function townBeauty(S, placed = decoState(S).placed) {
 /** 가게 수익에 더하는 몫(0 ~ BEAUTY_MAX). core/idle.js decorBonus 가 더한다 */
 // 아직 연결 전: core/idle.js 는 마을 비주얼 재작업 브랜치가 고치는 중이라(충돌 피하기) 그 브랜치가 머지된 뒤 한 줄로 붙이고 true 로 바꾼다.
 // false 인 동안 화면은 ★ 만 보여 주고 '수익 +%' 는 감춘다(약속하지 않은 보너스를 보이지 않게).
-export const BEAUTY_INCOME_LIVE = false;
+export const BEAUTY_INCOME_LIVE = true;
 export const beautyBonus = (S) => Math.min(BEAUTY_MAX, townBeauty(S) * BEAUTY_PER_STAR);
 
 // ───────── 땅 ─────────
