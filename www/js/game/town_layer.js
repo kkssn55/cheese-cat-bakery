@@ -35,8 +35,11 @@ import { buildTownGround, collectGroundBoxes } from './town_ground.js';
  *   root = 나무 · 건물을 다 그린 장면(합치기 mergeStatic 전) — 나무 그늘 · 건물 둘레 그림자 자리를 뽑는다. 다시 부르면 앞 것을 풀고 새로 짓고, dispose 가 같이 푼다.
  *   반환의 accents 는 group 안 지면 장식 GLB 묶음(지금 열린 구역 · 구역 사이 잔디 자리만, accentIds = 깔린 슬롯 id), tris 는 코드 지면만(장식은 update 예산이 센다).
  */
-export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' } = {}) {
-  const loaded = await loadTownGLBs(THREE, { base });
+export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0 } = {}) {
+  // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
+  const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
+    ...groundAccentsShown(S).map(([id]) => id), ...hamletShown(S).map(([id]) => id)]) : null;
+  const loaded = await loadTownGLBs(THREE, { base, only, maxTex });
   const kit = townPropKit(THREE, mat ? { mat } : {});
   const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z));
   // 바닥 교체부터: GLB 건물이면 그 건물에 맞춘 소품 자리(glbProps)로 소품을 짓는다
@@ -54,7 +57,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' }
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
   const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
   return {
-    props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, lods: loaded.lods,
+    props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, skipped: loaded.skipped, lods: loaded.lods,
     useCode: (id) => (TOWN_SHAPES[id] ? !loaded.glbs.has(id) : !baseObjs[id]),
     shape: (id, x, z, s = 1, rot = 0) => {
       const o = gone ? null : buildTownShape(THREE, id, loaded.glbs, x, z, s, rot);

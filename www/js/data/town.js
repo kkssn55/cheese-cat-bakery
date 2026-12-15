@@ -1,5 +1,6 @@
 // 마을(탑뷰) 데이터와 순수 계산: 구역 · 길 · 카메라 투영 · 패닝 한계 · 탭/드래그 구분.
 // 화면(ui/town.js)과 테스트가 같은 값을 쓴다. DOM · three.js 에 의존하지 않는다.
+import { HAMLET_PAN_MARGIN_X } from './town_ground.js';
 //
 // 좌표: 땅은 XZ 평면(1 단위 ≈ 고양이 한 마리 폭). +X 는 동쪽(화면 오른쪽), +Z 는 남쪽(화면 아래), Y 는 높이.
 // 가게 문은 남쪽(큰길)을 보고 있어서, 2D 베이커리 화면의 오른쪽 문으로 나가면 '문 앞 마당'에 선다.
@@ -101,13 +102,14 @@ export function viewSpan(w, h, zoom = 1, pitch = PITCH) {
 }
 
 /** 카메라 중심(cx, cz)을 마을 안으로 제한한다. 화면이 마을보다 넓으면 가운데에 고정. */
-export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MARGIN) {
+export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MARGIN, marginX = HAMLET_PAN_MARGIN_X) {
   const { vw, vd } = viewSpan(w, h, zoom, pitch);
-  const lim = (v, lo, hi, span) => {
-    const a = lo + span / 2 - margin, b = hi - span / 2 + margin;
+  const lim = (v, lo, hi, span, m) => {
+    const a = lo + span / 2 - m, b = hi - span / 2 + m;
     return a > b ? (lo + hi) / 2 : Math.max(a, Math.min(b, v));
   };
-  return { cx: lim(cx, TOWN.x0, TOWN.x1, vw), cz: lim(cz, TOWN.z0, TOWN.z1, vd) };
+  // 동서는 둘레 숲 너머 이웃 동네(data/town_ground.js GROUND_HAMLET)까지 보이게 넓게, 남북은 마을 끝 + PAN_MARGIN
+  return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, marginX), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };
 }
 
 /** 월드 (X, Y, Z) → 화면 px */

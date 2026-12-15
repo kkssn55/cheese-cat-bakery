@@ -464,10 +464,17 @@ try {
   assert.deepEqual(net.taps, [true, false, false], '탭/드래그 구분 기준');
   // 가게 문 탭 → 마을 → 드래그 패닝(경계 제한) → 이름표 위 드래그는 탭이 아님 → 구역 탭 → 창 → 가게로
   await p.evaluate(() => __game.UI.closeLive());
+  // 가게 확장은 문이 아니라 오른쪽 위 '확장' 버튼으로 연다
+  await tap('#btn-expand-quick'); await p.waitForTimeout(250);
+  assert.ok(await p.$('.expand h3'), '확장 버튼 → 가게 확장 창');
+  assert.equal(await p.$('#town'), null, '확장 버튼은 마을로 가지 않는다');
+  await p.evaluate(() => __game.UI.closeLive());
   await p.mouse.click(1215, 380);
-  await p.waitForFunction(() => __game.Town.townState()?.frames > 5, null, { timeout: 8000 });
+  assert.ok(await p.$('#town'), '문(OPEN) 탭 → 바로 마을 화면(불러오는 중 표시)');
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5; }, null, { timeout: 90000 });
   const town = () => p.evaluate(() => __game.Town.townState());
   let tw = await town();
+  if (tw.mode === 'webgl') assert.ok(tw.glbs < 157 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다: ' + tw.glbs + '/' + tw.skipped);
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
@@ -479,7 +486,7 @@ try {
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
   await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
   await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
-  await p.waitForFunction(() => __game.Town.townState()?.frames > 5 && !document.querySelector('#town.out'), null, { timeout: 8000 });
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && !document.querySelector('#town.out'); }, null, { timeout: 90000 });
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
   const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
   let bb = await box('front');
@@ -493,7 +500,7 @@ try {
   assert.ok(await p.$('#tab-dex.on'), '문 앞 마당 → 손님 도감 창이 마을 위에 열린다');
   await p.evaluate(() => __game.UI.closeLive());
   assert.ok(await town(), '창을 닫으면 다시 마을');
-  await tap('#town-back'); await p.waitForTimeout(450);
+  await tap('#town-back'); await p.waitForFunction(() => !__game.Town.townState() && !document.querySelector('#town'), null, { timeout: 5000 }).catch(() => {});
   assert.equal(await town(), null); assert.equal(await p.$('#town'), null, '가게로 돌아오면 마을 화면과 3D 자원을 치운다');
   step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls)`);
 

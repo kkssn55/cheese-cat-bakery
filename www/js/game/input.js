@@ -75,7 +75,7 @@ export function handleTap(px, py, ui) {
   }
   if (inRect(px, py, ST.counter, 10)) { world.pulse.counter = 0.25; sfx.tap(); return ui.upgrade('counter'); }
   if (inRect(px, py, ST.pantry)) { world.pulse.pantry = 0.25; sfx.tap(); return ui.upgrade('pantry'); }
-  if (inRect(px, py, ST.door)) { sfx.tap(); return ui.town(); } // 문을 열고 마을로 (가게 확장은 마을의 '확장 예정지' · 메뉴에서)
+  if (inRect(px, py, ST.door)) { sfx.tap(); return ui.town(); } // 문(OPEN)을 열고 마을로 — 가게 확장은 오른쪽 위 '확장' 버튼 · 메뉴 · 마을 '확장 예정지' 에서
   const b = ST.board;
   if (Math.abs(px - b.x) < b.w / 2 + 8 && Math.abs(py - b.y) < b.h / 2 + 8) { world.pulse.board = 0.25; sfx.tap(); return ui.hire(); }
 }

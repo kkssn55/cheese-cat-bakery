@@ -8,7 +8,10 @@
 // - WebGL 이 없으면 같은 투영으로 2D 캔버스에 간단히 그린다.
 import { S } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
-import { UNLOCK_AT } from '../data/goals.js';
+import { zoneOpen, zoneSign } from '../data/town_content.js';
+import { createTownLayer } from '../game/town_layer.js';
+import { placeBubbles } from '../game/bubbles.js';
+import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { dayState } from '../game/daynight.js';
 import { sfx } from '../core/sfx.js';
@@ -31,10 +34,10 @@ export const townOpen = () => !!cur;
 export const townState = () => cur && {
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps,
-  calls: cur.renderer?.info.render.calls ?? 0, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
+  calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
 };
 
-export const zoneUnlocked = (z) => !z.unlock || S.goal.i >= UNLOCK_AT[z.unlock];
+export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
 
 /** 마을 열기. from = 'door'(가게 문으로 나옴) | 'menu' */
 export async function openTown(from = 'door', { flat = false } = {}) {
@@ -55,14 +58,15 @@ export async function openTown(from = 'door', { flat = false } = {}) {
     h('div', { class: 'town-top' },
       h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
       h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그해서 둘러보고, 구역을 눌러 보세요'))),
-    card);
+    card, h('div', { class: 'town-loading' }, h('b', {}, '마을로 나가는 중…')));
   $('#stage').insertBefore(root, $('#layer-pop'));
-  Object.assign(t, { root, canvas, labels, card });
+  Object.assign(t, { root, canvas, labels, card, loading: true });
+  root.classList.add('in', 'loading'); // 마을 모형을 읽는 동안 '나가는 중' 을 바로 보여 준다(문을 눌렀는데 아무 일 없는 것처럼 보이지 않게)
   clampCam(t, t.goal);
 
   // 구역 이름표 + 내 고양이 이름표
   t.tags = ZONES.map((z) => {
-    const el = h('div', { class: 'town-tag' + (zoneUnlocked(z) ? '' : ' locked'), 'data-zone': z.id }, z.name);
+    const sg = zoneSign(S, z.id), el = h('div', { class: zoneTagClass(sg), 'data-zone': z.id }, ...zoneTagParts(z, sg));
     labels.append(el);
     return { z, el };
   });
@@ -72,6 +76,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
   if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
+  t.loading = false; root.classList.remove('loading');
   bindInput(t);
   t.onResize = () => resize(t);
   addEventListener('resize', t.onResize);
@@ -121,7 +126,7 @@ function bindInput(t) {
   t.root.addEventListener('pointermove', (e) => {
     if (!down || e.pointerId !== down.id) return;
     const p = pt(e), now = performance.now();
-    if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging'); }
+    if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
     if (down.drag) {
       const { ppu } = viewSpan(VIEW.w, VIEW.h, t.cam.zoom);
       const dx = -(p.x - down.x) / ppu, dz = -(p.y - down.y) / (ppu * Math.sin(PITCH));
@@ -146,7 +151,7 @@ function bindInput(t) {
       return;
     }
     t.vel.x = t.vel.z = 0;
-    if (isTap(d.x - d.x0, d.y - d.y0, performance.now() - d.t0)) { t.taps++; tapAt(t, d.x0, d.y0, d.target); }
+    if (isTap(d.x - d.x0, d.y - d.y0, performance.now() - d.t0)) { t.taps++; t.root.classList.add('seen'); tapAt(t, d.x0, d.y0, d.target); }
   };
   t.root.addEventListener('pointerup', up);
   t.root.addEventListener('pointercancel', up);
@@ -163,7 +168,7 @@ function tapAt(t, x, y, target) {
 
 function select(t, z) {
   t.selected = z;
-  for (const { z: zz, el } of t.tags) el.classList.toggle('on', zz === z);
+  for (const { z: zz, el } of t.tags) { const sg = zoneSign(S, zz.id); el.className = zoneTagClass(sg) + (zz === z ? ' on' : ''); el.replaceChildren(...zoneTagParts(zz, sg)); }
   if (!z) { t.card.hidden = true; return; }
   // 카드가 오른쪽을 가리므로 구역이 화면 왼쪽 2/5 쯤에 오게 맞춘다
   const { vw } = viewSpan(VIEW.w, VIEW.h, 1);
@@ -175,9 +180,8 @@ function select(t, z) {
     h('h3', {}, z.name),
     h('p', { class: 'use' }, z.use),
     h('p', { class: 'move' }, h('b', {}, '동선 '), z.move),
-    open
-      ? h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)
-      : h('p', { class: 'lock' }, '할 일을 조금 더 진행하면 열려요'));
+    zoneCardStatus(z, zoneSign(S, z.id)),
+    ...(open ? [h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)] : []));
   t.card.hidden = false;
 }
 
@@ -313,7 +317,7 @@ function loop(t, now) {
   if (t.goal) {
     t.cam.cx += (t.goal.cx - t.cam.cx) * k; t.cam.cz += (t.goal.cz - t.cam.cz) * k;
     if (Math.abs(t.goal.cx - t.cam.cx) + Math.abs(t.goal.cz - t.cam.cz) < 0.002) { t.cam.cx = t.goal.cx; t.cam.cz = t.goal.cz; if (!t.closing) t.goal = null; }
-  } else if (t.vel.x || t.vel.z) {
+  } else if (!t.root.classList.contains('dragging') && (t.vel.x || t.vel.z)) { // 누르고 있는 동안은 관성 없음(지도가 손가락만큼만)
     t.cam.cx += t.vel.x * dt; t.cam.cz += t.vel.z * dt;
     const before = { ...t.cam };
     clampCam(t, t.cam);
@@ -331,14 +335,19 @@ function loop(t, now) {
   t.raf = requestAnimationFrame((n) => loop(t, n));
 }
 
+const tagRect = (el, p, tail) => { if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; } return { l: p.x - el._w / 2, r: p.x + el._w / 2, t: p.y - el._h, b: p.y + tail }; };
 function placeLabels(t) {
+  const fixed = [];
   for (const { z, el } of t.tags) {
     const p = project(z.at[0], LABEL_Y, z.at[1], t.cam, VIEW.w, VIEW.h);
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+    fixed.push(tagRect(el, p, 9));
   }
   const c = t.walkers.find((w) => w.kind === 'cat');
-  t.catTag.hidden = !c.vis;
   const p = project(c.x, 2.0, c.z, t.cam, VIEW.w, VIEW.h);
+  t.catTag.hidden = false;
+  // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
+  t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
   t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
 }
 
@@ -378,6 +387,7 @@ async function initGL(t) {
   scene.add(hemi, sun);
   const kit = makeKit();
   Object.assign(t, { renderer, scene, camera, hemi, sun, kit, spin: [], puffs: [], water: [] });
+  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512 }); // 지금 보이는 GLB 만 · 텍스처 512(휴대폰 메모리) // 구역 소품 · 바닥 교체 · 모양 교체 · 지면(GLB 는 town.json ready 만)
   buildTown(t);
   buildWalkerMeshes(t);
 }
@@ -424,6 +434,7 @@ function buildTown(t) {
   };
   const pyramid = (x, z, w, hgt, y, color) => add(G.cone4, color, [x, y + hgt / 2, z], [w * 0.75, hgt, w * 0.75], [0, Math.PI / 4, 0]);
   const tree = (x, z, s = 1, color = '#7cc463') => {
+    const g = t.layer.shape('street_tree', x, z, s); if (g) { scene.add(g); return; } // 마을 가로수 GLB
     block(x, z, 0.35 * s, 0.35 * s, 1.1 * s, '#9a6a45');
     add(G.ball, color, [x, 1.6 * s, z], [1.05 * s, 1.0 * s, 1.05 * s]);
   };
@@ -449,31 +460,11 @@ function buildTown(t) {
   };
   t.make = { add, block, tree };
 
-  // 땅: 마을보다 넓게 깔아 패닝 끝에서도 빈 곳이 안 보이게
-  add(G.box, '#bfe09a', [0, -0.5, 0], [TOWN.x1 - TOWN.x0 + 60, 1, TOWN.z1 - TOWN.z0 + 50]);
-  // 구역 바닥
-  for (const z of ZONES) {
-    const [x0, z0, x1, z1] = z.rect;
-    if (z.id === 'park' || z.id === 'farm') continue; // 풀밭 그대로
-    block((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.06, z.color);
-  }
-  // 길
-  for (const [a, b] of ROADS) {
-    const [ax, az] = NODES[a], [bx, bz] = NODES[b];
-    const main = (az === ROAD_Z && bz === ROAD_Z) || (ax === ROAD_X && bx === ROAD_X);
-    const wd = main ? ROAD_W : 1.8;
-    const x = (ax + bx) / 2, z = (az + bz) / 2;
-    const lx = Math.abs(bx - ax) + wd, lz = Math.abs(bz - az) + wd;
-    block(x, z, lx, lz, main ? 0.1 : 0.08, main ? '#d8c4a2' : '#ecdcbf');
-  }
-  // 큰길 가운데 점선
-  for (let x = TOWN.x0; x < TOWN.x1; x += 2.4) if (Math.abs(x - ROAD_X) > 2.6) block(x, ROAD_Z, 1.1, 0.16, 0.12, '#fff6e2');
-  for (let z = ROAD_Z + 3; z < TOWN.z1; z += 2.4) block(ROAD_X, z, 0.16, 1.1, 0.12, '#fff6e2');
-  // 횡단보도 (문 앞)
-  for (let i = -3; i <= 3; i++) block(-9.5 + i * 0.6, ROAD_Z, 0.32, 3.2, 0.12, '#fff8ea');
+  // 땅 · 구역 바닥 · 길 · 횡단보도는 지면 묶음(game/town_ground.js, 아래 14번)이 깐다
 
   // ── 베이커리 ──
   const bx = -9.5, bz = -9.2;
+  if (t.layer.useCode('bakery_building')) {
   block(bx, bz, 9, 6, 4, '#fff1dc');
   block(bx, bz, 9.3, 6.3, 0.35, '#e5b98b');
   roof(bx, bz, 9.8, 6.8, 2.4, 4, '#e8885a');
@@ -483,7 +474,8 @@ function buildTown(t) {
   block(bx, bz + 3.02, 1.5, 0.1, 2.3, '#a8693f');                       // 문
   block(bx + 0.45, bz + 3.08, 0.12, 0.08, 0.12, '#ffd36a', 1.1);         // 손잡이
   for (const dx of [-3, 3]) { block(bx + dx, bz + 3.02, 2, 0.1, 1.4, '#bfe6f5', 0.9); block(bx + dx, bz + 3.04, 2.2, 0.08, 0.16, '#fffaf0', 0.8); }
-  sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0);
+  sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0); // 간판도 코드 건물일 때만(GLB 정면 문 · 창을 가림)
+  } else { scene.add(t.layer.base.bakery_building); t.chimney = null; }
   // 문 앞 마당: 테라스 자리 · 입간판 · 화분
   for (const [x, z] of [[-13, -2.5], [-6, -2.5]]) {
     add(G.cyl, '#fffaf0', [x, 0.75, z], [0.7, 0.08, 0.7]); add(G.cyl, '#b07a52', [x, 0.38, z], [0.1, 0.75, 0.1]);
@@ -491,8 +483,8 @@ function buildTown(t) {
     for (const s of [-1, 1]) block(x + s * 1.0, z, 0.5, 0.5, 0.45, '#e2a46c');
   }
   // 입간판 (A자 칠판)
-  for (const s of [-1, 1]) add(G.box, s > 0 ? '#5f7a5a' : '#c98a54', [-11.4, 0.55, -0.3 + s * 0.16], [0.9, 1.15, 0.08], [s * 0.28, 0, 0]);
-  block(-11.4, -0.3 + 0.24, 0.6, 0.02, 0.06, '#fffaf0', 0.75);
+  for (const s of [-1, 1]) add(G.box, s > 0 ? '#5f7a5a' : '#c98a54', [-6.2, 0.55, -0.9 + s * 0.16], [0.9, 1.15, 0.08], [s * 0.28, 0, 0]);
+  block(-6.2, -0.9 + 0.24, 0.6, 0.02, 0.06, '#fffaf0', 0.75); // 쉬는 자리 · 수레 길을 비켜 테라스와 벤치 사이
   for (const x of [-14.3, -4.7]) { add(G.cyl, '#d8835a', [x, 0.3, -4.6], [0.35, 0.6, 0.35]); add(G.ball, '#8fd06e', [x, 0.85, -4.6], [0.5, 0.45, 0.5]); }
 
   // ── 확장 예정지: 가게 단계만큼 별관이 올라간다 ──
@@ -512,14 +504,18 @@ function buildTown(t) {
   // ── 분수 광장 ──
   const px = 12.5, pz = -7.5;
   add(G.cyl, '#f6ead6', [px, 0.09, pz], [5.6, 0.1, 5.6]);
-  add(G.cyl, '#e2d2b6', [px, 0.35, pz], [2.4, 0.6, 2.4]);
-  t.water.push(add(G.cyl, '#8fd4f2', [px, 0.62, pz], [2.1, 0.06, 2.1]));
-  add(G.cyl, '#e2d2b6', [px, 1.1, pz], [0.35, 1.4, 0.35]);
-  add(G.cyl, '#e2d2b6', [px, 1.8, pz], [1.0, 0.2, 1.0]);
-  t.spout = add(G.ball, '#bfe9fb', [px, 2.2, pz], [0.45, 0.6, 0.45], null, scene, { transparent: true, opacity: 0.85 });
+  if (t.layer.useCode('plaza_fountain')) {
+    add(G.cyl, '#e2d2b6', [px, 0.35, pz], [2.4, 0.6, 2.4]);
+    t.water.push(add(G.cyl, '#8fd4f2', [px, 0.645, pz], [2.1, 0.06, 2.1])); // 출렁여도 윗면이 그릇(0.65) 위 — 깜빡임 없음
+    add(G.cyl, '#e2d2b6', [px, 1.1, pz], [0.35, 1.4, 0.35]);
+    add(G.cyl, '#e2d2b6', [px, 1.8, pz], [1.0, 0.2, 1.0]);
+    t.spout = add(G.ball, '#bfe9fb', [px, 2.2, pz], [0.45, 0.6, 0.45], null, scene, { transparent: true, opacity: 0.85 });
+  } else { scene.add(t.layer.base.plaza_fountain); t.spout = null; }
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.5;
     const x = px + Math.cos(a) * 4.4, z = pz + Math.sin(a) * 4.4;
+    if (z > pz && Math.abs(x - NODES.plaza[0]) < 1.8) continue; // 광장 입구(손님이 들어와 쉬는 자리)에는 세우지 않는다
+    const lamp = t.layer.shape('plaza_bread_lamp', x, z); if (lamp) { scene.add(lamp); continue; } // 빵 가로등 GLB
     add(G.cyl, '#8a6a52', [x, 1.2, z], [0.08, 2.4, 0.08]);
     add(G.ball, '#fff1b8', [x, 2.5, z], [0.24, 0.24, 0.24], null, scene, { emissive: 0x6b5a20 });
   }
@@ -535,6 +531,7 @@ function buildTown(t) {
   const shops = [['꽃집', '#fbd3dc', '#f08ca2'], ['잡화점', '#d3e6f8', '#6fa7d9'], ['젤리', '#e9d6f8', '#a77ad9']];
   shops.forEach(([name, wall, roof], i) => {
     const x = 21.8 + i * 3.7, z = -8.4, hgt = 3 + (i % 2) * 0.8;
+    if (i === 1 && !t.layer.useCode('shops_milk_shop')) { scene.add(t.layer.base.shops_milk_shop); return; } // 가운데 잡화점 → 우유 가게 GLB
     block(x, z, 3.3, 4.4, hgt, wall);
     pyramid(x, z, 3.6, 1.5, hgt, roof);
     for (let k = 0; k < 4; k++) block(x - 1.25 + k * 0.83, z + 2.45, 0.83, 0.7, 0.2, k % 2 ? '#fffaf0' : roof, 2.1);
@@ -545,7 +542,8 @@ function buildTown(t) {
   for (const x of [20.6, 30.6]) tree(x, -1.8, 0.9);
 
   // ── 재료 농장: 밀밭 · 헛간 · 풍차 ──
-  for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
+  if (t.layer.useCode('farm_wheat')) for (let r = 0; r < 6; r++) block(-27.5, -12.4 + r * 1.35, 6.2, 0.9, 0.55, r % 2 ? '#f2d36b' : '#e9c45a');
+  else scene.add(t.layer.base.farm_wheat);
   block(-20.3, -9.5, 4.4, 4.6, 2.6, '#de6b52');
   roof(-20.3, -9.5, 4.8, 5.0, 1.8, 2.6, '#a8483a');
   block(-20.3, -7.15, 1.8, 0.08, 1.8, '#fff1dc');
@@ -556,7 +554,7 @@ function buildTown(t) {
   add(G.ball, '#c98a54', [0, 0, 0.05], [0.28, 0.28, 0.2], null, mill);
   t.spin.push({ obj: mill, axis: 'z', speed: 0.9 });
   for (const [x, z] of [[-17.8, -3], [-30.6, -1.6]]) tree(x, z, 1);
-  for (let x = -31; x <= -17.4; x += 1.1) block(x, -1.7, 0.12, 0.12, 0.6, '#c99a6b');
+  for (let x = -31; x <= -17.4; x += 1.1) if (Math.abs(x - NODES.farm[0]) > 1.7) block(x, -1.7, 0.12, 0.12, 0.6, '#c99a6b'); // 수레 길 폭만큼 울타리 문
 
   // ── 정류장: 버스 · 지붕 · 표지판 ──
   block(-26, 9.4, 4.2, 1.6, 0.1, '#c9ced9');
@@ -590,7 +588,7 @@ function buildTown(t) {
     pyramid(x, z, 4.0, 1.6, hgt, roofs[i]);
     block(x - 0.7, z + 1.62, 0.8, 0.08, 1.3, '#a8693f');
     block(x + 0.8, z + 1.62, 0.9, 0.08, 0.7, '#bfe6f5', 1.0);
-    for (let k = -2; k <= 2; k++) block(x + k * 0.8, z + 2.6, 0.12, 0.12, 0.55, '#fffaf0');
+    for (let k = -2; k <= 2; k++) if (Math.abs(x + k * 0.8 - NODES.homes[0]) > 1.8 || Math.abs(z + 2.6 - NODES.homes[1]) > 1.2) block(x + k * 0.8, z + 2.6, 0.12, 0.12, 0.55, '#fffaf0'); // 쉬는 자리 쪽은 대문
     tree(x + 2.6, z - 1.2, 0.75);
   }
 
@@ -610,7 +608,13 @@ function buildTown(t) {
 
   // 굴뚝 연기
   for (let i = 0; i < 5; i++) t.puffs.push(add(G.ball, '#ffffff', [0, 0, 0], [0.4, 0.4, 0.4], null, scene, { transparent: true, opacity: 0.7 }));
-  for (const o of [mill, t.spout, ...t.water, ...t.puffs]) o.userData.dyn = true;
+  // 14) 지면 묶음(잔디 결 · 구역 바닥 · 길 · 지면 장식 GLB · 마을 밖 이웃 동네) — 나무 · 건물을 다 그린 뒤 깐다(나무 그늘 · 건물 그림자 자리를 장면에서 뽑음)
+  t.ground = t.layer.ground({ town: TOWN, zones: ZONES, nodes: NODES, roads: ROADS, roadW: ROAD_W, roadX: ROAD_X, roadZ: ROAD_Z, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } }, scene);
+  if (t.ground) scene.add(t.ground.group);
+  // 7) 구역 소품(단계별) — 물 높이는 각자 기억, 움직이는 것 표시
+  scene.add(t.layer.props);
+  for (const m of t.water) m.userData.y0 = m.position.y;
+  for (const o of [mill, t.spout, ...t.water, ...t.puffs]) if (o) o.userData.dyn = true;
   mergeStatic(t);
 }
 
@@ -684,9 +688,10 @@ function drawGL(t) {
   }
   // 움직이는 것들
   for (const s of t.spin) s.obj.rotation[s.axis] = -t.time * s.speed;
-  t.spout.scale.y = 0.6 + Math.sin(t.time * 6) * 0.08;
-  t.water.forEach((m, i) => { m.position.y = (i ? 0.06 : 0.62) + Math.sin(t.time * 2 + i) * 0.015; });
+  if (t.spout) t.spout.scale.y = 0.6 + Math.sin(t.time * 6) * 0.08;
+  t.water.forEach((m, i) => { m.position.y = m.userData.y0 + Math.sin(t.time * 2 + i) * 0.015; });
   t.puffs.forEach((p, i) => {
+    p.visible = !!t.chimney; if (!t.chimney) return; // GLB 건물이면 굴뚝 연기 없음
     const k = (t.time * 0.35 + i / t.puffs.length) % 1;
     p.position.set(t.chimney[0] + Math.sin(k * 5 + i) * 0.3, t.chimney[1] + k * 3.2, t.chimney[2] - k * 0.6);
     p.scale.setScalar(0.3 + k * 0.7);
@@ -704,12 +709,14 @@ function drawGL(t) {
       wk.breadMesh.visible = !!wk.bread;
     }
   }
+  t.layer?.update(cam, w, hgt); // 화면 삼각형 예산: 화면 밖 GLB 는 끄고 먼 것부터 단순한 판으로(game/town_lod.js)
   renderer.render(scene, camera);
 }
 
 function disposeGL(t) {
   if (!t.renderer) return;
   t.kit.dispose();
+  t.layer?.dispose(); t.layer = null;
   t.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
   t.renderer.dispose();
   t.renderer.forceContextLoss?.();
