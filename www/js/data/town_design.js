@@ -41,7 +41,7 @@ export const DESIGN = {
     fixed: [['p:plaza_flowerbeds', [12.5, -14.5]]],
     clusters: [
       { at: [7.9, -12.9], m: [t('ground_cherry_tree', 3.7), 'p:plaza_pancake_stage', 'p:plaza_waffle_bench', g('hamlet_cheese_block_bench', 1.4)] },
-      { at: [17.3, -12.7], m: ['p:plaza_donut_carousel', g('hamlet_flower_arbor', 1.0), 'p:plaza_meringue_lookout', t('twin_trees', 4.5)] },
+      { at: [17.3, -12.7], m: ['p:plaza_donut_carousel', g('hamlet_flower_arbor', 1.0), 'p:plaza_meringue_lookout', g('hamlet_teacup_planter', 1.2)] },
       { at: [8.4, -3.2], m: ['p:plaza_donut_parasol', g('hamlet_honeypot_stand', 1.2, 0), 'p:plaza_popcorn_cart', 'p:plaza_balloon_cart', g('hamlet_baguette_lamp', 1.3)] },
       { at: [16.7, -3.3], m: ['p:plaza_notice_board', g('hamlet_flower_hedge', 1.2, 0, 'before:1'), 'p:plaza_flower_clock', 'p:plaza_macaron_lamp', g('hamlet_croissant_lamp', 1.25)] },
     ],
@@ -56,7 +56,7 @@ export const DESIGN = {
       { at: [29.6, -3.0], m: [g('hamlet_flower_cart', 1.2), g('hamlet_pie_sign', 1.2, 0, 'before:3'), 'p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
       { at: [25.6, -4.0], m: [g('hamlet_jam_stall', 1.0), g('hamlet_pot_lamp', 1.0, 0, 'before:1'), 'p:shops_milk_lamp', 'p:shops_jam_stand'] },
       { at: [21.2, -15.3], m: [t('ground_maple_tree', 3.6), t('ground_cherry_tree', 4.3)] },
-      { at: [31.4, -15.0], m: [t('ground_pine_trees', 3.6), t('ground_bamboo_grove', 3.6)] },
+      { at: [31.4, -15.0], m: [t('ground_bamboo_grove', 3.6), g('hamlet_clover_plant', 1.0)] },
     ],
   },
   station: {
@@ -74,7 +74,7 @@ export const DESIGN = {
     clusters: [
       { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_pudding_trampoline', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 4.3)] },
       { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', b('park_bench', 1.1), t('cherry_blossom_tree', 4.4)] },
-      { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', t('twin_trees', 4.4)] },
+      { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', g('hamlet_clover_plant', 1.0)] },
       { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 4.3)] },
     ],
   },
@@ -82,7 +82,7 @@ export const DESIGN = {
     center: { g: g('hamlet_cat_lighthouse', 2.15), at: [20.6, 19.4] },
     clusters: [
       { at: [11.2, 9.6], m: [g('hamlet_jam_cottage', 1.95), 'p:homes_mailboxes', 'p:homes_post_sign', 'p:homes_rose_arch', 'p:homes_cupcake_balloon', g('hamlet_jam_jar_lamp', 1.15), t('cherry_blossom_tree', 4.3)] },
-      { at: [19.8, 9.4], m: [g('hamlet_tiny_cottage', 2.05), 'p:homes_cat_gate', 'p:homes_muffin_mailbox', 'p:homes_cat_well', 'p:homes_croissant_stop', t('ground_pine_trees', 3.5)] },
+      { at: [19.8, 9.4], m: [g('hamlet_tiny_cottage', 2.05), 'p:homes_cat_gate', 'p:homes_muffin_mailbox', 'p:homes_cat_well', 'p:homes_croissant_stop', g('hamlet_flower_hedge', 1.1)] },
       { at: [29.4, 9.6], m: [g('hamlet_green_roof_bakery', 1.75), 'p:homes_picket_fence', 'p:homes_cookie_clock', 'p:homes_cupcake_topiary', 'p:homes_clothesline', g('hamlet_street_lamp', 1.25), t('ground_maple_tree', 3.6)] },
       { at: [11.0, 20.4], m: [g('hamlet_cupcake_lighthouse', 1.85), 'p:homes_milk_tower', 'p:homes_gingerbread_windmill', 'p:homes_butter_gazebo', 'p:homes_cheese_lamp', t('ground_bamboo_grove', 3.6)] },
       { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), g('hamlet_hydrangea_pink', 1.3, 0, 'before:2'), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },

@@ -90,6 +90,9 @@ export function bareByPlot(S = lateState(), cell = 0.25, force = {}) {
 }
 
 /** 화면마다 같은 에셋 수(최대) — 물체 바닥 가운데가 화면 안이면 센다 */
+/** 한 에셋에 나무가 여러 그루 든 것(12-16 검수 '소나무 3그루 초과로 보임'): 화면 개수는 그루 수로 센다 — 소나무 셋 GLB 1개 = 3회 */
+export const TREES_IN = { ground_pine_trees: 3, twin_trees: 2 };
+
 export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1 } = {}) {
   const objs = townObjects(S), box = ownedBox(S.land.owned), h = 720;
   let views = 0; const worst = {};
@@ -100,7 +103,7 @@ export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 
       const c = clampPan(cx, cz, w, h, zoom, box); if (Math.abs(c.cx - cx) > 1e-9 || Math.abs(c.cz - cz) > 1e-9) continue;
       const cam = { cx, cz, zoom }; views++;
       const n = {};
-      for (const o of objs) { const p = project(o.x, 0, o.z, cam, w, h); if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) n[o.asset] = (n[o.asset] || 0) + 1; }
+      for (const o of objs) { const p = project(o.x, 0, o.z, cam, w, h); if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) n[o.asset] = (n[o.asset] || 0) + (TREES_IN[o.asset] || 1); }
       for (const [a, k] of Object.entries(n)) if (!worst[a] || k > worst[a].n) worst[a] = { n: k, view: `${w}×${h} 줌 ${zoom} (${cx}, ${cz})` };
     }
   }

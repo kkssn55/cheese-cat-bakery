@@ -98,9 +98,10 @@ test('⑤ 크기 위계: 건물 > 나무 > 소품(꽃은 바닥 그림)', () => 
   assert.deepEqual(bad, []);
 });
 
-test('⑥ 같은 에셋 최대 3회(마을 전체)', () => {
+test('⑥ 같은 에셋 최대 3회(마을 전체 · 여러 그루 든 나무는 그루 수로 — 소나무 셋 GLB 1개 = 3)', async () => {
+  const { TREES_IN } = await import('./town_audit.mjs');
   const n = {};
-  for (const i of L) if (i.kind !== 'prop') n[i.id] = (n[i.id] || 0) + 1;
+  for (const i of L) if (i.kind !== 'prop') n[i.id] = (n[i.id] || 0) + (TREES_IN[i.id] || 1);
   const over = Object.entries(n).filter(([, k]) => k > 3).map(([id, k]) => `${id}×${k}`);
   assert.deepEqual(over, []);
 });
@@ -116,7 +117,7 @@ test('⑦ 맨땅 땅 조각마다 15% 이하', () => {
 });
 
 // ───────── 독립 실측(tools/town_audit.mjs): 설계 반지름 · coverage() 없이 실제로 그리는 자료(길 폭 · 그림 모양 · GLB/소품/건물 바닥)로 ─────────
-test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 1 단위 간격)', async () => {
+test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 1 단위 간격 · 소나무 셋 = 3 · 쌍둥이 나무 = 2)', async () => {
   const { perScreenMax, openedState } = await import('./town_audit.mjs');
   assert.equal(perScreenMax(openedState(), { step: 2 }).max <= 3, true, '땅 전부 · 단계 0 에서도 3회 이하');
   const r = perScreenMax();

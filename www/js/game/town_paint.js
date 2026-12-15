@@ -145,17 +145,18 @@ export function paintPlateau(map, seed = 1215) {
     const isGrass = (px, py) => { const i = (Math.round(py) * W + Math.round(px)) * 4, R = img[i], Gc = img[i + 1], B = img[i + 2]; return Gc > R + 18 && Gc > B + 30; };
     const pal = [[FLOWERS[0], FLOWERS[2]], [FLOWERS[1], FLOWERS[3]], [FLOWERS[4], FLOWERS[0]], [FLOWERS[2], FLOWERS[1]]];
     const nz = (x, z) => Math.sin(x * 0.21 + 1.3) + Math.sin(z * 0.27 + 0.4) + Math.sin((x + z) * 0.13 + 2.1);
-    for (const [id, [x0, z0, x1, z1]] of Object.entries(PLOTS)) {
-      if (!owned.has(id) && !(id === 'bakery' && owned.has('front'))) continue;
+    // 땅 조각 직사각형 안만 채우면 조각 사이 틈(구역 경계 띠)이 맨 잔디 띠로 남는다(12-16 검수) → 섬 전체를 훑고 잠긴 땅만 뺀다
+    {
+      const [x0, z0, x1, z1] = [P.x0, P.z0, P.x1, P.z1];
       for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.42) for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.42) {
         const jx = x + (r() - 0.5) * 0.4, jz = z + (r() - 0.5) * 0.4;
-        if (!isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
+        if (inLocked(jx, jz) || !isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
         const k = nz(jx, jz), [c1, c2] = pal[Math.floor(((k + 3) / 6) * 3.999)];
         // 잎 덤불(아래) + 꽃 3 ~ 5 송이
-        g.fillStyle = k > 0.8 ? '#9fd486' : '#aedd92'; g.beginPath(); g.ellipse(X(jx), Z(jz), 11 + r() * 4, 8 + r() * 3, 0, 0, 7); g.fill();
+        g.fillStyle = k > 0.8 ? '#bdf292' : '#cbf8a4'; g.beginPath(); g.ellipse(X(jx), Z(jz), 11 + r() * 4, 8 + r() * 3, 0, 0, 7); g.fill();
         for (let f = 0, n = 5 + Math.floor(r() * 3); f < n; f++) {
           const fx = X(jx) + (r() - 0.5) * 18, fy = Z(jz) + (r() - 0.5) * 13;
-          g.fillStyle = '#7fb862'; g.beginPath(); g.arc(fx + 1, fy + 2, 2.6, 0, 7); g.fill();
+          g.fillStyle = '#a8e083'; g.beginPath(); g.arc(fx + 1, fy + 2, 2.6, 0, 7); g.fill();
           g.fillStyle = r() < 0.72 ? c1[0] : c2[0]; g.beginPath(); g.arc(fx, fy, 2.3 + r() * 1.6, 0, 7); g.fill();
           if (r() < 0.4) { g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(fx, fy, 0.9, 0, 7); g.fill(); }
         }
