@@ -957,6 +957,9 @@ export function townMatteScene(scene, v) {
  * town.json grade[id] 가 있으면 읽은 뒤 색 텍스처를 보정한다(townGradeScene, 파일은 그대로). matte[id] 가 있으면 재질을 무광으로 둔다(townMatteScene, 파일은 그대로).
  * 받은 GLB 마다 화면 예산용 단순한 판(LOD, town_lod.js)을 한 번 만든다 — 못 만들면 단계 0 만(그래도 뷰 컬링 · 먼 것 숨기기로 예산을 지킨다).
  */
+/** 마을 GLB 동시 받기 수 · 파일 하나 제한 시간(ms) */
+export const TOWN_LOAD_PAR = 6, TOWN_LOAD_MS = 25000;
+
 export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0 } = {}) {
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [], skipped: [], lods: {}, graded: {}, matte: {}, shrunk: {} };
   let list, m;
@@ -989,10 +992,20 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
     console.warn(`${TOWN_WARN} GLB 로더를 못 읽음 → 소품은 모두 코드 도형`, e);
     return out;
   }
-  await Promise.all(list.map(async (id) => {
+  // 한꺼번에 100개 가까이 받으면 휴대폰 메모리 · 디코더가 막혀 Promise 하나가 끝나지 않을 수 있다(마을이 '나가는 중…'에 멈춤)
+  // → 동시에 TOWN_LOAD_PAR 개씩, 파일마다 TOWN_LOAD_MS 안에 못 받으면 그 소품만 코드 도형
+  const queue = list.slice();
+  await Promise.all(Array.from({ length: Math.min(TOWN_LOAD_PAR, queue.length) }, async () => {
+    for (let id; (id = queue.shift()) !== undefined;) await loadOne(id);
+  }));
+  async function loadOne(id) {
     if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id] && !TOWN_HAMLET_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
-      const gltf = await loader.loadAsync(base + townPropFile(id));
+      let timer;
+      const gltf = await Promise.race([
+        loader.loadAsync(base + townPropFile(id)),
+        new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${TOWN_LOAD_MS / 1000}초 안에 못 받음`)), TOWN_LOAD_MS); }),
+      ]).finally(() => clearTimeout(timer));
       let meshes = 0;
       gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
       if (!meshes) throw new Error('메시가 없음');
@@ -1014,7 +1027,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
     } catch (e) {
       out.failed.push([id, String(e?.message || e).slice(0, 80)]);
     }
-  }));
+  }
   if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
   return out;
 }
