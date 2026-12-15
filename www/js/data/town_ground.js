@@ -353,10 +353,9 @@ export const GROUND_HAMLET = [
   ['hamlet_cat_chibi_white', -54.2, 6.3, 0, 1, 1], ['hamlet_cat_white_kitten', -55.7, 7.55, 0, 1, 1], ['hamlet_sunflower_tuft', -58.2, 8.8, 0, 1, 1],
   ['hamlet_cat_ginger_tabby', -53.95, 9.55, 0, 1, 1], ['hamlet_cat_water_bowl', -56.2, 11.8, 0, 1, 1], ['hamlet_crescent_bed', -58.45, 12.3, 0, 1, 2],
   ['hamlet_sunflower_patch', -53.95, 13.55, 0, 1, 1], ['hamlet_curved_path', -56.2, 14.8, 0, 1, 1],
-  // 넷째 띠 동쪽(12-15 4차 — x 60.2 ~ 65.5, 같은 배치 규칙): 놀이터 · 장터 · 여행자, 같은 모양 중복(114 화분 가로등 · 079 고양이 지붕 우물)은 한 자리 더
+  // 넷째 띠 동쪽(12-15 4차 — x 60.2 ~ 65.5, 같은 배치 규칙): 놀이터 · 장터(사람 캐릭터 여행자 3은 테마 밖이라 12-15 정정으로 뺌), 같은 모양 중복(114 화분 가로등 · 079 고양이 지붕 우물)은 한 자리 더
   ['hamlet_cookie_clock_tower', 61.25, -18.7, 0, 1, 1], ['hamlet_macaron_ferris_wheel', 63.25, -16.7, 0, 1, 1], ['hamlet_pretzel_arch', 64.25, -13.95, 0, 1, 1],
   ['hamlet_pot_lamp', 61.0, -12.45, 0, 1, 1], ['hamlet_egg_carton_greenhouse', 63.0, -10.45, 0, 1, 1], ['hamlet_pie_sign', 64.75, -8.2, 0, 1, 1],
-  ['hamlet_traveler_sword', 61.25, -5.45, 0, 1, 1], ['hamlet_traveler_warrior', 62.75, -4.2, 0, 1, 1], ['hamlet_traveler_knight', 64.5, -1.95, 0, 1, 1],
   ['hamlet_cat_roof_well', 61.0, 0.05, 0, 1, 1], ['hamlet_cheese_slide', 63.25, 2.3, 0, 1, 1], ['hamlet_flower_cart', 64.25, 4.8, 0, 1, 1],
   ['hamlet_butter_bridge', 61.25, 6.3, 0, 1, 1], ['hamlet_pudding_trampoline', 63.0, 8.55, 0, 1, 1], ['hamlet_caramel_pudding', 64.5, 12.05, 0, 1, 1],
   ['hamlet_wheat_plot', 61.5, 12.8, 0, 1, 1], ['hamlet_picnic_blanket', 63.25, 14.8, 0, 1, 1],

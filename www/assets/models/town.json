@@ -268,9 +268,6 @@
     "hamlet_wisteria_patch",
     "hamlet_pie_sign",
     "hamlet_flower_hedge",
-    "hamlet_traveler_sword",
-    "hamlet_traveler_warrior",
-    "hamlet_traveler_knight",
     "hamlet_kitten_black",
     "hamlet_kitten_white",
     "hamlet_cat_calico_plump"
@@ -1098,9 +1095,6 @@
     "hamlet_wisteria_patch": "Tripo wisteria_trellis_patch_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 2,430,548 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_wisteria_patch.glb (392,736 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 예전 불합격판(v1) — 그대로 반입. 시각 검수(3/4): 등나무 꽃 덩굴.",
     "hamlet_pie_sign": "Tripo cat-ear_post_office_sign_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 250,984 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_pie_sign.glb (93,724 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 텍스처 없음 → 크림 돌빛 단색. 'ONE PI9E' 글자 그대로(rev 1). 시각 검수(3/4): 파이 가게 간판.",
     "hamlet_flower_hedge": "Tripo flower_hedge_bush_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 2,794,016 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_flower_hedge.glb (473,768 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 1차 불합격판 — 그대로 반입. 시각 검수(3/4): 꽃 울타리 덤불.",
-    "hamlet_traveler_sword": "Tripo anime_girl_sword_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 63,479,360 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_traveler_sword.glb (600,444 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 사람 캐릭터(마을 여행자). 시각 검수(3/4): 검을 든 여행자.",
-    "hamlet_traveler_warrior": "Tripo fantasy_female_warrior_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 65,689,284 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_traveler_warrior.glb (846,684 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 사람 캐릭터(마을 여행자). 시각 검수(3/4): 전사 여행자.",
-    "hamlet_traveler_knight": "Tripo anime_girl_warrior_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 69,435,796 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_traveler_knight.glb (569,996 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 사람 캐릭터(마을 여행자). 시각 검수(3/4): 기사 여행자.",
     "hamlet_kitten_black": "Tripo black_kitten_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 144,421,852 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_kitten_black.glb (182,352 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 149 재생성본의 원본. 시각 검수(3/4): 꼬리 긴 검은 고양이.",
     "hamlet_kitten_white": "Tripo white_kitten_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 144,914,212 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_kitten_white.glb (189,716 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 151 재생성본의 원본. 시각 검수(3/4): 꼬리 긴 흰 고양이.",
     "hamlet_cat_calico_plump": "Tripo calico_cat_v2_3d_model.glb (12-15 4차 — 사용자 \"321개 전부 반영 · 중복 · 테마 불일치로 제외하지 마\", Drive 145,614,844 B): gltf-transform 로 경량화(삼각형 5,000 — 넷째 띠는 화면 예산 때문에 셋째 띠 8,000 보다 낮게 · 텍스처 1024 jpeg · meshopt 없음) · 무광 처리 → town_hamlet_cat_calico_plump.glb (230,556 B). 마을 밖 이웃 동네 넷째 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 143 재생성본의 원본. 시각 검수(3/4): 통통 삼색 고양이."
@@ -1232,9 +1226,6 @@
       "080": "hamlet_wisteria_patch",
       "085": "hamlet_pie_sign",
       "094": "hamlet_flower_hedge",
-      "131": "hamlet_traveler_sword",
-      "136": "hamlet_traveler_warrior",
-      "137": "hamlet_traveler_knight",
       "147": "hamlet_kitten_black",
       "150": "hamlet_kitten_white",
       "152": "hamlet_cat_calico_plump"
@@ -1257,6 +1248,12 @@
       "043": "decor_mixing_bowl",
       "046": "decor_cake_stand",
       "055": "decor_egg_basket"
+    },
+    "excluded_theme": {
+      "_doc": "12-15 사용자 정정 \"테마 불일치는 빼. 맞는 것만 전부 반영하고, 뺀 건 목록으로 보고해\" → 고양이 빵집 테마 밖으로 기록된 것만 뺌(파일 · 자리 삭제)",
+      "131": "anime_girl_sword_3d_model.glb — 사람 캐릭터(검을 든 소녀)",
+      "136": "fantasy_female_warrior_3d_model.glb — 사람 캐릭터(판타지 여전사)",
+      "137": "anime_girl_warrior_3d_model.glb — 사람 캐릭터(소녀 전사)"
     }
   }
 }

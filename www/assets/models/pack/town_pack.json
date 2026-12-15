@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "p301e8f6a",
- "bytes": 33766636,
+ "version": "p78e5ccb1",
+ "bytes": 33192440,
  "files": {
   "town_bakery_building.glb": {
    "sha256": "79a6fab476049daa344ec8e6206aa992f894be30d3af0ccc78817774235a6c38",
@@ -2042,36 +2042,6 @@
     "tris": 2500
    },
    "src": "orig:6746451c315220cd"
-  },
-  "town_hamlet_traveler_knight.glb": {
-   "sha256": "a2d5173ddf3da1b5bf4c2ffd00043fc2036632d10bf17d2280a22805eac343d2",
-   "bytes": 162688,
-   "tris": 5000,
-   "lite": {
-    "bytes": 85456,
-    "tris": 2500
-   },
-   "src": "orig:19fd68859af46986"
-  },
-  "town_hamlet_traveler_sword.glb": {
-   "sha256": "c6624988b3fcbe3a8d960dfccf73629c9bbbeb0b3137f387c04a5c6e38f218b7",
-   "bytes": 171488,
-   "tris": 5000,
-   "lite": {
-    "bytes": 52696,
-    "tris": 2492
-   },
-   "src": "orig:02daaf6d80a86349"
-  },
-  "town_hamlet_traveler_warrior.glb": {
-   "sha256": "d93494b433ce3b0eebae6fcf37bfa0fc14408ffdcf10ab6af928e765040f7269",
-   "bytes": 240020,
-   "tris": 4986,
-   "lite": {
-    "bytes": 69344,
-    "tris": 2472
-   },
-   "src": "orig:5b6e76b5f39cb1de"
   },
   "town_hamlet_tulip_bed.glb": {
    "sha256": "d08d1a36fa52549eaedaf173c422d11a92b393a033f0bed6a89774bbb797362a",

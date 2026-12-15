@@ -482,7 +482,7 @@ try {
   const town = () => p.evaluate(() => __game.Town.townState());
   const townMs = Date.now() - townT0;
   let tw = await town();
-  if (tw.mode === 'webgl') assert.ok(tw.glbs < 273 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 273개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
+  if (tw.mode === 'webgl') assert.ok(tw.glbs < 270 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 270개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();

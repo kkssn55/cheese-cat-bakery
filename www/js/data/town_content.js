@@ -514,9 +514,6 @@ export const TOWN_HAMLET_GLB = {
   hamlet_wisteria_patch:         { name: '등나무 꽃 덩굴', foot: [2.01, 1.83], h: 1.6, minLevel: 1 }, // Drive 080 HD → 5000 삼각형 1.25 : 1 : 1.15
   hamlet_pie_sign:               { name: '파이 가게 간판', foot: [0.9, 0.31], h: 1.4, minLevel: 1 }, // Drive 085 HD → 5000 삼각형 0.64 : 1 : 0.22
   hamlet_flower_hedge:           { name: '꽃 울타리 덤불', foot: [1.51, 1.47], h: 1.1, minLevel: 1 }, // Drive 094 HD → 5000 삼각형 1.37 : 1 : 1.33
-  hamlet_traveler_sword:         { name: '검을 든 여행자', foot: [0.95, 0.79], h: 1.4, minLevel: 1 }, // Drive 131 HD → 5000 삼각형 0.68 : 1 : 0.57
-  hamlet_traveler_warrior:       { name: '전사 여행자', foot: [0.74, 0.7], h: 1.4, minLevel: 1 }, // Drive 136 HD → 5000 삼각형 0.53 : 1 : 0.50
-  hamlet_traveler_knight:        { name: '기사 여행자', foot: [1.14, 0.74], h: 1.4, minLevel: 1 }, // Drive 137 HD → 5000 삼각형 0.82 : 1 : 0.53
   hamlet_kitten_black:           { name: '꼬리 긴 검은 고양이', foot: [0.42, 0.39], h: 0.6, minLevel: 1 }, // Drive 147 HD → 5000 삼각형 0.70 : 1 : 0.65
   hamlet_kitten_white:           { name: '꼬리 긴 흰 고양이', foot: [0.45, 0.35], h: 0.6, minLevel: 1 }, // Drive 150 HD → 5000 삼각형 0.75 : 1 : 0.58
   hamlet_cat_calico_plump:       { name: '통통 삼색 고양이', foot: [0.59, 0.48], h: 0.9, minLevel: 1 }, // Drive 152 HD → 5000 삼각형 0.65 : 1 : 0.53
