@@ -16,6 +16,9 @@ import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { dayState } from '../game/daynight.js';
 import { sfx } from '../core/sfx.js';
+import { coinsPerTick } from '../core/idle.js';
+import { grant, dayKey } from '../game/meta.js';
+import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
   TOWN, PITCH, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
@@ -39,6 +42,7 @@ export const townState = () => cur && {
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
   openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
+  gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
 };
 
 export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
@@ -63,7 +67,8 @@ export async function openTown(from = 'door', { flat = false } = {}) {
     canvas, labels,
     h('div', { class: 'town-top' },
       h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
-      h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요'))),
+      h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요')),
+      h('div', { class: 'walk-chip', id: 'walk-chip' }, '')),
     card, h('div', { class: 'town-loading' },
       h('div', { class: 'town-loading-box' },
         h('b', {}, '마을로 나가는 중…'),
@@ -207,6 +212,7 @@ function bindInput(t) {
 }
 
 function tapAt(t, x, y, target) {
+  if (!target?.closest?.('[data-zone]') && tapGift(t, x, y)) return;
   const id = target?.closest?.('[data-zone]')?.dataset.zone;
   const g = unproject(x, y, t.cam, VIEW.w, VIEW.h);
   const z = id ? zoneById(id) : zoneAt(g.x, g.z);
@@ -444,6 +450,83 @@ async function initGL(t) {
   t.pack?.release(); // 캐시에서 만든 blob 주소는 다 읽었으면 놓는다 // 지금 보이는 GLB 만 · 텍스처 512(휴대폰 메모리) // 구역 소품 · 바닥 교체 · 모양 교체 · 지면(GLB 는 town.json ready 만)
   buildTown(t);
   buildWalkerMeshes(t);
+  buildGifts(t);
+}
+
+// ───────── 마을 산책 선물(data/town_walk.js) ─────────
+/** 오늘 상태: 날이 바뀌었으면 비운다 */
+function walkToday() {
+  const day = dayKey();
+  if (S.walk?.day !== day) S.walk = { day, got: [] };
+  return S.walk;
+}
+let giftTex = null;
+function giftTexture() { // 파스텔 스티커 결(갈색 크레용 테두리 · 분홍 상자 · 크림 리본)에 맞춘 선물 상자
+  if (giftTex) return giftTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), line = '#8a5a44';
+  const rr = (x, y, w, hh, r) => { g.beginPath(); g.roundRect(x, y, w, hh, r); };
+  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = line;
+  rr(22, 58, 84, 58, 10); g.fillStyle = '#ffc4d4'; g.fill(); g.stroke();          // 상자
+  rr(14, 42, 100, 22, 8); g.fillStyle = '#ffb0c4'; g.fill(); g.stroke();          // 뚜껑
+  g.fillStyle = '#fff6e4'; g.fillRect(56, 44, 16, 70); g.strokeRect(56, 44, 16, 70); // 세로 리본
+  g.beginPath(); g.ellipse(48, 32, 16, 11, -0.5, 0, Math.PI * 2); g.fill(); g.stroke(); // 나비 리본
+  g.beginPath(); g.ellipse(80, 32, 16, 11, 0.5, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(64, 38, 8, 0, Math.PI * 2); g.fillStyle = '#ffe39a'; g.fill(); g.stroke();
+  g.fillStyle = '#ffffff'; for (const [x, y, r] of [[34, 72, 4], [92, 96, 3], [40, 100, 3]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); } // 무늬
+  giftTex = new THREE.CanvasTexture(c); giftTex.colorSpace = THREE.SRGBColorSpace;
+  return giftTex;
+}
+let sparkTex = null;
+function sparkTexture() { // 네 갈래 반짝이(선물 위)
+  if (sparkTex) return sparkTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(0.25, 'rgba(255,240,160,.9)'); gr.addColorStop(1, 'rgba(255,230,140,0)');
+  g.fillStyle = gr; g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 7 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+  g.closePath(); g.fill();
+  sparkTex = new THREE.CanvasTexture(c); sparkTex.colorSpace = THREE.SRGBColorSpace;
+  return sparkTex;
+}
+function buildGifts(t) {
+  const w = walkToday();
+  t.gifts = [];
+  const mat = new THREE.SpriteMaterial({ map: giftTexture(), alphaTest: 0.3 });
+  const sparkMat = new THREE.SpriteMaterial({ map: sparkTexture(), transparent: true, depthWrite: false, depthTest: false, opacity: 0.85 });
+  for (const sp of walkSpots(w.day)) {
+    if (w.got.includes(sp.id)) continue;
+    const box = new THREE.Sprite(mat); box.center.set(0.5, 0); box.scale.set(1.6, 1.6, 1);
+    const glow = new THREE.Sprite(sparkMat); glow.scale.set(1.1, 1.1, 1); glow.renderOrder = 5;
+    const g = new THREE.Group(); g.add(box, glow); g.position.set(sp.x, 0, sp.z); g.name = 'walkGift:' + sp.id;
+    t.scene.add(g);
+    t.gifts.push({ ...sp, g, box, glow });
+  }
+  t.giftMats = [mat, sparkMat];
+  walkChip(t);
+}
+function walkChip(t) {
+  const el = t.root?.querySelector('#walk-chip'); if (!el) return;
+  const got = walkToday().got.length;
+  el.textContent = got >= TOWN_WALK.perDay ? '🎁 오늘 산책 선물 다 찾았어요' : `🎁 산책 선물 ${got}/${TOWN_WALK.perDay} — 마을 곳곳을 둘러보세요`;
+  el.classList.toggle('done', got >= TOWN_WALK.perDay);
+}
+/** 누른 자리 가까이에 선물이 있으면 연다 → true */
+function tapGift(t, x, y) {
+  let best = null, bd = TOWN_WALK.tapPx;
+  for (const gf of t.gifts || []) {
+    const p = project(gf.x, 0.8, gf.z, t.cam, VIEW.w, VIEW.h), d = Math.hypot(p.x - x, p.y - y);
+    if (d < bd) { bd = d; best = gf; }
+  }
+  if (!best) return false;
+  const w = walkToday(), r = walkReward(coinsPerTick(S, { live: false }), w.got.length);
+  w.got.push(best.id);
+  grant(r, 'town_walk');
+  t.scene.remove(best.g); t.gifts = t.gifts.filter((g) => g !== best);
+  sfx.coin?.() ?? sfx.tap();
+  toast(`산책 선물! 코인 +${r.gold.toLocaleString()}${r.gems ? ` · 젤리 +${r.gems}` : ''}`);
+  walkChip(t);
+  return true;
 }
 
 /** 기기 부하 재기: 텍스처 · 도형 수, 텍스처 GPU 메모리 어림(밉맵 포함 ×4/3), 삼각형 */
@@ -787,6 +870,11 @@ function drawGL(t) {
       wk.breadMesh.visible = !!wk.bread;
     }
   }
+  for (const [i, gf] of (t.gifts || []).entries()) { // 산책 선물: 통통 튀고 반짝임
+    gf.box.position.y = Math.abs(Math.sin(t.time * 2.4 + i)) * 0.3;
+    gf.glow.position.set(0.55, 1.55 + gf.box.position.y, 0); gf.glow.material.opacity = 0.45 + 0.4 * Math.abs(Math.sin(t.time * 3 + i * 2));
+    gf.glow.scale.setScalar(0.9 + 0.35 * Math.sin(t.time * 3 + i * 2));
+  }
   t.layer?.update(cam, w, hgt); // 화면 삼각형 예산: 화면 밖 GLB 는 끄고 먼 것부터 단순한 판으로(game/town_lod.js)
   renderer.render(scene, camera);
 }
@@ -795,6 +883,7 @@ function disposeGL(t) {
   if (!t.renderer) return;
   t.kit.dispose();
   t.layer?.dispose(); t.layer = null;
+  t.giftMats?.forEach((m) => m.dispose()); t.gifts = [];
   t.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
   t.renderer.dispose();
   t.renderer.forceContextLoss?.();
