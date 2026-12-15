@@ -8,7 +8,8 @@ import { CUSTOMERS } from '../www/js/data/customers.js';
 import { GUEST_SHEETS } from '../www/js/data/guest_sheets.js';
 import { DECOR } from '../www/js/data/decor.js';
 import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
-import { GROUND_HAMLET, hamletBox } from '../www/js/data/town_ground.js';
+import { GROUND_HAMLET, hamletBox, HAMLET_LANES_Z } from '../www/js/data/town_ground.js';
+import { TOWN_BILLBOARD_FILL } from '../www/js/data/town_billboard_fill.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'www/assets/img/stickers');
@@ -87,6 +88,27 @@ test('마을 빌보드: 38장 · 이웃 동네 띠 남쪽 끝(z 16.5 ~ 22) · �
   const rows = {};
   for (const [n, x, z, h, lift = 0] of TOWN_BILLBOARDS) if (!lift) (rows[z + ':' + Math.sign(x)] ??= []).push([x - (h * man[n].w) / man[n].h / 2, x + (h * man[n].w) / man[n].h / 2, n]);
   for (const r of Object.values(rows)) { r.sort((a, b) => a[0] - b[0]); for (let i = 1; i < r.length; i++) assert.ok(r[i][0] >= r[i - 1][1], `${r[i - 1][2]} ↔ ${r[i][2]}`); }
+});
+
+test('마을 빈 밭 채움 빌보드: 테마 맞는 나무 · 꽃 · 거리 소품만 · 이웃 동네 띠 안 · 흙길 비킴 · 55° 화면에서 모형 · 남쪽 줄 · 서로를 안 가림', () => {
+  const SH = 1 / Math.tan((55 * Math.PI) / 180), KINDS = new Set(['cherry_blossom_tree', 'twin_trees', 'apple_tree', 'bamboo', 'sunflower_bed', 'picket_fence', 'park_bench', 'cat_street_lamp', 'red_mailbox', 'wood_sign']);
+  assert.ok(TOWN_BILLBOARD_FILL.length >= 150, `채움 ${TOWN_BILLBOARD_FILL.length}장`);
+  const east = TOWN_BILLBOARD_FILL.filter(([, x]) => x > 0).length; assert.ok(east >= 60 && TOWN_BILLBOARD_FILL.length - east >= 60, '동 · 서 고르게');
+  const trees = TOWN_BILLBOARD_FILL.filter(([n]) => /tree|bamboo|sunflower/.test(n)).length; assert.ok(trees / TOWN_BILLBOARD_FILL.length >= 0.6, `나무 · 꽃이 대부분 (${trees})`);
+  const sb = (x, z, w, d, h) => [x - w / 2, z - d / 2 - h * SH, x + w / 2, z + d / 2];
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const others = [...GROUND_HAMLET.map((r) => { const b = hamletBox(r); return sb((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1], b[5]); }),
+    ...TOWN_BILLBOARDS.filter((r) => !r[4]).map(([n, x, z, h]) => sb(x, z, (h * man[n].w) / man[n].h, 0.4, h))];
+  const mine = [];
+  for (const [n, x, z, h] of TOWN_BILLBOARD_FILL) {
+    assert.ok(KINDS.has(n) && man[n]?.group === 'town', `${n}: 테마 맞는 마을 스티커`);
+    const w = (h * man[n].w) / man[n].h, b = sb(x, z, w, 0.4, h);
+    assert.ok(Math.abs(x) - w / 2 >= 37.5 && Math.abs(x) + w / 2 <= 67.5 && z >= -21 && z <= 16, `${n} (${x}, ${z}) 띠 안`);
+    assert.ok(!HAMLET_LANES_Z.some((lz) => Math.abs(z - lz) < 0.7), `${n} (${x}, ${z}): 흙길 위`);
+    assert.ok(!others.some((o) => hit(b, o)), `${n} (${x}, ${z}): 이웃 동네 모형 · 남쪽 빌보드와 겹치거나 가림`);
+    assert.ok(!mine.some((o) => hit(b, o)), `${n} (${x}, ${z}): 채움 빌보드끼리 가림`);
+    mine.push(b);
+  }
 });
 
 test('교감: 방 테마 4(호감도 1 ~ 4) · 포즈 12(쓰다듬기 횟수 순)', () => {
