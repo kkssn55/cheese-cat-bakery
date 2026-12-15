@@ -87,6 +87,36 @@ try {
   assert.deepEqual(await stallOf(), { glb: true, tag: true }, '이벤트 기간 → 가판 · 이름표');
   await p.waitForTimeout(600);
   await shot('rival_town_stall');
+  // ②-3 엔딩 뒤(이웃 마롱): 이벤트가 끝나도 가판이 남고('· 이웃'), 마롱이 마을을 걷는다 · 누르면 마롱의 말 · 라이벌 버튼은 숨김
+  const town = () => p.evaluate(async () => (await import('./js/ui/town.js')).townState());
+  const settle = () => p.waitForFunction(async () => { const s = (await import('./js/ui/town.js')).townState(); return s && !s.loading && !document.querySelector('#town.loading'); }, null, { timeout: 20000 });
+  assert.equal((await town()).neighbor, null, '엔딩 전에는 마롱이 걷지 않는다');
+  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_EVENT.start = null; window.__game.S.events.neighbors = ['marong']; });
+  await p.waitForFunction(async () => !!(await import('./js/ui/town.js')).townState()?.neighbor, null, { timeout: 20000 }); // 가판 조건이 바뀌면 마을을 다시 세운다
+  await settle();
+  assert.deepEqual(await stallOf(), { glb: true, tag: true }, '이벤트가 끝나도 이웃 가판 · 이름표');
+  assert.equal(await p.$eval('#town-rival-tag', (e) => e.textContent), '🍬 마카롱 살롱 · 이웃');
+  assert.equal(await p.$eval('#town-rival', (e) => e.hidden), true, '이벤트가 끝나면 라이벌 버튼 숨김');
+  // 마롱을 따라가며 찍는다(걷는 중이면 멈출 때까지 잠깐)
+  const look = async (dx = 0, dz = 0, zoom = 1.6) => { const n = (await town()).neighbor; await p.evaluate(async ([x, z, k]) => (await import('./js/ui/town.js')).townLook(x, z, k), [n.x + dx, n.z + dz, zoom]); return n; };
+  await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x, z, 1.6), [sx, sz]);
+  await p.waitForFunction(() => { const t = document.querySelector('#town-marong-tag'); return t && !t.hidden; }, null, { timeout: 15000 });
+  await look(); await p.waitForTimeout(250); await look();
+  await p.waitForFunction(() => { const t = document.querySelector('#town-marong-tag'); return t && !t.hidden; }, null, { timeout: 8000 });
+  await shot('rival_neighbor_1_marong');
+  await tap('#town-marong-tag');
+  await p.waitForFunction(() => [...document.querySelectorAll('.toast, #toast, [class*=toast]')].some((e) => /^마롱:/.test(e.textContent.trim())), null, { timeout: 4000 });
+  await shot('rival_neighbor_2_says');
+  await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x + 4, z + 2, 0.9), [sx, sz]);
+  await p.waitForTimeout(700);
+  await shot('rival_neighbor_3_wide');
+  step('엔딩 뒤 이웃 마롱: 이벤트가 끝나도 가판 + \'이웃\' 이름표 · 마롱이 걷고 이름표 · 누르면 마롱의 말 · 라이벌 버튼 숨김', 5);
+  // 이벤트 진행 중으로 되돌린다(③ 이 이어서 쓴다)
+  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_EVENT.start = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); delete window.__game.S.events.neighbors; });
+  await p.waitForFunction(async () => (await import('./js/ui/town.js')).townState()?.neighbor === null, null, { timeout: 20000 });
+  await settle();
+  await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x, z, 1.6), [sx, sz]);
+  await p.waitForFunction(() => { const t = document.querySelector('#town-rival-tag'); return t && !t.hidden && t.style.visibility !== 'hidden'; }, null, { timeout: 8000 });
   await tap('#town-rival-tag');
   await p.waitForSelector('#rival-card'); // 카드는 열어 둔다(③ 도장 상점이 이어서 쓴다)
   step('D0 가판: 시작일 없으면 없음 · 이벤트 기간 확장 예정지에 가판 + 이름표 → 누르면 이벤트 카드', 3);

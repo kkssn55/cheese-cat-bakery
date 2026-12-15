@@ -205,3 +205,19 @@ test('② 독립 실측: 구역 단계마다(0 ~ 마지막) 군집은 보이는 
   }
   console.log(`  단계마다 맨땅 최대 ${worstBare.toFixed(1)}% (0.5 칸)`);
 });
+
+test('라이벌 엔딩 뒤(이웃 마롱): 가판이 늘 서도 합격 기준 그대로 — 맨땅 · 길가 · 빈 잔디 ≤15% · 단독 소품 0 · 군집 2개 이상 · 같은 에셋 화면당 ≤3', async () => {
+  const A = await import('./town_audit.mjs');
+  for (const [name, S] of A.neighborStates()) {
+    assert.ok(A.townObjects(S).some((o) => o.asset === 'hamlet_bread_stall' && Math.abs(o.x + 0.91) < 0.01), `${name}: 가판이 선다`);
+    for (const [z, v] of Object.entries(A.bareByPlot(S))) assert.ok(v.pct <= 15, `${name} ${z} 맨땅 ${v.pct.toFixed(1)}%`);
+    assert.ok(A.bareRoadside(S).pct <= 15, `${name} 길가 띠`);
+    for (const [z, v] of Object.entries(A.openLawn(S))) assert.ok(v.pct <= 15, `${name} ${z} 빈 잔디 ${v.pct.toFixed(1)}%`);
+    assert.deepEqual(A.loneProps(S).map((q) => q.asset), [], `${name} 단독 소품`);
+    const v = A.visibleClusters(S, L);
+    for (const [k, c] of Object.entries(v.clusters)) assert.ok(c.shown.length >= 2 && c.gap <= 1.0, `${name} ${k}`);
+    const r = A.perScreenMax(S, { step: 2 });
+    assert.ok(r.max <= 3, `${name}: 같은 에셋 화면당 ${r.max}회`);
+    console.log(`  ${name}: 화면당 같은 에셋 최대 ${r.max}회 · 맨땅 최대 ${Math.max(...Object.values(A.bareByPlot(S)).map((x) => x.pct)).toFixed(1)}%`);
+  }
+});

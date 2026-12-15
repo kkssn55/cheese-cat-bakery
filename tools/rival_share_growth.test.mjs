@@ -9,7 +9,7 @@ import {
   RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_SHOP, RIVAL_BUNDLE, STAMPS, CHALLENGES_PER_DAY,
 } from '../www/js/data/rival_event.js';
 import {
-  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook,
+  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook, rivalNeighbor,
 } from '../www/js/core/rival_event.js';
 import {
   buildCardModel, MODEL_KEYS, cleanCatName, shareText, shareUrl, intentUrl, drawCard, catImagePath, breadImagePath, CARD_KINDS, CARD_SIZES, SHARE_LINK_BASE, renderCard,
@@ -100,6 +100,25 @@ test('라이벌 이벤트: 시계를 뒤로 돌려도 되돌아가지 않는다 
   const T = fresh(); updateRival(T, dayT(0), EV);
   assert.equal(rivalShopBuy(T, RIVAL_SHOP[0].id, EV), '도장이 모자라요');
   assert.deepEqual(record(rivalState(T, EV)), { win: 0, draw: 0, lose: 0 });
+});
+
+test('라이벌 엔딩 → 이웃 마롱: 엔딩 전에는 아님 · 엔딩 뒤 이웃(한 번만 기록) · 다음 개최로 이벤트 상태가 새로 시작돼도 이웃은 남는다 · 4승 못 하면 아님', () => {
+  const S = fresh();
+  assert.equal(rivalNeighbor(S), false, '새 게임');
+  for (let d = 0; d < 7; d++) { updateRival(S, dayT(d), EV); play(S, d, 2); updateRival(S, dayT(d, 23), EV); }
+  assert.equal(rivalNeighbor(S), false, '마지막 날 판정 전');
+  updateRival(S, dayT(7), EV); updateRival(S, dayT(8), EV);
+  assert.equal(rivalNeighbor(S), true, '엔딩 뒤 이웃');
+  assert.deepEqual(S.events.neighbors, ['marong'], '한 번만 기록');
+  const EV2 = { ...EV, id: EV.id + '_2', start: '2027-06-21' };
+  rivalState(S, EV2);
+  assert.equal(S.events.rival.ending, false, '다음 개최는 새로 시작');
+  assert.equal(rivalNeighbor(S), true, '이웃은 그대로');
+  const T = fresh();
+  for (let d = 0; d < 7; d++) { updateRival(T, dayT(d), EV); play(T, d, d < 3 ? 2 : 1); updateRival(T, dayT(d, 23), EV); }
+  updateRival(T, dayT(7), EV);
+  assert.equal(rivalNeighbor(T), false, '3승 4무 → 우정 엔딩 짧은 판, 이웃 아님');
+  assert.equal(rivalNeighbor(undefined), false);
 });
 
 test('라이벌 BM: 유료 세트는 외형만 · 도장 · 재화 · 진행 0 · 스토어 등록 전에는 살 수 없다 · 보상에 능력치가 없다', () => {

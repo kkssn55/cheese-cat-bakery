@@ -37,6 +37,8 @@ import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
 import { openSocial } from './social_ui.js';
 import { rivalLive } from './rival_ui.js';
+import { rivalNeighbor } from '../core/rival_event.js';
+import { RIVAL_EVENT } from '../data/rival_event.js';
 
 const EXITS = ['west', 'east', 'southEnd', 'station', 'homes'];
 const FRICTION = 6;          // 관성 감속 (1/초)
@@ -53,6 +55,7 @@ export const townState = () => cur && {
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
   openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
+  neighbor: ((w) => (w ? { x: +w.x.toFixed(2), z: +w.z.toFixed(2), vis: w.vis } : null))(cur.walkers.find((w) => w.kind === 'neighbor')), // 이웃 마롱(엔딩 뒤)
   decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
 
@@ -172,9 +175,12 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   // 상점가 가게 셋(꽃집 → 잡화점 → 카페): 열렸으면 가게 이름, 아니면 해금 예고
   t.shopTags = TOWN_SHOPS.map((sh) => { const el = h('div', { class: 'town-tag shop', 'data-shop': sh.id }); labels.append(el); return { sh, el }; });
   // 라이벌 이벤트 D0: 확장 예정지 옆 마롱의 마카롱 살롱 가판 이름표(이벤트 기간에만) — 누르면 이벤트 탭
-  t.rivalTag = h('div', { class: 'town-tag shop rival', id: 'town-rival-tag', hidden: true, onTap: () => { sfx.tap(); openEvents('event'); } }, '🍬 마롱의 마카롱 살롱');
+  //  엔딩(4승) 뒤에는 마롱이 마을 이웃: 가판은 늘 서고(이름표 '· 이웃'), 마롱이 가판 ↔ 사거리 ↔ 문 앞 마당을 산책한다(이름표 '마롱')
+  t.rivalTag = h('div', { class: 'town-tag shop rival', id: 'town-rival-tag', hidden: true, onTap: () => { sfx.tap(); if (rivalLive()) openEvents('event'); else marongSays(); } }, '');
   labels.append(t.rivalTag);
-  t.rivalOn = rivalLive();
+  t.rivalOn = rivalKey();
+  t.marongTag = h('div', { class: 'town-tag cat marong', id: 'town-marong-tag', hidden: true, onTap: () => { sfx.tap(); marongSays(); } }, '🥐 마롱');
+  labels.append(t.marongTag);
 
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
@@ -388,10 +394,14 @@ function hud(t) {
   q('#town-wallet .j').textContent = (S.gems || 0).toLocaleString();
   const can = M.MISSIONS.some((m) => { const st = missionState(m); return st.done && !st.claimed; }) || !S.daily?.attended || passClaimable();
   q('#town-quest .dot').hidden = !can;
-  const live = rivalLive();
+  const live = rivalLive(), friend = rivalNeighbor(S);
   const rv = q('#town-rival'); if (rv) rv.hidden = !live; // 이벤트 기간(+여운 기간)에만
-  if (t.rivalTag) t.rivalTag.hidden = !live || !RIVAL_STALL_AT || !landOwned(S, 'lot');
-  if (t.rivalOn !== live) { t.rivalOn = live; if (!t.loading) rebuild(t, null); } // 이벤트가 열리고 닫힐 때 가판을 세우고 걷는다
+  if (t.rivalTag) {
+    t.rivalTag.hidden = !(live || friend) || !RIVAL_STALL_AT || !landOwned(S, 'lot');
+    t.rivalTag.textContent = live ? '🍬 마롱의 마카롱 살롱' : '🍬 마카롱 살롱 · 이웃';
+  }
+  const key = rivalKey();
+  if (t.rivalOn !== key) { t.rivalOn = key; if (!t.loading) rebuild(t, null); } // 이벤트가 열리고 닫힐 때 · 이웃이 됐을 때 가판을 세우고 걷는다
   for (const { sh, el } of t.shopTags || []) {
     const open = shopOpen(S, sh.id);
     el.className = 'town-tag shop' + (open ? '' : ' locked soon');
@@ -453,6 +463,14 @@ function clampCam(t, c) {
   c.cx = r.cx; c.cz = r.cz;
 }
 
+/** 가판이 서는 조건이 바뀌었나(이벤트 기간 · 이웃) */
+const rivalKey = () => `${rivalLive()}|${rivalNeighbor(S)}`;
+/** 이웃 마롱이 하는 말(이벤트 결과 화면과 같은 말 중 하나) */
+function marongSays() { const L = RIVAL_EVENT.rival.lines; toast(`마롱: ${L[(Math.random() * L.length) | 0]}`); }
+/** 이웃 마롱: 엔딩 뒤 · 가판이 서는 땅(확장 예정지)을 가졌을 때 */
+const marongHere = () => rivalNeighbor(S) && !!RIVAL_STALL_AT && landOwned(S, 'lot');
+const MARONG_STICKER = 'persian_white';
+
 // ───────── 손님 · 내 고양이 · 수레 ─────────
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -484,6 +502,10 @@ function makeWalkers(t) {
   if (landOwned(S, 'farm')) { // 재료 수레는 농장을 넓힌 뒤부터
     const cart = base({ kind: 'cart', body: '#c98a54', speed: 1.8, lane: 0.9, loop: ['yard', 'farm'] });
     rest(cart, 'farm', 0.5); extra.push(cart);
+  }
+  if (marongHere()) { // 이웃 마롱: 가판 앞 ↔ 사거리 ↔ (광장) ↔ 문 앞 마당
+    const marong = base({ kind: 'neighbor', body: '#fffaf2', accent: '#f4b6c2', speed: 1.25, lane: 0.45, loop: ['lot', 'cross', landOwned(S, 'plaza') ? 'plaza' : 'lot', 'yard'] });
+    rest(marong, 'lot', 2); extra.push(marong);
   }
   for (const w of extra) { settle(w); t.walkers.push(w); }
 }
@@ -612,6 +634,12 @@ function placeLabels(t) {
   // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
   t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
   t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+  const m = t.walkers.find((w) => w.kind === 'neighbor');
+  if (t.marongTag) {
+    const mp = m && project(m.x, 1.9, m.z, t.cam, VIEW.w, VIEW.h);
+    t.marongTag.hidden = !m || !m.vis || !placeBubbles([{ rect: tagRect(t.marongTag, mp, 8), p: 0 }], fixed).length;
+    if (mp) t.marongTag.style.transform = `translate(${mp.x.toFixed(1)}px, ${mp.y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
   if (t.rivalTag && !t.rivalTag.hidden) {
     const q = project(RIVAL_STALL_AT[0], 3.0, RIVAL_STALL_AT[1], t.cam, VIEW.w, VIEW.h);
     t.rivalTag.style.visibility = placeBubbles([{ rect: tagRect(t.rivalTag, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
@@ -914,7 +942,9 @@ function buildWalkerMeshes(t) {
     }
     return mats.get(name);
   };
-  const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
+  const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
+  // 이웃 마롱(흰 페르시안)이 있으면 손님 중 흰 페르시안은 빼서 헷갈리지 않게
+  const guestStickers = t.walkers.some((w) => w.kind === 'neighbor') ? WALKER_STICKERS.filter((s) => s !== MARONG_STICKER) : WALKER_STICKERS;
   t.walkers.forEach((w, i) => {
     const g = new THREE.Group();
     t.scene.add(g);
@@ -929,7 +959,7 @@ function buildWalkerMeshes(t) {
       return;
     }
     const body = new THREE.Group(); g.add(body); w.body3 = body;
-    w.sprite = new THREE.Sprite(spriteMat(w.kind === 'cat' ? MY_CAT_STICKER : WALKER_STICKERS[i % WALKER_STICKERS.length]));
+    w.sprite = new THREE.Sprite(spriteMat(w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length]));
     w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
     w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); // 산 빵 봉투
   });
