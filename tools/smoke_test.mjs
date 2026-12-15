@@ -479,13 +479,13 @@ try {
   const town = () => p.evaluate(() => __game.Town.townState());
   const townMs = Date.now() - townT0;
   let tw = await town();
-  if (tw.mode === 'webgl') assert.ok(tw.glbs < 247 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 247개 중 — 12-15 3차 셋째 띠 63종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
+  if (tw.mode === 'webgl') assert.ok(tw.glbs < 273 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 273개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
   assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
   assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
-  await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600);
+  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); } // 동서 패닝 여유 28(셋째 띠)이라 한 번으론 끝까지 안 간다
   tw = await town();
   const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);

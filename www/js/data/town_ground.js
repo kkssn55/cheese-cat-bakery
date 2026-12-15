@@ -10,7 +10,7 @@
 import { ZONE_RECT, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneOpen } from './town_content.js';
 
 /** 땅을 까는 범위: 마을 브랜치의 땅 상자(마을보다 가로 60 · 세로 50 넓게, 패닝 끝에서도 빈 곳이 안 보이게)와 같다 */
-export const GROUND_EXTENT = { x0: -72, x1: 72, z0: -47, z1: 47 };
+export const GROUND_EXTENT = { x0: -78, x1: 78, z0: -47, z1: 47 };
 /** 마을 범위(마을 브랜치 data/town.js TOWN). map.town 을 안 주면 이 값 — 이 안쪽 잔디는 밝게, 밖은 조금 짙은 들판 */
 export const GROUND_TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
 
@@ -289,13 +289,13 @@ export const ACCENT_SHOW_LV = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 };
 /** 이웃 동네 모형 높이 상한(크기 1 · 땅 위) — 마을 안 키 큰 소품(쿠키 시계탑 2.2 · 우유병 급수탑 2.4)과 비슷하게 */
 export const GROUND_HAMLET_MAX_H = 2.6;
 /** 이웃 동네를 두는 띠: 둘레 나무줄 밑 띠(마을 상자 + 1 + 4 = x 37) 바깥, 동 · 서쪽만(남쪽은 카메라 쪽이라 마을을 가리고, 북쪽은 화면 위 끝) */
-export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 28, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
+export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 34, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
 /**
  * 이웃 동네가 화면에 들어오게 하는 동서 패닝 여유. 마을 브랜치 data/town.js PAN_MARGIN(2.5)은 마을 끝 너머 2.5 까지만 보여 x ±37.5 바깥 동네가
  * 안 보인다 → 마을 화면 연결 때 clampPan 의 x 축만 이 값을 쓴다(docs/merge-checklist-v07.md 6.3 열셋째, z 축은 2.5 그대로).
  * 13 이면 보이는 끝이 x ±45 = 이웃 동네 띠 바깥(HAMLET_BAND.xOut) — 땅(GROUND_EXTENT ±62)은 그 너머까지 깔려 빈 곳이 안 보인다
  */
-export const HAMLET_PAN_MARGIN_X = 28;
+export const HAMLET_PAN_MARGIN_X = 34;
 /** 밭 사이 흙길(game/town_ground.js 마을 밖 들판 — 동서 z -6.5 · 10.5): 이웃 동네 모형은 길에서 0.6 넘게 비킨다 */
 export const HAMLET_LANES_Z = [-6.5, 10.5];
 /**
@@ -353,6 +353,19 @@ export const GROUND_HAMLET = [
   ['hamlet_cat_chibi_white', -54.2, 6.3, 0, 1, 1], ['hamlet_cat_white_kitten', -55.7, 7.55, 0, 1, 1], ['hamlet_sunflower_tuft', -58.2, 8.8, 0, 1, 1],
   ['hamlet_cat_ginger_tabby', -53.95, 9.55, 0, 1, 1], ['hamlet_cat_water_bowl', -56.2, 11.8, 0, 1, 1], ['hamlet_crescent_bed', -58.45, 12.3, 0, 1, 2],
   ['hamlet_sunflower_patch', -53.95, 13.55, 0, 1, 1], ['hamlet_curved_path', -56.2, 14.8, 0, 1, 1],
+  // 넷째 띠 동쪽(12-15 4차 — x 60.2 ~ 65.5, 같은 배치 규칙): 놀이터 · 장터 · 여행자, 같은 모양 중복(114 화분 가로등 · 079 고양이 지붕 우물)은 한 자리 더
+  ['hamlet_cookie_clock_tower', 61.25, -18.7, 0, 1, 1], ['hamlet_macaron_ferris_wheel', 63.25, -16.7, 0, 1, 1], ['hamlet_pretzel_arch', 64.25, -13.95, 0, 1, 1],
+  ['hamlet_pot_lamp', 61.0, -12.45, 0, 1, 1], ['hamlet_egg_carton_greenhouse', 63.0, -10.45, 0, 1, 1], ['hamlet_pie_sign', 64.75, -8.2, 0, 1, 1],
+  ['hamlet_traveler_sword', 61.25, -5.45, 0, 1, 1], ['hamlet_traveler_warrior', 62.75, -4.2, 0, 1, 1], ['hamlet_traveler_knight', 64.5, -1.95, 0, 1, 1],
+  ['hamlet_cat_roof_well', 61.0, 0.05, 0, 1, 1], ['hamlet_cheese_slide', 63.25, 2.3, 0, 1, 1], ['hamlet_flower_cart', 64.25, 4.8, 0, 1, 1],
+  ['hamlet_butter_bridge', 61.25, 6.3, 0, 1, 1], ['hamlet_pudding_trampoline', 63.0, 8.55, 0, 1, 1], ['hamlet_caramel_pudding', 64.5, 12.05, 0, 1, 1],
+  ['hamlet_wheat_plot', 61.5, 12.8, 0, 1, 1], ['hamlet_picnic_blanket', 63.25, 14.8, 0, 1, 1],
+  // 넷째 띠 서쪽(정원 — 등대 · 수국 · 점토 고양이), 같은 모양 중복(156 크림 풍차 · 148 열매 나무)은 한 자리 더
+  ['hamlet_cream_windmill', -61.5, -18.45, 0, 1, 1], ['hamlet_fruit_tree', -64.25, -15.2, 0, 1, 1], ['hamlet_cat_lighthouse', -64.5, -11.7, 0, 1, 1],
+  ['hamlet_wisteria_patch', -61.25, -10.45, 0, 1, 1], ['hamlet_flower_hedge', -63.25, -7.95, 0, 1, 1], ['hamlet_cat_cream_clay', -64.25, -4.7, 0, 1, 1],
+  ['hamlet_cat_peach_clay', -61.0, -1.95, 0, 1, 1], ['hamlet_sunflower_tall', -62.5, 0.8, 0, 1, 1], ['hamlet_cat_calico_plump', -64.5, 3.55, 0, 1, 1],
+  ['hamlet_hydrangea_pink', -61.0, 6.3, 0, 1, 1], ['hamlet_hydrangea_blue', -63.25, 9.3, 0, 1, 1], ['hamlet_kitten_black', -64.5, 12.05, 0, 1, 1],
+  ['hamlet_kitten_white', -61.25, 14.8, 0, 1, 1],
 ];
 
 /** 이웃 동네 모형 하나의 상자 [x0, z0, x1, z1, y0, y1] (groundAccentBox 와 같은 규칙) */
