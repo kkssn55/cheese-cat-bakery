@@ -1,8 +1,9 @@
 // 마을 섬 윗면 그림(12-15 아이소메트릭 재설계): 섬 위 땅 전체를 캔버스 한 장에 그린다 → 판 하나(삼각형 2)에 붙인다.
 // 직사각형 색 판 없이: 잔디 바탕(큰 얼룩 그라데이션 + 풀결) 위에 큰길(둥근 돌) · 교차 광장(원) · 구역 바닥(물결 테두리 둥근 모양 + 꽃 가장자리)
-// · 곡선 길 · 연못 · 밀밭 · 꽃밭(불규칙 덩어리) · 그림자(해 반대 한 방향)를 그린다. 잠긴 땅은 짙은 들풀(위에 구름이 덮인다).
+// · 곡선 길 · 연못 · 밀밭 · 꽃밭(불규칙 덩어리) · 그림자(해 반대 한 방향)를 그린다. 잠긴 땅은 덤불숲 + 안개(네모 테두리 없음).
 // 좌표는 땅 단위(data/town_plots.js PLATEAU 기준). 브라우저 전용(캔버스).
 import { PLATEAU, PLOTS, PAINT, SHADOW_DIR } from '../data/town_plots.js';
+import { wavyRoad } from '../data/town.js';
 
 export const PAINT_PX = 32; // 땅 1 단위 = 32 px (줌 1 화면 1 단위 ≈ 33 px)
 
@@ -34,12 +35,7 @@ function blobPts(r, cx, cy, rx, ry, wob = 0.07, n = 28, sharp = 4) {
   });
 }
 
-/** 큰길 가운데 선: 곧은 선분 대신 완만한 물결(진폭 ROAD_WAVE · 길이 22 단위 한 번) — 걷는 줄(가운데)은 길 폭 안에 남는다 */
-export const ROAD_WAVE = 0.7;
-export function wavyRoad(ax, az, bx, bz, step = 1) {
-  const L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L, n = Math.max(2, Math.ceil(L / step));
-  return [...Array(n + 1)].map((_, i) => { const t = i / n, w = Math.sin(t * L / 22 * Math.PI * 2 + 0.6) * ROAD_WAVE * Math.min(1, t * L / 3, (1 - t) * L / 3); return [ax + (bx - ax) * t + nx * w, az + (bz - az) * t + nz * w]; });
-}
+export { ROAD_WAVE, wavyRoad } from '../data/town.js'; // 큰길 물결은 data/town.js 한 곳(길가 물건 자리와 같은 선)
 
 const GRASS = { base: '#bfe7a0', light: '#d2f2b2', dark: '#a9d98c', blade: ['#a6d685', '#b4e092', '#c9eea8', '#98cc79'] };
 const WILD = { base: '#a3cf86', blade: ['#8fbf73', '#9dcb7f', '#b2d996'] };

@@ -30,7 +30,7 @@ import { grant, dayKey } from '../game/meta.js';
 import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
-  TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
+  TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_ROADS,
   zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
@@ -810,7 +810,7 @@ function buildTown(t) {
   for (let i = 0; i < 5; i++) t.puffs.push(add(G.ball, '#ffffff', [0, 0, 0], [0.4, 0.4, 0.4], null, scene, { transparent: true, opacity: 0.7 }));
   // 섬 · 땅 그림 · 땅 설계 건물/나무/소품 · 구름(잠긴 땅)
   const owned = ZONES.map((z) => z.id).filter(own);
-  const roads = [[TOWN.x0 - 3, ROAD_Z, TOWN.x1 + 3, ROAD_Z, ROAD_W, 'cobble'], [ROAD_X, ROAD_Z + ROAD_W / 2, ROAD_X, TOWN.z1 + 2, ROAD_W, 'cobble']];
+  const roads = MAIN_ROADS.map((r) => [...r]);
   for (const [a, b2] of ROADS) {
     const A = NODES[a], B = NODES[b2];
     if ((A[1] === ROAD_Z && B[1] === ROAD_Z) || (A[0] === ROAD_X && B[0] === ROAD_X)) continue; // 큰길

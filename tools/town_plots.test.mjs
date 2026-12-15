@@ -1,17 +1,22 @@
 // 마을 섬 설계 검사(data/town_plots.js) — 사용자 합격 기준(12-15)을 숫자로 지킨다.
-// - 모든 GLB · 나무 · 2D 소품은 섬 안, 자기 땅 조각 안, 큰길 · 남쪽 길 밖
+// - 모든 GLB · 나무 · 2D 소품은 섬 안, 자기 땅 조각 안, 물결 큰길 · 남쪽 길 밖(손님 걷는 줄과도 띄움)
+// - 큰길은 곡선(물결 진폭 ±1 이상), 걷는 줄은 그린 길 안
 // - 같은 그림은 한 화면(줌 1, 가로 폰 화면)에 3번까지 — 카메라를 섬 위로 훑으며 센다
 // - 크기 위계: 나무 높이 3.0 ~ 3.6, 2D 소품 0.8 ~ 2.4
 // - 소품 단독 배치 금지: 모든 나무 · 2D 소품은 4 단위 안에 다른 것(나무 · 건물 · 소품)이 있다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, PLOT_BUILDING_H, treeSprites, TREE_GLB_H, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
-import { ROAD_Z, ROAD_X, ROAD_W, toView, viewSpan, ZOOM_MIN } from '../www/js/data/town.js';
+import { ROAD_Z, ROAD_X, ROAD_W, ROAD_WAVE, MAIN_ROADS, wavyRoad, toView, viewSpan, ZOOM_MIN } from '../www/js/data/town.js';
 import { LAND_ORDER, LAND_START } from '../www/js/data/town_land.js';
 
 const ALL = [...LAND_START, ...LAND_ORDER];
 const inRect = (x, z, r, m = 0) => x >= r[0] + m && x <= r[2] - m && z >= r[1] + m && z <= r[3] - m;
-const onRoad = (x, z, m) => Math.abs(z - ROAD_Z) < ROAD_W / 2 + m || (z > ROAD_Z && Math.abs(x - ROAD_X) < ROAD_W / 2 + m);
+// 그린 큰길은 물결(data/town.js wavyRoad) — 가운데 선 점들에서 길 폭 절반 + 여유 안이면 길 위
+const ROAD_PTS = MAIN_ROADS.flatMap(([ax, az, bx, bz]) => wavyRoad(ax, az, bx, bz, 0.25));
+const onRoad = (x, z, m) => ROAD_PTS.some(([a, b]) => Math.hypot(a - x, b - z) < ROAD_W / 2 + m);
+// 걷는 줄(직선 ROADS) — 손님 · 고양이가 지나가는 자리
+const onWalk = (x, z, m) => Math.abs(z - ROAD_Z) < m || (z > ROAD_Z && Math.abs(x - ROAD_X) < m);
 
 test('모든 배치는 섬 안 · 자기 땅 안 · 길 밖', () => {
   const P = [PLATEAU.x0, PLATEAU.z0, PLATEAU.x1, PLATEAU.z1];
@@ -20,7 +25,18 @@ test('모든 배치는 섬 안 · 자기 땅 안 · 길 밖', () => {
     assert.ok(PLOTS[zone], `${id}: 모르는 땅 ${zone}`);
     assert.ok(inRect(x, z, PLOTS[zone], -0.3), `${id} (${x}, ${z}) 가 ${zone} 땅 밖`);
     assert.ok(!onRoad(x, z, 0.4), `${id} (${x}, ${z}) 가 길 위`);
+    assert.ok(!onWalk(x, z, 1.2), `${id} (${x}, ${z}) 가 손님 걷는 줄 위`);
   }
+});
+
+test('큰길은 눈에 띄게 굽고(곡선 길), 걷는 줄은 늘 그린 길 안', () => {
+  for (const [ax, az, bx, bz] of MAIN_ROADS) {
+    const pts = wavyRoad(ax, az, bx, bz, 0.25), L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L;
+    const off = pts.map(([x, z]) => (x - ax) * nx + (z - az) * nz); // 직선에서 비켜난 거리
+    assert.ok(Math.max(...off) >= 1 && Math.min(...off) <= -1, `물결 진폭 ±1 이상(곧은 길 아님): ${Math.min(...off).toFixed(2)} ~ ${Math.max(...off).toFixed(2)}`);
+    assert.ok(Math.max(...off.map(Math.abs)) <= ROAD_W / 2 - 0.6, '걷는 줄(직선)은 그린 길 가장자리에서 0.6 넘게 안쪽');
+  }
+  assert.equal(ROAD_WAVE, 1.2);
 });
 
 test('같은 그림은 한 화면(줌 1 · 가장 멀리 ZOOM_MIN)에 3번까지', () => {
@@ -33,7 +49,8 @@ test('같은 그림은 한 화면(줌 1 · 가장 멀리 ZOOM_MIN)에 3번까지
       const n = new Map();
       for (const [, id, x, z] of items) {
         const v = toView(x - cx, z - cz);
-        if (Math.abs(v.a) < vw / 2 && Math.abs(v.b) < vd / 2) n.set(id, (n.get(id) || 0) + 1);
+        // 화면에 조금이라도 보이면 센다: 좌우 끝에 반쯤 걸친 것(폭 여유 1.2), 아래 끝 밖에 서서 위로 솟아 보이는 나무 · 건물(땅 깊이로 5 = 높이 3.5 ÷ tan 35°)
+        if (Math.abs(v.a) < vw / 2 + 1.2 && v.b > -vd / 2 && v.b < vd / 2 + 5) n.set(id, (n.get(id) || 0) + 1);
       }
       for (const [id, k] of n) if (k > worst.n) worst = { n: k, id, cx, cz };
     }

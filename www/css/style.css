@@ -552,53 +552,53 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 /* 꾸미기 모드: 평상시 HUD · 이름표를 숨기고 아래 트레이 */
 #town.editing .town-labels, #town.editing .town-card, #town.editing .town-actions, #town.editing .town-top { display: none; }
 #town.picking .town-edit { display: none; }
-#town.photo .town-edit, #town.photo .deco-tools, #town.photo .town-wallet, #town.photo .deco-presets, #town.photo .town-labels { display: none; }
+#town.photo .town-edit, #town.photo .tdeco-tools, #town.photo .town-wallet, #town.photo .tdeco-presets, #town.photo .town-labels { display: none; }
 .town-edit { position: absolute; left: calc(var(--sl, 0px) + 10px); right: calc(var(--sr, 0px) + 10px); bottom: calc(var(--sb, 0px) + 8px); z-index: 5;
   padding: 8px 10px 8px; background: rgba(255,250,240,.97); border: 4px solid var(--line); border-radius: 24px; box-shadow: 0 5px 0 rgba(150,100,74,.3); cursor: default; animation: pop .16s both; }
-.deco-head { display: flex; align-items: center; gap: 10px; }
-.deco-tabs { display: flex; gap: 6px; flex: 1; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
-.deco-tabs::-webkit-scrollbar { display: none; }
-.deco-tabs .tab { flex: 0 0 auto; min-height: 88px; min-width: 88px; padding: 0 16px; font-size: 20px; border: 3px solid var(--line); border-radius: 22px; background: #fff; font-family: inherit; color: inherit; }
-.deco-tabs .tab.on { background: var(--butter); }
-.deco-side { display: flex; gap: 8px; align-items: center; }
+.tdeco-head { display: flex; align-items: center; gap: 10px; }
+.tdeco-tabs { display: flex; gap: 6px; flex: 1; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.tdeco-tabs::-webkit-scrollbar { display: none; }
+.tdeco-tabs .tab { flex: 0 0 auto; min-height: 88px; min-width: 88px; padding: 0 16px; font-size: 20px; border: 3px solid var(--line); border-radius: 22px; background: #fff; font-family: inherit; color: inherit; }
+.tdeco-tabs .tab.on { background: var(--butter); }
+.tdeco-side { display: flex; gap: 8px; align-items: center; }
 .round { width: 88px; height: 88px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-size: 34px; font-family: inherit; color: inherit; display: grid; place-items: center; padding: 0; }
 .round[disabled] { opacity: .4; }
 .round.no { background: #ffd9d3; }
-.deco-done { min-height: 88px; font-size: 24px; padding: 0 26px; background: var(--mint); }
-.deco-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 12px 2px 2px; scrollbar-width: none; touch-action: pan-x; }
-.deco-row::-webkit-scrollbar { display: none; }
-.deco-card { position: relative; flex: 0 0 auto; width: 148px; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 6px 6px 8px;
+.tdeco-done { min-height: 88px; font-size: 24px; padding: 0 26px; background: var(--mint); }
+.tdeco-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 12px 2px 2px; scrollbar-width: none; touch-action: pan-x; }
+.tdeco-row::-webkit-scrollbar { display: none; }
+.tdeco-card { position: relative; flex: 0 0 auto; width: 148px; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 6px 6px 8px;
   background: #fff; border: 3px solid var(--line); border-radius: 18px; font: inherit; color: inherit; text-align: center; }
-.deco-card img { width: 92px; height: 92px; object-fit: contain; pointer-events: none; }
-.deco-card b { font-weight: normal; font-size: 16px; line-height: 1.15; }
-.deco-card .meta, .deco-card .until { font-size: 12px; opacity: .8; }
-.deco-card .until { color: #8a5bb8; opacity: 1; }
-.deco-card .price { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; }
-.deco-card .price i, .deco-buy i { width: 16px; height: 16px; border-width: 2px; }
-.deco-card.mine { background: #f4fbe9; }
-.deco-card.deal { background: #fff6dc; }
-.deco-card.locked img { filter: grayscale(.8) opacity(.6); }
-.deco-card .lock { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); padding: 2px 8px; font-size: 12px; white-space: nowrap; background: rgba(255,255,255,.95); border: 2px solid var(--line); border-radius: 10px; }
-.deco-card .ribbon { font-size: 12px; padding: 1px 8px; left: -4px; top: -9px; }
-.deco-card .ribbon.season { background: #b59be8; }
-.deco-card .count { position: absolute; right: 6px; top: 4px; font-size: 14px; color: #6b9b3a; }
-.deco-card.tray { min-height: 172px; }
-.deco-buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 2px; }
-.deco-buy .btn { min-height: 88px; min-width: 88px; font-size: 19px; padding: 0 10px; justify-content: center; display: inline-flex; align-items: center; gap: 3px; }
-.deco-buy .btn.gems { background: #ffd5e0; }
-.deco-buy .btn.token { background: #e5dcfb; }
-.deco-buy .try { flex-direction: column; gap: 0; padding: 0 6px; line-height: 1.1; } .deco-buy .try span { font-size: 24px; } .deco-buy .try small { font-size: 13px; }
+.tdeco-card img { width: 92px; height: 92px; object-fit: contain; pointer-events: none; }
+.tdeco-card b { font-weight: normal; font-size: 16px; line-height: 1.15; }
+.tdeco-card .meta, .tdeco-card .until { font-size: 12px; opacity: .8; }
+.tdeco-card .until { color: #8a5bb8; opacity: 1; }
+.tdeco-card .price { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; }
+.tdeco-card .price i, .tdeco-buy i { width: 16px; height: 16px; border-width: 2px; }
+.tdeco-card.mine { background: #f4fbe9; }
+.tdeco-card.deal { background: #fff6dc; }
+.tdeco-card.locked img { filter: grayscale(.8) opacity(.6); }
+.tdeco-card .lock { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); padding: 2px 8px; font-size: 12px; white-space: nowrap; background: rgba(255,255,255,.95); border: 2px solid var(--line); border-radius: 10px; }
+.tdeco-card .ribbon { font-size: 12px; padding: 1px 8px; left: -4px; top: -9px; }
+.tdeco-card .ribbon.season { background: #b59be8; }
+.tdeco-card .count { position: absolute; right: 6px; top: 4px; font-size: 14px; color: #6b9b3a; }
+.tdeco-card.tray { min-height: 172px; }
+.tdeco-buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 2px; }
+.tdeco-buy .btn { min-height: 88px; min-width: 88px; font-size: 19px; padding: 0 10px; justify-content: center; display: inline-flex; align-items: center; gap: 3px; }
+.tdeco-buy .btn.gems { background: #ffd5e0; }
+.tdeco-buy .btn.token { background: #e5dcfb; }
+.tdeco-buy .try { flex-direction: column; gap: 0; padding: 0 6px; line-height: 1.1; } .tdeco-buy .try span { font-size: 24px; } .tdeco-buy .try small { font-size: 13px; }
 i.tok { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 25%, #cdb8f4 28%); border: 3px solid #8a6cc8; vertical-align: -4px; }
-.deco-empty { margin: 30px 12px; font-size: 18px; }
-.deco-tools { position: absolute; left: 50%; bottom: calc(var(--sb, 0px) + 12px); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+.tdeco-empty { margin: 30px 12px; font-size: 18px; }
+.tdeco-tools { position: absolute; left: 50%; bottom: calc(var(--sb, 0px) + 12px); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
   background: rgba(255,250,240,.97); border: 4px solid var(--line); border-radius: 50px; box-shadow: 0 4px 0 rgba(150,100,74,.3); white-space: nowrap; max-width: calc(100% - var(--sl, 0px) - var(--sr, 0px) - 24px); }
-.deco-tools[hidden] { display: none; }
-.deco-tools .btn.ok { min-height: 88px; min-width: 120px; font-size: 22px; background: var(--mint); display: inline-flex; align-items: center; gap: 6px; }
-.deco-tools .btn.ok.alt { min-width: 100px; background: #ffd5e0; }
-.deco-tools .btn.ok[disabled] { opacity: .45; }
-.deco-tip { font-size: 18px; padding: 0 6px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
-.deco-tip.bad { color: #d0503c; }
-.deco-presets { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; width: 640px; padding: 16px 20px 20px;
+.tdeco-tools[hidden] { display: none; }
+.tdeco-tools .btn.ok { min-height: 88px; min-width: 120px; font-size: 22px; background: var(--mint); display: inline-flex; align-items: center; gap: 6px; }
+.tdeco-tools .btn.ok.alt { min-width: 100px; background: #ffd5e0; }
+.tdeco-tools .btn.ok[disabled] { opacity: .45; }
+.tdeco-tip { font-size: 18px; padding: 0 6px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.tdeco-tip.bad { color: #d0503c; }
+.tdeco-presets { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; width: 640px; padding: 16px 20px 20px;
   background: var(--cream); border: 5px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 rgba(150,100,74,.25); animation: pop .16s both; }
 .preset-head { display: flex; align-items: center; justify-content: space-between; font-size: 24px; margin-bottom: 8px; }
 .preset-head b { font-weight: normal; }
@@ -606,22 +606,22 @@ i.tok { display: inline-block; width: 20px; height: 20px; border-radius: 50%; ba
 .preset-slot { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 6px 12px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
 .preset-slot b { font-weight: normal; font-size: 20px; } .preset-slot small { grid-row: 2; font-size: 14px; opacity: .75; }
 .preset-slot .btn { grid-row: 1 / 3; min-height: 88px; min-width: 100px; font-size: 20px; }
-.deco-presets #preset-add { min-height: 88px; display: inline-flex; align-items: center; gap: 6px; }
+.tdeco-presets #preset-add { min-height: 88px; display: inline-flex; align-items: center; gap: 6px; }
 .town-photo-bar { position: absolute; right: calc(var(--sr, 0px) + 24px); top: 50%; transform: translateY(-50%); z-index: 7; display: grid; gap: 16px; }
 .town-photo-bar .shot { width: 110px; height: 110px; font-size: 44px; background: #fff3c4; }
 .photo-img { max-width: 640px; max-height: 360px; border: 4px solid var(--line); border-radius: 12px; }
 /* 꾸미기 상점(마을 '상점' · 가게 상점 '마을 꾸미기' 탭) */
-.deco-shop-tabs { flex-wrap: wrap; } .deco-shop-tabs .chip { min-height: 88px; min-width: 88px; font-size: 19px; }
-.deco-note { margin: 0 0 6px; font-size: 15px; text-align: center; opacity: .85; }
-.deco-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; font-size: 14px; margin-bottom: 8px; }
-.deco-sets b { font-weight: normal; font-size: 17px; color: #c9772b; }
-.deco-set { padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
-.deco-set.done { background: #e4f4d8; }
+.tdeco-shop-tabs { flex-wrap: wrap; } .tdeco-shop-tabs .chip { min-height: 88px; min-width: 88px; font-size: 19px; }
+.tdeco-note { margin: 0 0 6px; font-size: 15px; text-align: center; opacity: .85; }
+.tdeco-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; font-size: 14px; margin-bottom: 8px; }
+.tdeco-sets b { font-weight: normal; font-size: 17px; color: #c9772b; }
+.tdeco-set { padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.tdeco-set.done { background: #e4f4d8; }
 .shop-deco { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.shop-deco .deco-card { width: 204px; }
-.deco-shop-top { display: flex; align-items: center; gap: 12px; justify-content: center; }
-.deco-wallet { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 6px 12px; font-size: 17px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
-.deco-wallet i { width: 18px; height: 18px; border-width: 2px; margin-left: 6px; }
-.deco-shop-panel .x { width: 88px; height: 88px; padding: 18px; background-clip: content-box; right: 4px; top: 2px; }
+.shop-deco .tdeco-card { width: 204px; }
+.tdeco-shop-top { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.tdeco-wallet { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 6px 12px; font-size: 17px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
+.tdeco-wallet i { width: 18px; height: 18px; border-width: 2px; margin-left: 6px; }
+.tdeco-shop-panel .x { width: 88px; height: 88px; padding: 18px; background-clip: content-box; right: 4px; top: 2px; }
 /* 큰 닫기(누르는 자리 88px = 44pt, 보이는 원 52px): 테두리는 원에만 그린다 */
-.town-card .x, .deco-shop-panel .x { border: 0; background: radial-gradient(circle closest-side, var(--pink) 0 22px, var(--line) 22.5px 26px, transparent 26.5px); }
+.town-card .x, .tdeco-shop-panel .x { border: 0; background: radial-gradient(circle closest-side, var(--pink) 0 22px, var(--line) 22.5px 26px, transparent 26.5px); }

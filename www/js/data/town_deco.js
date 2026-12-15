@@ -11,7 +11,7 @@
 //  - 검수(QA): 상품은 3D 렌더 썸네일을 눈으로 본 뒤 합격만 판다(QA_FAIL 은 판매 금지 — 흰 무텍스처 도자기 고양이 등).
 // 값 조정은 여기서만(AGENTS.md 3.3: 가격표는 코드가 기준).
 import { PLOTS, PLOT_GLB, PLOT_TREES } from './town_plots.js';
-import { ROAD_Z, ROAD_X, ROAD_W } from './town.js';
+import { onMainRoad } from './town.js';
 import { TOWN_GROUND_GLB, TOWN_HAMLET_GLB } from './town_content.js';
 
 // ───────── 분류 · 가게 줄 ─────────
@@ -339,7 +339,7 @@ function blockers(S, skip = -1) {
   D(S).placed.forEach((p, i) => { if (i !== skip) out.push([p.x, p.z, DECO_BY_ID[p.id]?.r || 0.8]); });
   return out;
 }
-export const onRoad = (x, z, m = 0) => Math.abs(z - ROAD_Z) < ROAD_W / 2 + m || (z > ROAD_Z && Math.abs(x - ROAD_X) < ROAD_W / 2 + m);
+export const onRoad = onMainRoad; // 그린 물결 큰길 그대로(data/town.js)
 /** 놓을 수 있는가: 내 땅 조각 안(가장자리 r 만큼 안쪽) · 길 밖 · 다른 것과 안 겹침. 이유를 돌려준다(null = 됨) */
 export function placeProblem(S, owned, id, x, z, skip = -1) {
   const d = DECO_BY_ID[id];

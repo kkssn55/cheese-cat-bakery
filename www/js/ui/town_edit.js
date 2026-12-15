@@ -68,11 +68,11 @@ export function decoCard(d, { mode = 'shop', onPick, onChange, onTry } = {}) {
   ];
   if (mode === 'tray') {
     const price = inv ? null : h('span', { class: 'price' }, ...priceParts(pr).slice(0, 1).flat());
-    return h('button', { class: 'deco-card tray' + (inv ? ' mine' : '') + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-card': d.id, onTap: () => onPick?.(d.id) }, ...head, price);
+    return h('button', { class: 'tdeco-card tray' + (inv ? ' mine' : '') + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-card': d.id, onTap: () => onPick?.(d.id) }, ...head, price);
   }
   const btn = (via, label) => h('button', { class: 'btn ' + via, ['data-buy-' + via]: d.id, disabled: !!why, onTap: () => { if (buy(d.id, via)) onChange?.(d.id); } }, ...label);
-  return h('div', { class: 'deco-card shop' + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-deco': d.id }, ...head,
-    h('div', { class: 'deco-buy' },
+  return h('div', { class: 'tdeco-card shop' + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-deco': d.id }, ...head,
+    h('div', { class: 'tdeco-buy' },
       onTry && !locked ? h('button', { class: 'btn ghost try', 'data-try': d.id, 'aria-label': '사기 전에 놓아 보기', onTap: () => onTry(d.id) }, h('span', {}, '👀'), h('small', {}, '놓아 보기')) : null,
       pr.gold ? btn('gold', [coinI(), fmt(pr.gold)]) : null,
       pr.gems ? btn('gems', [gemI(), fmt(pr.gems)]) : null,
@@ -96,35 +96,35 @@ export function tabItems(tab) {
 export function setLine() {
   const sets = Object.values(DECO_SET_BY_ID).filter((s) => !s.season || s.season === seasonNow().id).map((s) => {
     const items = setItems(s.id), on = new Set((S.deco?.placed || []).map((p) => p.id)), n = items.filter((i) => on.has(i)).length;
-    return h('span', { class: 'deco-set' + (setDone(S, s.id) || S.deco?.sets?.[s.id] ? ' done' : '') }, `${s.name} ${n}/${items.length} · +${Math.round(s.bonus * 100)}%`);
+    return h('span', { class: 'tdeco-set' + (setDone(S, s.id) || S.deco?.sets?.[s.id] ? ' done' : '') }, `${s.name} ${n}/${items.length} · +${Math.round(s.bonus * 100)}%`);
   });
-  return h('div', { class: 'deco-sets' }, h('b', {}, `세트 수입 +${Math.round(setBonus(S) * 100)}%`), ...sets);
+  return h('div', { class: 'tdeco-sets' }, h('b', {}, `세트 수입 +${Math.round(setBonus(S) * 100)}%`), ...sets);
 }
 
 /** 상점 본문(마을 '상점' 창 · 가게 상점 '마을 꾸미기' 탭). state = { tab } */
 export function decoShopBody(state, refresh, onTry) {
   const se = seasonNow(), tok = tokenWallet(S);
-  const tabs = h('div', { class: 'tabs deco-shop-tabs' }, ...SHOP_TABS.map(([k, label]) =>
+  const tabs = h('div', { class: 'tabs tdeco-shop-tabs' }, ...SHOP_TABS.map(([k, label]) =>
     h('button', { class: 'chip' + (state.tab === k ? ' on' : ''), 'data-shop-tab': k, onTap: () => { state.tab = k; refresh(); } }, label)));
   const info = state.tab === 'season'
-    ? h('p', { class: 'deco-note' }, `${se.name} · ${se.endLabel} · `, tokI(), ` ${se.token} ${fmt(tok.n)}개 — 일일 미션 · 냥패스 무료 트랙으로 모아요. 산 장식은 시즌이 끝나도 영구 소장`)
+    ? h('p', { class: 'tdeco-note' }, `${se.name} · ${se.endLabel} · `, tokI(), ` ${se.token} ${fmt(tok.n)}개 — 일일 미션 · 냥패스 무료 트랙으로 모아요. 산 장식은 시즌이 끝나도 영구 소장`)
     : state.tab === 'today'
-      ? h('p', { class: 'deco-note' }, '매일 0시 추천 3종(골드 −30% · 냥젤리 −20%) · 매주 월요일 주간 한정 1종. 냥젤리 무료로 모으기: ', FREE_GEMS.join(' · '))
-      : h('p', { class: 'deco-note' }, '확률 상자는 없어요 — 값과 물건이 늘 그대로 보여요. 놓기 · 옮기기 · 돌리기 · 보관은 언제나 공짜');
+      ? h('p', { class: 'tdeco-note' }, '매일 0시 추천 3종(골드 −30% · 냥젤리 −20%) · 매주 월요일 주간 한정 1종. 냥젤리 무료로 모으기: ', FREE_GEMS.join(' · '))
+      : h('p', { class: 'tdeco-note' }, '확률 상자는 없어요 — 값과 물건이 늘 그대로 보여요. 놓기 · 옮기기 · 돌리기 · 보관은 언제나 공짜');
   const list = tabItems(state.tab);
   const cards = state.tab === 'inv'
     ? list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }))
     : list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
-  const wallet = h('div', { class: 'deco-wallet' }, coinI(), fmt(S.gold || 0), gemI(), fmt(S.gems || 0), tokI(), fmt(tok.n));
-  return h('div', { class: 'deco-shop' }, h('div', { class: 'deco-shop-top' }, tabs, wallet), info, setLine(),
-    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [h('p', { class: 'deco-empty' }, state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요')])));
+  const wallet = h('div', { class: 'tdeco-wallet' }, coinI(), fmt(S.gold || 0), gemI(), fmt(S.gems || 0), tokI(), fmt(tok.n));
+  return h('div', { class: 'tdeco-shop' }, h('div', { class: 'tdeco-shop-top' }, tabs, wallet), info, setLine(),
+    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [h('p', { class: 'tdeco-empty' }, state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요')])));
 }
 
 /** 마을 화면 '상점' 창 */
 export function openDecoShop(tab = 'today', onTry) {
   const st = { tab };
   let redraw = null;
-  const live = panel('꾸미기 상점', () => decoShopBody(st, () => redraw(), onTry && ((id) => { closeLive(); onTry(id); })), 'deco-shop-panel');
+  const live = panel('꾸미기 상점', () => decoShopBody(st, () => redraw(), onTry && ((id) => { closeLive(); onTry(id); })), 'tdeco-shop-panel');
   // 창 공통 0.3초 새로 그리기는 카드 · 가로 스크롤을 매번 갈아엎는다 → 지갑이 바뀔 때만 다시 그린다
   redraw = live.update;
   const key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
@@ -141,7 +141,7 @@ export function enterEdit(t, api, pick = null) {
   if (!DECO.some((d) => invCount(S, d.id))) e.tab = 'today';
   t.root.classList.add('editing');
   e.tray = h('div', { class: 'town-edit', id: 'town-edit' });
-  e.tools = h('div', { class: 'deco-tools', id: 'deco-tools', hidden: true });
+  e.tools = h('div', { class: 'tdeco-tools', id: 'tdeco-tools', hidden: true });
   t.root.append(e.tray, e.tools);
   // 놓을 자리 격자(바닥): cells × cells 칸, 초록 = 됨 / 빨강 = 안 됨
   const { THREE } = api;
@@ -174,17 +174,17 @@ export function exitEdit(t) {
 function drawTray(t) {
   const e = t.edit;
   if (!e) return;
-  const tabs = h('div', { class: 'deco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
+  const tabs = h('div', { class: 'tdeco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
     h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, onTap: () => { e.tab = k; sfx.tap(); drawTray(t); } }, label)));
-  const side = h('div', { class: 'deco-side' },
-    h('button', { class: 'round', id: 'deco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '↶'),
-    h('button', { class: 'round', id: 'deco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '▦'),
-    h('button', { class: 'round', id: 'deco-photo', 'aria-label': '사진 모드', onTap: () => enterPhoto(t) }, '📷'),
-    h('button', { class: 'btn deco-done', id: 'deco-done', onTap: () => { sfx.tap(); exitEdit(t); } }, '완료'));
+  const side = h('div', { class: 'tdeco-side' },
+    h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '↶'),
+    h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '▦'),
+    h('button', { class: 'round', id: 'tdeco-photo', 'aria-label': '사진 모드', onTap: () => enterPhoto(t) }, '📷'),
+    h('button', { class: 'btn tdeco-done', id: 'tdeco-done', onTap: () => { sfx.tap(); exitEdit(t); } }, '완료'));
   const list = tabItems(e.tab);
   const row = list.length ? list.map((d) => decoCard(d, { mode: 'tray', onPick: (id) => pickItem(t, id) }))
-    : [h('p', { class: 'deco-empty' }, '보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요')];
-  e.tray.replaceChildren(h('div', { class: 'deco-head' }, tabs, side), h('div', { class: 'deco-row' }, ...row));
+    : [h('p', { class: 'tdeco-empty' }, '보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요')];
+  e.tray.replaceChildren(h('div', { class: 'tdeco-head' }, tabs, side), h('div', { class: 'tdeco-row' }, ...row));
 }
 
 // ───────── 고르기 · 고스트 ─────────
@@ -295,15 +295,15 @@ function showSel(t) {
   const via = pr.gold ? 'gold' : pr.gems ? 'gems' : 'token';
   const okLabel = s.buy ? ['사고 놓기 ', ...priceParts(pr).find((x, i) => i === 0)] : ['놓기'];
   e.tools.replaceChildren(...[
-    h('span', { class: 'deco-tip' + (bad ? ' bad' : '') }, bad || `${d.name} · ${d.size} 칸`),
-    h('button', { class: 'btn ok', id: 'deco-ok', disabled: !!bad, onTap: () => confirmSel(t, via) }, ...okLabel),
-    s.buy && pr.gold && pr.gems ? h('button', { class: 'btn ok alt', id: 'deco-ok-gems', disabled: !!bad, onTap: () => confirmSel(t, 'gems') }, gemI(), fmt(pr.gems)) : null,
-    s.buy && pr.token && (pr.gold || pr.gems) ? h('button', { class: 'btn ok alt', id: 'deco-ok-token', disabled: !!bad, onTap: () => confirmSel(t, 'token') }, tokI(), fmt(pr.token)) : null,
-    h('button', { class: 'round', id: 'deco-rot', 'aria-label': '돌리기', onTap: () => { s.rot = (s.rot + Math.PI / 4) % (Math.PI * 2); sfx.tap(); showSel(t); } }, '↻'),
-    h('button', { class: 'round', id: 'deco-flip', 'aria-label': '뒤집기', onTap: () => { s.flip = !s.flip; sfx.tap(); showSel(t); } }, '⇋'),
-    s.idx >= 0 ? h('button', { class: 'round', id: 'deco-store', 'aria-label': '보관하기', onTap: () => storeSel(t) }, '📦') : null,
-    s.idx >= 0 && sell ? h('button', { class: 'round sell', id: 'deco-sell', 'aria-label': `팔기 ${sell}`, onTap: () => sellSel(t) }, '🪙') : null,
-    h('button', { class: 'round no', id: 'deco-cancel', 'aria-label': '취소', onTap: () => { sfx.tap(); cancelSel(t); drawTray(t); } }, '✕')].filter(Boolean));
+    h('span', { class: 'tdeco-tip' + (bad ? ' bad' : '') }, bad || `${d.name} · ${d.size} 칸`),
+    h('button', { class: 'btn ok', id: 'tdeco-ok', disabled: !!bad, onTap: () => confirmSel(t, via) }, ...okLabel),
+    s.buy && pr.gold && pr.gems ? h('button', { class: 'btn ok alt', id: 'tdeco-ok-gems', disabled: !!bad, onTap: () => confirmSel(t, 'gems') }, gemI(), fmt(pr.gems)) : null,
+    s.buy && pr.token && (pr.gold || pr.gems) ? h('button', { class: 'btn ok alt', id: 'tdeco-ok-token', disabled: !!bad, onTap: () => confirmSel(t, 'token') }, tokI(), fmt(pr.token)) : null,
+    h('button', { class: 'round', id: 'tdeco-rot', 'aria-label': '돌리기', onTap: () => { s.rot = (s.rot + Math.PI / 4) % (Math.PI * 2); sfx.tap(); showSel(t); } }, '↻'),
+    h('button', { class: 'round', id: 'tdeco-flip', 'aria-label': '뒤집기', onTap: () => { s.flip = !s.flip; sfx.tap(); showSel(t); } }, '⇋'),
+    s.idx >= 0 ? h('button', { class: 'round', id: 'tdeco-store', 'aria-label': '보관하기', onTap: () => storeSel(t) }, '📦') : null,
+    s.idx >= 0 && sell ? h('button', { class: 'round sell', id: 'tdeco-sell', 'aria-label': `팔기 ${sell}`, onTap: () => sellSel(t) }, '🪙') : null,
+    h('button', { class: 'round no', id: 'tdeco-cancel', 'aria-label': '취소', onTap: () => { sfx.tap(); cancelSel(t); drawTray(t); } }, '✕')].filter(Boolean));
   e.tools.hidden = false;
 }
 /** 꾸미기 중 매 프레임(고스트가 화면 밖으로 나가지 않게 따로 할 일은 없다 — 도구 줄은 화면 아래에 고정) */
@@ -405,7 +405,7 @@ function openPresets(t) {
     e.presetEl.replaceChildren(h('div', { class: 'preset-head' }, h('b', {}, '꾸미기 프리셋'), h('button', { class: 'round no', id: 'preset-close', onTap: close }, '✕')),
       h('div', { class: 'preset-list' }, ...slots), ...(more ? [more] : []));
   };
-  e.presetEl = h('div', { class: 'deco-presets', id: 'deco-presets' });
+  e.presetEl = h('div', { class: 'tdeco-presets', id: 'tdeco-presets' });
   t.root.append(e.presetEl);
   draw();
 }

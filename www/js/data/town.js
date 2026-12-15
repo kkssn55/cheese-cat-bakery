@@ -16,6 +16,25 @@ export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, �
 export const ROAD_Z = 3;                   // 큰길(동서) 중심선
 export const ROAD_X = 3;                   // 남쪽 길(남북) 중심선
 export const ROAD_W = 4;
+/** 큰길 가운데 선: 곧은 선분 대신 물결(진폭 ROAD_WAVE · 길이 ROAD_WAVE_LEN 단위 한 번, 양 끝 3 단위는 줄어듦).
+ *  걷는 줄(NODES · ROADS 직선)은 진폭이 길 폭 절반보다 작아 늘 그린 길 안에 있다. 길가 물건은 roadEdgeZ 로 물결 바깥에 세운다 */
+export const ROAD_WAVE = 1.2, ROAD_WAVE_LEN = 22;
+/** 그리는 큰길 둘: [ax, az, bx, bz, 폭, 종류] — 동서 큰길 · 남쪽 길 */
+export const MAIN_ROADS = [[TOWN.x0 - 3, ROAD_Z, TOWN.x1 + 3, ROAD_Z, ROAD_W, 'cobble'], [ROAD_X, ROAD_Z + ROAD_W / 2, ROAD_X, TOWN.z1 + 2, ROAD_W, 'cobble']];
+const waveAt = (t, L) => Math.sin(t * L / ROAD_WAVE_LEN * Math.PI * 2 + 0.6) * ROAD_WAVE * Math.min(1, t * L / 3, (1 - t) * L / 3);
+/** 물결 길 가운데 선 점들(땅 좌표) */
+export function wavyRoad(ax, az, bx, bz, step = 1) {
+  const L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L, n = Math.max(2, Math.ceil(L / step));
+  return [...Array(n + 1)].map((_, i) => { const t = i / n, w = waveAt(t, L); return [ax + (bx - ax) * t + nx * w, az + (bz - az) * t + nz * w]; });
+}
+const MAIN_ROAD_PTS = MAIN_ROADS.flatMap(([ax, az, bx, bz]) => wavyRoad(ax, az, bx, bz, 0.25));
+/** 그린 큰길(물결) 위인가: 가운데 선에서 길 폭 절반 + m 안 — 꾸미기 배치 · 배치 검사가 쓴다 */
+export const onMainRoad = (x, z, m = 0) => MAIN_ROAD_PTS.some(([a, b]) => Math.hypot(a - x, b - z) < ROAD_W / 2 + m);
+/** 동서 큰길의 x 에서 남쪽 가장자리 z(물결 포함) — 길가 가로등 · 소품 자리 */
+export function roadEdgeZ(x, side = 1) {
+  const [ax, az, bx] = MAIN_ROADS[0], L = bx - ax;
+  return az + waveAt((x - ax) / L, L) + side * ROAD_W / 2;
+}
 
 /**
  * 구역. rect = [x0, z0, x1, z1], at = 이름표/카메라가 맞추는 지점, gate = 길에서 들어오는 지점(ROADS 의 노드).

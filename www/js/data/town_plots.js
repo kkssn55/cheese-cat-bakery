@@ -1,5 +1,5 @@
 // 마을 섬 설계(12-15 아이소메트릭 · 땅 넓히기): 마을은 하늘색 배경 위에 떠 있는 잔디 섬(PLATEAU) 하나.
-// 섬은 땅 조각(PLOTS) 9개로 나뉘고(큰길 · 남쪽 길은 늘 보인다), 내 땅만 구역이 서고 나머지는 구름 안개.
+// 섬은 땅 조각(PLOTS) 9개로 나뉘고(큰길 · 남쪽 길은 늘 보인다), 내 땅만 구역이 서고 나머지는 덤불숲 + 안개.
 // 땅마다 "설계": 중심 건물 1(3D GLB) + 나무 군집(2D 스티커 판) + 소품 군집. 흩뿌리지 않는다.
 //
 // 규칙(사용자 합격 기준 12-15):
@@ -10,6 +10,10 @@
 // 순수 데이터(three · DOM 없음).
 
 /** 잔디 섬: 위 평면 y = 0, 옆면 흙 높이 h */
+import { roadEdgeZ } from './town.js';
+/** 큰길 남쪽 가로등 자리: 물결 길 가장자리에서 0.8 바깥 */
+const lampZ = (x) => +(roadEdgeZ(x) + 0.8).toFixed(2);
+
 export const PLATEAU = { x0: -35, z0: -18, x1: 35, z1: 24, h: 2.4 };
 
 /** 땅 조각: 구역 id → [x0, z0, x1, z1] (큰길 z 1 ~ 5 · 남쪽 길 x 1 ~ 5 는 어느 땅에도 안 든다 — 늘 보임) */
@@ -65,11 +69,11 @@ export const PLOT_GLB = [
   ['homes', 'hamlet_cupcake_lighthouse', 10.5, 16.8, 0, 1.85],
   ['homes', 'hamlet_honeycomb_cottage', 18.0, 16.8, 0, 2.35], // 고양이 귀 등대는 무텍스처(QA 불합격) → 꿀벌집 오두막
   ['homes', 'hamlet_strawberry_windmill', 25.5, 16.8, 0, 1.65],
-  // 큰길 남쪽 가로등: 땅마다 하나씩, 모양 번갈아(같은 모양 한 화면 3개 이하)
-  ['station', 'hamlet_street_lamp', -29.5, 5.8, 0, 1.25],
-  ['park', 'hamlet_pot_lamp', -16.0, 5.9, 0, 1.15],
-  ['homes', 'hamlet_jam_jar_lamp', 11.0, 5.9, 0, 1.15],
-  ['homes', 'hamlet_street_lamp', 25.0, 5.8, 0, 1.25],
+  // 큰길 남쪽 가로등: 땅마다 하나씩, 모양 번갈아(같은 모양 한 화면 3개 이하) — 물결 길 가장자리 바로 바깥(lampZ)
+  ['station', 'hamlet_street_lamp', -29.5, lampZ(-29.5), 0, 1.25],
+  ['park', 'hamlet_pot_lamp', -16.0, lampZ(-16.0), 0, 1.15],
+  ['homes', 'hamlet_jam_jar_lamp', 11.0, lampZ(11.0), 0, 1.15],
+  ['homes', 'hamlet_street_lamp', 25.0, lampZ(25.0), 0, 1.25],
 ];
 
 /**
@@ -85,18 +89,18 @@ export const PLOT_BUILDING_H = [
 /** 나무(2D 스티커 판): [구역(null = 늘 보임), 스티커, x, z, 높이]. 군집 = 서로 다른 나무 2 ~ 3그루. 높이 = 같은 땅(없으면 10 단위 안) 가까운 건물의 0.8 ~ 1.2 배 */
 export const PLOT_TREES = [
   // 시작 땅: 베이커리 서쪽 · 동쪽 어깨
-  ['bakery', 'apple_tree', -15.6, -13.6, 5.6], ['bakery', 'cherry_blossom_tree', -15.9, -10.4, 5.4],
+  ['bakery', 'cherry_blossom_tree', -15.6, -13.6, 5.6], // 서쪽 어깨 나무 하나(둘이면 넓은 화면에서 같은 나무가 넘침)
   ['bakery', 'twin_trees', -3.9, -13.9, 5.5],
   // 농장: 나무 대신 밀밭 · 풍차 · 텃밭(한 화면 같은 나무 3번 규칙 — 가장 멀리 본 넓은 폰 화면에서 서쪽 나무가 넘쳤다)
   // 확장 예정지 뒤
-  ['lot', 'apple_tree', -1.6, -15.6, 5.3], ['lot', 'twin_trees', 3.8, -16.0, 5.0],
+  ['lot', 'apple_tree', -1.6, -15.6, 5.3],
   // 광장 뒤
-  ['plaza', 'ground_pine_trees', 8.0, -16.2, 3.21], ['plaza', 'cherry_blossom_tree', 17.4, -16.4, 3.27],
+  ['plaza', 'ground_pine_trees', 10.0, -15.4, 3.21], ['plaza', 'cherry_blossom_tree', 17.4, -16.4, 3.27],
   // 상점가 뒤
   ['shops', 'ground_pine_trees', 20.6, -15.6, 3.39], ['shops', 'twin_trees', 24.2, -16.0, 3.3], ['shops', 'apple_tree', 28.2, -15.4, 3.5],
   // 정류장: 대나무 숲 + 남쪽 군집
   ['station', 'bamboo', -33.4, 7.6, 3.4], ['station', 'bamboo', -33.0, 10.4, 3.3],
-  ['station', 'ground_pine_trees', -30.6, 19.8, 3.4], ['station', 'apple_tree', -27.4, 21.0, 3.5], ['station', 'twin_trees', -24.0, 19.6, 3.6],
+  ['station', 'apple_tree', -30.6, 19.8, 3.4], ['station', 'bamboo', -27.4, 21.0, 3.5], ['station', 'twin_trees', -24.0, 19.6, 3.6],
   // 공원 남쪽 가장자리
   ['park', 'ground_pine_trees', -11.6, 21.8, 3.5], ['park', 'cherry_blossom_tree', -8.0, 22.2, 3.16],
   // 이웃 마을 집 사이 · 남쪽
