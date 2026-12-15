@@ -13,7 +13,7 @@ import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js'
 import { STICKER_DIR } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand } from '../data/town_land.js';
-import { ownedBox, PLOTS, PLOT_GLB, PLOT_TREES } from '../data/town_plots.js';
+import { ownedBox, PLOTS, LAYOUT } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
@@ -28,7 +28,7 @@ import { grant, dayKey } from '../game/meta.js';
 import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
-  TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
+  TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
   zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive } from './ui.js';
@@ -52,6 +52,8 @@ export const townState = () => cur && {
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
 };
 
+/** 테스트 · 검수용: 카메라를 (cx, cz, zoom) 으로 바로 옮긴다(범위 제한 없음) */
+export const townLook = (cx, cz, zoom = 1) => { if (!cur) return; cur.goal = null; cur.vel.x = cur.vel.z = 0; Object.assign(cur.cam, { cx, cz, zoom }); cur.zoomTo = zoom; };
 export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
 
 /** 마을 열기. from = 'door'(가게 문으로 나옴) | 'menu' */
@@ -260,10 +262,10 @@ function landButton(t, z) {
   } }, txt);
 }
 
-/** 마을 꾸미기 모드(ui/deco_edit.js · 규칙은 core/deco.js): 3D 마을에서만. 놓을 땅 = 내 땅 조각, 막힌 자리 = 땅 설계 GLB · 나무 · 큰길 */
+/** 마을 꾸미기 모드(ui/deco_edit.js · 규칙은 core/deco.js): 3D 마을에서만. 놓을 땅 = 내 땅 조각, 막힌 자리 = 땅 설계의 건물 · 나무 · 소품(군집 배치 전부) · 큰길 */
 const plotLand = () => {
   const owned = ZONES.map((z) => z.id).filter((id) => landOwned(S, id));
-  return landFromPlots(PLOTS, owned, { glbs: PLOT_GLB, trees: PLOT_TREES, road: onMainRoad });
+  return landFromPlots(PLOTS, owned, { glbs: LAYOUT.map((i) => [i.zone, i.id, i.x, i.z, 0, (i.r || 0.9) / 0.9]), road: onMainRoad });
 };
 function startDeco(t) {
   if (t.mode !== 'webgl' || t.loading || t.rebuilding) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
@@ -699,26 +701,18 @@ function buildTown(t) {
   sign('치즈냥 베이커리', bx, 4.45, bz + 3.7, 5.2, '#ffd36a', '#7a4e36', 1.0);
   } else { scene.add(t.layer.base.bakery_building); t.chimney = null; }
 
-  // ── 확장 예정지: 낮은 크림색 울타리(울타리 기둥 + 가로대), 별관은 땅 설계(GLB)가 가게 단계에 맞춰 세운다 ──
-  if (own('lot')) {
-    const rail = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); add(G.box, '#fff6e4', [(x0 + x1) / 2, 0.5, (z0 + z1) / 2], [x1 === x0 ? 0.08 : L, 0.1, x1 === x0 ? L : 0.08]); };
-    for (let x = -2.6; x <= 4.6; x += 1.8) { block(x, -11.8, 0.16, 0.16, 0.7, '#f3e3c8'); }
-    for (let z = -11.8; z <= -4.6; z += 1.8) { block(-2.6, z, 0.16, 0.16, 0.7, '#f3e3c8'); block(4.6, z, 0.16, 0.16, 0.7, '#f3e3c8'); }
-    rail(-2.6, -11.8, 4.6, -11.8); rail(-2.6, -11.8, -2.6, -4.6); rail(4.6, -11.8, 4.6, -4.6);
-  }
-
   // 굴뚝 연기(코드 베이커리일 때만)
   for (let i = 0; i < 5; i++) t.puffs.push(add(G.ball, '#ffffff', [0, 0, 0], [0.4, 0.4, 0.4], null, scene, { transparent: true, opacity: 0.7 }));
   // 섬 · 땅 그림 · 땅 설계 건물/나무/소품 · 구름(잠긴 땅)
   const owned = ZONES.map((z) => z.id).filter(own);
-  const roads = [[TOWN.x0 - 3, ROAD_Z, TOWN.x1 + 3, ROAD_Z, ROAD_W, 'cobble'], [ROAD_X, ROAD_Z + ROAD_W / 2, ROAD_X, TOWN.z1 + 2, ROAD_W, 'cobble']];
-  for (const [a, b2] of ROADS) {
-    const A = NODES[a], B = NODES[b2];
-    if ((A[1] === ROAD_Z && B[1] === ROAD_Z) || (A[0] === ROAD_X && B[0] === ROAD_X)) continue; // 큰길
-    const zone = zoneAt(B[0], B[1]) || zoneAt(A[0], A[1]);
+  // 큰길은 물결 곡선, 샛길은 길 노드 → 굽이 → 구역 노드로 한 번 굽는 곡선
+  const roads = [{ pts: mainRoadLine(TOWN.x0 - 6, TOWN.x1 + 6), w: ROAD_W, kind: 'cobble' }, { pts: southRoadLine(ROAD_Z + 1, TOWN.z1 + 4), w: ROAD_W, kind: 'cobble' }];
+  for (const [g, n] of SPURS) {
+    const zone = zoneAt(...NODES[n]);
     if (zone && !own(zone.id)) continue;
     if (zone?.id === 'front' || zone?.id === 'bakery') continue; // 문 앞 마당은 나무 데크가 길
-    roads.push([A[0], A[1], B[0], B[1], 1.8, ['bakery', 'front', 'plaza', 'shops', 'station'].includes(zone?.id) ? 'stone' : 'dirt']);
+    const pts = [NODES[g], NODES[`${n}_bend`], NODES[n]].filter(Boolean);
+    roads.push({ pts, w: ['plaza', 'shops', 'station'].includes(zone?.id) ? 1.8 : 1.6, kind: ['plaza', 'shops', 'station', 'lot'].includes(zone?.id) ? 'stone' : 'dirt' });
   }
   const extra = t.layer.base.bakery_building ? [[-9.5, -8.95, 4.9, 3.65, 6.6]] : [[bx, bz, 4.6, 3.1, 6]];
   t.ground = t.layer.ground({ owned, roads, cross: [ROAD_X, ROAD_Z, 4.2], shadows: sceneShadows(owned, t.layer.ids, extra, plotGLBList(S)) });
@@ -869,7 +863,7 @@ function drawFlat(t) {
   for (const z of ZONES) if (z.id !== 'park' && z.id !== 'farm') quad(...z.rect, z.color);
   for (const [a, b] of ROADS) {
     const [ax, az] = NODES[a], [bx, bz] = NODES[b];
-    const main = (az === ROAD_Z && bz === ROAD_Z) || (ax === ROAD_X && bx === ROAD_X), r = (main ? ROAD_W : 1.8) / 2;
+    const main = MAIN_NODES.has(a) && MAIN_NODES.has(b), r = (main ? ROAD_W : 1.8) / 2;
     quad(Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r, main ? '#d8c4a2' : '#ecdcbf');
   }
   // 건물은 앞면만 세운 상자로

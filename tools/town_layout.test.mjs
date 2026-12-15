@@ -1,0 +1,116 @@
+// 마을 합격 기준 감사 — 땅 설계(data/town_design.js) → 굳힌 값(data/town_layout_gen.js)이 기준을 하나라도 어기면 실패한다.
+//   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tools/town_layout.test.mjs
+// 기준(사용자 합격 기준 그대로):
+//   ① 거대한 각진 녹색 구체 나무 전면 제거, 나무는 같은 땅 건물 높이 0.8~1.2배
+//   ② 소품 흩뿌리기 금지: 땅마다 중심 1개 + 군집(2개 이상)
+//   ③ 직사각형 색 패치 금지: 바닥 · 밭 · 연못 · 꽃밭은 둥근 덩어리(넓이/상자 ≤ 0.86)
+//   ④ 곡선 길 · 광장
+//   ⑤ 크기 위계 건물 > 나무 > 소품 > 꽃
+//   ⑥ 같은 에셋 최대 3회(마을 전체 — 전체 화면 한 장에 다 보이므로 가장 엄격한 경우)
+//   ⑦ 맨땅 땅 조각마다 15% 이하
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildTownLayout, coverage, DESIGN, EMPTY_MAX } from '../www/js/data/town_design.js';
+import { LAYOUT_ITEMS, MEADOWS } from '../www/js/data/town_layout_gen.js';
+import { PLOTS, PAINT, TREE_STICKERS, TREE_GLBS, BANNED_TREES, PROP_AT, floorShape, fieldShape, pondShape, meadowShape } from '../www/js/data/town_plots.js';
+import { mainRoadLine, southRoadLine, SPURS, NODES } from '../www/js/data/town.js';
+import { ZONE_STAGES, TOWN_PROPS } from '../www/js/data/town_content.js';
+
+const L = LAYOUT_ITEMS;
+const area = (p) => Math.abs(p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]; return s + x * z2 - x2 * z; }, 0)) / 2;
+const boxArea = (p) => { const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...zs) - Math.min(...zs)); };
+
+test('굳힌 값 = 설계에서 다시 만든 값, 자리 못 찾은 멤버 0', () => {
+  const { items, meadows, fail } = buildTownLayout();
+  assert.deepEqual(fail, []);
+  assert.equal(JSON.stringify(items.map(({ zone, kind, id, x, z }) => [zone, kind, id, x, z])), JSON.stringify(L.map(({ zone, kind, id, x, z }) => [zone, kind, id, x, z])), 'node tools/town_layout_build.mjs 로 다시 굳힌다');
+  assert.equal(JSON.stringify(meadows), JSON.stringify(MEADOWS));
+});
+
+test('① 녹색 구체 나무 없음 · 나무는 허용 목록만', () => {
+  for (const i of L) assert.ok(!BANNED_TREES.includes(i.id), `금지 나무 ${i.zone}/${i.id}`);
+  for (const i of L.filter((q) => q.kind === 'tree')) assert.ok(TREE_STICKERS.includes(i.id) || TREE_GLBS.includes(i.id), `목록에 없는 나무 ${i.id}`);
+});
+
+test('① 나무 높이 = 같은 땅 가장 가까운 건물의 0.8~1.2배', () => {
+  const bad = [];
+  const all = L.filter((i) => i.kind === 'building' && !i.alt);
+  const med = all.map((b) => b.h).sort((a, b) => a - b)[all.length >> 1];
+  for (const t of L.filter((i) => i.kind === 'tree')) {
+    const bs = all.filter((b) => b.zone === t.zone);
+    const nb = bs.sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+    const ref = nb ? nb.h : med, k = t.h / ref;
+    if (k < 0.8 - 1e-6 || k > 1.2 + 1e-6) bad.push(`${t.zone}/${t.id} ${t.h.toFixed(2)} ÷ ${nb ? nb.id : '중앙값'} ${ref.toFixed(2)} = ${k.toFixed(2)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('② 땅마다 중심 1개 + 나머지는 모두 2개 이상 군집', () => {
+  for (const zone of Object.keys(DESIGN)) {
+    const mine = L.filter((i) => i.zone === zone);
+    assert.equal(mine.filter((i) => i.center && !i.alt).length, 1, `${zone} 중심`);
+    const loose = mine.filter((i) => !i.center && !i.fixed && i.cluster === undefined);
+    assert.deepEqual(loose.map((i) => i.id), [], `${zone} 군집 밖 물체`);
+    const n = {};
+    for (const i of mine) if (i.cluster !== undefined) n[i.cluster] = (n[i.cluster] || 0) + 1;
+    for (const [c, k] of Object.entries(n)) assert.ok(k >= 2, `${zone} 군집 ${c} 이 ${k}개`);
+    // 군집 멤버는 기준점 가까이(흩뿌리기 금지): 기준점에서 6 이내
+    DESIGN[zone].clusters.forEach((cl, ci) => {
+      for (const i of mine.filter((q) => q.cluster === ci)) assert.ok(Math.hypot(i.x - cl.at[0], i.z - cl.at[1]) <= 6, `${zone} 군집 ${ci} ${i.id} 가 기준점에서 멀다`);
+    });
+  }
+});
+
+test('② 단계 소품은 전부 설계 자리에 선다(옛 자리 = 흩뿌리기)', () => {
+  // 벽 · 지붕에 붙는 소품(mount 'wall')은 건물의 일부라 건물이 자리를 정한다
+  const ids = Object.values(ZONE_STAGES).flatMap((z) => z.stages.flatMap((s) => s.props || [])).filter((id) => TOWN_PROPS[id]?.mount !== 'wall');
+  const miss = ids.filter((id) => !PROP_AT[id]);
+  assert.deepEqual(miss, []);
+});
+
+test('③ 직사각형 색 패치 없음: 바닥 · 밭 · 연못 · 꽃밭은 둥근 덩어리', () => {
+  const shapes = [...PAINT.floors.map((f) => ['바닥 ' + f[1], floorShape(f)]), ...PAINT.wheat.map((f) => ['밀밭', fieldShape(f)]),
+    ...PAINT.ponds.map((p) => ['연못', pondShape(p)]), ...PAINT.meadows.map((m) => ['꽃밭 ' + m[1], meadowShape(m)])];
+  for (const [name, p] of shapes) assert.ok(area(p) / boxArea(p) <= 0.86, `${name} 이 네모에 가깝다 ${(area(p) / boxArea(p)).toFixed(2)}`);
+});
+
+test('④ 큰길 · 샛길은 곡선, 교차 광장은 원', () => {
+  const zs = mainRoadLine().map((p) => p[1]), xs = southRoadLine().map((p) => p[0]);
+  assert.ok(Math.max(...zs) - Math.min(...zs) >= 2, '큰길 물결');
+  assert.ok(Math.max(...xs) - Math.min(...xs) >= 1.5, '남쪽 길 물결');
+  const bent = SPURS.filter(([, n]) => NODES[`${n}_bend`]).length;
+  assert.ok(bent >= SPURS.length - 2, `굽은 샛길 ${bent}/${SPURS.length}`);
+});
+
+test('⑤ 크기 위계: 건물 > 나무 > 소품(꽃은 바닥 그림)', () => {
+  const bad = [];
+  for (const zone of Object.keys(DESIGN)) {
+    const mine = L.filter((i) => i.zone === zone);
+    const trees = mine.filter((i) => i.kind === 'tree'), bld = mine.filter((i) => i.kind === 'building' && !i.alt);
+    const tMin = Math.min(...trees.map((t) => t.h)), small = mine.filter((i) => i.kind === 'prop' || i.kind === 'glb' || i.kind === 'bb');
+    if (trees.length) for (const p of small) if (p.h >= tMin) bad.push(`${zone}/${p.id} 높이 ${p.h.toFixed(2)} ≥ 나무 ${tMin.toFixed(2)}`);
+    // 나무는 가장 가까운 건물보다 바닥(수관)이 좁다 — 건물 옆에서 나무가 더 커 보이지 않게
+    for (const t of trees) {
+      const nb = [...bld].sort((a, b) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(b.x - t.x, b.z - t.z))[0];
+      if (nb && nb.r <= t.r) bad.push(`${zone}/${t.id} 수관 ${t.r.toFixed(2)} ≥ ${nb.id} 바닥 ${nb.r.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('⑥ 같은 에셋 최대 3회(마을 전체)', () => {
+  const n = {};
+  for (const i of L) if (i.kind !== 'prop') n[i.id] = (n[i.id] || 0) + 1;
+  const over = Object.entries(n).filter(([, k]) => k > 3).map(([id, k]) => `${id}×${k}`);
+  assert.deepEqual(over, []);
+});
+
+test('⑦ 맨땅 땅 조각마다 15% 이하', () => {
+  const rows = [];
+  for (const zone of Object.keys(PLOTS)) {
+    const cells = coverage(zone), empty = cells.filter((c) => !c[2]).length / cells.length;
+    rows.push(`${zone} ${(empty * 100).toFixed(1)}%`);
+    assert.ok(empty <= EMPTY_MAX, `${zone} 맨땅 ${(empty * 100).toFixed(1)}%`);
+  }
+  console.log('  맨땅 ' + rows.join(' · '));
+});

@@ -16,7 +16,8 @@ export const LAND = {
 /** 사는 순서 안내(구역 카드 · 테스트) */
 export const LAND_ORDER = ['farm', 'lot', 'plaza', 'shops', 'park', 'station', 'homes'];
 
-export const landOwned = (S, id) => (S.land?.owned || LAND_START).includes(id);
+/** 땅 기록이 없는 세이브(= 땅 이전 버전)는 옮겨 올 때와 같은 규칙(landFromOldSave): 원래 조건으로 열려 있던 구역은 내 땅 */
+export const landOwned = (S, id) => (S.land?.owned || landFromOldSave(S).owned).includes(id);
 
 /**
  * 땅 상태: owned | buy(살 수 있음) | goal(할 일 조건이 남음) | gold(코인 모자람)

@@ -15,7 +15,7 @@ import {
   DECO, DECO_BY_ID, DECO_SETS, setItems, decoPrice, decoRadius, dayNumber,
   BEAUTY_PER_STAR, BEAUTY_MAX, SELL_RATE, DECO_MAX_EACH, DECO_MAX_PLACED,
 } from '../data/deco_shop.js';
-import { ZONES, ROAD_Z, ROAD_X, ROAD_W } from '../data/town.js';
+import { ZONES, onMainRoad as onRoadCurve } from '../data/town.js';
 import { zoneOpen } from '../data/town_content.js';
 
 export const decoDefault = () => ({ inv: {}, placed: [], sets: {}, seq: 0, sold: 0 });
@@ -101,7 +101,8 @@ export const BEAUTY_INCOME_LIVE = true;
 export const beautyBonus = (S) => Math.min(BEAUTY_MAX, townBeauty(S) * BEAUTY_PER_STAR);
 
 // ───────── 땅 ─────────
-export const onMainRoad = (x, z, m = 0) => Math.abs(z - ROAD_Z) < ROAD_W / 2 + m || (z > ROAD_Z && Math.abs(x - ROAD_X) < ROAD_W / 2 + m);
+/** 큰길(곡선) 위인가 — data/town.js 와 같은 선 */
+export const onMainRoad = (x, z, m = 0) => onRoadCurve(x, z, m);
 /** 지금 main 의 마을로 만든 기본 땅: 열린 구역 중 건물이 아닌 곳(가게 건물 · 확장 예정지 · 농장 밭은 뺀다) */
 export const ZONE_DECO_SKIP = ['bakery', 'lot', 'farm'];
 export function zoneLand(S) {

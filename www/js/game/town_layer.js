@@ -10,7 +10,7 @@
 //     'townGroundGLB' 묶음으로 얹는다 — 화면 예산(LOD 1 단계부터)에 같이 들고, GLB 가 없으면 그 자리는 코드 잔디 그대로.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
 import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage } from '../data/town_content.js';
-import { plotGLBState, plotBBState } from '../data/town_plots.js';
+import { plotGLBState, plotBBState, PROP_AT } from '../data/town_plots.js';
 import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
@@ -40,7 +40,7 @@ import { decoRenderList, decoState } from '../core/deco.js';
  */
 const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
 /** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
-export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza') });
+export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza'), shopsStage: zoneStage(S, 'shops') });
 /** 그릴 GLB: 땅 설계 + 내가 놓은 장식(core/deco.js decoRenderList — 끝의 uid 로 꾸미기 편집기가 물체를 찾는다) */
 export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoRenderList(S).map((d) => [null, d.glb, d.x, d.z, d.rot, d.s, d.uid])];
 /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
@@ -60,6 +60,8 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   const baseObjs = Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [id, null]));
   for (const z of TOWN_ZONE_IDS) for (const id of zoneBase(S, z)) baseObjs[id] = buildTownBase(THREE, id, loaded.glbs);
   const over = Object.assign({}, ...Object.entries(baseObjs).filter(([, o]) => o).map(([id]) => TOWN_BASE[id].glbProps || {}));
+  // 땅 설계(군집 배치)가 정한 소품 자리가 기준: 바닥 교체 GLB 의 높이 보정(dy)만 그대로 둔다
+  for (const [id, [x, z, rot]] of Object.entries(PROP_AT)) over[id] = { ...over[id], at: [x, z], rot };
   const { group, src } = buildTownProps(THREE, kit, ids, loaded.glbs, over);
   group.name = 'townProps';
   for (const [id, o] of Object.entries(baseObjs)) src[id] = o ? 'glb' : 'code';

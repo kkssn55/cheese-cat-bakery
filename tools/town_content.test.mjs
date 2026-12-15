@@ -10,11 +10,12 @@ import {
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES, townGradeCheck, townGradePixels } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
+import { LAND_START, LAND } from '../www/js/data/town_land.js';
 import { SLOT_FILES, TOWN_VISUAL_CHECKS, townTris, TOWN_TRIS, inspectGLB } from './check_glb.mjs';
 import { NODES, ROADS, LANE_MAX, REST, BODY_R, CART, CAT, HELPER, route, makeWalkers, stepWalkers, seeded, bodyHits, ZONE_TAGS, project, LABEL_Y, CAT_LABEL_Y } from './fixtures/town_walk.mjs';
 import { placeBubbles, rectsHit } from '../www/js/game/bubbles.js';
-import { planTownLOD, townView, townBoxVisible, TOWN_LAYER_BUDGET, TOWN_CODE_RESERVE, TOWN_SCREEN_BUDGET, TOWN_LOD_LEVELS, TOWN_PITCH, TOWN_VIEW_UNITS } from '../www/js/game/town_lod.js';
-import { ZOOM_MIN } from '../www/js/data/town.js';
+import { planTownLOD, townView, townBoxVisible, TOWN_LAYER_BUDGET, TOWN_CODE_RESERVE, TOWN_SCREEN_BUDGET, TOWN_LOD_LEVELS, TOWN_PITCH, TOWN_YAW, TOWN_VIEW_UNITS } from '../www/js/game/town_lod.js';
+import { ZOOM_MIN, PITCH, YAW, project as townProject } from '../www/js/data/town.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 /** 마을 실물 상자 (e8c4f24 + merge-checklist 6.4, tools/fixtures/town_village.json) */
@@ -112,9 +113,11 @@ test('소품 자리: 자기 구역 안 · 큰길/남쪽 길 밖 · 같은 구역
   }
 });
 
-test('새 게임: 베이커리 · 문 앞 마당 · 농장만 열림(0단계), 나머지는 목표 진행으로 열림', () => {
+test('새 게임: 베이커리 · 문 앞 마당만 내 땅(0단계) · 농장은 코인으로 땅을 사면, 나머지는 목표 진행으로 열림', () => {
   const S = fresh();
-  assert.deepEqual(townStages(S), { bakery: 0, front: 0, lot: -1, plaza: -1, shops: -1, farm: 0, station: -1, park: -1, homes: -1 });
+  // 12-15 땅 넓히기(data/town_land.js): 시작 땅은 베이커리 + 문 앞 마당, 농장은 할 일 조건 없이 코인 60 으로 산다
+  assert.deepEqual(townStages(S), { bakery: 0, front: 0, lot: -1, plaza: -1, shops: -1, farm: -1, station: -1, park: -1, homes: -1 });
+  assert.equal(zoneStage({ ...fresh(), land: { owned: [...LAND_START, 'farm'] } }, 'farm'), 0, '농장 땅을 사면 0단계');
   for (const id of TOWN_ZONE_IDS) assert.deepEqual(zoneProps(S, id), [], `${id}: 소품 없음`);
   // 목표 번호가 UNLOCK_AT 에 닿으면 그 구역이 열린다
   for (const [zone, key] of Object.entries(ZONE_UNLOCK)) {
@@ -176,6 +179,7 @@ test('townChanges: 새로 열린 구역 · 단계가 오른 구역과 새 소품
     { id: 'front', kind: 'grow', stage: 2, name: '쉬어 가는 마당', props: ['front_flowerbed', 'front_bench', 'front_streetlamp'], bases: [] },
     { id: 'plaza', kind: 'open', stage: 0 },
     { id: 'shops', kind: 'open', stage: 0 },
+    { id: 'farm', kind: 'open', stage: 0 }, // 땅 기록 없는 세이브 = 옛 세이브: 할 일을 하나라도 했으면 농장도 내 땅(landFromOldSave)
   ]);
   assert.deepEqual(townChanges(townStages(S2), S2), [], '그대로면 아무것도 없음');
   // 바닥 교체가 단계와 같이 바뀌면 bases 로 알린다(반짝임 · 토스트): 광장 1단계 = 고양이 발바닥 분수, 상점가 1단계 = 우유 가게 + 우유병 가로등
@@ -190,7 +194,9 @@ test('읽기 전용: 세이브를 바꾸지 않는다 (새 세이브 필드 · �
   for (const id of TOWN_ZONE_IDS) { zoneInfo(S, id); zoneProps(S, id); }
   townChanges(townStages(fresh()), S);
   const state = fs.readFileSync(path.join(ROOT, 'www/js/core/state.js'), 'utf8');
-  assert.ok(!/town/i.test(state), 'core/state.js 에 마을 필드가 없다');
+  // 마을 세이브 필드는 땅 넓히기의 S.land 하나뿐(data/town_land.js) — 구역 단계 · 소품은 여전히 진행 값에서 계산만 한다
+  assert.ok(/land: \{ owned: /.test(state), 'core/state.js 에 S.land');
+  assert.ok(!/town/i.test(state.split('\n').filter((l) => !/town_land\.js/.test(l)).join('\n')), 'core/state.js 에 S.land 말고 마을 필드가 없다');
 });
 
 test('3D 슬롯 · 문서: town_<id>.glb 슬롯이 check_glb 에 있고 문서 표와 같다', () => {
@@ -277,7 +283,8 @@ test('구역 바닥 교체: 밀밭 플롯(town_farm_wheat)은 농장 0단계 밀
     const [px0, pz0, px1, pz1] = footBox(p);
     assert.ok(px1 <= bx0 || px0 >= bx1 || pz1 <= bz0 || pz0 >= bz1, `${id} 와 안 겹친다 (허수아비만 밭 안)`);
   }
-  assert.deepEqual(zoneBase(fresh(), 'farm'), ['farm_wheat'], '새 게임: 농장이 열려 있어 밀밭이 보인다');
+  assert.deepEqual(zoneBase(fresh(), 'farm'), [], '새 게임: 농장 땅은 아직 안 샀다');
+  assert.deepEqual(zoneBase({ ...fresh(), land: { owned: [...LAND_START, 'farm'] } }, 'farm'), ['farm_wheat'], '농장 땅을 사면 밀밭이 보인다');
   assert.deepEqual(zoneBase(fresh(), 'park'), []);
   assert.equal(townTris(townPropSlot('farm_wheat')), b.tris);
   assert.equal(SLOT_FILES.town_farm_wheat, 'town_farm_wheat.glb');
@@ -1228,13 +1235,13 @@ test('화면 예산 계산: 화면 밖은 안 그림 · 넘으면 먼 GLB 부터
   assert.deepEqual(TOWN_LOD_LEVELS.map((l) => l.tris), [Infinity, 2000, 400, 400], '#44 근 · 중 · 원 (8,000 원본 / 2,000 / 400) + 비상(원과 같은 목표, 이음매 넘는 접기 허용)');
   assert.deepEqual(TOWN_LOD_LEVELS.map((l) => !!l.bake), [false, false, false, true], '꼭짓점 색 굽기(텍스처 없이 색만 — 이음매 붙여 단순화)는 마지막 비상 단계만');
   assert.ok(TOWN_LOD_LEVELS.every((l) => !l.permissive), '6차부터 텍스처가 찢어지는 Permissive 접기는 안 쓴다(꽃 · 줄무늬가 색 조각으로 흩어짐 → 굽기로 바꿈)');
-  assert.equal(TOWN_PITCH, (55 * Math.PI) / 180); assert.equal(TOWN_VIEW_UNITS, 22, '마을 브랜치 data/town.js PITCH · VIEW_UNITS 와 같다');
+  assert.equal(TOWN_PITCH, PITCH); assert.equal(TOWN_YAW, YAW); assert.equal(TOWN_PITCH, (35 * Math.PI) / 180, '12-15 아이소메트릭: 35°'); assert.equal(TOWN_VIEW_UNITS, 22, '마을 data/town.js PITCH · YAW · VIEW_UNITS 와 같다');
   // 보이는가 = 마을 이름표가 쓰는 project()(직교 55°)로 상자 꼭짓점을 찍었을 때 화면에 걸치는가
   const W = 1280, H = 720;
   for (const zoom of [1, 1.9]) for (let k = 0; k < 400; k++) {
     const r = seeded(k + 1), cam = { cx: r() * 40 - 20, cz: r() * 30 - 15, zoom };
     const x = r() * 70 - 35, z = r() * 50 - 25, w = r() * 3 + 0.2, d = r() * 3 + 0.2, h = r() * 4 + 0.2, box = [x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2];
-    const pts = []; for (const X of [box[0], box[1]]) for (const Y of [0, h]) for (const Z of [box[4], box[5]]) pts.push(project(X, Y, Z, cam, W, H));
+    const pts = []; for (const X of [box[0], box[1]]) for (const Y of [0, h]) for (const Z of [box[4], box[5]]) pts.push(townProject(X, Y, Z, cam, W, H)); // 지금 마을 카메라(data/town.js)
     const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
     const onScreen = Math.max(...xs) >= 0 && Math.min(...xs) <= W && Math.max(...ys) >= 0 && Math.min(...ys) <= H;
     assert.equal(townBoxVisible(box, townView(cam, W, H)), onScreen, `상자 ${box.map((v) => v.toFixed(1))} 카메라 ${JSON.stringify(cam)}`);
@@ -1935,6 +1942,10 @@ test('구역 표지(zoneSign): 이름표 · 카드가 잠김 / 자라는 중 / �
       const left = UNLOCK_AT[ZONE_UNLOCK[id]];
       assert.deepEqual([s.state, s.tag, s.progress], ['locked', `할 일 ${left}개 더`, 0], `${id} 잠김`);
       assert.ok(s.lock.includes(`${left}개 더`), `${id}: 여는 조건 문장`);
+    } else if (!LAND_START.includes(id)) {
+      // 할 일 조건 없는 땅(농장): 코인으로 넓힌다 — 잠김 표지에 값
+      assert.deepEqual([s.state, s.land, s.cost], ['locked', 'gold', LAND[id].cost], `${id}: 코인으로 넓힐 땅`);
+      assert.ok(s.tag.includes(String(LAND[id].cost)), `${id}: 땅값 표지`);
     } else {
       assert.equal(s.state, 'grow', `${id} 처음부터 열림`); assert.equal(s.stage, '1/' + (zoneInfo(S0, id).max + 1) + '단계');
       assert.ok(s.next && s.need && s.progress >= 0 && s.progress < 1, `${id}: 다음 할 일 · 진행`);

@@ -15,7 +15,7 @@ export const TAP_SLOP = 9;                 // 이보다 적게 움직이고 (화
 export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, 아니면 드래그/길게 누름
 export const ROAD_Z = 3;                   // 큰길(동서) 중심선
 export const ROAD_X = 3;                   // 남쪽 길(남북) 중심선
-export const ROAD_W = 4;
+export const ROAD_W = 3;                   // 큰길 폭(곡선 길 그림 · 걷는 줄 · 놓기 금지 띠)
 
 /**
  * 구역. rect = [x0, z0, x1, z1], at = 이름표/카메라가 맞추는 지점, gate = 길에서 들어오는 지점(ROADS 의 노드).
@@ -52,20 +52,50 @@ export const ZONES = [
 ];
 export const zoneById = (id) => ZONES.find((z) => z.id === id);
 
-/** 길 그래프: 노드 좌표와 이어진 길. 손님은 이 길만 따라 걷는다. */
-export const NODES = {
-  west: [-32.5, ROAD_Z], stationG: [-26, ROAD_Z], station: [-26, 8], farmG: [-22, ROAD_Z], farm: [-22, -2.6],
-  yardG: [-9.5, ROAD_Z], yard: [-9.5, -1.2], door: [-9.5, -4.4],
-  lotG: [1, ROAD_Z], lot: [1, -2.6], cross: [ROAD_X, ROAD_Z],
-  plazaG: [12.5, ROAD_Z], plaza: [12.5, -3], shopsG: [25.5, ROAD_Z], shops: [25.5, -2.4], east: [32.5, ROAD_Z],
-  south: [ROAD_X, 13.5], park: [-2.5, 13.5], homes: [8.5, 13.5], southEnd: [ROAD_X, 22.5],
-};
-export const ROADS = [
-  ['west', 'stationG'], ['stationG', 'station'], ['stationG', 'farmG'], ['farmG', 'farm'], ['farmG', 'yardG'],
-  ['yardG', 'yard'], ['yard', 'door'], ['yardG', 'lotG'], ['lotG', 'lot'], ['lotG', 'cross'],
-  ['cross', 'plazaG'], ['plazaG', 'plaza'], ['plazaG', 'shopsG'], ['shopsG', 'shops'], ['shopsG', 'east'],
-  ['cross', 'south'], ['south', 'park'], ['south', 'homes'], ['south', 'southEnd'],
-];
+/**
+ * 큰길은 곧은 십자가 아니라 완만한 곡선(12-15 합격 기준 "곡선 길 · 광장"): 동서 큰길은 z = ROAD_Z 를 중심으로 물결,
+ * 남쪽 길은 x = ROAD_X 를 중심으로 물결. 두 길은 교차 광장(ROAD_X, ROAD_Z)에서 만난다(그 자리에서 물결 = 0).
+ * 땅 조각(data/town_plots.js PLOTS)은 큰길 띠(z 0 ~ 6 · x 0 ~ 6) 밖에 있다.
+ */
+export const ROAD_WAVE = { amp: 2.1, len: 40, southAmp: 1.5, southLen: 26 };
+export const roadZAt = (x) => ROAD_Z + ROAD_WAVE.amp * Math.sin((2 * Math.PI * (x - ROAD_X)) / ROAD_WAVE.len);
+export const southXAt = (z) => ROAD_X + ROAD_WAVE.southAmp * Math.sin((2 * Math.PI * (z - ROAD_Z)) / ROAD_WAVE.southLen);
+/** (x, z) 가 큰길(동서 · 남쪽) 위인가. m = 더 띄울 여유 */
+export const onMainRoad = (x, z, m = 0) => Math.abs(z - roadZAt(x)) < ROAD_W / 2 + m || (z > ROAD_Z && Math.abs(x - southXAt(z)) < ROAD_W / 2 + m);
+/** 큰길 가운데 선(그림용): [[x, z] …] */
+export const mainRoadLine = (x0 = TOWN.x0 - 4, x1 = TOWN.x1 + 4, step = 1) => { const o = []; for (let x = x0; x <= x1 + 1e-9; x += step) o.push([+x.toFixed(3), +roadZAt(x).toFixed(3)]); return o; };
+export const southRoadLine = (z0 = ROAD_Z, z1 = TOWN.z1 + 3, step = 1) => { const o = []; for (let z = z0; z <= z1 + 1e-9; z += step) o.push([+southXAt(z).toFixed(3), +z.toFixed(3)]); return o; };
+
+/** 길 그래프: 노드 좌표와 이어진 길. 손님은 이 길만 따라 걷는다. 큰길 노드는 곡선 위(사이사이 굽이 노드), 구역으로 드는 샛길은 한 번 굽는다 */
+const MAIN_STOPS = [['west', -32.5], ['stationG', -26], ['farmG', -22], ['yardG', -9.5], ['lotG', 1], ['cross', ROAD_X], ['plazaG', 12.5], ['shopsG', 25.5], ['east', 32.5]];
+const SOUTH_STOPS = [['cross', ROAD_Z], ['south', 13.5], ['southEnd', 22.5]];
+/** 샛길: [길 노드, 구역 노드, 구역 노드 좌표, 굽이(옆으로 밀기)] */
+export const SPURS = [['stationG', 'station', [-26, 8.6], 0.9], ['farmG', 'farm', [-22, -2.2], -0.8], ['yardG', 'yard', [-9.5, -1.2], 0], ['yard', 'door', [-9.5, -4.4], 0],
+  ['lotG', 'lot', [1, -1.8], 0.7], ['plazaG', 'plaza', [12.5, -2.6], -0.8], ['shopsG', 'shops', [25.5, -2.2], 0.8], ['south', 'park', [-2.6, 13.5], 0.9], ['south', 'homes', [8.7, 13.5], -0.9]];
+export const NODES = {};
+export const ROADS = [];
+/** 큰길(동서 · 남쪽) 노드 이름 */
+export const MAIN_NODES = new Set();
+{
+  const chain = (stops, at, prefix) => {
+    stops.forEach(([n, v]) => { NODES[n] ||= at(v); MAIN_NODES.add(n); });
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [a, va] = stops[i], [b, vb] = stops[i + 1], k = Math.max(1, Math.ceil(Math.abs(vb - va) / 2.5));
+      let prev = a;
+      for (let j = 1; j < k; j++) { const n = `${prefix}${a}_${j}`; NODES[n] = at(va + ((vb - va) * j) / k); MAIN_NODES.add(n); ROADS.push([prev, n]); prev = n; }
+      ROADS.push([prev, b]);
+    }
+  };
+  chain(MAIN_STOPS, (x) => [x, +roadZAt(x).toFixed(3)], 'm_');
+  chain(SOUTH_STOPS, (z) => [+southXAt(z).toFixed(3), z], 's_');
+  for (const [g, n, at, bend] of SPURS) {
+    NODES[n] = at;
+    const [gx, gz] = NODES[g], mid = `${n}_bend`, dx = at[0] - gx, dz = at[1] - gz, L = Math.hypot(dx, dz) || 1;
+    if (!bend) { ROADS.push([g, n]); continue; }
+    NODES[mid] = [+(gx + dx / 2 - (dz / L) * bend).toFixed(3), +(gz + dz / 2 + (dx / L) * bend).toFixed(3)];
+    ROADS.push([g, mid], [mid, n]);
+  }
+}
 /** 손님이 나타나는 곳(마을 밖 · 집 · 정류장)과 빵을 산 뒤 가는 곳 */
 export const ORIGINS = ['west', 'east', 'southEnd', 'station', 'homes', 'homes', 'shops'];
 export const LEISURE = ['plaza', 'plaza', 'park', 'park', 'homes', 'station', 'east', 'yard'];
