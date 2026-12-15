@@ -25,7 +25,6 @@ import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
-import { createCat3D } from './cat3d.js';
 import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
@@ -358,8 +357,7 @@ export function openHire(tab = 'staff') {
 // ───────── 내 고양이 (육성) ─────────
 export function openCatRoom() {
   closeLive();
-  // 털색마다 3D 모델 슬롯이 있다 (data/coats.js). 그 털색의 리깅 GLB 가 등록돼 있으면 3D,
-  // 없으면 치즈는 2.5D 퍼펫(손그림이 Live2D 처럼 움직인다), 다른 털색은 코드로 만든 3D 고양이를 그 색으로 칠한다.
+  // 교감 화면 = 2D 퍼펫(손그림이 Live2D 처럼 움직인다, ui/cat25d.js). 털색은 같은 손그림을 다시 칠한다(game/art.js COAT_TINT)
   let cv3 = h('canvas', { class: 'cat-canvas3d' });
   let cv = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
   const drawCat = () => {
@@ -391,18 +389,17 @@ export function openCatRoom() {
     const now = lv > 0.45;
     if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
   };
-  let mountId = 0;
   const mount = () => { // 털색을 바꾸면 모델을 새로 올린다 (WebGL 캔버스도 새로)
-    const id = ++mountId, coat = coatOf(S).id;
+    const coat = coatOf(S).id;
     cat3d?.dispose(); cat3d = null;
     const n3 = h('canvas', { class: 'cat-canvas3d' }), n2 = h('canvas', { class: 'cat-canvas', width: 880, height: 1060, hidden: true });
     cv3.replaceWith(n3); cv.replaceWith(n2); cv3 = n3; cv = n2; bindPet();
     stage.dataset.coat = coat; delete stage.dataset.mode;
-    createCat3D(cv3, { accessory: S.cat.accessory, coat, glbOnly: coat === 'cheese', onPurr: onPurr25 }).then((c) => {
-      if (closed || id !== mountId) { c?.dispose(); return; }
-      if (c) { cat3d = c; stage.dataset.mode = c.isGLB ? '3d' : '3d-basic'; window.__cat3d = c; }
-      else { cv3.hidden = true; cv.hidden = false; cat3d = createCat25D(cv, { onPurr: onPurr25 }); stage.dataset.mode = '2.5d'; window.__cat3d = cat3d; }
-    });
+    // 12-15: 교감 화면은 2D 퍼펫(Live2D 방식 — 숨쉬기 · 귀 쫑긋 · 눈 깜빡임 · 머리 기울임 · 골골 떨림)만 쓴다.
+    //  3D 고양이(cat3d.js)는 마을을 걸어다니는 내 고양이로 옮겼다. 털색은 손그림을 다시 칠한 그림(art.js COAT_TINT)
+    composeMyCat(S.cat.accessory, coat);
+    cv3.hidden = true; cv.hidden = false;
+    cat3d = createCat25D(cv, { onPurr: onPurr25 }); stage.dataset.mode = '2.5d'; window.__cat3d = cat3d;
   };
   let lastPet = 0, down = false;
   const pet = (e) => {
@@ -484,7 +481,7 @@ export function openCatRoom() {
         const ok = G.accessoryUnlocked(a);
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
-          onTap: () => { c.accessory = a.id; composeMyCat(a.id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
+          onTap: () => { c.accessory = a.id; composeMyCat(a.id, coatOf(S).id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
         }, a.name, !ok && h('small', {}, a.iap ? a.from : `Lv.${a.needLv}`));
       })),
     ].filter(Boolean)); // 조건부 항목의 false 가 글자로 찍히지 않게
