@@ -46,17 +46,16 @@ for (const id of ready) {
   const name = `town_${id}.glb`, orig = path.join(MODELS, name);
   if (!fs.existsSync(orig)) continue;
   const hd = hdDir && fs.existsSync(path.join(hdDir, name)) ? path.join(hdDir, name) : null;
-  const prev = old.files[name];
-  if (only && !only.has(id) || (!hd && prev?.src?.startsWith('hd:') && !only)) { // 다시 만들지 않는 것: 이전 결과 유지(HD 원본은 저장소에 없다)
-    if (prev && fs.existsSync(path.join(MODELS, 'pack', name))) { files[name] = prev; continue; }
-  }
-  const srcBuf = fs.readFileSync(hd || orig);
+  const prev = old.files[name], have = prev && fs.existsSync(path.join(MODELS, 'pack', name)) && fs.existsSync(path.join(MODELS, 'lite', name));
+  const srcBuf = fs.readFileSync(hd || orig), key = hd ? `hd:${sha(srcBuf).slice(0, 16)}:${srcBuf.length}` : `orig:${sha(srcBuf).slice(0, 16)}`;
+  // 다시 만들지 않는 것(이전 결과 유지): --only 밖 · 원본이 그대로 · HD 로 만든 것인데 이번에 HD 원본이 없음(HD 원본은 저장소에 없다)
+  if (have && ((only && !only.has(id)) || prev.src === key || (!hd && prev.src?.startsWith('hd:')))) { files[name] = prev; continue; }
   const pack = await lighten(srcBuf, PACK_TRIS, PACK_TEX);
   const lite = await lighten(srcBuf, LITE_TRIS, LITE_TEX, { normals: false });
   fs.writeFileSync(path.join(MODELS, 'pack', name), pack.bin);
   fs.writeFileSync(path.join(MODELS, 'lite', name), lite.bin);
   files[name] = { sha256: sha(pack.bin), bytes: pack.bin.length, tris: pack.tris, lite: { bytes: lite.bin.length, tris: lite.tris },
-    src: hd ? `hd:${sha(srcBuf).slice(0, 16)}:${srcBuf.length}` : `orig:${sha(srcBuf).slice(0, 16)}` };
+    src: key };
   console.log(name, (srcBuf.length / 1e3).toFixed(0) + 'KB →', 'pack', (pack.bin.length / 1e3).toFixed(0) + 'KB', pack.tris, '· lite', (lite.bin.length / 1e3).toFixed(0) + 'KB', lite.tris, hd ? '(HD)' : '');
 }
 const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));

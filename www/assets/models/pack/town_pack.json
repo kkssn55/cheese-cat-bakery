@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "p9e6911bf",
- "bytes": 18565644,
+ "version": "pc9d413ce",
+ "bytes": 22649440,
  "files": {
   "town_bakery_building.glb": {
    "sha256": "79a6fab476049daa344ec8e6206aa992f894be30d3af0ccc78817774235a6c38",
@@ -34,14 +34,14 @@
    "src": "orig:b7af8cec17f27000"
   },
   "town_farm_cheese_windmill.glb": {
-   "sha256": "55050ace546733137181bb5f05bfc695e83fd089143190fe182d90e64ce1a9fa",
-   "bytes": 92704,
+   "sha256": "de10d1207edb90c8cecb91b849d5e696d27c368e49f4dfbc39fddb0765fff810",
+   "bytes": 92416,
    "tris": 5684,
    "lite": {
-    "bytes": 49460,
+    "bytes": 48804,
     "tris": 2500
    },
-   "src": "orig:e86bafd586a3d045"
+   "src": "hd:77459ee8f289b4ee:2314636"
   },
   "town_farm_croissant_arch.glb": {
    "sha256": "0eec33a77a437ae4edb23d9d9722b8a1d3738d206d22f8685fb1a23eb39a2374",
@@ -84,14 +84,14 @@
    "src": "orig:f1e6ec5037458fb2"
   },
   "town_farm_honey_beehive.glb": {
-   "sha256": "c0efa1bc502c27b398a116d7a2d340c7f574075656b1b37c9e110a2926913ca7",
-   "bytes": 96284,
+   "sha256": "d78e5771e7236909adc32a82167fcd8255ad6c671c07271fb73be2b1b7c06e52",
+   "bytes": 95952,
    "tris": 5746,
    "lite": {
-    "bytes": 50248,
-    "tris": 2498
+    "bytes": 49572,
+    "tris": 2496
    },
-   "src": "orig:69cfb78c10979270"
+   "src": "hd:232d6635ef757554:2492232"
   },
   "town_farm_pretzel_fence.glb": {
    "sha256": "704d98927f86ceb5748717f2114b26d7b4215d42203d0e9afe0b8bdefbecb409",
@@ -863,15 +863,125 @@
    },
    "src": "orig:f01ab15fb8ab5842"
   },
+  "town_hamlet_bakery_sign.glb": {
+   "sha256": "01f5a6d3d6000e1f1c02bc09855c7b76693182d417800c3f4d4143c4051893f0",
+   "bytes": 200280,
+   "tris": 8000,
+   "lite": {
+    "bytes": 66168,
+    "tris": 2500
+   },
+   "src": "orig:d3d07d1c5c2ef9ed"
+  },
+  "town_hamlet_beehive.glb": {
+   "sha256": "1b6ef7d4928647518c3d82d1288049ce02ffaa6eab970fefc8b9f9f3e73c2470",
+   "bytes": 151684,
+   "tris": 8000,
+   "lite": {
+    "bytes": 66020,
+    "tris": 2500
+   },
+   "src": "orig:80bef99c30b951ea"
+  },
+  "town_hamlet_birdhouse.glb": {
+   "sha256": "efdb6943eae29205a56a4018c1ade259f32aa87af0d21486a59905123f40e91e",
+   "bytes": 155388,
+   "tris": 8000,
+   "lite": {
+    "bytes": 68524,
+    "tris": 2500
+   },
+   "src": "orig:56264f456ca17b19"
+  },
+  "town_hamlet_bread_stall.glb": {
+   "sha256": "fa3559a970b2959f9037921876906224297eed079c263095e01ab62ac898fabd",
+   "bytes": 209580,
+   "tris": 8000,
+   "lite": {
+    "bytes": 72504,
+    "tris": 2499
+   },
+   "src": "orig:d4f7d51e7297a429"
+  },
+  "town_hamlet_cat_black.glb": {
+   "sha256": "cde887578247f186b475fc95b978e8d824741fdf78c06e90483eb84a48df672b",
+   "bytes": 121040,
+   "tris": 8000,
+   "lite": {
+    "bytes": 57376,
+    "tris": 2500
+   },
+   "src": "orig:219a5eb06135c009"
+  },
+  "town_hamlet_cat_calico.glb": {
+   "sha256": "69686a2e454eeeed547922dadd23e1ac84eff1c51c01d6a383bf77a159fb6c1b",
+   "bytes": 132612,
+   "tris": 7999,
+   "lite": {
+    "bytes": 65068,
+    "tris": 2499
+   },
+   "src": "orig:67ccfed9182e65ad"
+  },
+  "town_hamlet_cat_kitten.glb": {
+   "sha256": "8cf68ebe0da66dfe329c1f3f445afdb2a57fa5eb9f2e1e4a5c7c6f1e0e60d122",
+   "bytes": 146824,
+   "tris": 8000,
+   "lite": {
+    "bytes": 64944,
+    "tris": 2500
+   },
+   "src": "orig:31cb2aed33987228"
+  },
+  "town_hamlet_cat_signpost.glb": {
+   "sha256": "7e503bdec61ff6fb4ce07ec1c5c9c085c9c5da67d67668d80890607ac80a8720",
+   "bytes": 106716,
+   "tris": 7999,
+   "lite": {
+    "bytes": 44932,
+    "tris": 2486
+   },
+   "src": "orig:538c144abaec7a44"
+  },
+  "town_hamlet_cat_statue.glb": {
+   "sha256": "550c24e2ff4732b8d2e4e2305eed3f25189243546d5e59d6b5077cb6a955129a",
+   "bytes": 104416,
+   "tris": 8000,
+   "lite": {
+    "bytes": 44988,
+    "tris": 2500
+   },
+   "src": "orig:9a9504cb4bddd938"
+  },
+  "town_hamlet_cat_white.glb": {
+   "sha256": "d4019fe0840d7f7d5a25beac46a3918c2a5c5fb8697e66c3bcb609a4638c430d",
+   "bytes": 126748,
+   "tris": 8000,
+   "lite": {
+    "bytes": 62928,
+    "tris": 2498
+   },
+   "src": "orig:a5d28cf92695ced7"
+  },
+  "town_hamlet_chicken_coop.glb": {
+   "sha256": "0649b4e447cde6e14e24c307cb994244ab419a25a56588b36cba41993f99e7d8",
+   "bytes": 155296,
+   "tris": 8000,
+   "lite": {
+    "bytes": 67604,
+    "tris": 2500
+   },
+   "src": "orig:35f3ebfe6dcda729"
+  },
   "town_hamlet_cinnamon_carousel.glb": {
-   "sha256": "766c11e980035c61901e7b5fe653546125268979bd3ef6432c5bf8f83693d203",
-   "bytes": 122240,
+   "sha256": "a81b571a6518ebad5e430cc76e1150f7461d761b3fc085be4715298cab56d30d",
+   "bytes": 122724,
    "tris": 5618,
    "lite": {
-    "bytes": 62648,
-    "tris": 2490
+    "bytes": 62056,
+    "tris": 2492
    },
-   "src": "orig:2333eaa350ed8bf4"
+   "src": "hd:1a392d5354a743be:2505280"
   },
   "town_hamlet_clover_plant.glb": {
    "sha256": "74021b88b90df0a9f249c43bb463df5c18310d30171b761d1d6f7f62a55de3e4",
@@ -894,24 +1004,54 @@
    "src": "orig:99e28d7ef45389d5"
   },
   "town_hamlet_cupcake_lighthouse.glb": {
-   "sha256": "3565d271e0d25650e0f779df2fd78e98654eec5f76e5e02d0513f050ae61cc99",
-   "bytes": 104812,
+   "sha256": "c85861673ab62d47a2a61301c8f5d501d90c35f8b737fcee11f13484da2f208a",
+   "bytes": 105180,
    "tris": 5579,
    "lite": {
-    "bytes": 54968,
+    "bytes": 54416,
     "tris": 2500
    },
-   "src": "orig:58e18babd1e26a49"
+   "src": "hd:9296b45730742fb5:2278300"
   },
   "town_hamlet_donut_fountain.glb": {
-   "sha256": "ea16440f60f1a09799f837259361916091461932e9ff892836f140e59f1d5049",
-   "bytes": 111916,
+   "sha256": "39339a9bcbaad806332328649eaff6100daa8c54058d667ed73093e9df1e0877",
+   "bytes": 112536,
    "tris": 5324,
    "lite": {
-    "bytes": 59616,
+    "bytes": 59004,
     "tris": 2492
    },
-   "src": "orig:41cc0c4f8d88193d"
+   "src": "hd:5159e45464e2d851:2587668"
+  },
+  "town_hamlet_flower_arbor.glb": {
+   "sha256": "07526ea04f29945cf581924814c770dac20418cd49a9ab2d8c920fa8f91f26fa",
+   "bytes": 128476,
+   "tris": 5560,
+   "lite": {
+    "bytes": 67832,
+    "tris": 2500
+   },
+   "src": "orig:a2ede5d1e9d2482e"
+  },
+  "town_hamlet_flower_wheelbarrow.glb": {
+   "sha256": "d1f1eb57147424c865953d0c54e8a02bf30b74bd21c32dcefa2916059307df86",
+   "bytes": 175564,
+   "tris": 7998,
+   "lite": {
+    "bytes": 85092,
+    "tris": 2922
+   },
+   "src": "orig:ee9e9a8122e8f714"
+  },
+  "town_hamlet_garden_gazebo.glb": {
+   "sha256": "d277c2d7b48d5ed08e8c1cd25d6f104b5923ad867a049ac7f86dc6222673b242",
+   "bytes": 183584,
+   "tris": 7998,
+   "lite": {
+    "bytes": 100040,
+    "tris": 3630
+   },
+   "src": "orig:25e7d28eadfd73dc"
   },
   "town_hamlet_gingerbread_stop.glb": {
    "sha256": "77f16e7f87fe0c0a49b338e4b1e6c56a115268deb9fc2965d65f2c9b356a3703",
@@ -923,6 +1063,16 @@
    },
    "src": "orig:16daf5ced2bcdcee"
   },
+  "town_hamlet_hay_bale.glb": {
+   "sha256": "2a78fc7823dbdd0c656b6b8f4108183878ae2a8b3c5674da42ed9286a91620ba",
+   "bytes": 138344,
+   "tris": 8000,
+   "lite": {
+    "bytes": 60836,
+    "tris": 2500
+   },
+   "src": "orig:8976e02004d8328e"
+  },
   "town_hamlet_honey_well.glb": {
    "sha256": "710aa22aea639778267bd68b7d99986408035ec9a8cb8d1bae9c73d3dd6f0f3f",
    "bytes": 107812,
@@ -932,6 +1082,26 @@
     "tris": 2496
    },
    "src": "orig:ee74e233551a2829"
+  },
+  "town_hamlet_honeycomb_cottage.glb": {
+   "sha256": "fa3b1ba81a8c5deccb268a70312d74c9a56217176efa123ed04ed240b1c912f0",
+   "bytes": 157308,
+   "tris": 8000,
+   "lite": {
+    "bytes": 68920,
+    "tris": 2500
+   },
+   "src": "orig:26d97a5a51cb48ec"
+  },
+  "town_hamlet_honeypot_stand.glb": {
+   "sha256": "595bb9a7b02119e35381f3d720e940def9015e0dc04e4a85bf4a4f44b89bd8b7",
+   "bytes": 109356,
+   "tris": 8000,
+   "lite": {
+    "bytes": 45980,
+    "tris": 2499
+   },
+   "src": "orig:2978869658035b1a"
   },
   "town_hamlet_jam_cottage.glb": {
    "sha256": "ca8bb7770ed84cdda63909113a15e85bc908d2f682bc39941cf8c9f5c7f8d6a0",
@@ -944,34 +1114,84 @@
    "src": "orig:d4e2a12e29c7f1e2"
   },
   "town_hamlet_muffin_station.glb": {
-   "sha256": "8e82eff5103d4646ca62ce86d7a2cde4ddf7db52b217a6311160618403fefa04",
-   "bytes": 132372,
+   "sha256": "ed97abcf019dab7fdc03f90c8549c0ac0c1767a5a316d1e853d42153911507fb",
+   "bytes": 132848,
    "tris": 5741,
    "lite": {
-    "bytes": 67108,
+    "bytes": 66564,
     "tris": 2499
    },
-   "src": "orig:94a6c13118f829e4"
+   "src": "hd:00c7aff7f3e2da20:2556236"
   },
   "town_hamlet_pancake_terrace.glb": {
-   "sha256": "fa2e6c3b33d3d4e9e17b29733fd34de35a5dba29f6a5f9fafe2572bfd1adfb4f",
-   "bytes": 107232,
+   "sha256": "cf0fb721613a62e55ce1f84984a21a0ac978e0979b684155beec97d164f208b6",
+   "bytes": 107428,
    "tris": 5762,
    "lite": {
-    "bytes": 54920,
+    "bytes": 54720,
     "tris": 2500
    },
-   "src": "orig:25fb2df197a4d81a"
+   "src": "hd:e51a6092507fb1cc:2388892"
   },
-  "town_hamlet_strawberry_windmill.glb": {
-   "sha256": "910c91bbd6eb1d26bbfa745cf37042bff04465429fc5e377c33e48f9fe78e48a",
-   "bytes": 105208,
-   "tris": 5862,
+  "town_hamlet_picnic_umbrella.glb": {
+   "sha256": "5b635fb0573f7df89141d940d006cd2887a5a2a54bc3d396a1faf6bc0c5efbbb",
+   "bytes": 142108,
+   "tris": 8000,
    "lite": {
-    "bytes": 55228,
+    "bytes": 63936,
+    "tris": 2500
+   },
+   "src": "orig:5266cbdb7a62adb2"
+  },
+  "town_hamlet_plaza_fountain.glb": {
+   "sha256": "7af498619c33807df9739f7e02ee70ebbc187dc6b94a181120a098591c07ff2f",
+   "bytes": 207984,
+   "tris": 7999,
+   "lite": {
+    "bytes": 68808,
     "tris": 2496
    },
-   "src": "orig:52ad0fff54c88234"
+   "src": "orig:72c994e62f9d3e7b"
+  },
+  "town_hamlet_pretzel_stand.glb": {
+   "sha256": "dff73947367be1c1237de23ae8ffbc4a83f72decc66fb95808d55f6855a68eec",
+   "bytes": 153208,
+   "tris": 8000,
+   "lite": {
+    "bytes": 66548,
+    "tris": 2498
+   },
+   "src": "orig:f93a3cb359a9eae3"
+  },
+  "town_hamlet_stone_oven.glb": {
+   "sha256": "c37af45908910fb1b79eee9b2df8573c05957d118c06e8fab418514922c38552",
+   "bytes": 180712,
+   "tris": 6999,
+   "lite": {
+    "bytes": 100600,
+    "tris": 3125
+   },
+   "src": "orig:c106cfb3f12dce2d"
+  },
+  "town_hamlet_strawberry_windmill.glb": {
+   "sha256": "14fb9563e85454dfe738f1de6cd986447662afbdd3f3eee183ae506706ffdc04",
+   "bytes": 105220,
+   "tris": 5862,
+   "lite": {
+    "bytes": 54332,
+    "tris": 2496
+   },
+   "src": "hd:9c9d81c7bbc56f71:2037408"
+  },
+  "town_hamlet_street_lamp.glb": {
+   "sha256": "552ba999fbf63ccd1d73542e0fea2db6d8f72f0be464f51748d6199c16961659",
+   "bytes": 157296,
+   "tris": 8000,
+   "lite": {
+    "bytes": 64284,
+    "tris": 2500
+   },
+   "src": "orig:8b028a1e17facd2f"
   },
   "town_hamlet_teacup_planter.glb": {
    "sha256": "c19bd9edc729fee9636ea094987f530671e6e0343de795342948357c1501a4a5",
@@ -983,25 +1203,75 @@
    },
    "src": "orig:e89ba2dfb7666f3c"
   },
-  "town_hamlet_waffle_bookshop.glb": {
-   "sha256": "5eec9f0ddc31135a452cff29aa2ba6571a1c25fd9d5ff323db3d44e9236408cc",
-   "bytes": 118916,
-   "tris": 5740,
-   "lite": {
-    "bytes": 62300,
-    "tris": 2500
-   },
-   "src": "orig:b8d918c434b81054"
-  },
-  "town_homes_butter_gazebo.glb": {
-   "sha256": "e7ae90d6226bebb245850da5ab63526dd2381f43e86ed6ad8820e1f9dae2ca5e",
-   "bytes": 100516,
+  "town_hamlet_topiary_pots.glb": {
+   "sha256": "f19b6e2fe888e1a032184d33018fdab2b9e1c2131282016167304f670bc2b555",
+   "bytes": 135444,
    "tris": 8000,
    "lite": {
-    "bytes": 43056,
+    "bytes": 55804,
     "tris": 2500
    },
-   "src": "orig:8f0bd241c889b35a"
+   "src": "orig:6746451c315220cd"
+  },
+  "town_hamlet_veg_garden.glb": {
+   "sha256": "deefb42204b490487fd066382bd4d9efc2dd442ea4ce1f7f8b32b221fea2958a",
+   "bytes": 172604,
+   "tris": 7700,
+   "lite": {
+    "bytes": 80068,
+    "tris": 2500
+   },
+   "src": "orig:44ef035a3a3e2eed"
+  },
+  "town_hamlet_waffle_bookshop.glb": {
+   "sha256": "3a0652108ac754d3660d8e94dcadac82dc11a2e39dd107f4d58f52172a560c8a",
+   "bytes": 118240,
+   "tris": 5740,
+   "lite": {
+    "bytes": 61144,
+    "tris": 2500
+   },
+   "src": "hd:7efd7fb676ebc7b5:2372340"
+  },
+  "town_hamlet_water_pump.glb": {
+   "sha256": "8b5b844f40bd78c9afa924fec05020e548996394187d0f1a342bc9b7caf6ed13",
+   "bytes": 141616,
+   "tris": 8000,
+   "lite": {
+    "bytes": 61100,
+    "tris": 2500
+   },
+   "src": "orig:b5c9bdfe2f2d24ca"
+  },
+  "town_hamlet_white_fence.glb": {
+   "sha256": "98a3ab1c404a8cd11ead44687489237108113818e5ee8ed7c5c1b25f958afdbd",
+   "bytes": 145112,
+   "tris": 7016,
+   "lite": {
+    "bytes": 68628,
+    "tris": 2500
+   },
+   "src": "orig:5ad59c41ae3bb32f"
+  },
+  "town_hamlet_wood_signpost.glb": {
+   "sha256": "d341c77db841a7b58b4f8791a0168791b508bb72274fc2cd3416611ad2da3d87",
+   "bytes": 144544,
+   "tris": 8000,
+   "lite": {
+    "bytes": 59516,
+    "tris": 2500
+   },
+   "src": "orig:15047fe906be1495"
+  },
+  "town_homes_butter_gazebo.glb": {
+   "sha256": "7e283bc9c88199bc6ee3c66e020f1373a9494c390e0728736f62a57166fcfe4e",
+   "bytes": 99940,
+   "tris": 8000,
+   "lite": {
+    "bytes": 42644,
+    "tris": 2498
+   },
+   "src": "hd:c682153edeee4d49:5170912"
   },
   "town_homes_cat_gate.glb": {
    "sha256": "91af720491fc3b67be34a923874328ee6e38fc796dd4a8c4506eebf9ece37b02",
@@ -1064,14 +1334,14 @@
    "src": "orig:89fbb27002fe0ede"
   },
   "town_homes_cupcake_topiary.glb": {
-   "sha256": "297bc3132182035b74017533e76083aeacb2cdc143e4ddbf33bad0a89dee245a",
-   "bytes": 123472,
+   "sha256": "3a3c64da2ecd2491a6ceee56802da037091f5a5682642e485151abbc08ab9427",
+   "bytes": 125520,
    "tris": 5542,
    "lite": {
-    "bytes": 59156,
+    "bytes": 59076,
     "tris": 2500
    },
-   "src": "orig:a492d5b12d139219"
+   "src": "hd:e4e2569b76e292ad:2790980"
   },
   "town_homes_flower_arch.glb": {
    "sha256": "324ab91af8506812e0aa92a21ff374ddc01e37f4931c08509972c4bdb466416a",
@@ -1114,14 +1384,14 @@
    "src": "orig:8ab76e9b5f1ef5e1"
   },
   "town_homes_muffin_mailbox.glb": {
-   "sha256": "7548b0554669c08b052db7ad84e867abed42ec232ad2c3d26df222a12574e205",
-   "bytes": 106844,
+   "sha256": "b41897dfa30ee208746164af90633108e6fe4a7d274bae36e7fa8d74c4c24d04",
+   "bytes": 106788,
    "tris": 5648,
    "lite": {
-    "bytes": 55724,
+    "bytes": 55348,
     "tris": 2500
    },
-   "src": "orig:76ac215bf8117bbe"
+   "src": "hd:97c1df6bdceb7a5a:2517148"
   },
   "town_homes_picket_fence.glb": {
    "sha256": "0acd928e2283b5e92cb0a2e5989df3f0da2d80d13143acbf900f8628b9ee30d3",
@@ -1164,14 +1434,14 @@
    "src": "orig:d65a1c6fa7189f95"
   },
   "town_homes_teapot_gazebo.glb": {
-   "sha256": "1fa580d066285a76dc2f1abd884cb88706dda25846286584835a5eab659d430e",
-   "bytes": 97784,
+   "sha256": "f85e950006cf5941d803ee0f6c0ba97fc332f0a17473d9bef818d506222b3765",
+   "bytes": 97444,
    "tris": 5710,
    "lite": {
-    "bytes": 52108,
+    "bytes": 51160,
     "tris": 2498
    },
-   "src": "orig:e781d14aa5d80cf2"
+   "src": "hd:2ffaa7b31db77643:1981464"
   },
   "town_lot_cafe_sign.glb": {
    "sha256": "499a66f8c111704429b8f4291c28be300ed9638f3490ce9d180919a9fc5b5f76",
@@ -1224,14 +1494,14 @@
    "src": "orig:ecc2feb885e19be7"
   },
   "town_park_cinnamon_lookout.glb": {
-   "sha256": "73216e7b34a0e499c9c73892aa70755c6603ea17e82768c133bab780d5cfaf43",
-   "bytes": 115584,
+   "sha256": "04e139693dd8846a0179273e86c74092daa137ea170f86e41fc0ffed823da257",
+   "bytes": 115776,
    "tris": 5764,
    "lite": {
-    "bytes": 59592,
+    "bytes": 58948,
     "tris": 2497
    },
-   "src": "orig:14b9d2facb52c2a9"
+   "src": "hd:eda8b79149f268ed:2565388"
   },
   "town_park_croissant_swing.glb": {
    "sha256": "9c414035885c17ed25e13244e4719b54c122be84ceaa0dcce272a6fce81f39f2",
@@ -1334,14 +1604,14 @@
    "src": "orig:52bee5748a131426"
   },
   "town_park_roll_cake_swing.glb": {
-   "sha256": "4dd7e51ec1e9a7b72a6f2e64a0d324e1043c65cfb68c7eebce94d4187b643339",
-   "bytes": 101496,
+   "sha256": "96c932bfc6130974b542b5b1a7549610f40d8d4149953ccd977733ca546d810e",
+   "bytes": 100740,
    "tris": 5668,
    "lite": {
-    "bytes": 52660,
+    "bytes": 52132,
     "tris": 2500
    },
-   "src": "orig:9e35e42e8a7f72b1"
+   "src": "hd:361e49d555d7ab10:2515936"
   },
   "town_park_roll_tunnel.glb": {
    "sha256": "b7d1d3db01ae776f67b528e7ac611448e5a335dc8fdcb1d04c072d1af2747ad8",
@@ -1364,14 +1634,14 @@
    "src": "orig:d828b687b8b1f02a"
   },
   "town_park_strawberry_fountain.glb": {
-   "sha256": "537d357d29919018c9d42b3895073cc0f3c8eb6967ddf7b0678e08f7a4b335c0",
-   "bytes": 98968,
+   "sha256": "20ccb3d0f298dc4b90b9dc6ecff4bba27aa12a54d95c73f44064f6418cede4df",
+   "bytes": 98412,
    "tris": 5788,
    "lite": {
-    "bytes": 50328,
+    "bytes": 49868,
     "tris": 2500
    },
-   "src": "orig:cc0415336e50dae8"
+   "src": "hd:d176bc00361bdb0b:2222820"
   },
   "town_park_waffle_wheel.glb": {
    "sha256": "e02b6e7bbf8306b684092ff32c79e3fe05feb42daab27a8b85147f20b2608b90",
@@ -1444,14 +1714,14 @@
    "src": "orig:7b5aaff7adf20efd"
   },
   "town_plaza_pancake_stage.glb": {
-   "sha256": "2ca21fc74b06d10ddfd15b00f0fe148d962512e11cc73714593d94d70bd40d66",
-   "bytes": 106552,
+   "sha256": "557346021be8c3993dbdee26872eac44af27bae5f7e7c8664dc2155309e549a4",
+   "bytes": 106692,
    "tris": 5708,
    "lite": {
-    "bytes": 55964,
+    "bytes": 55508,
     "tris": 2500
    },
-   "src": "orig:f711552ee3656dea"
+   "src": "hd:06bc14f5aa4f73e0:2235720"
   },
   "town_plaza_popcorn_cart.glb": {
    "sha256": "28bed663d4a348fbdcb45e4905d17a41fdd6083bdc8c974e5a8ca6f495a50f85",
@@ -1464,14 +1734,14 @@
    "src": "orig:e290cab13eb0ed7a"
   },
   "town_plaza_waffle_bench.glb": {
-   "sha256": "83112902d655096d08dab46423b0837fe8445dbea43b92b269f8e4e2dbf709d8",
-   "bytes": 87468,
+   "sha256": "e30b617edd0a80643631f8e54559b462d7178315c0bc3b280530a36fc49c6bdd",
+   "bytes": 86464,
    "tris": 5618,
    "lite": {
-    "bytes": 48140,
-    "tris": 2500
+    "bytes": 46724,
+    "tris": 2498
    },
-   "src": "orig:2cd8120d71c25057"
+   "src": "hd:dece380f8f053e23:1850808"
   },
   "town_shops_baguette_sign.glb": {
    "sha256": "ab852dcefa89c97360e73043164f4521acef588849d48bb8a19377eb9bbe1a62",

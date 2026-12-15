@@ -12,7 +12,7 @@ import { img, LINE } from './art.js';
 import { drawPuppet } from './puppet.js';
 import { world, towerSpot, upgradeBadge } from './world.js';
 import { dayState, mix } from './daynight.js';
-import { drawProp } from './props3d.js';
+import { drawProp, hasProp } from './props3d.js';
 import { guestHeight } from './guest_art.js';
 import { bubbleRect, placeBubbles } from './bubbles.js';
 
@@ -414,14 +414,18 @@ function drawCounter(x) {
   box(x, l, t + 14, w, h - 14, 14, '#eec29a');
   for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(l + (w / 4) * i, t + 30); x.lineTo(l + (w / 4) * i, by - 8); x.lineWidth = 3; x.strokeStyle = '#d9a077'; x.stroke(); }
   box(x, l - 10, t, w + 20, 26, 12, '#fff4e2');
-  // 금전등록기
-  box(x, l - 2, t - 46, 62, 48, 10, '#f9b3ad', 4);
-  box(x, l + 6, t - 38, 46, 18, 5, '#fffaf0', 3);
-  [0, 1, 2].forEach((i) => circle(x, l + 14 + i * 15, t - 10, 4.5, '#fffaf0', 3));
-  // 쿠키 병과 작은 꽃병
-  box(x, l + w - 50, t - 40, 36, 42, 9, 'rgba(255,255,255,0.75)', 3.5);
-  [[-40, -12], [-26, -10], [-33, -22]].forEach(([dx, dy]) => circle(x, l + w + dx, t + dy, 7, '#e9b877', 2.5));
-  box(x, l + w - 54, t - 48, 44, 11, 5, '#f9b3ad', 3.5);
+  // 금전등록기 (3D 레트로 금전등록기를 샀으면 그쪽이 그린다 — decor3D)
+  if (!decor3D('register')) {
+    box(x, l - 2, t - 46, 62, 48, 10, '#f9b3ad', 4);
+    box(x, l + 6, t - 38, 46, 18, 5, '#fffaf0', 3);
+    [0, 1, 2].forEach((i) => circle(x, l + 14 + i * 15, t - 10, 4.5, '#fffaf0', 3));
+  }
+  // 쿠키 병(3D 쿠키 유리병을 샀으면 그쪽)과 작은 꽃병
+  if (!decor3D('jar')) {
+    box(x, l + w - 50, t - 40, 36, 42, 9, 'rgba(255,255,255,0.75)', 3.5);
+    [[-40, -12], [-26, -10], [-33, -22]].forEach(([dx, dy]) => circle(x, l + w + dx, t + dy, 7, '#e9b877', 2.5));
+    box(x, l + w - 54, t - 48, 44, 11, 5, '#f9b3ad', 3.5);
+  }
   x.strokeStyle = '#7fae6c'; x.lineWidth = 3; x.beginPath(); x.moveTo(l + w - 76, t - 14); x.lineTo(l + w - 76, t - 36); x.stroke();
   circle(x, l + w - 76, t - 40, 7, '#ffe08a', 3);
   box(x, l + w - 84, t - 18, 16, 20, 5, '#bcdcf5', 3.5);
@@ -621,10 +625,20 @@ const IN_SCENE = ['plant'];                  // 앞뒤 정렬이 필요한 것
 function drawDecor(x, layer) {
   const best = decorBest(S);
   for (const [slot, d] of Object.entries(best)) {
+    if (d.glb) continue; // 3D 소품은 decorItems3D 가 앞뒤 정렬에 넣는다
     const flat = FLOOR_FLAT.includes(slot), scene = IN_SCENE.includes(slot);
     if ((layer === 'floor') !== flat || scene) continue;
     DECOR_DRAW[d.id]?.(x, DECOR_POS[slot]);
   }
+}
+/** 산 3D 꾸미기 소품(data/decor.js glb) 중 3D 로 그릴 수 있는 자리 */
+const decor3D = (slot) => { const d = decorBest(S)[slot]; return !!(d?.glb && hasProp('decor_' + slot)); };
+/** 3D 꾸미기 소품을 앞뒤 정렬 목록에 — 설비 위에 얹히는 것(on)은 그 설비 바로 뒤에, 바닥 것은 자기 y 로 */
+function decorItems3D(x) {
+  return Object.keys(decorBest(S)).filter(decor3D).map((slot) => {
+    const p = DECOR_POS[slot];
+    return { y: p.on ? ST[p.on].y + 0.5 : p.y, draw: () => drawProp(x, 'decor_' + slot, p.x, p.y) };
+  });
 }
 const drawDecorScene = (x, slot) => { const d = decorBest(S)[slot]; if (d) DECOR_DRAW[d.id]?.(x, DECOR_POS[slot]); };
 
@@ -970,6 +984,7 @@ export function render(x, ratio) {
     { y: ST.counter.y, draw: () => withPulse(x, 'counter', () => drawProp(x, 'counter', ST.counter.x, ST.counter.y) || drawCounter(x)) },
     { y: ST.tower.y, draw: () => drawTower(x) },
     { y: DECOR_POS.plant.y, draw: () => drawDecorScene(x, 'plant') },
+    ...decorItems3D(x),
   ];
   const tops = [];
   world.customers.forEach((c) => items.push({ y: c.y, draw: () => tops.push([c, drawCustomer(x, c)]) }));
