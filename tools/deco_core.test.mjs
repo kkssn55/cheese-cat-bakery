@@ -275,6 +275,8 @@ test('마을 어댑터(ui/deco_town.js): 화면 ↔ 땅 왕복 · 끌기 · 확�
   assert.ok(Math.abs(t.cam.zoom - 1.8) < 1e-9 && t.zoomTo === t.cam.zoom);
   const a2 = H.toGround(400, 300);
   assert.ok(Math.hypot(a2.x - anchor.x, a2.z - anchor.z) < 0.05, '확대 고정점');
+  let clamped = 0; const H2 = townDecoHost(t, { clamp: (c) => { clamped++; c.cx = Math.max(-10, c.cx); } }); H2.panBy(2000, 0); H2.zoomBy(1.1);
+  assert.equal(clamped, 2, '마을의 범위 제한을 부른다'); assert.ok(t.cam.cx >= -10 && Number.isFinite(t.cam.cz));
   assert.equal(H.objOf(7), objs[0]); assert.equal(H.objOf(8), null);
   assert.deepEqual(H.makeObj('hamlet_mailbox', 1.1), { id: 'hamlet_mailbox', s: 1.1 });
   const L = landFromPlots({ a: [0, 0, 10, 10], b: [10, 0, 20, 10] }, ['a'], { glbs: [['a', 'x', 2, 2, 0, 2], ['b', 'y', 12, 2, 0, 1], [null, 'z', 5, 5, 0, 1]], trees: [['a', 't', 8, 8]] });

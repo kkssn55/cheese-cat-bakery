@@ -7,8 +7,8 @@ import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import { spendGems, grant } from '../game/meta.js';
-import { DECO, DECO_BY_ID, DECO_CATS, DECO_SET_BY_ID, decoPrice, dailyDeals, setItems, DECO_MAX_EACH } from '../data/deco_shop.js';
-import { buyDeco, buyProblem, ownedCount, invCount, sellDeco, sellPrice, sellProblem, editOpen, townBeauty, beautyBonus, setProgress, decoState, BEAUTY_INCOME_LIVE } from '../core/deco.js';
+import { DECO, DECO_BY_ID, DECO_CATS, DECO_SET_BY_ID, decoPrice, dailyDeals, setItems, DECO_MAX_EACH, BEAUTY_MAX, BEAUTY_PER_STAR } from '../data/deco_shop.js';
+import { buyDeco, buyProblem, ownedCount, invCount, sellDeco, sellPrice, sellProblem, editOpen, townBeauty, setProgress, decoState, BEAUTY_INCOME_LIVE } from '../core/deco.js';
 import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, closeLive } from './ui.js';
 
@@ -46,7 +46,8 @@ export function beautyLine(placed) {
   const star = townBeauty(S, placed);
   return h('div', { class: 'deco-beauty' },
     h('b', { class: 'deco-star' }, `마을 아름다움 ★ ${fmt(star)}`),
-    BEAUTY_INCOME_LIVE && h('span', { class: 'deco-bonus' }, `가게 수익 +${(beautyBonus(S) * 100).toFixed(1)}%`),
+    // 수익 % 는 ★ 와 같은 목록(꾸미기 중이면 초안)으로 — 세이브 쪽 값으로 재면 ★ 와 어긋나 보인다
+    BEAUTY_INCOME_LIVE && h('span', { class: 'deco-bonus' }, `가게 수익 +${(Math.min(BEAUTY_MAX, star * BEAUTY_PER_STAR) * 100).toFixed(1)}%`),
     ...setProgress(S, placed).map((p) => h('span', { class: 'deco-set' + (p.done ? ' done' : ''), 'data-set': p.id }, `${p.name} ${p.have}/${p.total}`)));
 }
 

@@ -43,7 +43,7 @@
 .deco-setrow img.have { filter: none; }
 
 /* 꾸미기 모드: 마을 위에 덮는다. 마을 고유 이름표 · 카드 · 제목은 감춘다 */
-.deco-editing .town-labels, .deco-editing .town-card, .deco-editing .town-title, .deco-editing .walk-chip { display: none !important; }
+.deco-editing .town-labels, .deco-editing .town-card, .deco-editing .town-title, .deco-editing .walk-chip, .deco-editing .town-deco-btn { display: none !important; }
 .deco-top { position: absolute; right: calc(var(--sr, 0px) + 16px); top: calc(var(--st, 0px) + 12px); z-index: 6; display: flex; align-items: center; gap: 8px; }
 .deco-top .deco-title { font-weight: normal; font-size: 22px; padding: 4px 16px; background: rgba(255,250,240,.94); border: 4px solid var(--line); border-radius: 20px; margin-right: 4px; }
 .deco-top .mini-btn { font-size: 17px; padding: 4px 14px; border-width: 3px; border-radius: 18px; box-shadow: 0 3px 0 var(--line); }

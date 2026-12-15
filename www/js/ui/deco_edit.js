@@ -60,14 +60,21 @@ export function enterDecoEdit(host) {
   // 장면: 내 땅 표시 · 고른 장식 자리 원
   const { THREE, scene } = host;
   c.group = new THREE.Group(); c.group.name = 'deco-edit'; c.group.position.y = gy(c);
-  c.landMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.28, depthWrite: false });
+  // 바닥 표시: 마을 카메라는 멀리 있어 0.0x 높이 차로는 땅 무늬와 깊이가 겹쳐 묻힌다 → 깊이를 앞으로 당겨(polygonOffset) 땅 위에 덮고, 건물 · 장식 뒤로는 가린다
+  const flat = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 };
+  // 내 땅: 크림빛 덮개 + 금빛 테두리(밝은 잔디 위에서도 어디까지가 내 땅인지 보이게)
+  c.landMat = new THREE.MeshBasicMaterial({ color: 0xfff4cf, opacity: 0.42, ...flat });
+  c.edgeMat = new THREE.MeshBasicMaterial({ color: 0xe3a23b, opacity: 0.9, ...flat });
+  const strip = (w, d, x, z, mat, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.position.set(x, y, z); m.renderOrder = 1; c.group.add(m); };
+  const E = 0.16;
   for (const [x0, z0, x1, z1] of land.rects) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), c.landMat);
-    m.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2); m.renderOrder = 1; c.group.add(m);
+    strip(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, c.landMat, 0.02);
+    strip(x1 - x0, E, (x0 + x1) / 2, z0 + E / 2, c.edgeMat, 0.03); strip(x1 - x0, E, (x0 + x1) / 2, z1 - E / 2, c.edgeMat, 0.03);
+    strip(E, z1 - z0, x0 + E / 2, (z0 + z1) / 2, c.edgeMat, 0.03); strip(E, z1 - z0, x1 - E / 2, (z0 + z1) / 2, c.edgeMat, 0.03);
   }
-  c.ringMat = new THREE.MeshBasicMaterial({ color: 0x7ccf6a, transparent: true, opacity: 0.5, depthWrite: false });
+  c.ringMat = new THREE.MeshBasicMaterial({ color: 0x7ccf6a, opacity: 0.8, ...flat });
   c.ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48).rotateX(-Math.PI / 2), c.ringMat);
-  c.disc = new THREE.Mesh(new THREE.CircleGeometry(0.82, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7ccf6a, transparent: true, opacity: 0.18, depthWrite: false }));
+  c.disc = new THREE.Mesh(new THREE.CircleGeometry(0.82, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7ccf6a, opacity: 0.28, ...flat }));
   for (const m of [c.ring, c.disc]) { m.position.y = 0.04; m.visible = false; m.renderOrder = 2; c.group.add(m); }
   scene.add(c.group);
   // 놓인 장식(마을이 세운 것)을 편집기가 맡는다
@@ -209,7 +216,8 @@ export function frame(c = active) {
 function bindInput(c) {
   const root = c.host.root, V = c.host.view;
   const pt = (e) => { const r = root.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * V.w, y: ((e.clientY - r.top) / r.height) * V.h }; };
-  const ui = (e) => e.target?.closest?.('.deco-drawer, .deco-top, .deco-tools, .modal-wrap, .panel-wrap');
+  // 버튼 · 입력(마을의 '가게로' 등) · 서랍 · 창 위는 그대로 보낸다 — 땅(캔버스)을 누른 것만 편집기가 가로챈다
+  const ui = (e) => e.target?.closest?.('button, a, input, select, textarea, .deco-drawer, .deco-top, .deco-tools, .modal-wrap, .panel-wrap');
   let down = null;
   const touches = new Map();
   const onDown = (e) => {
@@ -310,7 +318,7 @@ function teardown(c) {
   for (const o of c.made) c.host.scene.remove(o); // 편집기가 만든 복제본은 모두 걷는다 — 바뀌었으면 마을이 onExit(true) 에서 decoRenderList 로 다시 세운다
   c.host.scene.remove(c.group);
   c.group.traverse((o) => { o.geometry?.dispose?.(); });
-  c.landMat.dispose(); c.ringMat.dispose(); c.disc.material.dispose();
+  c.landMat.dispose(); c.edgeMat.dispose(); c.ringMat.dispose(); c.disc.material.dispose();
   c.top.remove(); c.drawer.remove(); c.tools.remove();
   c.host.root.classList.remove('deco-editing');
   if (active === c) active = null;

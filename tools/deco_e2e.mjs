@@ -167,8 +167,12 @@ try {
     assert.equal((await st()).sel, null);
   };
   const flower = await p.evaluate(() => import('./js/data/deco_shop.js').then((m) => m.setItems('flower_road')));
+  await p.evaluate(() => { const b = document.createElement('button'); b.id = 'host-btn'; b.style.cssText = 'position:absolute;left:20px;top:20px;z-index:7'; b.textContent = '가게로'; b.addEventListener('pointerdown', () => { window.__hostTaps = (window.__hostTaps || 0) + 1; }); document.querySelector('#deco-test').append(b); });
   await p.evaluate(() => __decoTest.enter());
   await p.waitForSelector('#deco-drawer [data-inv]');
+  await p.mouse.click(30, 30);
+  assert.equal(await p.evaluate(() => window.__hostTaps), 1, '꾸미기 중에도 마을의 다른 버튼(가게로 등)은 눌린다');
+  step('꾸미기 중에도 마을 버튼(가게로)은 눌린다 — 편집기는 땅을 누른 것만 가로챈다');
   const spots = [[-13.5, -3.5], [-11, -3.5], [-8.5, -3.5], [-5.5, -3]];
   for (let i = 0; i < flower.length; i++) await put(flower[i], ...spots[i]);
   assert.equal((await st()).placed, 4);

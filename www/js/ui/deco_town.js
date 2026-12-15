@@ -9,7 +9,7 @@
 //        function startDeco(t) {
 //          if (t.mode !== 'webgl' || t.loading) return toast('3D 마을에서 꾸밀 수 있어요');
 //          select(t, null);
-//          enterDecoEdit(townDecoHost(t, { THREE, glbObj: (id, s) => t.layer?.glbObj(id, s), land: plotLand(S), groundY: 0, onExit: (ch) => ch && rebuild(t, null) }));
+//          enterDecoEdit(townDecoHost(t, { THREE, glbObj: (id, s) => t.layer?.glbObj(id, s), clamp: (c) => clampCam(t, c), land: plotLand(S), onExit: (ch) => ch && rebuild(t, null) }));
 //        }
 //   ② loop(): 그리기 직전 decoEditFrame()
 //   ③ closeTown(): 맨 앞에서 if (decoEditing()) exitDecoEdit(false)   // 닫으면 편집은 버린다(완료한 것만 남는다)
@@ -19,34 +19,40 @@
 //   ⑤ 땅: 땅 조각 PLOTS 와 PLOT_GLB · PLOT_TREES 로 plotLand(S) = landFromPlots(...)  ← 아래 도우미
 //   편집 중 포인터는 편집기가 capture 로 먼저 받아 막으므로 bindInput · tapAt 은 고칠 필요 없다.
 import { VIEW } from '../game/layout.js';
-import { project, unproject, pinchCam, clampPan, PITCH } from '../data/town.js';
+import { project, unproject, ZOOM_MIN, ZOOM_MAX } from '../data/town.js';
 import { decoGLBs } from '../core/deco.js';
 
 /**
  * 마을 객체 t → 편집기 어댑터.
- * t: { root, scene, cam: { cx, cz, zoom }, goal?, vel? } (ui/town.js 의 열린 마을)
- * opt: { THREE, glbObj(id, s), land?, groundY?, onExit?(changed), view?, pitch? }
+ * t: { root, scene, cam: { cx, cz, zoom }, goal?, vel?, zoomTo? } (ui/town.js 의 열린 마을)
+ * opt: { THREE, glbObj(id, s), clamp?(cam)(마을의 카메라 범위 제한 — ui/town.js clampCam), land?, groundY?, onExit?(changed), view? }
+ * 카메라 계산은 project · unproject 만 쓴다: clampPan · pinchCam 은 마을 비주얼 재작업에서 인자(pitch → 범위 상자)가 바뀌어
+ * 여기서 부르면 어느 한쪽에서 어긋난다. 범위 제한은 마을이 넘긴 clamp 가 한다.
  */
-export function townDecoHost(t, { THREE, glbObj, land, groundY = 0, onExit, view = VIEW, pitch = PITCH } = {}) {
+export function townDecoHost(t, { THREE, glbObj, clamp, land, groundY = 0, onExit, view = VIEW } = {}) {
   const W = view.w, H = view.h;
   const stop = () => { t.goal = null; if (t.vel) t.vel.x = t.vel.z = 0; };
+  const toGround = (sx, sy) => unproject(sx, sy, t.cam, W, H, groundY);
   return {
     root: t.root, THREE, scene: t.scene, view: { w: W, h: H }, land, groundY,
-    toGround: (sx, sy) => unproject(sx, sy, t.cam, W, H, groundY, pitch),
-    toScreen: (x, y, z) => project(x, y, z, t.cam, W, H, pitch),
+    toGround,
+    toScreen: (x, y, z) => project(x, y, z, t.cam, W, H),
     /** 화면을 (dx, dy) px 끌었을 때: 손가락 아래 땅이 따라오게 카메라를 반대로 민다 */
     panBy: (dx, dy) => {
       stop();
-      const a = unproject(0, 0, t.cam, W, H, groundY, pitch), b = unproject(dx, dy, t.cam, W, H, groundY, pitch);
-      const c = clampPan(t.cam.cx - (b.x - a.x), t.cam.cz - (b.z - a.z), W, H, t.cam.zoom, pitch);
-      t.cam.cx = c.cx; t.cam.cz = c.cz;
+      const a = toGround(0, 0), b = toGround(dx, dy);
+      t.cam.cx -= b.x - a.x; t.cam.cz -= b.z - a.z;
+      clamp?.(t.cam);
     },
-    /** 화면 (mx, my) 를 고정점으로 k 배 확대 */
+    /** 화면 (mx, my) 를 고정점으로 k 배 확대(손가락 가운데 땅이 그 자리에 남는다) */
     zoomBy: (k, mx = W / 2, my = H / 2) => {
       stop();
-      const anchor = unproject(mx, my, t.cam, W, H, groundY, pitch);
-      const c = pinchCam(t.cam, t.cam.zoom, 1, k, anchor, mx, my, W, H, pitch);
-      t.cam.cx = c.cx; t.cam.cz = c.cz; t.cam.zoom = c.zoom; if ('zoomTo' in t) t.zoomTo = c.zoom;
+      const anchor = toGround(mx, my);
+      t.cam.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, t.cam.zoom * k));
+      const now = toGround(mx, my);
+      t.cam.cx += anchor.x - now.x; t.cam.cz += anchor.z - now.z;
+      if ('zoomTo' in t) t.zoomTo = t.cam.zoom;
+      clamp?.(t.cam);
     },
     makeObj: (glb, s) => glbObj?.(glb, s) || null,
     objOf: (uid) => { let hit = null; t.scene.traverse((o) => { if (!hit && o.userData?.decoUid === uid) hit = o; }); return hit; },

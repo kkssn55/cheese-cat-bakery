@@ -1,0 +1,437 @@
+마을 화면 ↔ 꾸미기 연결 패치 (#99)
+
+기준: origin/claude/town-iso-land-179732622011835 (fd69a30) + origin/main + claude/upbeat-mayer-ceobex
+적용: tools/patches/deco_town_hookup.sh (옛 꾸미기 파일 git rm → 이 패치 git apply --index)
+하는 일
+  - ui/town.js: 기존 ghost/editHit 편집을 걷어내고 enterDecoEdit(townDecoHost(...)) 로 연결,
+    loop 에서 decoEditFrame(), closeTown 에서 exitDecoEdit(false)
+  - game/town_layer.js · town_scene.js: S.deco.placed 를 GLB 로 그리고 userData.decoUid 를 붙임
+  - core/idle.js: beautyBonus 를 가게 수익에 반영, core/deco.js: BEAUTY_INCOME_LIVE = true
+  - core/state.js: S.deco 기본값을 새 스키마로, ui/meta_ui.js: 상점 꾸미기 탭 = decoShopBody
+  - style.css: 옛 꾸미기 블록 제거(.town-deco-btn 만 남김)
+  - 삭제: data/town_deco.js, ui/town_edit.js, assets/img/deco/*, tools/deco_thumbs.mjs, tools/town_deco.test.mjs
+  - 추가: tools/deco_town_e2e.mjs (실제 마을 화면 e2e), package.json test 에 등록
+diff --git a/package.json b/package.json
+index 5906047..4f9c25b 100644
+--- a/package.json
++++ b/package.json
+@@ -5,7 +5,7 @@
+   "description": "치즈냥 베이커리 - 고양이 베이커리 타이쿤 + 내 고양이 육성 (iOS/Android 앱, Capacitor)",
+   "scripts": {
+     "preview": "python3 -m http.server 8080 -d www",
+-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/idle_sim.mjs && node tools/check_glb.mjs --all && node tools/smoke_test.mjs && node tools/online_test.mjs && node tools/intro_test.mjs && node tools/guest_test.mjs && node tools/coat_glb_test.mjs && node tools/town_props_test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_pack_test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deco_smoke.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deco_e2e.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test firebase/functions/detect.test.js tools/check_glb.test.mjs tools/check_guest_parts.test.mjs tools/town_content.test.mjs tools/stickers.test.mjs tools/town_walk.test.mjs tools/deco_core.test.mjs",
++    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/idle_sim.mjs && node tools/check_glb.mjs --all && node tools/smoke_test.mjs && node tools/online_test.mjs && node tools/intro_test.mjs && node tools/guest_test.mjs && node tools/coat_glb_test.mjs && node tools/town_props_test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_pack_test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deco_smoke.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deco_e2e.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/deco_town_e2e.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test firebase/functions/detect.test.js tools/check_glb.test.mjs tools/check_guest_parts.test.mjs tools/town_content.test.mjs tools/stickers.test.mjs tools/town_walk.test.mjs tools/deco_core.test.mjs",
+     "sync": "cap sync",
+     "ios": "cap sync ios && cap open ios",
+     "android": "cap sync android && cap open android",
+diff --git a/tools/deco_town_e2e.mjs b/tools/deco_town_e2e.mjs
+new file mode 100644
+index 0000000..08aa73e
+--- /dev/null
++++ b/tools/deco_town_e2e.mjs
+@@ -0,0 +1,134 @@
++#!/usr/bin/env node
++// 마을 화면 + 꾸미기 편집기 e2e(헤드리스 브라우저, 진짜 마을 3D): 🛠 꾸미기 → 보관함 장식을 내 땅에 놓기 → 완료 → 마을이 다시 세운 장식(userData.decoUid)
++// → 다시 열어 놓인 장식 톡 → 옮기기 → 완료 → 마을을 꾸미기 중에 닫으면 편집은 버린다 · 상점 '마을 꾸미기' 탭 · 아름다움 수익 보너스.
++//   node tools/deco_town_e2e.mjs
++import assert from 'node:assert/strict';
++import { createRequire } from 'node:module';
++import { serve, newGame } from './deco_harness.mjs';
++
++const { chromium } = createRequire(import.meta.url)('playwright');
++const { server, url } = serve();
++const browser = await chromium.launch();
++const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
++const errors = [];
++p.on('pageerror', (e) => errors.push(e.message));
++p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
++const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
++const S = () => p.evaluate(() => JSON.parse(JSON.stringify(__game.S)));
++const step = (s) => console.log('  ✓', s);
++const townWait = () => p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && t.mode === 'webgl'; }, null, { timeout: 240000 });
++/** 완료 뒤 마을이 다시 세워질 때까지(#town.loading 이 붙었다 떨어진다) */
++const rebuilt = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !document.querySelector('#town.loading'), null, { timeout: 240000 }); await townWait(); };
++const st = () => p.evaluate(() => import('./js/ui/deco_edit.js').then((m) => m.decoEditState()));
++/** 내 땅에서 놓을 수 있는 자리 하나(화면 안 · 서랍 위) → 땅 · 화면 좌표 */
++const freeSpot = (id, skip = []) => p.evaluate(async ([id, skip]) => {
++  const ED = await import('./js/ui/deco_edit.js'), C = await import('./js/core/deco.js'), T = await import('./js/data/town.js');
++  const c = ED.decoEditing(), cam = __game.Town.townState().cam;
++  for (let x = -16; x <= 30; x += 0.5) for (let z = -17; z <= 20; z += 0.5) {
++    if (skip.some(([a, b]) => Math.hypot(a - x, b - z) < 3)) continue;
++    if (C.placeProblem(c.land, c.E.draft.placed, id, x, z)) continue;
++    const s = T.project(x, 0, z, cam, 1280, 720);
++    if (s.x > 120 && s.x < 1160 && s.y > 140 && s.y < 440) return { x, z, sx: s.x, sy: s.y };
++  }
++  return null;
++}, [id, skip]);
++const screenOf = (x, z) => p.evaluate(async ([x, z]) => { const T = await import('./js/data/town.js'); return T.project(x, 0, z, __game.Town.townState().cam, 1280, 720); }, [x, z]);
++try {
++  await newGame(p, url);
++  await p.evaluate(() => { Object.assign(__game.S, { gold: 1e6, gems: 1e4, shopLv: 3 }); __game.S.goal.i = 99; __game.S.deco = { inv: { d_tulip_bed: 1, d_cat_calico: 1 }, placed: [], sets: {} }; });
++  const base = await p.evaluate(() => import('./js/core/idle.js').then((m) => m.decorBonus(__game.S)));
++
++  await p.evaluate(() => __game.Town.openTown('menu'));
++  await townWait();
++  assert.ok(await p.$('#town-deco'), '꾸미기 버튼');
++  await tap('#town-deco');
++  await p.waitForSelector('#deco-drawer [data-inv="d_tulip_bed"]');
++  assert.ok(await p.$eval('#town', (el) => el.classList.contains('deco-editing')));
++  assert.equal(await p.$eval('#town-deco', (el) => getComputedStyle(el).display), 'none', '편집 중에는 꾸미기 버튼을 감춘다');
++  step('마을 → 🛠 꾸미기: 서랍(보관함) · 마을 이름표 · 카드 감춤');
++
++  await tap('#deco-drawer [data-inv="d_tulip_bed"]');
++  const a = await freeSpot('d_tulip_bed');
++  assert.ok(a, '내 땅에 빈자리');
++  await p.mouse.click(a.sx, a.sy); await p.waitForTimeout(80);
++  let s = await st();
++  assert.equal(s.sel.bad, null, `초록 (${s.sel.x},${s.sel.z}) ${s.sel.bad}`);
++  assert.ok(Math.hypot(s.sel.x - a.x, s.sel.z - a.z) <= 0.75, '톡한 자리로');
++  await tap('#deco-ok');
++  assert.equal((await st()).placed, 1);
++  // 길 위 · 남의 땅은 빨강
++  await tap('#deco-drawer [data-inv="d_cat_calico"]');
++  if (process.env.DECO_SHOT) { await p.waitForTimeout(300); const g = await st(); const q = await screenOf(g.sel.x, g.sel.z); await p.mouse.click(q.x + 1, q.y); await p.waitForTimeout(400); await p.screenshot({ path: process.env.DECO_SHOT }); }
++  const road = await screenOf(-10, 3);
++  await p.mouse.click(road.x, road.y); await p.waitForTimeout(80);
++  assert.match((await st()).sel.bad || '', /길|내 땅|겹/, '큰길 위는 빨강');
++  const b = await freeSpot('d_cat_calico', [[a.x, a.z]]);
++  await p.mouse.click(b.sx, b.sy); await p.waitForTimeout(80);
++  assert.equal((await st()).sel.bad, null);
++  await tap('#deco-ok');
++  await tap('#deco-done');
++  await p.waitForFunction(() => !document.querySelector('#deco-drawer'));
++  await rebuilt();
++  let sv = await S();
++  assert.equal(sv.deco.placed.length, 2);
++  assert.ok(sv.deco.placed.every((q) => q.uid > 0));
++  step(`놓기 2개(${a.x},${a.z} · ${b.x},${b.z}) · 큰길은 빨강 → 완료 → 세이브 · 마을 다시 세움`);
++
++  // 다시 열면 마을이 세운 장식을 uid 로 찾아 고른다
++  await tap('#town-deco');
++  await p.waitForSelector('#deco-drawer');
++  const hasObj = await p.evaluate(async (uids) => {
++    const ED = await import('./js/ui/deco_edit.js'); const c = ED.decoEditing();
++    return uids.map((u) => !!c.objs.get(u) && c.objs.get(u).parent != null);
++  }, sv.deco.placed.map((q) => q.uid));
++  assert.deepEqual(hasObj, [true, true], '마을 장면의 장식 물체(userData.decoUid)를 편집기가 받는다');
++  const t1 = sv.deco.placed[0], ts = await screenOf(t1.x, t1.z);
++  await p.mouse.click(ts.x, ts.y); await p.waitForTimeout(80);
++  s = await st();
++  assert.equal(s.sel?.uid, t1.uid, '놓인 장식 톡 → 고르기');
++  const c2 = await freeSpot(t1.id, [[a.x, a.z], [b.x, b.z]]);
++  await p.mouse.click(c2.sx, c2.sy); await p.waitForTimeout(80);
++  await tap('#deco-rot');
++  await tap('#deco-ok');
++  await tap('#deco-done');
++  await p.waitForFunction(() => !document.querySelector('#deco-drawer'));
++  await rebuilt();
++  sv = await S();
++  const moved = sv.deco.placed.find((q) => q.uid === t1.uid);
++  assert.ok(Math.hypot(moved.x - c2.x, moved.z - c2.z) <= 0.75 && moved.rot === Math.PI / 4, '옮기고 돌린 자리 저장');
++  step('다시 꾸미기: 마을 물체를 uid 로 고르기 → 옮기기 · 돌리기 → 완료');
++
++  // 꾸미기 중에 마을을 닫으면 편집은 버린다
++  await tap('#town-deco');
++  await p.waitForSelector('#deco-clear');
++  await tap('#deco-clear'); await p.waitForSelector('.modal .btn:not(.ghost)'); await tap('.modal .btn:not(.ghost)');
++  await p.waitForFunction(() => import('./js/ui/deco_edit.js').then((m) => m.decoEditState()?.placed === 0));
++  await tap('#town-back');
++  await p.waitForFunction(() => !__game.Town.townState() && !document.querySelector('#town'), null, { timeout: 5000 });
++  assert.equal(await p.evaluate(() => import('./js/ui/deco_edit.js').then((m) => !!m.decoEditing())), false);
++  assert.equal((await S()).deco.placed.length, 2, '닫으면 편집은 버리고 세이브 그대로');
++  step('꾸미기 중 마을 닫기 → 편집 버림 · 세이브 그대로');
++
++  // 상점 '마을 꾸미기' 탭 · 수익 보너스
++  await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openShop('deco')));
++  await p.waitForSelector('.panel .deco-shop .deco-grid [data-deco]');
++  assert.ok((await p.$$('.panel .deco-shop .deco-grid > [data-deco]')).length >= 51);
++  assert.ok(await p.$('.deco-bonus'), '수익 보너스 표시(연결 뒤)');
++  const star = await p.evaluate(() => import('./js/core/deco.js').then((m) => m.townBeauty(__game.S)));
++  assert.ok((await p.textContent('.deco-bonus')).includes(`+${(Math.min(0.15, star * 0.0005) * 100).toFixed(1)}%`), '★ 와 수익 % 가 맞는다');
++  const after = await p.evaluate(() => import('./js/core/idle.js').then((m) => m.decorBonus(__game.S)));
++  const beauty = await p.evaluate(() => import('./js/core/deco.js').then((m) => m.beautyBonus(__game.S)));
++  assert.ok(beauty > 0 && Math.abs(after - base - beauty) < 1e-9, `수익 배율 +${(beauty * 100).toFixed(2)}%`);
++  step(`상점 '마을 꾸미기' 탭(51종) · 아름다움 수익 +${(beauty * 100).toFixed(2)}% 가 가게 수익에 더해진다`);
++
++  assert.deepEqual(errors, [], '콘솔 오류 없음');
++  console.log('마을 화면 꾸미기 e2e 통과');
++} catch (e) {
++  console.error('실패:', e.message);
++  console.error(errors.join('\n'));
++  await p.screenshot({ path: '/tmp/deco_town_fail.png' }).catch(() => {});
++  process.exitCode = 1;
++} finally {
++  await browser.close();
++  server.close();
++}
+diff --git a/www/css/style.css b/www/css/style.css
+index 681be46..43567e4 100644
+--- a/www/css/style.css
++++ b/www/css/style.css
+@@ -512,45 +512,5 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
+ /* 마을 산책 선물 칩 */
+ .walk-chip { padding: 3px 14px; font-size: 15px; background: #fff3c4; border: 3px solid var(--line); border-radius: 14px; pointer-events: none; }
+ .walk-chip.done { background: #e4f4d8; }
+-/* 마을 꾸미기 모드(ui/town_edit.js): 아래 서랍(보관함 · 꾸미기 상점) + 고른 장식 위 확인 버튼 */
++/* 마을 꾸미기 버튼(꾸미기 모드 · 상점 모양은 css/deco.css) */
+ .town-deco-btn { height: 84px; padding: 0 26px; font-size: 26px; background: #ffe7a8; border: 4px solid var(--line); border-radius: 42px; box-shadow: 0 3px 0 var(--line); position: relative; z-index: 3; }
+-#town.editing .town-labels, #town.editing .town-card, #town.editing .town-deco-btn, #town.editing .walk-chip, #town.editing .town-title { display: none; }
+-.town-edit { position: absolute; left: calc(var(--sl, 0px) + 12px); right: calc(var(--sr, 0px) + 12px); bottom: calc(var(--sb, 0px) + 8px); z-index: 5;
+-  padding: 8px 14px 10px; background: rgba(255,250,240,.96); border: 4px solid var(--line); border-radius: 24px; box-shadow: 0 5px 0 rgba(150,100,74,.3); cursor: default; animation: pop .16s both; }
+-.deco-beauty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 16px; margin-bottom: 6px; }
+-.deco-beauty b { font-weight: normal; font-size: 19px; color: #c9772b; }
+-.deco-set { padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; }
+-.deco-set.done { background: #e4f4d8; }
+-.deco-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+-.deco-tabs .tab { font-size: 18px; padding: 4px 16px; border: 3px solid var(--line); border-radius: 16px; background: #fff; }
+-.deco-tabs .tab.on { background: var(--butter); }
+-.deco-cats { display: flex; gap: 6px; flex: 1; overflow-x: auto; }
+-.deco-cats .chip { font-size: 15px; padding: 2px 12px; border-width: 3px; white-space: nowrap; }
+-.deco-done { font-size: 20px; padding: 4px 24px; background: var(--mint); }
+-.deco-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 10px 2px 4px; scrollbar-width: none; touch-action: pan-x; }
+-.deco-row::-webkit-scrollbar { display: none; }
+-.deco-card { position: relative; flex: 0 0 auto; width: 150px; display: grid; justify-items: center; gap: 2px; padding: 6px 6px 8px;
+-  background: #fff; border: 3px solid var(--line); border-radius: 18px; font: inherit; color: inherit; text-align: center; }
+-.deco-card img { width: 96px; height: 96px; object-fit: contain; pointer-events: none; }
+-.deco-card b { font-weight: normal; font-size: 16px; line-height: 1.15; }
+-.deco-card .star { font-size: 13px; opacity: .8; }
+-.deco-card.deal { background: #fff6dc; }
+-.deco-card .ribbon { font-size: 12px; padding: 1px 8px; left: -4px; top: -8px; }
+-.deco-card.inv.on { background: #fff3c4; box-shadow: 0 0 0 3px var(--butter); }
+-.deco-card .count { position: absolute; right: 8px; top: 4px; font-size: 16px; color: #c9772b; }
+-.deco-buy { display: flex; gap: 4px; }
+-.deco-buy .btn { font-size: 15px; padding: 2px 8px; min-height: 0; display: inline-flex; align-items: center; gap: 3px; }
+-.deco-buy .btn i { width: 16px; height: 16px; border-width: 2px; }
+-.deco-empty { margin: 14px 8px; font-size: 18px; display: flex; align-items: center; gap: 12px; }
+-.deco-tools { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+-  background: rgba(255,250,240,.95); border: 3px solid var(--line); border-radius: 30px; box-shadow: 0 3px 0 rgba(150,100,74,.3); pointer-events: auto; white-space: nowrap; }
+-.deco-tools[hidden] { display: none; }
+-.deco-tools .round { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-size: 24px; }
+-.deco-tools .round.ok { background: var(--mint); }
+-.deco-tools .round.ok[disabled] { opacity: .45; }
+-.deco-tools .round.x { background: #ffd9d3; }
+-.deco-tip { font-size: 16px; padding: 0 6px; }
+-.deco-tip.bad { color: #d0503c; }
+-/* 가게 상점 '마을 꾸미기' 탭 */
+-.shop-deco { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+-.shop-deco .deco-card { width: 170px; }
+diff --git a/www/js/core/deco.js b/www/js/core/deco.js
+index f8b5aa5..0e31cd9 100644
+--- a/www/js/core/deco.js
++++ b/www/js/core/deco.js
+@@ -97,7 +97,7 @@ export function townBeauty(S, placed = decoState(S).placed) {
+ /** 가게 수익에 더하는 몫(0 ~ BEAUTY_MAX). core/idle.js decorBonus 가 더한다 */
+ // 아직 연결 전: core/idle.js 는 마을 비주얼 재작업 브랜치가 고치는 중이라(충돌 피하기) 그 브랜치가 머지된 뒤 한 줄로 붙이고 true 로 바꾼다.
+ // false 인 동안 화면은 ★ 만 보여 주고 '수익 +%' 는 감춘다(약속하지 않은 보너스를 보이지 않게).
+-export const BEAUTY_INCOME_LIVE = false;
++export const BEAUTY_INCOME_LIVE = true;
+ export const beautyBonus = (S) => Math.min(BEAUTY_MAX, townBeauty(S) * BEAUTY_PER_STAR);
+ 
+ // ───────── 땅 ─────────
+diff --git a/www/js/core/idle.js b/www/js/core/idle.js
+index 0ef04a0..7ddb458 100644
+--- a/www/js/core/idle.js
++++ b/www/js/core/idle.js
+@@ -4,7 +4,7 @@
+ import { DECOR, DECOR_BY_ID } from '../data/decor.js';
+ import { BREADS } from '../data/breads.js';
+ import { activeEvents, BOOST_MULT } from '../data/meta.js';
+-import { beautyBonus } from '../data/town_deco.js';
++import { beautyBonus } from './deco.js';
+ 
+ export const TICK_SEC = 8;           // 수익 틱 간격
+ export const TICK_BASE = 1;          // 초기: 8초당 1코인
+@@ -29,7 +29,7 @@ export function decorBest(S) {
+   for (const d of DECOR) if (S.decor?.[d.id] && (!best[d.slot] || best[d.slot].tier < d.tier)) best[d.slot] = d;
+   return best;
+ }
+-/** 가게 가구 + 마을 꾸미기 아름다움(data/town_deco.js beautyBonus, 최대 +15%) */
++/** 가게 가구 + 마을 꾸미기 아름다움(core/deco.js beautyBonus, 최대 +15%) */
+ export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0) + beautyBonus(S);
+ export const decorMult = (S) => 1 + decorBonus(S);
+ 
+diff --git a/www/js/core/state.js b/www/js/core/state.js
+index 9bcb147..3ae803b 100644
+--- a/www/js/core/state.js
++++ b/www/js/core/state.js
+@@ -21,7 +21,7 @@ export function defaultState() {
+     pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
+     daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+     land: { owned: ['bakery', 'front'] }, // 마을 내 땅(data/town_land.js): 처음엔 가게 + 문 앞 마당
+-    deco: { inv: {}, placed: [], sets: {} }, // 마을 꾸미기(data/town_deco.js): 보관함 · 놓인 장식 · 받은 세트 보상
++    deco: { inv: {}, placed: [], sets: {}, seq: 0, sold: 0 }, // 마을 꾸미기(core/deco.js): 보관함 · 놓인 장식(uid) · 받은 세트 보상
+     walk: { day: '', got: [] },  // 마을 산책 선물: 그날 연 상자 id (구역 성장과 무관한 하루 보상 — daily 와 같은 종류)
+     account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
+     social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
+diff --git a/www/js/game/town_layer.js b/www/js/game/town_layer.js
+index 622a30a..1f0310b 100644
+--- a/www/js/game/town_layer.js
++++ b/www/js/game/town_layer.js
+@@ -15,7 +15,8 @@ import { landOwned } from '../data/town_land.js';
+ import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
+ import { attachTownLOD } from './town_lod.js';
+ import { buildTownScene } from './town_scene.js';
+-import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
++import { DECO_BY_ID } from '../data/deco_shop.js';
++import { decoRenderList, decoState } from '../core/deco.js';
+ 
+ /**
+  * @param THREE three.js 모듈
+@@ -40,10 +41,10 @@ import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
+ const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
+ /** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
+ export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza') });
+-/** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
+-export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoGLBList(S)];
++/** 그릴 GLB: 땅 설계 + 내가 놓은 장식(core/deco.js decoRenderList — 끝의 uid 로 꾸미기 편집기가 물체를 찾는다) */
++export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoRenderList(S).map((d) => [null, d.glb, d.x, d.z, d.rot, d.s, d.uid])];
+ /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
+-export const decoInvGLB = (S) => Object.keys(S.deco?.inv || {}).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
++export const decoInvGLB = (S) => Object.keys(decoState(S).inv).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
+ /** 걷는 것(수레)에 쓰는 GLB */
+ export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
+ 
+diff --git a/www/js/game/town_scene.js b/www/js/game/town_scene.js
+index 9087d36..23c43e1 100644
+--- a/www/js/game/town_scene.js
++++ b/www/js/game/town_scene.js
+@@ -45,12 +45,10 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
+   // 땅마다 설계한 GLB
+   const objects = [];
+   const glbGroup = new THREE.Group(); glbGroup.name = 'plotGLB'; group.add(glbGroup);
+-  let deco = 0;
+-  for (const [zone, id, x, z, rot, s] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
++  for (const [zone, id, x, z, rot, s, uid] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
+     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
+-    // 구역 없는 것 = 내가 놓은 장식(data/town_deco.js decoGLBList, 놓은 순서): 꾸미기 모드가 골라 옮길 수 있게 합치지 않는다
+-    if (o && zone == null) Object.assign(o.userData, { dyn: true, decoIdx: deco });
+-    if (zone == null) deco++;
++    // 구역 없는 것 = 내가 놓은 장식(core/deco.js decoRenderList): 꾸미기 편집기가 uid 로 골라 옮길 수 있게 합치지 않는다
++    if (o && zone == null) Object.assign(o.userData, { dyn: true, decoUid: uid });
+     if (o) { glbGroup.add(o); objects.push(o); }
+   }
+   // 2D 나무 · 소품
+diff --git a/www/js/ui/meta_ui.js b/www/js/ui/meta_ui.js
+index 804a80d..70aa52f 100644
+--- a/www/js/ui/meta_ui.js
++++ b/www/js/ui/meta_ui.js
+@@ -13,8 +13,8 @@ import { h, coin } from './dom.js';
+ import { panel, toast, confirmDialog, shopLadder } from './ui.js';
+ import * as I from '../core/idle.js';
+ import { playMini, MINIGAMES } from './minigames.js';
+-import { decoCard, beautyLine } from './town_edit.js';
+-import { DECO, dailyDeals } from '../data/town_deco.js';
++import { decoShopBody } from './deco_shop.js';
++const decoSt = { tab: 'shop', cat: 'all' }; // 상점 '마을 꾸미기' 탭(ui/deco_shop.js 와 같은 몸통)
+ 
+ const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
+ const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
+@@ -55,8 +55,7 @@ export function openShop(tab = 'pack') {
+     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
+       : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
+         h('p', { class: 'fx-line center' }, '젤리는 출석 · 미션 · 냥패스 · 미니게임으로도 모을 수 있어요'))
+-        : tab === 'deco' ? h('div', {}, beautyLine(),
+-          h('div', { class: 'shop-deco' }, [...DECO].sort((a, b) => dailyDeals().includes(b.id) - dailyDeals().includes(a.id)).map((d) => decoCard(d, () => openShop('deco')))),
++        : tab === 'deco' ? h('div', {}, decoShopBody(decoSt, () => openShop('deco'), { onBought: () => openShop('deco') }),
+           h('p', { class: 'fx-line center' }, '산 장식은 마을 → 🛠 꾸미기 → 보관함에서 놓을 수 있어요'))
+         : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
+           : h('div', { class: 'list' },
+diff --git a/www/js/ui/town.js b/www/js/ui/town.js
+index 9f50f79..4c090c4 100644
+--- a/www/js/ui/town.js
++++ b/www/js/ui/town.js
+@@ -13,11 +13,13 @@ import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js'
+ import { STICKER_DIR } from '../game/stickers.js';
+ import { sceneShadows } from '../game/town_scene.js';
+ import { landOwned, landState, buyLand } from '../data/town_land.js';
+-import { ownedBox } from '../data/town_plots.js';
++import { ownedBox, PLOTS, PLOT_GLB, PLOT_TREES } from '../data/town_plots.js';
+ import { ensureTownPack } from '../game/town_pack.js';
+ import { placeBubbles } from '../game/bubbles.js';
+ import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
+-import { enterEdit, exitEdit, editTap, editDragTo, editHit, placeTools } from './town_edit.js';
++import { enterDecoEdit, exitDecoEdit, decoEditFrame, decoEditing } from './deco_edit.js';
++import { townDecoHost, landFromPlots } from './deco_town.js';
++import { onMainRoad } from '../core/deco.js';
+ import { CUSTOMERS } from '../data/customers.js';
+ import { dayState } from '../game/daynight.js';
+ import { sfx } from '../core/sfx.js';
+@@ -74,7 +76,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
+       h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
+       h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요')),
+       h('div', { class: 'walk-chip', id: 'walk-chip' }, ''),
+-      h('button', { class: 'town-deco-btn', id: 'town-deco', onTap: () => startEdit(t) }, '🛠 꾸미기')),
++      h('button', { class: 'town-deco-btn', id: 'town-deco', onTap: () => startDeco(t) }, '🛠 꾸미기')),
+     card, h('div', { class: 'town-loading' },
+       h('div', { class: 'town-loading-box' },
+         h('b', {}, '마을로 나가는 중…'),
+@@ -116,7 +118,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
+ export function closeTown(then) {
+   const t = cur;
+   if (!t || t.closing) return false;
+-  if (t.edit) { t.edit.dirty = false; exitEdit(t); } // 꾸미기 중에 닫으면: 놓은 것은 이미 저장됐다
++  if (decoEditing()) exitDecoEdit(false); // 꾸미기 중에 닫으면 편집은 버린다(완료한 것만 세이브에 있다)
+   t.closing = true;
+   t.skipPack?.(); // 팩을 받는 중이면 멈춘다
+   sfx.tap();
+@@ -160,7 +162,7 @@ function bindInput(t) {
+     try { t.root.setPointerCapture(e.pointerId); } catch {}
+     if (touches.size === 2) { pinchStart(); t.pinches++; return; }
+     if (touches.size > 2 || down) return;
+-    down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target, ghost: !!t.edit && editHit(t, p.x, p.y) };
++    down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target };
+     t.vel.x = t.vel.z = 0;
+     t.goal = null; // 누르면 진행 중이던 카메라 이동을 멈춘다 (줌 연출은 따로 끝까지 간다)
+   });
+@@ -175,7 +177,6 @@ function bindInput(t) {
+     if (!down || e.pointerId !== down.id) return;
+     const p = pt(e), now = performance.now();
+     if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
+-    if (down.drag && down.ghost) { editDragTo(t, p.x, p.y); down.x = p.x; down.y = p.y; return; } // 고른 장식을 끌어 옮긴다
+     if (down.drag) {
+       const { dx, dz } = dragDelta(p.x - down.x, p.y - down.y, t.cam.zoom, VIEW.w, VIEW.h);
+       const before = { ...t.cam };
+@@ -219,7 +220,7 @@ function bindInput(t) {
+ }
+ 
+ function tapAt(t, x, y, target) {
+-  if (t.edit) { editTap(t, x, y); return; } // 꾸미기 중: 장식 고르기 · 옮기기
++  if (decoEditing()) return; // 꾸미기 중 포인터는 편집기(ui/deco_edit.js)가 먼저 받는다 — 여기 오면 무시
+   if (!target?.closest?.('[data-zone]') && tapGift(t, x, y)) return;
+   const id = target?.closest?.('[data-zone]')?.dataset.zone;
+   const g = unproject(x, y, t.cam, VIEW.w, VIEW.h);
+@@ -259,14 +260,18 @@ function landButton(t, z) {
+   } }, txt);
+ }
+ 
+-/** 마을 꾸미기 모드(ui/town_edit.js): 3D 마을에서만 */
+-function startEdit(t) {
+-  if (t.mode !== 'webgl' || t.loading) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
++/** 마을 꾸미기 모드(ui/deco_edit.js · 규칙은 core/deco.js): 3D 마을에서만. 놓을 땅 = 내 땅 조각, 막힌 자리 = 땅 설계 GLB · 나무 · 큰길 */
++const plotLand = () => {
++  const owned = ZONES.map((z) => z.id).filter((id) => landOwned(S, id));
++  return landFromPlots(PLOTS, owned, { glbs: PLOT_GLB, trees: PLOT_TREES, road: onMainRoad });
++};
++function startDeco(t) {
++  if (t.mode !== 'webgl' || t.loading || t.rebuilding) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
+   sfx.tap(); select(t, null);
+-  enterEdit(t, {
+-    THREE, scene: t.scene, glbObj: (id, s) => t.layer?.glbObj(id, s),
+-    rebuild: async (then) => { await rebuild(t, null); if (t.edit) t.scene.add(t.edit.ring); then?.(); },
+-  });
++  enterDecoEdit(townDecoHost(t, {
++    THREE, glbObj: (id, s) => t.layer?.glbObj(id, s), clamp: (c) => clampCam(t, c), land: plotLand(),
++    onExit: (changed) => { if (changed && cur === t) rebuild(t, null); },
++  }));
+ }
+ 
+ /** 땅을 넓힌 뒤 마을을 그 자리에서 다시 세운다(카메라 · 화면은 그대로) */
+@@ -447,7 +452,7 @@ function loop(t, now) {
+   if (t.mode === 'webgl') drawGL(t); else drawFlat(t);
+   t.cost += performance.now() - c0;
+   placeLabels(t);
+-  placeTools(t);
++  decoEditFrame();
+   t.raf = requestAnimationFrame((n) => loop(t, n));
+ }
+ 
