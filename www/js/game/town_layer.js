@@ -5,9 +5,8 @@
 //   + 3D 슬롯 읽기(assets/models/town.json 의 ready → town_<id>.glb, meshopt 압축 포함)를 한 번에 만든다.
 //   + 화면 삼각형 예산(town_lod.js): layer.update(cam, w, h) 를 그리기 전에 부르면 화면 밖 소품은 안 그리고(뷰 컬링),
 //     카메라 중심에서 먼 GLB 부터 단순한 판(LOD 2,000 · 400)으로 바꿔 이 층을 95,000(화면 12만 − 마을 코드 도형 몫 25,000) 안에 둔다.
-//   + 지면(game/town_ground.js): layer.ground(map, scene) — 한 가지 색 땅 · 구역 판 · 길 상자 대신 잔디 결 · 색 얼룩 · 돌길/흙길 · 구역 포장 · 꽃밭 · 풀숲 · 나무 그늘.
-//     그 위에 지면 장식 GLB(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭, data/town_ground.js GROUND_ACCENTS 자리)를 지면 묶음 안
-//     'townGroundGLB' 묶음으로 얹는다 — 화면 예산(LOD 1 단계부터)에 같이 들고, GLB 가 없으면 그 자리는 코드 잔디 그대로.
+//   + 지면(12-15 아이소메트릭 섬 · 땅 넓히기): layer.ground(map) → game/town_scene.js — 섬 땅 그림 한 장(game/town_paint.js) + 절벽 +
+//     땅 설계 GLB(data/town_plots.js) · 2D 나무. 땅 설계 GLB 는 화면 예산(LOD)에 같이 든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
 import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage } from '../data/town_content.js';
 import { plotGLBState, plotBBState } from '../data/town_plots.js';

@@ -1941,7 +1941,7 @@ test('구역 표지(zoneSign): 이름표 · 카드가 잠김 / 자라는 중 / �
     const s = zoneSign(S0, id);
     if (!LAND_START.includes(id)) {
       assert.deepEqual([s.state, s.tag, s.progress], ['locked', `마을 Lv.${LAND[id].lv}`, 0], `${id} 잠김`);
-      assert.ok(s.lock.includes(`마을 레벨 ${LAND[id].lv}`), `${id}: 여는 조건 문장`);
+      assert.ok(s.lock.includes(`마을 Lv.${LAND[id].lv}에 이르면`), `${id}: 여는 조건 문장`);
     } else {
       assert.equal(s.state, 'grow', `${id} 처음부터 열림`); assert.equal(s.stage, '1/' + (zoneInfo(S0, id).max + 1) + '단계');
       assert.ok(s.next && s.need && s.progress >= 0 && s.progress < 1, `${id}: 다음 할 일 · 진행`);
