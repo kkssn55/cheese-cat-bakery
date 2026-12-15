@@ -387,6 +387,8 @@ iOS/Android 네이티브 앱(Capacitor). 메인 베이커리는 2.5D, 교감 화
 - 데이터: `www/js/data/town.js` (구역 · 길 그래프 · 투영 · 패닝 한계 · 탭 판정, DOM/three.js 없음)
 - 화면: `www/js/ui/town.js` (three.js 직교 카메라, 남쪽 위에서 55° 내려다봄. WebGL 이 없으면 같은 투영으로 2D 캔버스)
 - 들어가기: 문의 '마을' 팻말 탭, 또는 메뉴 '마을'. 나가기: '가게로', 베이커리 건물 → '가게로 들어가기', 안드로이드 뒤로 가기
+- 진입 · 복귀 동선: 마을을 닫을 때의 구도(중심 · 줌)를 앱을 켜 둔 동안 기억한다(세이브에는 넣지 않음). 문으로 나가면 문 앞에서 시작해 그 구도로 물러나고, 메뉴로 열면 그 구도에서 바로 연다. 처음에는 문 앞 → 첫 구도(줌 1).
+- 뒤로 가기(안드로이드 뒤로 · 웹 Esc)는 한 단계씩: 창(모달)이 떠 있으면 그대로 → 사진 모드 → 꾸미기 모드 끝 → 구역 카드 닫기 → 마을 닫기. 시험: `tools/town_return_e2e.mjs`, 화면: `docs/screenshots/town_return_*.png`
 - 스크린샷: `docs/screenshots/town-topview.png`, `docs/screenshots/town-pan.png`
 
 ### 구역

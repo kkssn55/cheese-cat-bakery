@@ -15,7 +15,7 @@ import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
 import { mountIntro } from './ui/intro.js';
-import { openTown, closeTown, townOpen, townState, townSizes, townLook, townBare, texList } from './ui/town.js';
+import { openTown, closeTown, townBack, townOpen, townState, townSizes, townLook, townBare, texList } from './ui/town.js';
 import { tickRival, initInbound } from './ui/rival_ui.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
@@ -88,12 +88,15 @@ onLifecycle({
     last = performance.now();
     saveState();
   },
-  onBack: () => {
-    if (inPhotoMode()) { exitPhoto(); return true; }
-    if (UI.closeLive()) return true;
-    return closeTown();
-  },
+  onBack: () => goBack(),
 });
+/** 뒤로(안드로이드 뒤로 · 웹 Esc): 사진 모드 → 열린 창 → 마을 안에서 한 단계씩(ui/town.js townBack) */
+function goBack() {
+  if (inPhotoMode()) { exitPhoto(); return true; }
+  if (UI.closeLive()) return true;
+  return townBack();
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.repeat) goBack(); });
 
 async function boot() {
   initNative();
@@ -122,4 +125,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState, townSizes, townLook, townBare, texList } };
+window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townBack, townState, townSizes, townLook, townBare, texList } };

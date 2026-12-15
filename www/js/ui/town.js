@@ -108,15 +108,27 @@ export function openTownDecoShop() {
   return opening;
 }
 
+/** 지난번 마을을 닫을 때의 구도 { cx, cz, zoom } — 앱을 켜 둔 동안만 기억한다(세이브에는 넣지 않는다) */
+let lastView = null;
+/** 테스트용: 기억한 구도 / 지우기 */
+export const townLastView = () => lastView && { ...lastView };
+export const forgetTownView = () => { lastView = null; };
+
+/**
+ * 진입 동선(회귀 목록 '마을 진입/복귀 동선'):
+ *  - 'door'(가게 문): 가게 문 앞에서 시작해 지난번 구도(없으면 첫 구도)로 걸어 나가듯 물러난다.
+ *  - 'menu'(메뉴 · 꾸미기 상점): 문을 거치지 않았으니 지난번 구도(없으면 첫 구도)에서 바로 연다.
+ */
 export async function openTown(from = 'door', { flat = false } = {}) {
   if (cur?.closing) cur.finish();
   if (cur) return cur;
   closeLive();
   const front = zoneById('front');
-  const cam = { cx: front.at[0], cz: front.at[1] - 1.5, zoom: 1.9 };
+  const door = { cx: front.at[0], cz: front.at[1] - 1.5, zoom: 1.9 };
+  const goal = lastView ? { ...lastView } : { cx: front.at[0] + 5, cz: front.at[1] - 0.5, zoom: 1 };
   const t = {
-    t0: performance.now(), openMs: 0,
-    mode: '2d', cam, goal: { cx: front.at[0] + 5, cz: front.at[1] - 0.5, zoom: 1 }, zoomTo: 1, vel: { x: 0, z: 0 },
+    t0: performance.now(), openMs: 0, from: from === 'menu' ? 'menu' : 'door',
+    mode: '2d', cam: from === 'menu' ? { ...goal } : door, goal, zoomTo: goal.zoom, vel: { x: 0, z: 0 },
     selected: null, walkers: [], frames: 0, cost: 0, drags: 0, taps: 0, pinches: 0, time: 0, raf: 0, last: 0, closing: false,
   };
   cur = t;
@@ -147,6 +159,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   Object.assign(t, { root, canvas, labels, card, loading: true });
   root.classList.add('in', 'loading'); // 마을 모형을 읽는 동안 '나가는 중' 을 바로 보여 준다(문을 눌렀는데 아무 일 없는 것처럼 보이지 않게)
   clampCam(t, t.goal);
+  if (t.from === 'menu') Object.assign(t.cam, t.goal);
 
   // 구역 이름표 + 내 고양이 이름표
   t.tags = ZONES.map((z) => {
@@ -185,6 +198,7 @@ export function closeTown(then) {
   if (!t || t.closing) return false;
   if (t.edit) { t.edit.dirty = false; exitEdit(t); } // 꾸미기 중에 닫으면: 놓은 것은 이미 저장됐다
   t.closing = true;
+  if (!t.loading) lastView = { cx: t.cam.cx, cz: t.cam.cz, zoom: t.cam.zoom }; // 다시 나오면 이 자리에서
   t.skipPack?.(); // 팩을 받는 중이면 멈춘다
   sfx.tap();
   const b = zoneById('bakery').at;
@@ -202,6 +216,23 @@ export function closeTown(then) {
   };
   setTimeout(t.finish, 280);
   return true;
+}
+
+/**
+ * 뒤로 가기(안드로이드 뒤로 · 웹 Esc): 한 단계씩만 물러난다.
+ *  창(모달)이 떠 있으면 아무것도 안 함(확인 창이 답을 잃지 않게) → 사진 모드 막대 → 꾸미기 모드('완료'와 같음) → 구역 카드 → 마을 닫기(가게로).
+ *  마을이 없으면 false.
+ */
+export function townBack() {
+  const t = cur;
+  if (!t) return false;
+  if (t.closing) return true;
+  if ($('#layer-modal')?.children.length) return true;
+  const bar = t.root.querySelector('#town-photo-bar');
+  if (bar) { bar.remove(); t.root.classList.remove('photo'); return true; }
+  if (t.edit) { sfx.tap(); exitEdit(t); return true; }
+  if (t.selected) { sfx.tap(); select(t, null); return true; }
+  return closeTown();
 }
 
 // ───────── 입력: 드래그 패닝 · 관성 · 탭 ─────────

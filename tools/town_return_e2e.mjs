@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// 마을 진입 · 복귀 동선 e2e(헤드리스 브라우저, 실제 앱 · 실제 3D 마을)
+//  ① 가게 문으로 나가기: 문 앞(줌 1.9)에서 시작해 첫 구도(줌 1)로 물러난다
+//  ② 드래그 · 휠 줌으로 옮긴 뒤 ◀(가게로) → 베이커리로 돌아오고, 그 구도를 기억한다
+//  ③ 메뉴로 다시 열기: 문을 거치지 않고 기억한 구도에서 바로 열린다(움직임 0)
+//  ④ 가게 문으로 다시 나가기: 문 앞에서 시작해 기억한 구도로 물러난다
+//  ⑤ 뒤로 가기(안드로이드 뒤로 · 웹 Esc)는 한 단계씩: 창이 떠 있으면 그대로 → 꾸미기 모드 끝 → 구역 카드 닫기 → 마을 닫기 → 베이커리
+//   node tools/town_return_e2e.mjs        (TOWN_RETURN_SHOTS=폴더 → 스크린샷 3장)
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { serve, newGame } from './deco_harness.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { server, url } = serve();
+const browser = await chromium.launch();
+const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
+let checks = 0;
+const SHOTS = process.env.TOWN_RETURN_SHOTS;
+const shot = (name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` });
+const step = (name, n = 1) => { checks += n; console.log('  ✓', name); };
+const town = () => p.evaluate(() => window.__game.Town.townState());
+const near = (a, b, e = 0.02) => Math.abs(a.cx - b.cx) < e && Math.abs(a.cz - b.cz) < e && Math.abs(a.zoom - b.zoom) < e;
+const ready = () => p.waitForFunction(() => { const s = window.__game.Town.townState(); return s && !s.loading; }, null, { timeout: 20000 });
+const settled = () => p.waitForFunction(() => {
+  const s = window.__game.Town.townState(); if (!s || s.loading) return false;
+  const k = JSON.stringify(s.cam), prev = window.__camPrev; window.__camPrev = k; return k === prev;
+}, null, { timeout: 15000, polling: 300 });
+const closed = () => p.waitForFunction(() => !document.querySelector('#town') && !window.__game.Town.townState(), null, { timeout: 5000 });
+const lastView = () => p.evaluate(async () => (await import('./js/ui/town.js')).townLastView());
+
+try {
+  await newGame(p, url);
+  // ① 가게 문
+  await p.evaluate(() => { window.__game.Town.openTown('door'); });
+  await ready();
+  const start = (await town()).cam;
+  assert.ok(start.zoom > 1.4, `문 앞에서 시작(줌 ${start.zoom})`);
+  await settled();
+  const first = (await town()).cam;
+  assert.ok(Math.abs(first.zoom - 1) < 0.02, `첫 구도 줌 1 (${first.zoom})`);
+  assert.equal(await lastView(), null, '처음에는 기억한 구도 없음');
+  await shot('town_return_1_door');
+  step(`가게 문 → 문 앞(줌 ${start.zoom.toFixed(2)})에서 시작해 첫 구도(줌 1)로 물러남`, 3);
+
+  // ② 드래그 · 휠 줌 → ◀
+  await p.mouse.move(700, 400); await p.mouse.down();
+  for (let i = 1; i <= 10; i++) await p.mouse.move(700 - i * 22, 400 - i * 9);
+  await p.mouse.up();
+  await p.mouse.move(640, 360); await p.mouse.wheel(0, -240);
+  await settled();
+  const moved = (await town()).cam;
+  assert.ok(!near(moved, first, 0.3), `드래그 · 줌으로 구도가 바뀜 ${JSON.stringify(moved)}`);
+  await tap('#town-back');
+  await closed();
+  assert.ok(near(await lastView(), moved, 1e-6), '닫을 때 구도를 기억');
+  assert.equal(await p.evaluate(() => !!document.querySelector('#hud') && getComputedStyle(document.querySelector('#hud')).display !== 'none'), true, '베이커리 HUD 로 돌아옴');
+  step('드래그 · 휠 줌 → ◀ 가게로: 베이커리로 돌아오고 그 구도를 기억', 3);
+
+  // ③ 메뉴로 다시 열기
+  await p.evaluate(() => { window.__game.Town.openTown('menu'); });
+  const opening = (await town()).cam; // 읽는 중(첫 프레임 전)
+  await ready(); await settled();
+  const back = (await town()).cam;
+  assert.ok(near(opening, moved, 1e-6), `메뉴 → 읽는 동안에도 기억한 구도 ${JSON.stringify(opening)}`);
+  assert.ok(near(back, moved, 0.01), `메뉴 → 기억한 구도 그대로 ${JSON.stringify(back)}`);
+  await shot('town_return_2_menu');
+  step('메뉴로 다시 열기: 문을 거치지 않고 기억한 구도에서 바로(움직임 0)', 2);
+
+  // ④ 가게 문으로 다시: 문 앞 → 기억한 구도
+  await p.evaluate(() => window.__game.Town.closeTown()); await closed();
+  await p.evaluate(() => { window.__game.Town.openTown('door'); });
+  await ready();
+  const door2 = (await town()).cam;
+  await settled();
+  const out2 = (await town()).cam;
+  assert.ok(door2.zoom > out2.zoom + 0.2, `문 앞에서 시작(줌 ${door2.zoom} → ${out2.zoom})`);
+  assert.ok(near(out2, moved, 0.02), `기억한 구도로 물러남 ${JSON.stringify(out2)}`);
+  step('가게 문으로 다시: 문 앞에서 시작해 기억한 구도로 물러남', 2);
+
+  // ⑤ 뒤로 가기 한 단계씩(웹은 Esc — 안드로이드 뒤로와 같은 main.js goBack)
+  const esc = () => p.keyboard.press('Escape');
+  await p.evaluate(async () => { const { modal } = await import('./js/ui/ui.js'); modal('e2e 창').id = 'e2e-modal'; });
+  await esc();
+  assert.ok(await p.$('#e2e-modal') && (await town()), '창이 떠 있으면 마을 그대로(창도 그대로)');
+  await p.evaluate(() => document.querySelector('#e2e-modal').remove());
+  await tap('#town-deco');
+  await p.waitForSelector('#town-edit');
+  await esc();
+  assert.equal(await p.$('#town-edit'), null, 'Esc → 꾸미기 모드만 끝');
+  assert.ok(await town(), '마을은 그대로');
+  const bb = await p.evaluate(() => [...document.querySelectorAll('.town-tag[data-zone]')].filter((e) => !e.hidden && e.style.visibility !== 'hidden')
+    .map((e) => e.getBoundingClientRect()).find((r) => r.x > 40 && r.y > 120 && r.right < 1240 && r.bottom < 560)); // 화면 안 · HUD 밖 이름표 하나
+  assert.ok(bb, '화면 안 구역 이름표');
+  await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await p.waitForFunction(() => window.__game.Town.townState()?.selected, null, { timeout: 4000 });
+  await p.waitForTimeout(500);
+  await shot('town_return_3_card');
+  await esc();
+  const st = await town();
+  assert.ok(st && !st.selected, 'Esc → 구역 카드만 닫힘');
+  assert.equal(await p.$eval('.town-card', (e) => e.hidden), true);
+  await esc();
+  await closed();
+  assert.equal(await p.evaluate(() => window.__game.Town.townBack()), false, '마을이 없으면 townBack 은 false(안드로이드는 앱을 내린다)');
+  step('뒤로 가기 한 단계씩: 창 그대로 → 꾸미기 끝 → 구역 카드 닫기 → 마을 닫기 → 베이커리', 6);
+
+  assert.deepEqual(errors, [], errors.join('\n'));
+  step('페이지 오류 0');
+  console.log(`town_return_e2e: ${checks} checks OK`);
+} finally {
+  await browser.close();
+  server.close();
+}
