@@ -4,6 +4,7 @@
 import { DECOR, DECOR_BY_ID } from '../data/decor.js';
 import { BREADS } from '../data/breads.js';
 import { activeEvents, BOOST_MULT } from '../data/meta.js';
+import { beautyBonus } from '../data/town_deco.js';
 
 export const TICK_SEC = 8;           // 수익 틱 간격
 export const TICK_BASE = 1;          // 초기: 8초당 1코인
@@ -28,7 +29,8 @@ export function decorBest(S) {
   for (const d of DECOR) if (S.decor?.[d.id] && (!best[d.slot] || best[d.slot].tier < d.tier)) best[d.slot] = d;
   return best;
 }
-export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0);
+/** 가게 가구 + 마을 꾸미기 아름다움(data/town_deco.js beautyBonus, 최대 +15%) */
+export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0) + beautyBonus(S);
 export const decorMult = (S) => 1 + decorBonus(S);
 
 /** 관리 배율: 먼지가 안 보이는 동안(청결도 CLEAN_FULL 이상) ×1.00, 그 아래로 0 → ×0.75 까지 줄어든다 (먼지를 방치하면 수익이 줄어든다).

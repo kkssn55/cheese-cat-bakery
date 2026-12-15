@@ -13,6 +13,8 @@ import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, shopLadder } from './ui.js';
 import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
+import { decoCard, beautyLine } from './town_edit.js';
+import { DECO, dailyDeals } from '../data/town_deco.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
@@ -24,7 +26,7 @@ const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).pa
 
 // ───────── 상점 ─────────
 export function openShop(tab = 'pack') {
-  const tabs = () => tabsEl([['pack', '추천'], ['gems', '젤리'], ['theme', '테마'], ['free', '무료']], tab, openShop);
+  const tabs = () => tabsEl([['pack', '추천'], ['gems', '젤리'], ['deco', '마을 꾸미기'], ['theme', '테마'], ['free', '무료']], tab, openShop);
   const product = (p) => h('div', { class: 'shop-card' + (owns(p.id) ? ' owned' : '') },
     p.badge && h('span', { class: 'ribbon' }, p.badge),
     h('img', { src: p.tab === 'gems' ? img.gem.toDataURL() : p.id === 'starterPack' ? 'assets/img/icon.png' : p.id === 'nyanPass' ? img.cheese.src : p.id === 'themePack' ? img.calico.src : img.coin.toDataURL() }),
@@ -53,6 +55,9 @@ export function openShop(tab = 'pack') {
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
       : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
         h('p', { class: 'fx-line center' }, '젤리는 출석 · 미션 · 냥패스 · 미니게임으로도 모을 수 있어요'))
+        : tab === 'deco' ? h('div', {}, beautyLine(),
+          h('div', { class: 'shop-deco' }, [...DECO].sort((a, b) => dailyDeals().includes(b.id) - dailyDeals().includes(a.id)).map((d) => decoCard(d, () => openShop('deco')))),
+          h('p', { class: 'fx-line center' }, '산 장식은 마을 → 🛠 꾸미기 → 보관함에서 놓을 수 있어요'))
         : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
           : h('div', { class: 'list' },
             adRow('gems', `젤리 ${M.AD_GEMS}개`, '하루 세 번 무료 젤리'),

@@ -512,3 +512,45 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 /* 마을 산책 선물 칩 */
 .walk-chip { padding: 3px 14px; font-size: 15px; background: #fff3c4; border: 3px solid var(--line); border-radius: 14px; pointer-events: none; }
 .walk-chip.done { background: #e4f4d8; }
+/* 마을 꾸미기 모드(ui/town_edit.js): 아래 서랍(보관함 · 꾸미기 상점) + 고른 장식 위 확인 버튼 */
+.town-deco-btn { height: 84px; padding: 0 26px; font-size: 26px; background: #ffe7a8; border: 4px solid var(--line); border-radius: 42px; box-shadow: 0 3px 0 var(--line); position: relative; z-index: 3; }
+#town.editing .town-labels, #town.editing .town-card, #town.editing .town-deco-btn, #town.editing .walk-chip, #town.editing .town-title { display: none; }
+.town-edit { position: absolute; left: calc(var(--sl, 0px) + 12px); right: calc(var(--sr, 0px) + 12px); bottom: calc(var(--sb, 0px) + 8px); z-index: 5;
+  padding: 8px 14px 10px; background: rgba(255,250,240,.96); border: 4px solid var(--line); border-radius: 24px; box-shadow: 0 5px 0 rgba(150,100,74,.3); cursor: default; animation: pop .16s both; }
+.deco-beauty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 16px; margin-bottom: 6px; }
+.deco-beauty b { font-weight: normal; font-size: 19px; color: #c9772b; }
+.deco-set { padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; }
+.deco-set.done { background: #e4f4d8; }
+.deco-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.deco-tabs .tab { font-size: 18px; padding: 4px 16px; border: 3px solid var(--line); border-radius: 16px; background: #fff; }
+.deco-tabs .tab.on { background: var(--butter); }
+.deco-cats { display: flex; gap: 6px; flex: 1; overflow-x: auto; }
+.deco-cats .chip { font-size: 15px; padding: 2px 12px; border-width: 3px; white-space: nowrap; }
+.deco-done { font-size: 20px; padding: 4px 24px; background: var(--mint); }
+.deco-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 10px 2px 4px; scrollbar-width: none; touch-action: pan-x; }
+.deco-row::-webkit-scrollbar { display: none; }
+.deco-card { position: relative; flex: 0 0 auto; width: 150px; display: grid; justify-items: center; gap: 2px; padding: 6px 6px 8px;
+  background: #fff; border: 3px solid var(--line); border-radius: 18px; font: inherit; color: inherit; text-align: center; }
+.deco-card img { width: 96px; height: 96px; object-fit: contain; pointer-events: none; }
+.deco-card b { font-weight: normal; font-size: 16px; line-height: 1.15; }
+.deco-card .star { font-size: 13px; opacity: .8; }
+.deco-card.deal { background: #fff6dc; }
+.deco-card .ribbon { font-size: 12px; padding: 1px 8px; left: -4px; top: -8px; }
+.deco-card.inv.on { background: #fff3c4; box-shadow: 0 0 0 3px var(--butter); }
+.deco-card .count { position: absolute; right: 8px; top: 4px; font-size: 16px; color: #c9772b; }
+.deco-buy { display: flex; gap: 4px; }
+.deco-buy .btn { font-size: 15px; padding: 2px 8px; min-height: 0; display: inline-flex; align-items: center; gap: 3px; }
+.deco-buy .btn i { width: 16px; height: 16px; border-width: 2px; }
+.deco-empty { margin: 14px 8px; font-size: 18px; display: flex; align-items: center; gap: 12px; }
+.deco-tools { position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  background: rgba(255,250,240,.95); border: 3px solid var(--line); border-radius: 30px; box-shadow: 0 3px 0 rgba(150,100,74,.3); pointer-events: auto; white-space: nowrap; }
+.deco-tools[hidden] { display: none; }
+.deco-tools .round { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-size: 24px; }
+.deco-tools .round.ok { background: var(--mint); }
+.deco-tools .round.ok[disabled] { opacity: .45; }
+.deco-tools .round.x { background: #ffd9d3; }
+.deco-tip { font-size: 16px; padding: 0 6px; }
+.deco-tip.bad { color: #d0503c; }
+/* 가게 상점 '마을 꾸미기' 탭 */
+.shop-deco { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.shop-deco .deco-card { width: 170px; }

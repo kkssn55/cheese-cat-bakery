@@ -1,7 +1,7 @@
 // 마을 섬 장면(12-15 아이소메트릭 · 땅 넓히기): 잔디 섬(윗면 그림 + 흙 옆면) · 잠긴 땅 위 구름 · 땅마다 설계한 건물/소품(GLB) · 나무/소품(2D 스티커 판).
 // 그리는 데이터는 data/town_plots.js, 땅 그림은 game/town_paint.js. 브라우저 전용.
 import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotItems } from '../data/town_plots.js';
-import { TOWN_HAMLET_GLB, TOWN_PROPS } from '../data/town_content.js';
+import { TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_PROPS } from '../data/town_content.js';
 import { paintPlateau, paintCliff, paintCloud } from './town_paint.js';
 import { buildTownGroundGLB } from './town_props.js';
 import { buildTownBillboards } from './town_billboards.js';
@@ -10,7 +10,7 @@ import { TOWN_PITCH, TOWN_YAW } from './town_lod.js';
 /** 땅 그림 그림자 자리: [x, z, 반폭, 반깊이, 높이] */
 export function sceneShadows(owned, propIds = [], extra = [], glbList = plotItems(PLOT_GLB, owned)) {
   const out = [...extra];
-  for (const [, id, x, z, , s] of glbList) { const d = TOWN_HAMLET_GLB[id]; if (d) out.push([x, z, d.foot[0] * s / 2, d.foot[1] * s / 2, d.h * s]); }
+  for (const [, id, x, z, , s] of glbList) { const d = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id]; if (d) out.push([x, z, d.foot[0] * s / 2, d.foot[1] * s / 2, d.h * s]); }
   for (const [, , x, z, h] of plotItems(PLOT_TREES, owned)) out.push([x, z, h * 0.26, h * 0.18, h]);
   for (const id of propIds) { const p = TOWN_PROPS[id]; if (p?.at && p.mount !== 'wall') out.push([p.at[0], p.at[1], (p.foot?.[0] || 1) / 2, (p.foot?.[1] || 1) / 2, p.h || 1]); }
   return out;
@@ -45,8 +45,12 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   // 땅마다 설계한 GLB
   const objects = [];
   const glbGroup = new THREE.Group(); glbGroup.name = 'plotGLB'; group.add(glbGroup);
-  for (const [, id, x, z, rot, s] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
+  let deco = 0;
+  for (const [zone, id, x, z, rot, s] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
+    // 구역 없는 것 = 내가 놓은 장식(data/town_deco.js decoGLBList, 놓은 순서): 꾸미기 모드가 골라 옮길 수 있게 합치지 않는다
+    if (o && zone == null) Object.assign(o.userData, { dyn: true, decoIdx: deco });
+    if (zone == null) deco++;
     if (o) { glbGroup.add(o); objects.push(o); }
   }
   // 2D 나무 · 소품

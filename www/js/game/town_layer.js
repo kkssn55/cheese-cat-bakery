@@ -15,6 +15,7 @@ import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene } from './town_scene.js';
+import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
 
 /**
  * @param THREE three.js 모듈
@@ -39,14 +40,17 @@ import { buildTownScene } from './town_scene.js';
 const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
 /** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
 export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza') });
-export const plotGLBList = (S) => plotGLBState(ownedOf(S), plotState(S));
+/** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
+export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoGLBList(S)];
+/** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
+export const decoInvGLB = (S) => Object.keys(S.deco?.inv || {}).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
 /** 걷는 것(수레)에 쓰는 GLB */
 export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
 
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
   const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
-    ...plotGLBList(S).map(([, id]) => id), WALKER_GLB.cart]) : null;
+    ...plotGLBList(S).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null;
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
   const kit = townPropKit(THREE, mat ? { mat } : {});
   // 12-15 재설계: 코드 도형 소품(상자 · 원기둥 — '찰흙')은 그리지 않고 GLB 소품만 단계대로 선다
