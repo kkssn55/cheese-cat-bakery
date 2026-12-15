@@ -533,14 +533,14 @@
    "sheet": 164,
    "w": 257,
    "h": 229,
-   "face": 1
+   "face": -1
   },
   "ragdoll_grey": {
    "group": "guest",
    "sheet": 164,
    "w": 196,
    "h": 260,
-   "face": 1
+   "face": -1
   },
   "blue_bicolor_cat": {
    "group": "guest",
@@ -554,7 +554,7 @@
    "sheet": 164,
    "w": 295,
    "h": 280,
-   "face": 1
+   "face": -1
   },
   "blue_roof_house": {
    "group": "town",
@@ -842,7 +842,7 @@
    "sheet": 177,
    "w": 314,
    "h": 280,
-   "face": 1
+   "face": -1
   },
   "chipmunk": {
    "group": "guest",

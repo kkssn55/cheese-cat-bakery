@@ -65,7 +65,7 @@ function frame(now) {
 function startGame() {
   G.initWorld();
   tickMeta();
-  composeMyCat(S.cat.accessory);
+  composeMyCat(S.cat.accessory, S.cat.coat);
   const off = G.applyOffline();
   running = true;
   $('#hud').hidden = false;
@@ -104,7 +104,7 @@ async function boot() {
   UI.initHud();
   $('#loading').remove();
   const title = $('#title');
-  composeMyCat(S.cat.accessory || 'none');
+  composeMyCat(S.cat.accessory || 'none', S.cat.coat);
   const intro = mountIntro(title.querySelector('.title-art'), 'assets/img/keyart.jpg'); // 인트로 무대(2.5D, 모델이 있으면 3D)
   title.hidden = false;
   hideSplash();

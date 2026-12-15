@@ -321,10 +321,9 @@ try {
   await tap('[data-treat=cake]'); await p.waitForTimeout(200); await tap('[data-acc=flower]');
   s = await S();
   assert.ok(s.cat.petEnergy < 10, '쓰다듬으면 하트를 쓴다'); assert.ok(s.stats.pets > 0); assert.ok(s.cat.level >= 2); assert.equal(s.cat.accessory, 'flower');
-  // 치즈 태비 리깅 GLB(pet_cat.glb, 12-14 반입)가 있어 WebGL 이 되면 3D, 안 되면 2.5D 퍼펫
-  const gl = await p.evaluate(() => !!document.createElement('canvas').getContext('webgl'));
+  // 12-15: 교감 화면은 늘 2D 퍼펫(Live2D 방식). 3D 고양이는 마을에서 걷는다
   await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode, null, { timeout: 30000 });
-  assert.equal(await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode), gl ? '3d' : '2.5d', '치즈 리깅 GLB → 3D (WebGL 없으면 2.5D 퍼펫)');
+  assert.equal(await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode), '2.5d', '교감 화면 = 2D 퍼펫');
   step('쓰다듬기 · 간식 · 호감도 · 꾸미기');
   await tap('.cat-room .x'); await dismissCards();
 
@@ -453,12 +452,17 @@ try {
   // 치즈 · 회색 태비는 저장소의 실제 Tripo GLB, 흰색은 테스트 GLB, 검은색은 깨진 파일, 삼색은 슬롯 비어 있음
   if (z3 !== 'no-webgl') assert.deepEqual(slots, { milk: 'glb', choco: 'basic', calico: 'basic', grey: 'glb', cheese: 'glb' }, '털색 슬롯: ' + JSON.stringify(slots));
   await p.evaluate(() => __game.UI.openCatRoom());
-  await p.waitForFunction((m) => document.querySelector('.cat-stage')?.dataset.mode === m, gl ? '3d' : '2.5d', { timeout: 30000 });
+  await p.waitForFunction(() => document.querySelector('.cat-stage')?.dataset.mode === '2.5d', null, { timeout: 30000 });
+  const furOf = () => p.evaluate(() => { const c = document.querySelector('.cat-stage canvas:not([hidden])'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 37) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return [r / n, g / n, b / n].map(Math.round); });
+  await p.waitForTimeout(300); const furCheese = await furOf();
   await tap('[data-coat=choco]');
   await p.waitForFunction(() => { const s = document.querySelector('.cat-stage'); return s.dataset.coat === 'choco' && s.dataset.mode; });
   const coatMode = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
-  assert.equal((await S()).cat.coat, 'choco');
-  await tap('[data-coat=cheese]'); await p.waitForFunction((m) => document.querySelector('.cat-stage').dataset.mode === m, gl ? '3d' : '2.5d', { timeout: 30000 });
+  await p.waitForTimeout(300); const furChoco = await furOf();
+  assert.equal((await S()).cat.coat, 'choco'); assert.equal(coatMode, '2.5d');
+  assert.ok(furChoco[0] + furChoco[1] + furChoco[2] < furCheese[0] + furCheese[1] + furCheese[2] - 40, `검은냥이 2D 그림은 치즈보다 어둡다 ${furCheese} → ${furChoco}`);
+  await tap('[data-coat=cheese]'); await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.coat === 'cheese' && document.querySelector('.cat-stage').dataset.mode === '2.5d', null, { timeout: 30000 });
   await p.evaluate(() => __game.UI.closeLive());
   step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 회색 ${slots.grey} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
   // 마을 탑뷰: 길 그래프가 모든 구역을 가게 문과 잇는다 · 구역끼리 겹치지 않는다
