@@ -161,8 +161,12 @@ function bakeLevel(THREE, S, g, src, target, error, texels) {
   }
   if (!idx.length) return null;
   let res;
-  try { res = S.simplifyWithAttributes(Uint32Array.from(idx), pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, error, ['Prune'])[0]; } catch { return null; }
+  const run = (err) => { try { return S.simplifyWithAttributes(Uint32Array.from(idx), pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
+  res = run(error);
   if (!res?.length) return null;
+  // 목표(400)의 1.2 배를 넘으면 오차 한도를 두 배로 한 번 더(12-15 4차: 넷째 띠까지 21:9 · 줌 0.75 전체 보기에 다 들어와 비상 단계 합이 예산을 2곳 넘음 —
+  // 비상 단계는 가장 먼 것이라 화면에서 몇 픽셀, 0.24 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
+  if (res.length > target * 3 * 1.2) { const r2 = run(error * 2); if (r2?.length && r2.length < res.length) res = r2; }
   // 쓰는 꼭짓점만 남긴다(붙인 판은 받은 도형과 버퍼를 나누지 않으므로 작게)
   const use = new Int32Array(m).fill(-1), out = new Uint32Array(res.length);
   let k = 0;
@@ -208,7 +212,9 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
     const g = m.geometry;
     if (LODS.has(g)) { LODS.get(g).forEach((x, k) => (sum[k] += triCount(x))); continue; }
     const out = [g];
-    if (S && g.index && g.attributes.position && (g.groups?.length || 0) <= 1) {
+    // 뼈대가 붙은 메시(SkinnedMesh)는 단순한 판을 만들지 않는다: 바꾼 도형엔 뼈 속성(skinIndex)이 없어 three.js 가 경계 구를 못 구하고 멈춘다
+    // (12-15 2차 이웃 고양이 4종 — 파일에서도 뼈대를 뗐다. 다시 들어와도 마을이 멈추지 않게)
+    if (S && !m.isSkinnedMesh && g.index && g.attributes.position && (g.groups?.length || 0) <= 1) {
       const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count;
       const pos = new Float32Array(n * 3), attr = new Float32Array(n * 5);
       for (let i = 0; i < n; i++) {
@@ -220,8 +226,9 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
       for (const lv of levels.slice(1)) {
         const prev = out[out.length - 1];
         const target = Math.max(3, Math.round((lv.tris * triCount(g)) / total)) * 3;
-        // 비상 단계는 2 단계가 목표의 1.5 배 안이면 만들지 않는다(앞 단계 그대로 = 계획에서 없는 셈)
-        if ((lv.bake || lv.permissive) && triCount(prev) * 3 <= target * 1.5) { out.push(prev); continue; }
+        // 비상 단계는 2 단계가 목표의 1.15 배 안이면 만들지 않는다(앞 단계 그대로 = 계획에서 없는 셈) — 12-15 4차: 1.5 배였을 때 450 ~ 600면 판이 그대로 남아
+        // 넷째 띠까지 다 보이는 21:9 · 줌 0.75 에서 비상 단계 합이 예산을 넘었다
+        if ((lv.bake || lv.permissive) && triCount(prev) * 3 <= target * 1.15) { out.push(prev); continue; }
         if (lv.bake) { // 꼭짓점 색 굽기(위 bakeLevel) — 거의 안 줄거나 못 구우면 앞 단계 그대로
           const b = bakeLevel(THREE, S, g, [].concat(m.material)[0], target, lv.error, texels);
           if (b && triCount(b.geo) < triCount(prev) * 0.9) {
@@ -238,6 +245,8 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         // 그래도 반을 넘으면(12-14 정원 풍경 3차 장미 아치: 가는 덩굴 · 이음매가 많아 0.04 에서 51%) 네 배로 한 번 더 — 1 단계는 화면에서 작게 보일 때라 2 단계 오차(0.06 ~ 0.12)와 비슷하다
         if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 4); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        // 12-15 3차 Drive 고양이(털 결 · 이음매가 잘게 나뉜 치즈 줄무늬 아기 고양이 52%): 네 배로도 반을 넘으면 이음매를 넘어 줄이는 Permissive 로 한 번 더
+        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { try { const r2 = S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, lv.error * 4, ['Prune', 'Permissive'])[0]; if (r2 && r2.length && r2.length < res.length) res = r2; } catch { /* 그대로 */ } }
         // 2 단계(원)도 목표(400)의 두 배를 넘으면 오차 한도를 두 배로 한 번 더(12-14 지면 2차: 소품 77 · 지면 장식 26 이 21:9 전체 보기에 다 들어와 2 단계 합이 예산을 넘음 —
         // 원 단계는 화면에서 수 픽셀이라 0.12 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
         if (out.length === 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }

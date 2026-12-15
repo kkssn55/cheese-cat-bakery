@@ -1,3 +1,4 @@
+import { SHOP_STICKERS } from '../data/stickers.js';
 // 씬 좌표계: 가로 1280 x 720 (16:9) 논리 픽셀. 모든 오브젝트 위치는 여기서 관리.
 export const W = 1280, H = 720;
 // 실제 화면(논리 단위). 16:9 게임 영역은 가운데에 두고, 남는 좌우·위아래는 배경이 끝까지 채운다.
@@ -50,6 +51,12 @@ export const DECOR_POS = {
   pin:      { x: 322,  y: 292, on: 'oven' },    // 오븐 위
   chalk:    { x: 58,   y: 598 },                // 재료 창고 앞 바닥 왼쪽 끝
   jam:      { x: 150,  y: 640 },
+  tray:     { x: 112,  y: 257, on: 'pantry' },  // 재료 창고 지붕 위 왼쪽(케이크 옆)
+  bowl:     { x: 412,  y: 292, on: 'oven' },    // 오븐 위 오른쪽(밀대 옆)
+  stand:    { x: 1118, y: 338, on: 'counter' }, // 창턱 오른쪽 끝(유리 돔 반대편)
+  eggs:     { x: 488,  y: 520 },                // 오븐 오른쪽 아래 바닥
+  // 파스텔 스티커 꾸미기(data/stickers.js SHOP_STICKERS) — x · y · h · layer 는 거기서
+  ...Object.fromEntries(SHOP_STICKERS.map((t) => [`stk_${t.name}`, { x: t.x, y: t.y, h: t.h, layer: t.layer, sticker: t.name }])),
 };
 // 먼지가 생기는 바닥 자리 (손님 · 고양이 발밑을 피한 곳)
 export const DUST_SPOTS = [[700, 588], [640, 610], [760, 640], [905, 612], [540, 668], [1010, 650], [120, 640], [860, 680]];

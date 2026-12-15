@@ -1,4 +1,4 @@
-// 마을 에셋 팩 만들기: node tools/build_town_pack.mjs [--hd hd_dir] [--only id,id]
+// 마을 에셋 팩 만들기: node tools/build_town_pack.mjs [--hd hd_dir] [--only id,id [--force 1]]  (--force: --only 로 고른 것은 원본이 그대로여도 다시 만든다)
 //   www/assets/models/town_<id>.glb(Drive 원본, 앱 번들에서 빠짐) 또는 HD 원본(hd_dir/town_<id>.glb, Tripo HD)을
 //   → pack/town_<id>.glb : 첫 마을 진입 때 받는 팩. 삼각형 ≤ PACK_TRIS · 텍스처 한 변 PACK_TEX(WebP) · meshopt
 //   → lite/town_<id>.glb : 앱에 들어가는 소형본(오프라인 · 받기 실패 폴백). 삼각형 ≤ LITE_TRIS · 텍스처 LITE_TEX · 법선 맵 없음
@@ -31,10 +31,23 @@ async function lighten(src, maxTris, tex, { normals = true } = {}) {
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error: err }));
     ratio = Math.min(1, maxTris / tris(doc)); err *= 2.2;
   }
+  // 솔기 · 떨어진 조각이 많아 일반 단순화가 멈춘 모형(예: 털 결이 잘게 나뉜 고양이)은 꼭짓점 위치만 보는 sloppy 단순화로 마무리
+  if (tris(doc) > maxTris * 1.05) sloppy(doc, maxTris);
   if (!normals) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
   await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [tex, tex], quality: 82 }));
   await doc.transform(quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   return { bin: Buffer.from(await io.writeBinary(doc)), tris: tris(doc) };
+}
+
+function sloppy(doc, maxTris) {
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const idx = p.getIndices(), pos = p.getAttribute('POSITION'); if (!idx || !pos) continue;
+    const ia = new Uint32Array(idx.getArray()), n = ia.length / 3, want = Math.floor(Math.min(n, (maxTris * n) / tris(doc))) * 3;
+    if (want >= ia.length) continue;
+    const v = new Float32Array(pos.getCount() * 3); for (let i = 0; i < pos.getCount(); i++) pos.getElement(i, v.subarray(i * 3, i * 3 + 3));
+    const [r] = MeshoptSimplifier.simplifySloppy(ia, v, 3, null, want, 0.05);
+    idx.setArray(pos.getCount() > 65535 ? r : new Uint16Array(r));
+  }
 }
 
 const manifestPath = path.join(MODELS, 'pack', PACK_MANIFEST);
@@ -49,7 +62,7 @@ for (const id of ready) {
   const prev = old.files[name], have = prev && fs.existsSync(path.join(MODELS, 'pack', name)) && fs.existsSync(path.join(MODELS, 'lite', name));
   const srcBuf = fs.readFileSync(hd || orig), key = hd ? `hd:${sha(srcBuf).slice(0, 16)}:${srcBuf.length}` : `orig:${sha(srcBuf).slice(0, 16)}`;
   // 다시 만들지 않는 것(이전 결과 유지): --only 밖 · 원본이 그대로 · HD 로 만든 것인데 이번에 HD 원본이 없음(HD 원본은 저장소에 없다)
-  if (have && ((only && !only.has(id)) || prev.src === key || (!hd && prev.src?.startsWith('hd:')))) { files[name] = prev; continue; }
+  if (have && ((only && !only.has(id)) || (prev.src === key && !(only && 'force' in args)) || (!hd && prev.src?.startsWith('hd:')))) { files[name] = prev; continue; }
   const pack = await lighten(srcBuf, PACK_TRIS, PACK_TEX);
   const lite = await lighten(srcBuf, LITE_TRIS, LITE_TEX, { normals: false });
   fs.writeFileSync(path.join(MODELS, 'pack', name), pack.bin);

@@ -210,10 +210,13 @@ try {
     }
     // 기쁜 눈: 톡 하면 잠깐 웃는 눈(⌒)
     const cat = __game.G.world.cat; Wd.tapActor(cat);
-    return { bad, seen: seen.length, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
+    // 파스텔 스티커 손님(12-15, 퍼펫 대신 납작한 스티커 — bunny · puppy · chick · pig + 새 손님 26): 그림이 보는 쪽(face) × 뒤집기 = 가는 쪽
+    let stickers = 0;
+    for (const c of CUSTOMERS) { const im = img[c.id]; if (!im?.sticker) continue; stickers++; for (const dir of [-1, 1]) if ((gaze[c.id + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${c.id}: 스티커가 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
+    return { bad, seen: seen.length, stickers, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
   });
-  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 17, `퍼펫 ${face.seen}개`);
-  assert.equal(face.walkers, face.kinds + 3 + 5 + 1, `걷는 캐릭터 전부를 그려 봤다: 손님 ${face.kinds} + 직원 3 + 알바생 5 + 내 고양이`);
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 30, '스티커 손님 30종(기존 4 교체 + 새 26)');
+  assert.equal(face.walkers, face.kinds - face.stickers + 3 + 5 + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 5 + 내 고양이`);
   assert.deepEqual(face.moves, [true, true, true, true, true, true], '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽');
   assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
@@ -479,13 +482,13 @@ try {
   const town = () => p.evaluate(() => __game.Town.townState());
   const townMs = Date.now() - townT0;
   let tw = await town();
-  if (tw.mode === 'webgl') assert.ok(tw.glbs < 157 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다: ' + tw.glbs + '/' + tw.skipped);
+  if (tw.mode === 'webgl') assert.ok(tw.glbs < 270 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 270개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
   assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
   assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
-  await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600);
+  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); } // 동서 패닝 여유 28(셋째 띠)이라 한 번으론 끝까지 안 간다
   tw = await town();
   const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);

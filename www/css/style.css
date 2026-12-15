@@ -99,6 +99,18 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
 .panel-wrap:has(> .panel.cat-room) { background: rgba(255, 242, 230, .48); }
 .cat-canvas { position: absolute; left: 30px; top: 46px; width: 380px; height: 458px; touch-action: none; cursor: grab; }
 .cat-canvas3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+/* 교감 방 테마(파스텔 스티커 가구): 3D 캔버스 뒤 무대. 좌표는 아랫변 가운데 */
+.room-back { position: absolute; inset: 0; pointer-events: none; }
+.room-back::after { content: ''; position: absolute; left: 0; right: 0; top: 58%; height: 3px; background: rgba(150, 100, 74, .18); } /* 벽 · 바닥 경계 */
+.room-item { position: absolute; transform: translate(-50%, -100%); width: auto; filter: drop-shadow(0 4px 3px rgba(150, 100, 74, .18)); user-select: none; }
+.pose-pop { position: absolute; right: 14px; top: 14px; height: 30%; animation: pose-pop .35s ease-out; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(150, 100, 74, .25)); }
+@keyframes pose-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.room-row, .pose-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.room-row .chip { font-size: 15px; padding: 4px 10px; min-height: 34px; }
+.poses { display: flex; gap: 4px; flex-wrap: wrap; }
+.pose { width: 44px; height: 44px; padding: 2px; border-radius: 12px; border: 2px solid var(--line); background: #fffaf2; }
+.pose img { width: 100%; height: 100%; object-fit: contain; }
+.pose.locked img { filter: grayscale(1) brightness(1.4); opacity: .35; }
 .cat-canvas[hidden], .cat-canvas3d[hidden] { display: none; }
 .cat-tip.purr { color: #ff8fa0; }
 @keyframes breathe { 50% { transform: scale(1.03, .975); } }

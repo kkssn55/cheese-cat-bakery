@@ -5,6 +5,7 @@ import { CUSTOMERS } from '../data/customers.js';
 import { RIGS, rigSprite, openBakedWink } from './puppet.js';
 const CRITTER_EYES = RIGS.critter.eyes; // 동물 손님 눈 자리(3/4 얼굴) — 퍼펫 눈꺼풀과 같은 곳
 import { loadGuestArt } from './guest_art.js';
+import { loadStickers } from './stickers.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
 export const img = {};         // 이름 → Image/Canvas
@@ -34,6 +35,9 @@ export async function loadArt() {
   BREADS.forEach((b) => { img[b.id + '_sil'] = silhouette(img[b.id]); });
   // 동물 손님도 눈을 깜빡인다: 눈을 뺀 밑그림으로 눈꺼풀 조각을 뜬다
   CUSTOMERS.forEach((c) => { if (!c.base) img[c.id] = rigSprite(makeCritter(c), RIGS.critter, 0, { base: makeCritter(c, false) }); });
+  // 파스텔 스티커 손님(data/customers.js sticker): 그림이 있으면 그 그림으로(코드 동물 그림은 못 읽었을 때만)
+  const stk = await loadStickers(CUSTOMERS.filter((c) => c.sticker).map((c) => c.sticker));
+  CUSTOMERS.forEach((c) => { if (c.sticker && stk[c.sticker]) img[c.id] = stk[c.sticker]; });
   await loadGuestArt(img); // 손님 파츠 시트(27~70): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
   img.coin = makeCoin();
   img.gem = makeGem();

@@ -18,7 +18,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' }).end(fs.readFileSync(file));
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/`;
-const BASE_IDS = ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']; // 지금 손님(동물 5 + 비밀 고양이 3)
+const { CUSTOMERS } = await import('../www/js/data/customers.js');
+const BASE_IDS = CUSTOMERS.map((c) => c.id); // 지금 손님(동물 5 + 파스텔 스티커 손님 26 + 비밀 고양이 3)
+assert.equal(BASE_IDS.length, 34); assert.deepEqual(BASE_IDS.slice(0, 5).concat(BASE_IDS.slice(-3)), ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']);
 
 const RIG = (size = [280, 320], extra = []) => ({ size, parts: [{ part: 'tail', at: [0.82, 0.62], pivot: [0.2, 0.9], rot: -10 }, { part: 'body', at: [0.5, 0.72] }, ...extra, { part: 'head', at: [0.5, 0.34] }] });
 const PARTS = { 'tail.png': blob(90, 140, [200, 140, 90]), 'body.png': blob(200, 170, [230, 180, 120]), 'head.png': blob(190, 170, [240, 200, 150]), 'ear.png': blob(50, 70, [220, 160, 110]) };
@@ -72,7 +74,7 @@ try {
     assert.deepEqual(s.ids, BASE_IDS, '손님 목록 그대로');
     assert.deepEqual(s.g, { ready: [], loaded: [], failed: [] });
     assert.deepEqual(asked, ['guests.json'], '목록 말고는 아무것도 요청하지 않는다');
-    assert.deepEqual(s.bunny, { w: 140, h: 160, sheet: false, drawW: 121 }, '토끼는 지금 그림(makeCritter)');
+    assert.deepEqual(s.bunny, { w: 209, h: 320, sheet: true, drawW: 90 }, '토끼는 지금 그림(파스텔 스티커 bunny, 12-15 — 예전 makeCritter 대신)');
     assert.equal(s.squirrel, undefined);
     await enterGame(p);
     const dex = await p.evaluate(() => { __game.UI.openCards('dex'); return [...document.querySelectorAll('[data-dex]')].map((e) => e.dataset.dex); });
@@ -97,7 +99,7 @@ try {
     const { p, errors, warns } = await open(files, { width: 932, height: 430 });
     const s = await state(p);
     assert.deepEqual([...s.g.loaded].sort(), ['fox', 'giraffe', 'hamster', 'penguin', 'rabbit', 'squirrel']); assert.deepEqual(s.g.failed, []);
-    assert.deepEqual(s.ids, ['bunny', 'bear', 'puppy', 'chick', 'pig', 'squirrel', 'fox', 'penguin', 'hamster', 'giraffe', 'moon', 'purr', 'gourmet'], '새 손님은 비밀 고양이 앞(시트 번호 순), 토끼는 새로 늘지 않음');
+    assert.deepEqual(s.ids, [...BASE_IDS.slice(0, -3), 'squirrel', 'fox', 'penguin', 'hamster', 'giraffe', ...BASE_IDS.slice(-3)], '새 손님은 비밀 고양이 앞(시트 번호 순), 토끼는 새로 늘지 않음');
     assert.deepEqual(s.giraffe, { w: 220, h: 460, sheet: true, drawW: 66 }, '세로로 긴 기린도 키 138 상자 안(폭 66)');
     assert.deepEqual(s.squirrel, { w: 280, h: 320, sheet: true, drawW: 121 });
     assert.equal(s.bunny.w, 260, '토끼(bunny) 그림이 시트 30 으로 바뀜'); assert.ok(s.bunny.sheet);
@@ -139,7 +141,7 @@ try {
       assert.ok(warns[0].includes(id) && warns[0].includes(why), `경고에 ${id}: ${why}`);
     assert.deepEqual(s.g.loaded, []); assert.equal(s.g.failed.length, 6);
     assert.deepEqual(s.ids, BASE_IDS, '손님 목록 그대로');
-    assert.deepEqual(s.bunny, { w: 140, h: 160, sheet: false, drawW: 121 }, '토끼는 지금 그림 그대로');
+    assert.deepEqual(s.bunny, { w: 209, h: 320, sheet: true, drawW: 90 }, '토끼는 지금 그림(스티커) 그대로');
     await enterGame(p);
     await p.evaluate(() => { for (let i = 0; i < 600; i++) __game.G.update(0.05); });
     await p.waitForTimeout(300);

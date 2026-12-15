@@ -14,6 +14,7 @@ import { groundAccentsShown, hamletShown } from '../data/town_ground.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownGround, collectGroundBoxes } from './town_ground.js';
+import { buildTownBillboards } from './town_billboards.js';
 
 /**
  * @param THREE three.js 모듈
@@ -55,7 +56,8 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   const lod = attachTownLOD(THREE, [...group.children, ...Object.values(baseObjs).filter(Boolean)]);
   let gone = false, ground = null;
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
-  const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
+  let billboards = null;
+  const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); billboards?.dispose(); billboards = null; ground?.dispose(); ground = null; };
   return {
     props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, skipped: loaded.skipped, lods: loaded.lods,
     useCode: (id) => (TOWN_SHAPES[id] ? !loaded.glbs.has(id) : !baseObjs[id]),
@@ -87,6 +89,8 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       ground.group.add(acc); ground.group.add(ham); // 이웃 동네는 지면 장식 묶음 옆(같은 지면 묶음 안 — 다시 짓기/풀기를 같이 탄다)
       for (const o of accents) lod.add(o);
       ground.accents = acc; ground.accentIds = accentIds; ground.hamlet = ham; ground.hamletIds = hamletIds;
+      // 파스텔 스티커 마을 빌보드(나무 · 꽃 · 놀이기구 · 골목 가게 — 2D 판, 이웃 동네 띠 남쪽 끝). 브라우저에서만(그림을 읽는다)
+      if (typeof document !== 'undefined') { billboards = buildTownBillboards(THREE); ground.group.add(billboards.group); ground.billboards = billboards; }
       return ground;
     },
     lod,

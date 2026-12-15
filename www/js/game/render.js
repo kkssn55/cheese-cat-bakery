@@ -15,6 +15,9 @@ import { dayState, mix } from './daynight.js';
 import { drawProp, hasProp } from './props3d.js';
 import { guestHeight } from './guest_art.js';
 import { bubbleRect, placeBubbles } from './bubbles.js';
+import { stickerNow } from './stickers.js';
+import { TOOL_SHELF, seasonSticker, SHOP_STICKERS } from '../data/stickers.js';
+const SHOP_STICKERS_SHELF = new Set(SHOP_STICKERS.filter((t) => t.shelf).map((t) => t.name));
 
 const FONT = (px) => `${px}px Jua, sans-serif`;
 let bg = null;
@@ -473,7 +476,7 @@ function drawBadges(x) {
 // ───────── 캐릭터 ─────────
 // 좌우 뒤집기: 걷는 방향(a.dir, 1 = 오른쪽)에 원본 그림이 바라보는 쪽(rig.face)을 곱한다 → 얼굴이 늘 가는 쪽을 본다.
 // (치즈 · 초코 · 삼색이 그림은 왼쪽을, 밀크는 오른쪽을 본다. 예전엔 모두 오른쪽을 본다고 여겨 셋이 뒷걸음질하듯 보였다)
-export const actorScaleX = (a, im) => a.dir * (im?.rig?.face ?? 1);
+export const actorScaleX = (a, im) => a.dir * (im?.rig?.face ?? im?.face ?? 1); // im.face: 파스텔 스티커 손님이 바라보는 쪽(stickers.json)
 // 기쁜 눈(⌒): 톡 하거나 인사받으면 잠깐 웃는 눈이 된다 (a.joy 초, world.js JOY)
 const joyEyes = (a) => (a.joy > 0 ? Math.max(0, Math.min(1, (0.9 - a.joy) / 0.1, a.joy / 0.16)) : 0);
 function drawActor(x, im, a, hgt) {
@@ -518,6 +521,7 @@ function drawCustomer(x, c) {
   if (c.has) {
     const bim = img[c.want], bw = 44, bh = bw * bim.height / bim.width;
     x.drawImage(bim, c.x - bw / 2, top + 78, bw, bh);
+    if (c.side) drawSticker(x, c.side, c.x + c.dir * 30, top + 78 + bh + 4, 36); // 곁들임은 빵 옆(걷는 쪽)
   }
   return top;
 }
@@ -622,9 +626,37 @@ function star(x, cx, cy, r, fill) {
 const FLOOR_FLAT = ['rug', 'cushion'];       // 바닥에 깔리는 것 (캐릭터 아래)
 const IN_SCENE = ['plant'];                  // 앞뒤 정렬이 필요한 것
 /** 꾸미기 가구. layer: 'wall' (벽 · 천장 · 계산대 위) | 'floor' (바닥에 깔림) */
+/** 파스텔 스티커 한 장: (px, py) = 아랫변 가운데, h = 키. 바닥 것은 손님 · 고양이와 같은 옅은 그림자. 아직 못 읽었거나 없으면 안 그린다 */
+function drawSticker(x, name, px, py, h, shadow = false) {
+  const im = stickerNow(name);
+  if (!im) return false;
+  const w = (h * im.width) / im.height;
+  if (shadow) { x.fillStyle = 'rgba(150,100,74,0.16)'; x.beginPath(); x.ellipse(px, py - 3, w * 0.4, 7, 0, 0, 7); x.fill(); }
+  x.drawImage(im, px - w / 2, py - h, w, h);
+  return true;
+}
+/** 파스텔 스티커 꾸미기 중 바닥에 서는 것 + 이달의 계절 장식(문 앞 발판) → 앞뒤 정렬 목록 */
+function stickerItems(x) {
+  const out = Object.entries(decorBest(S)).filter(([, d]) => d.sticker && DECOR_POS[d.slot].layer === 'floor')
+    .map(([slot, d]) => { const p = DECOR_POS[slot]; return { y: p.y, draw: () => drawSticker(x, d.sticker, p.x, p.y, p.h, true) }; });
+  const ss = seasonSticker();
+  if (ss && !ss.back) out.push({ y: ss.y, draw: () => drawSticker(x, ss.name, ss.x, ss.y, ss.h, true) });
+  return out;
+}
+function drawToolShelf(x) {
+  const { x0, x1, y } = TOOL_SHELF;
+  box(x, x0, y, x1 - x0, 9, 4, '#d9a877', 3);
+  for (const bx of [x0 + 24, x1 - 24]) { x.fillStyle = '#c08a5c'; x.fillRect(bx - 4, y + 9, 8, 12); x.lineWidth = 2.5; x.strokeStyle = LINE; x.strokeRect(bx - 4, y + 9, 8, 12); }
+}
 function drawDecor(x, layer) {
   const best = decorBest(S);
+  if (layer === 'wall') {
+    if (Object.values(best).some((d) => d.sticker && DECOR_POS[d.slot].layer === 'wall' && SHOP_STICKERS_SHELF.has(d.sticker))) drawToolShelf(x);
+    const ss = seasonSticker();
+    if (ss?.back) drawSticker(x, ss.name, ss.x, ss.y, ss.h);
+  }
   for (const [slot, d] of Object.entries(best)) {
+    if (d.sticker) { const p = DECOR_POS[slot]; if ((p.layer === 'wall' && layer === 'wall') || (p.layer === 'flat' && layer === 'floor')) drawSticker(x, d.sticker, p.x, p.y, p.h); continue; }
     if (d.glb) continue; // 3D 소품은 decorItems3D 가 앞뒤 정렬에 넣는다
     const flat = FLOOR_FLAT.includes(slot), scene = IN_SCENE.includes(slot);
     if ((layer === 'floor') !== flat || scene) continue;
@@ -985,6 +1017,7 @@ export function render(x, ratio) {
     { y: ST.tower.y, draw: () => drawTower(x) },
     { y: DECOR_POS.plant.y, draw: () => drawDecorScene(x, 'plant') },
     ...decorItems3D(x),
+    ...stickerItems(x),
   ];
   const tops = [];
   world.customers.forEach((c) => items.push({ y: c.y, draw: () => tops.push([c, drawCustomer(x, c)]) }));
