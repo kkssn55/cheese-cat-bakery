@@ -489,6 +489,23 @@ try {
   tw = await town();
   const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
+  // 핀치 줌(두 손가락) · 휠 줌: 손가락 가운데 아래 땅이 그대로 남고, 줌은 ZOOM_MIN ~ ZOOM_MAX
+  const ptr = (type, id, x, y) => p.evaluate(([type, id, x, y]) => { const r = document.querySelector('#town').getBoundingClientRect(); const k = r.width / 1280;
+    document.querySelector('#town').dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: r.left + x * k, clientY: r.top + y * k, bubbles: true, pointerType: 'touch', isPrimary: id === 11 })); }, [type, id, x, y]);
+  const zr = await p.evaluate(async () => { const T = await import('./js/data/town.js'); return [T.ZOOM_MIN, T.ZOOM_MAX]; });
+  let z0 = (await town()).cam;
+  await ptr('pointerdown', 11, 540, 360); await ptr('pointerdown', 12, 740, 360);
+  for (let i = 1; i <= 6; i++) { await ptr('pointermove', 11, 540 - i * 20, 360); await ptr('pointermove', 12, 740 + i * 20, 360); }
+  await ptr('pointerup', 11, 420, 360); await ptr('pointerup', 12, 860, 360); await p.waitForTimeout(100);
+  tw = await town();
+  assert.equal(tw.pinches, 1, '두 손가락 = 핀치 1번');
+  assert.ok(Math.abs(tw.cam.zoom - Math.min(zr[1], z0.zoom * 440 / 200)) < 0.02, `벌리면 확대 ${z0.zoom} → ${tw.cam.zoom}`);
+  assert.equal(tw.selected, null, '핀치는 탭이 아니다');
+  await p.mouse.move(640, 360); for (let i = 0; i < 12; i++) await p.mouse.wheel(0, 400); await p.waitForTimeout(150);
+  tw = await town();
+  assert.ok(Math.abs(tw.cam.zoom - zr[0]) < 1e-6, `휠로 끝까지 축소하면 ZOOM_MIN ${zr[0]} 에서 멈춤: ${tw.cam.zoom}`);
+  for (let i = 0; i < 12; i++) await p.mouse.wheel(0, -400); await p.waitForTimeout(150);
+  assert.ok(Math.abs((await town()).cam.zoom - zr[1]) < 1e-6, '휠로 끝까지 확대하면 ZOOM_MAX 에서 멈춤');
   await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
   await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
   await townWait('&& !document.querySelector("#town.out")');
@@ -507,7 +524,7 @@ try {
   assert.ok(await town(), '창을 닫으면 다시 마을');
   await tap('#town-back'); await p.waitForFunction(() => !__game.Town.townState() && !document.querySelector('#town'), null, { timeout: 5000 }).catch(() => {});
   assert.equal(await town(), null); assert.equal(await p.$('#town'), null, '가게로 돌아오면 마을 화면과 3D 자원을 치운다');
-  step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls · 첫 열기 ${(townMs / 1000).toFixed(1)}초)`);
+  step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 핀치 줌 · 휠 줌 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls · 첫 열기 ${(townMs / 1000).toFixed(1)}초)`);
 
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();

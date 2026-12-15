@@ -8,6 +8,7 @@ import { HAMLET_PAN_MARGIN_X } from './town_ground.js';
 export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
 export const PITCH = (55 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
 export const VIEW_UNITS = 22;              // 화면 세로에 들어오는 길이(단위)
+export const ZOOM_MIN = 0.75, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위(1 = 기본 탑뷰)
 export const PAN_MARGIN = 2.5;             // 마을 끝에서 이만큼까지만 더 밀린다
 export const TAP_SLOP = 9;                 // 이보다 적게 움직이고 (화면 px)
 export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, 아니면 드래그/길게 누름
@@ -110,6 +111,15 @@ export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MAR
   };
   // 동서는 둘레 숲 너머 이웃 동네(data/town_ground.js GROUND_HAMLET)까지 보이게 넓게, 남북은 마을 끝 + PAN_MARGIN
   return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, marginX), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };
+}
+
+/** 핀치 줌: 두 손가락 거리 비율로 줌을 바꾸고, 손가락 가운데(mx, my) 아래 땅 지점(anchor)이 그대로 손가락 아래 남게 카메라를 옮긴다 */
+export function pinchCam(cam, zoom0, d0, d, anchor, mx, my, w, h, pitch = PITCH) {
+  const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom0 * (d / Math.max(1, d0))));
+  const { ppu } = viewSpan(w, h, zoom, pitch);
+  const cx = anchor.x - (mx - w / 2) / ppu, cz = anchor.z - (my - h / 2) / (ppu * Math.sin(pitch));
+  const c = clampPan(cx, cz, w, h, zoom, pitch);
+  return { cx: c.cx, cz: c.cz, zoom };
 }
 
 /** 월드 (X, Y, Z) → 화면 px */

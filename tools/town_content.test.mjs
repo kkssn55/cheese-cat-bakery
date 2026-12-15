@@ -2054,3 +2054,20 @@ test('이웃 동네 14종: 받은 파일 그대로 · 19곳이 동 · 서쪽 들
     assert.ok(b.min.x >= box[0] - 0.02 && b.max.x <= box[2] + 0.02 && b.min.z >= box[1] - 0.02 && b.max.z <= box[3] + 0.02, `${tag}: 바닥 자리 상자 안`);
   }
 });
+
+test('핀치 줌: 손가락 가운데 아래 땅이 그대로 · ZOOM_MIN ~ ZOOM_MAX 로 제한', async () => {
+  const T = await import('../www/js/data/town.js');
+  const W = 1280, H = 720, cam = { cx: 0, cz: 2, zoom: 1 };
+  const anchor = T.unproject(700, 380, cam, W, H);
+  for (const ratio of [1.4, 1.9]) {
+    const c = T.pinchCam(cam, 1, 200, 200 * ratio, anchor, 700, 380, W, H);
+    assert.ok(Math.abs(c.zoom - Math.min(T.ZOOM_MAX, ratio)) < 1e-9);
+    const g = T.unproject(700, 380, c, W, H);
+    assert.ok(Math.hypot(g.x - anchor.x, g.z - anchor.z) < 1e-6, `${ratio}배: 땅 지점 고정 ${JSON.stringify(g)} ${JSON.stringify(anchor)}`);
+  }
+  assert.equal(T.pinchCam(cam, 1, 200, 20, anchor, 640, 360, W, H).zoom, T.ZOOM_MIN);
+  assert.equal(T.pinchCam(cam, 1, 200, 2000, anchor, 640, 360, W, H).zoom, T.ZOOM_MAX);
+  // 가장 축소해도 경계 제한이 그대로(마을 밖 허공을 보이지 않음)
+  const far = T.pinchCam(cam, 1, 200, 20, { x: 999, z: 999 }, 640, 360, W, H);
+  assert.deepEqual(far, { ...T.clampPan(far.cx, far.cz, W, H, far.zoom), zoom: T.ZOOM_MIN });
+});
