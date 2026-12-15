@@ -7,7 +7,7 @@
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
-import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, townPropFile } from '../data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, townPropFile } from '../data/town_content.js';
 import { buildTownLODs, disposeTownLODs } from './town_lod.js';
 
 export const TOWN_MANIFEST = 'town.json';
@@ -814,7 +814,7 @@ export function buildTownShape(THREE, id, glbs = new Map(), x = 0, z = 0, s = 1,
  * 도형 · 재질은 받은 장면과 공유. GLB 가 없으면 null — 코드 대체 없음(그 자리는 지면 묶음의 코드 잔디 그대로).
  */
 export function buildTownGroundGLB(THREE, id, glbs = new Map(), x = 0, z = 0, rot = 0, s = 1) {
-  const def = TOWN_GROUND_GLB[id];
+  const def = TOWN_GROUND_GLB[id] || TOWN_HAMLET_GLB[id]; // 마을 밖 이웃 동네(TOWN_HAMLET_GLB)도 같은 복제 방식
   if (!def) throw new Error(`알 수 없는 지면 장식 슬롯: ${id}`);
   const g = glbs.get(id);
   if (!g) return null;
@@ -988,7 +988,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
     return out;
   }
   await Promise.all(list.map(async (id) => {
-    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id] && !TOWN_HAMLET_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
       const gltf = await loader.loadAsync(base + townPropFile(id));
       let meshes = 0;

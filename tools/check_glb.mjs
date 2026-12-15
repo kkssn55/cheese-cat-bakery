@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_PROP_RESERVED, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, TOWN_PROP_RESERVED, townPropSlot, townPropFile } from '../www/js/data/town_content.js';
 import { townIntakeBlock } from '../www/js/game/town_props.js';
 
 const MB = 1024 * 1024;
@@ -31,6 +31,8 @@ export const SLOT_FILES = {
   ...Object.fromEntries(Object.keys(TOWN_SHAPES).map((id) => [townPropSlot(id), townPropFile(id)])),
   // 마을 지면 장식(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭 — 잔디 위 빈 자리에 복제, 코드 대체 없음)
   ...Object.fromEntries(Object.keys(TOWN_GROUND_GLB).map((id) => [townPropSlot(id), townPropFile(id)])),
+  // 마을 밖 이웃 동네(TOWN_HAMLET_GLB — 둘레 나무줄 바깥 동 · 서쪽 들판, 지면 장식과 같은 복제 방식)
+  ...Object.fromEntries(Object.keys(TOWN_HAMLET_GLB).map((id) => [townPropSlot(id), townPropFile(id)])),
   // 마을 예약 슬롯(TOWN_PROP_RESERVED: 다운로드됐거나 만드는 중인 Tripo 소품 — 파일이 오면 바로 검사)
   ...Object.fromEntries(Object.keys(TOWN_PROP_RESERVED).map((id) => [townPropSlot(id), townPropFile(id)])),
 };
