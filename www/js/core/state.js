@@ -19,6 +19,7 @@ export function defaultState() {
     themes: { classic: true }, theme: 'classic',
     pass: { season: '', xp: 0, premium: false, free: {}, paid: {} },
     daily: { day: '', streak: 0, attended: false, prog: {}, claimed: {}, ads: {} },
+    walk: { day: '', got: [] },  // 마을 산책 선물: 그날 연 상자 id (구역 성장과 무관한 하루 보상 — daily 와 같은 종류)
     account: { provider: 'guest', linkedAt: 0, rewarded: false, nudgeDay: '' }, // guest | google | apple
     social: { photo: '', msg: '', likes: 0, week: { key: '', sold: 0 }, liked: { day: '', ids: [] } },
     boostUntil: 0,      // 광고 부스트 종료 시각

@@ -166,6 +166,12 @@ try {
     const moves = MOVES.map(([dx, dy]) => {
       const a = { x: 500, y: 500, dir: dx > 0 ? -1 : 1, walkT: 0 }; Wd.moveTo(a, 500 + dx, 500 + dy, 80, 0.1); return a.dir === Math.sign(dx);
     });
+    // 거의 세로로 걷는 마지막 걸음(가로 1px 안): 보던 쪽 그대로면 가로로는 움직이지 않는다(반대쪽으로 미끄러지지 않음) — 멈출 때만 맞춘다
+    for (const [ddx, dir] of [[-0.6, 1], [0.8, -1]]) {
+      const a = { x: 500, y: 500, dir, walkT: 0 }; let slid = 0;
+      while (!Wd.moveTo(a, 500 + ddx, 560, 80, 0.05)) if (a.x !== 500) slid++;
+      moves.push(slid === 0 && a.dir === dir && a.x === 500 + ddx);
+    }
     // 실제로 그려서 확인: 걷는 캐릭터 전부(손님 · 비밀 고양이 · 직원 · 알바생 · 내 고양이)를 render.js 와 같은 뒤집기(actorScaleX)로 그렸을 때
     // 두 눈(뜬 눈 − 감은 눈 픽셀 차이)의 가운데가 몸(불투명 픽셀) 무게중심보다 가는 쪽에 2px 이상 (키 150px). 앞만 보는 대칭 그림은 0 이라 걸린다
     const gazeOf = (im, dir) => {
@@ -217,7 +223,7 @@ try {
   });
   assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 30, '스티커 손님 30종(기존 4 교체 + 새 26)');
   assert.equal(face.walkers, face.kinds - face.stickers + 3 + 5 + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 5 + 내 고양이`);
-  assert.deepEqual(face.moves, [true, true, true, true, true, true], '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽');
+  assert.deepEqual(face.moves, Array(8).fill(true), '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽, 거의 세로인 마지막 걸음은 가로로 안 미끄러짐');
   assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
   assert.equal(face.joy, face.JOY, '톡 하면 기쁜 눈');
@@ -486,6 +492,19 @@ try {
   if (tw.mode === 'webgl') assert.ok(tw.glbs < 270 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 270개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
   // 휴대폰 WebView 메모리: 마을은 색 텍스처만(노멀 · 거칠기 · 금속 뗌), 마을 밖 동네 · 지면 장식은 256² — 텍스처 GPU 어림 200 MB 이하(고치기 전 603 MB)
   if (tw.mode === 'webgl') assert.ok(tw.gpu.texMB <= 200, '마을 텍스처 메모리 ' + tw.gpu.texMB + ' MB ≤ 200');
+  // 마을 산책 선물: 하루 3개(마을 안 · 동 · 서), 누르면 열리고 칩 숫자가 오른다. 첫 화면에 마을 안 상자가 보인다
+  if (tw.mode === 'webgl') {
+    assert.equal(tw.gifts.length, 3, '오늘 산책 선물 3개: ' + JSON.stringify(tw.gifts));
+    const g0 = tw.gifts[0];
+    assert.ok(g0.x > 0 && g0.x < 1280 && g0.y > 0 && g0.y < 720, '마을 안 상자는 첫 화면에 보인다: ' + JSON.stringify(g0));
+    const gold0 = await p.evaluate(() => __game.S.gold);
+    await p.mouse.click(g0.x, g0.y); await p.waitForTimeout(200);
+    const after = await p.evaluate(() => ({ gold: __game.S.gold, walk: __game.S.walk, chip: document.querySelector('#walk-chip').textContent, t: __game.Town.townState() }));
+    assert.deepEqual(after.walk.got, [g0.id], '연 상자가 저장된다');
+    assert.ok(after.gold >= gold0 + 20, `코인 ${gold0} → ${after.gold}`);
+    assert.equal(after.t.gifts.length, 2); assert.equal(after.t.selected, null, '선물 탭은 구역 선택이 아니다');
+    assert.ok(after.chip.includes('1/3'), after.chip);
+  }
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();

@@ -509,3 +509,6 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .town-dl .btn { font-size: 18px; padding: 6px 18px; }
 .town-loading b { font-weight: normal; font-size: 30px; padding: 14px 34px; background: var(--cream); border: 4px solid var(--line); border-radius: 30px; animation: pop .2s both; }
 #town.loading .town-loading { display: grid; }
+/* 마을 산책 선물 칩 */
+.walk-chip { padding: 3px 14px; font-size: 15px; background: #fff3c4; border: 3px solid var(--line); border-radius: 14px; pointer-events: none; }
+.walk-chip.done { background: #e4f4d8; }

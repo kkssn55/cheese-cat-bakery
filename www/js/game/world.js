@@ -378,7 +378,10 @@ function checkCards() {
 export const JOY = 0.9; // 기쁜 눈(⌒) 시간: 톡 · 인사 · 일 마침 (render.js joyEyes)
 // 걸어가기: a.dir 은 가로로 움직이는 쪽(1 = 오른쪽). 대각선도 가로 성분으로 정한다 — 그림은 render.js actorScaleX 가 이쪽을 보게 뒤집는다
 export function moveTo(a, tx, ty, speed, dt) {
-  const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+  let dx = tx - a.x;
+  // 가로로 1px 안 남았으면 세로로만 걷고 그 몫은 멈출 때(아래 d < 2) 맞춘다 — 보던 쪽은 그대로인데 반대쪽으로 0.4px 씩 미끄러지던 것(이동 방향 ≠ 바라보는 쪽) 없앰
+  if (Math.abs(dx) <= 1) dx = 0;
+  const dy = ty - a.y, d = Math.hypot(dx, dy);
   if (d < 2) { a.x = tx; a.y = ty; a.moving = false; return true; }
   const step = Math.min(d, speed * dt);
   a.x += (dx / d) * step;
