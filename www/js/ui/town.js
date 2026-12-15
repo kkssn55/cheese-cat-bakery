@@ -21,7 +21,7 @@ import { ownedBox, SHOP_TAG_AT, RIVAL_STALL_AT } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
-import { enterEdit, exitEdit, editTap, editDragTo, editHit, editLongPress, placeTools, openDecoShop, checkLevelUp } from './town_edit.js';
+import { enterEdit, exitEdit, reattachEdit, editTap, editDragTo, editHit, editLongPress, placeTools, openDecoShop, checkLevelUp } from './town_edit.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { dayState } from '../game/daynight.js';
 import { sfx } from '../core/sfx.js';
@@ -59,6 +59,10 @@ export const townState = () => cur && {
   decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
 
+/** 테스트 · 검수용: 꾸미기 모드 상태 — 놓을 자리 격자가 장면에 붙어 있나 · 고른 것(고스트)이 장면에 있나 */
+export const townEditInfo = () => cur?.edit && { grid: !!cur.edit.grid?.parent, gridShown: !!cur.edit.grid?.visible, sel: cur.edit.sel?.id || null, selInScene: !!cur.edit.sel?.obj?.parent, rebuilt: cur.rebuilt || 0, busy: !!cur.rebuilding };
+/** 테스트 · 검수용: 지금 장면에 선 놓인 장식(decoIdx) — 번호 · 장식 id · 자리 */
+export const townDecoObjs = () => { const out = []; cur?.scene?.traverse((o) => { if (Number.isInteger(o.userData.decoIdx) && o.parent && o.visible) out.push({ i: o.userData.decoIdx, x: +o.position.x.toFixed(2), z: +o.position.z.toFixed(2) }); }); return out.sort((a, b) => a.i - b.i); };
 /** 테스트 · 검수용: 카메라를 (cx, cz, zoom) 으로 바로 옮긴다(범위 제한 없음) */
 export const townLook = (cx, cz, zoom = 1) => { if (!cur) return; cur.goal = null; cur.vel.x = cur.vel.z = 0; Object.assign(cur.cam, { cx, cz, zoom }); cur.zoomTo = zoom; };
 
@@ -378,7 +382,7 @@ function startEdit(t, pick = null) {
     loadExtra: (ids) => t.layer?.loadExtra(ids) ?? Promise.resolve([]),
     renderNow: () => { if (t.renderer) drawGL(t); },
     hud: () => hud(t),
-    rebuild: async (then) => { await rebuild(t, null); if (t.edit) t.scene.add(t.edit.grid); then?.(); },
+    rebuild: async (then) => { await rebuild(t, null); then?.(); }, // 격자 · 고른 것은 rebuild 가 다시 붙인다(reattachEdit)
   }, pick);
 }
 
@@ -440,6 +444,7 @@ async function rebuild(t, z) {
       pack?.release?.();
       buildTown(t);
       t.walkers = []; makeWalkers(t); buildWalkerMeshes(t); buildGifts(t);
+      if (t.edit) await reattachEdit(t); // 꾸미는 중이면 격자 · 고른 것을 다시 붙인다(레벨 업으로 다시 세울 때 사라지던 것)
     } else { t.walkers = []; makeWalkers(t); }
     t.rebuilt = (t.rebuilt || 0) + 1;
   } finally { t.rebuilding = false; t.root.classList.remove('loading'); }
