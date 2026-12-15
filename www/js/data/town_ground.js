@@ -289,13 +289,13 @@ export const ACCENT_SHOW_LV = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 };
 /** 이웃 동네 모형 높이 상한(크기 1 · 땅 위) — 마을 안 키 큰 소품(쿠키 시계탑 2.2 · 우유병 급수탑 2.4)과 비슷하게 */
 export const GROUND_HAMLET_MAX_H = 2.6;
 /** 이웃 동네를 두는 띠: 둘레 나무줄 밑 띠(마을 상자 + 1 + 4 = x 37) 바깥, 동 · 서쪽만(남쪽은 카메라 쪽이라 마을을 가리고, 북쪽은 화면 위 끝) */
-export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 12, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
+export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 20, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
 /**
  * 이웃 동네가 화면에 들어오게 하는 동서 패닝 여유. 마을 브랜치 data/town.js PAN_MARGIN(2.5)은 마을 끝 너머 2.5 까지만 보여 x ±37.5 바깥 동네가
  * 안 보인다 → 마을 화면 연결 때 clampPan 의 x 축만 이 값을 쓴다(docs/merge-checklist-v07.md 6.3 열셋째, z 축은 2.5 그대로).
  * 13 이면 보이는 끝이 x ±45 = 이웃 동네 띠 바깥(HAMLET_BAND.xOut) — 땅(GROUND_EXTENT ±62)은 그 너머까지 깔려 빈 곳이 안 보인다
  */
-export const HAMLET_PAN_MARGIN_X = 13;
+export const HAMLET_PAN_MARGIN_X = 20;
 /** 밭 사이 흙길(game/town_ground.js 마을 밖 들판 — 동서 z -6.5 · 10.5): 이웃 동네 모형은 길에서 0.6 넘게 비킨다 */
 export const HAMLET_LANES_Z = [-6.5, 10.5];
 /**
@@ -313,6 +313,21 @@ export const GROUND_HAMLET = [
   ['hamlet_pancake_terrace', -41, -14.5, 0, 1, 2], ['hamlet_gingerbread_stop', -39.5, -8.2, 0, 1, 1], ['hamlet_baguette_lamp', -41.2, -5.3, 0, 1, 1],
   ['hamlet_cupcake_lighthouse', -40.5, -2, 0, 1, 1], ['hamlet_clover_plant', -43.5, 2.5, 0, 0.9, 2], ['hamlet_cinnamon_carousel', -40, 5.5, 0, 1, 3],
   ['hamlet_croissant_bench', -39.8, 9.3, 0, 1, 4], ['hamlet_donut_fountain', -41, 13.5, 0, 1, 5], ['hamlet_clover_plant', -38.8, 13.2, 0, 0.8, 1],
+  // 바깥 띠 동쪽(Drive HD 경량화 27종) — 안 줄 x 47.5 · 바깥 줄 x 50.7
+  ['hamlet_garden_gazebo', 47.5, -16, 0, 1, 1], ['hamlet_chicken_coop', 47.5, -12, 0, 1, 1], ['hamlet_water_pump', 47.5, -9, 0, 1, 1],
+  ['hamlet_hay_bale', 47.5, -4, 0, 1, 1], ['hamlet_flower_wheelbarrow', 47.5, -1.5, 0, 1, 1], ['hamlet_veg_garden', 47.5, 1.5, 0, 1, 1],
+  ['hamlet_beehive', 47.5, 4.5, 0, 1, 2], ['hamlet_honeypot_stand', 47.5, 7, 0, 1, 2], ['hamlet_cat_kitten', 47.5, 9.2, 0, 1, 1],
+  ['hamlet_stone_oven', 47.5, 13, 0, 1, 3],
+  ['hamlet_honeycomb_cottage', 50.7, -15.5, 0, 1, 1], ['hamlet_birdhouse', 50.7, -11.8, 0, 1, 1], ['hamlet_cat_calico', 50.7, -9.6, 0, 1, 1],
+  ['hamlet_topiary_pots', 50.7, -3.5, 0, 1, 1], ['hamlet_bread_stall', 50.7, 0, 0, 1, 1], ['hamlet_cat_white', 50.7, 2.4, 0, 1, 1],
+  ['hamlet_picnic_umbrella', 50.7, 5.2, 0, 1, 2], ['hamlet_street_lamp', 50.7, 8.6, 0, 1, 1], ['hamlet_white_fence', 50.7, 13, 0, 1, 3],
+  // 바깥 띠 서쪽
+  ['hamlet_plaza_fountain', -47.5, -15, 0, 1, 1], ['hamlet_pretzel_stand', -47.5, -11.2, 0, 1, 1], ['hamlet_cat_statue', -47.5, -9, 0, 1, 1],
+  ['hamlet_flower_arbor', -47.5, -3, 0, 1, 1], ['hamlet_bakery_sign', -47.5, 0.5, 0, 1, 1], ['hamlet_wood_signpost', -47.5, 2.8, 0, 1, 1],
+  ['hamlet_cat_black', -47.5, 5, 0, 1, 1], ['hamlet_street_lamp', -47.5, 8.6, 0, 1, 2], ['hamlet_white_fence', -47.5, 13, 0, 1, 4],
+  ['hamlet_hay_bale', -50.7, -16, 0, 1, 2], ['hamlet_beehive', -50.7, -12.5, 0, 1, 3], ['hamlet_cat_signpost', -50.7, -9.2, 0, 1, 1],
+  ['hamlet_veg_garden', -50.7, -3, 0, 1, 2], ['hamlet_honeypot_stand', -50.7, 1, 0, 1, 3], ['hamlet_flower_wheelbarrow', -50.7, 4.5, 0, 1, 4],
+  ['hamlet_topiary_pots', -50.7, 8, 0, 1, 5], ['hamlet_chicken_coop', -50.7, 13.5, 0, 1, 5],
 ];
 
 /** 이웃 동네 모형 하나의 상자 [x0, z0, x1, z1, y0, y1] (groundAccentBox 와 같은 규칙) */

@@ -399,6 +399,34 @@ export const TOWN_HAMLET_GLB = {
   hamlet_teacup_planter:      { name: '찻잔 화분',          foot: [0.87, 0.77], h: 0.7, minLevel: 1 }, // teacup_planter.glb 1.24 : 1 : 1.10
   hamlet_baguette_lamp:       { name: '바게트 가로등',      foot: [0.54, 0.54], h: 1.8, minLevel: 1 }, // baguette_lamp_post.glb 0.30 : 1 : 0.30
   hamlet_clover_plant:        { name: '클로버 풀 둔덕',     foot: [1.8, 1.8],  h: 0.5, sink: 0.05, minLevel: 1 }, // clover_plant.glb 3.61 : 1 : 3.62
+  // 12-15 2차: Drive HD(대부분 145 MB 원본) 경량화본 27종 — 바깥 띠(x ±46 ~ 52). 고양이 4종은 앉아 쉬는 이웃 고양이(움직이지 않음)
+  hamlet_honeypot_stand:      { name: '꿀단지 벌통 받침', foot: [1.04, 0.81], h: 1.0, minLevel: 1 }, // Drive 012 HD → 8000 삼각형 1.03 : 1 : 0.81
+  hamlet_flower_arbor:        { name: '등나무 꽃 아치', foot: [1.84, 1.98], h: 1.8, minLevel: 1 }, // Drive 029 HD → 8000 삼각형 1.02 : 1 : 1.09
+  hamlet_honeycomb_cottage:   { name: '벌집 오두막', foot: [2.24, 2.18], h: 1.6, minLevel: 1 }, // Drive 030 HD → 8000 삼각형 1.40 : 1 : 1.36
+  hamlet_topiary_pots:        { name: '화분 토피어리', foot: [0.75, 0.7], h: 1.0, minLevel: 1 }, // Drive 032 HD → 8000 삼각형 0.75 : 1 : 0.69
+  hamlet_wood_signpost:       { name: '나무 이정표', foot: [0.97, 0.56], h: 1.3, minLevel: 1 }, // Drive 035 HD → 8000 삼각형 0.74 : 1 : 0.43
+  hamlet_white_fence:         { name: '흰 울타리', foot: [1.84, 0.53], h: 0.55, minLevel: 1 }, // Drive 036 HD → 8000 삼각형 3.34 : 1 : 0.95
+  hamlet_garden_gazebo:       { name: '정원 정자', foot: [2.16, 2.11], h: 2.3, minLevel: 1 }, // Drive 039 HD → 8000 삼각형 0.94 : 1 : 0.92
+  hamlet_water_pump:          { name: '손 펌프', foot: [1.16, 0.9], h: 1.1, minLevel: 1 }, // Drive 040 HD → 8000 삼각형 1.05 : 1 : 0.82
+  hamlet_birdhouse:           { name: '새집', foot: [0.65, 0.63], h: 1.3, minLevel: 1 }, // Drive 044 HD → 8000 삼각형 0.50 : 1 : 0.48
+  hamlet_street_lamp:         { name: '마을 가로등', foot: [0.83, 0.56], h: 1.8, minLevel: 1 }, // Drive 045 HD → 8000 삼각형 0.46 : 1 : 0.31
+  hamlet_picnic_umbrella:     { name: '파라솔 피크닉 탁자', foot: [1.2, 1.2], h: 1.4, minLevel: 1 }, // Drive 048 HD → 8000 삼각형 0.86 : 1 : 0.86
+  hamlet_veg_garden:          { name: '텃밭', foot: [1.39, 1.34], h: 0.7, minLevel: 1 }, // Drive 049 HD → 8000 삼각형 1.98 : 1 : 1.91
+  hamlet_beehive:             { name: '꿀벌 통', foot: [1.14, 0.92], h: 1.0, minLevel: 1 }, // Drive 050 HD → 8000 삼각형 1.13 : 1 : 0.92
+  hamlet_pretzel_stand:       { name: '프레첼 노점', foot: [1.18, 0.81], h: 1.2, minLevel: 1 }, // Drive 052 HD → 8000 삼각형 0.98 : 1 : 0.67
+  hamlet_chicken_coop:        { name: '닭장', foot: [1.84, 1.89], h: 1.3, minLevel: 1 }, // Drive 053 HD → 8000 삼각형 1.42 : 1 : 1.45
+  hamlet_flower_wheelbarrow:  { name: '꽃 수레', foot: [1.05, 1.19], h: 0.8, minLevel: 1 }, // Drive 054 HD → 8000 삼각형 1.31 : 1 : 1.48
+  hamlet_hay_bale:            { name: '건초 더미', foot: [1.12, 1.1], h: 0.9, minLevel: 1 }, // Drive 056 HD → 8000 삼각형 1.24 : 1 : 1.22
+  hamlet_stone_oven:          { name: '돌 빵 화덕', foot: [1.71, 1.23], h: 1.1, minLevel: 1 }, // Drive 071 HD → 8000 삼각형 1.55 : 1 : 1.11
+  hamlet_cat_statue:          { name: '돌 고양이 석상', foot: [0.89, 0.9], h: 1.0, minLevel: 1 }, // Drive 072 HD → 8000 삼각형 0.88 : 1 : 0.89
+  hamlet_cat_signpost:        { name: '고양이 이정표', foot: [0.97, 0.97], h: 1.5, minLevel: 1 }, // Drive 073 HD → 8000 삼각형 0.64 : 1 : 0.64
+  hamlet_plaza_fountain:      { name: '옛 광장 분수', foot: [1.84, 1.83], h: 1.2, minLevel: 1 }, // Drive 074 HD → 8000 삼각형 1.53 : 1 : 1.52
+  hamlet_bread_stall:         { name: '빵 노점', foot: [1.71, 1.27], h: 1.8, minLevel: 1 }, // Drive 076 HD → 8000 삼각형 0.95 : 1 : 0.70
+  hamlet_bakery_sign:         { name: '빵집 안내판', foot: [0.71, 0.46], h: 1.4, minLevel: 1 }, // Drive 078 HD → 8000 삼각형 0.50 : 1 : 0.33
+  hamlet_cat_white:           { name: '흰 이웃 고양이', foot: [0.53, 0.51], h: 0.7, minLevel: 1 }, // Drive 068 HD → 8000 삼각형 0.75 : 1 : 0.73
+  hamlet_cat_calico:          { name: '삼색 이웃 고양이', foot: [0.46, 0.54], h: 0.7, minLevel: 1 }, // Drive 069 HD → 8000 삼각형 0.65 : 1 : 0.77
+  hamlet_cat_black:           { name: '검은 이웃 고양이', foot: [0.47, 0.52], h: 0.7, minLevel: 1 }, // Drive 070 HD → 8000 삼각형 0.67 : 1 : 0.73
+  hamlet_cat_kitten:          { name: '치즈 아기 고양이', foot: [0.58, 0.43], h: 0.55, minLevel: 1 }, // Drive 025 HD → 8000 삼각형 1.05 : 1 : 0.78
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

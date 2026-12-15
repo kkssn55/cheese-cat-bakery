@@ -157,7 +157,34 @@
     "hamlet_croissant_bench",
     "hamlet_teacup_planter",
     "hamlet_baguette_lamp",
-    "hamlet_clover_plant"
+    "hamlet_clover_plant",
+    "hamlet_honeypot_stand",
+    "hamlet_flower_arbor",
+    "hamlet_honeycomb_cottage",
+    "hamlet_topiary_pots",
+    "hamlet_wood_signpost",
+    "hamlet_white_fence",
+    "hamlet_garden_gazebo",
+    "hamlet_water_pump",
+    "hamlet_birdhouse",
+    "hamlet_street_lamp",
+    "hamlet_picnic_umbrella",
+    "hamlet_veg_garden",
+    "hamlet_beehive",
+    "hamlet_pretzel_stand",
+    "hamlet_chicken_coop",
+    "hamlet_flower_wheelbarrow",
+    "hamlet_hay_bale",
+    "hamlet_stone_oven",
+    "hamlet_cat_statue",
+    "hamlet_cat_signpost",
+    "hamlet_plaza_fountain",
+    "hamlet_bread_stall",
+    "hamlet_bakery_sign",
+    "hamlet_cat_white",
+    "hamlet_cat_calico",
+    "hamlet_cat_black",
+    "hamlet_cat_kitten"
   ],
   "rejected": {},
   "recheck": {
@@ -587,6 +614,116 @@
       "roughness": 0.8,
       "metalness": 0,
       "_note": "12-15 마을 밖 이웃 동네: Tripo 금속거칠기 텍스처 × metallic 1 — 마을 조명(환경 맵 없음)에서 번쩍이지 않게 읽을 때만 거칠기 · 금속 텍스처를 떼고 거칠기 0.8 · 금속 0. 색 · 노멀 텍스처와 파일은 바이트 그대로"
+    },
+    "hamlet_flower_arbor": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_honeycomb_cottage": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_topiary_pots": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_wood_signpost": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_white_fence": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_garden_gazebo": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_water_pump": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_birdhouse": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_street_lamp": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_picnic_umbrella": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_veg_garden": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_beehive": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_pretzel_stand": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_chicken_coop": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_flower_wheelbarrow": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_hay_bale": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_plaza_fountain": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_bread_stall": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_bakery_sign": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_cat_white": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_cat_calico": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
+    },
+    "hamlet_cat_black": {
+      "roughness": 0.75,
+      "metalness": 0,
+      "_note": "Drive HD 경량화본: 금속거칠기 텍스처(금속 1) → 읽을 때만 거칠기 0.75 · 금속 0"
     }
   },
   "_intake": {
@@ -761,7 +898,34 @@
     "hamlet_croissant_bench": "Tripo croissant_bench (12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소 기록에 없던 파일): Drive croissant_bench.glb(12-14 08:36 UTC 업로드) → town_hamlet_croissant_bench.glb (413,960 B, 바이트 그대로 · 슬롯 이름으로만 바꿈 · Drive 크기 일치). 마을 밖 이웃 동네 슬롯(TOWN_HAMLET_GLB) — 둘레 나무줄 바깥 동 · 서쪽 들판(GROUND_HAMLET, 가게 단계 연동). check_glb 반입 가능. 시각 검수(glb_preview --prop 앞 · 3/4 · 마을 카메라 55°): 크루아상 등받이 · 초콜릿빛 나무 의자. 얼굴 · 글자 없음.",
     "hamlet_teacup_planter": "Tripo teacup_planter (12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소 기록에 없던 파일): Drive teacup_planter.glb(12-14 08:36 UTC 업로드) → town_hamlet_teacup_planter.glb (503,596 B, 바이트 그대로 · 슬롯 이름으로만 바꿈 · Drive 크기 일치). 마을 밖 이웃 동네 슬롯(TOWN_HAMLET_GLB) — 둘레 나무줄 바깥 동 · 서쪽 들판(GROUND_HAMLET, 가게 단계 연동). check_glb 반입 가능. 시각 검수(glb_preview --prop 앞 · 3/4 · 마을 카메라 55°): 분홍 찻잔 · 받침 · 노란 꽃. 얼굴 · 글자 없음.",
     "hamlet_baguette_lamp": "Tripo baguette_lamp_post (12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소 기록에 없던 파일): Drive baguette_lamp_post.glb(12-14 08:36 UTC 업로드) → town_hamlet_baguette_lamp.glb (370,840 B, 바이트 그대로 · 슬롯 이름으로만 바꿈 · Drive 크기 일치). 마을 밖 이웃 동네 슬롯(TOWN_HAMLET_GLB) — 둘레 나무줄 바깥 동 · 서쪽 들판(GROUND_HAMLET, 가게 단계 연동). check_glb 반입 가능. 시각 검수(glb_preview --prop 앞 · 3/4 · 마을 카메라 55°): 바게트 기둥 · 둥근 빵 등갓. 얼굴 · 글자 없음.",
-    "hamlet_clover_plant": "Tripo clover_plant (12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소 기록에 없던 파일): Drive clover_plant.glb(12-15 23:42 UTC 업로드) → town_hamlet_clover_plant.glb (1,844,952 B, 바이트 그대로 · 슬롯 이름으로만 바꿈 · Drive 크기 일치). 마을 밖 이웃 동네 슬롯(TOWN_HAMLET_GLB) — 둘레 나무줄 바깥 동 · 서쪽 들판(GROUND_HAMLET, 가게 단계 연동). check_glb 반입 가능. 시각 검수(glb_preview --prop 앞 · 3/4 · 마을 카메라 55°): 둥근 흙 받침 위 클로버 · 이끼 둔덕. 얼굴 · 글자 없음."
+    "hamlet_clover_plant": "Tripo clover_plant (12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소 기록에 없던 파일): Drive clover_plant.glb(12-15 23:42 UTC 업로드) → town_hamlet_clover_plant.glb (1,844,952 B, 바이트 그대로 · 슬롯 이름으로만 바꿈 · Drive 크기 일치). 마을 밖 이웃 동네 슬롯(TOWN_HAMLET_GLB) — 둘레 나무줄 바깥 동 · 서쪽 들판(GROUND_HAMLET, 가게 단계 연동). check_glb 반입 가능. 시각 검수(glb_preview --prop 앞 · 3/4 · 마을 카메라 55°): 둥근 흙 받침 위 클로버 · 이끼 둔덕. 얼굴 · 글자 없음.",
+    "hamlet_honeypot_stand": "Tripo honey_pot_beehive_stand_hd.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 5,765,308 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_honeypot_stand.glb (325,392 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 꿀단지 벌통 받침. 얼굴 · 글자 없음.",
+    "hamlet_flower_arbor": "Tripo wisteria_trellis_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 1,698,320 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_flower_arbor.glb (448,968 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 등나무 꽃 아치. 얼굴 · 글자 없음. (Drive wisteria_trellis_3d_model — 12-14 에 탈락한 wisteria_trellis_patch 와 다른 모델)",
+    "hamlet_honeycomb_cottage": "Tripo honeycomb_beehive_cottage.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 149,326,332 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_honeycomb_cottage.glb (521,612 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 벌집 오두막. 얼굴 · 글자 없음.",
+    "hamlet_topiary_pots": "Tripo cute_chibi_village_topiary_shrubs_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 147,186,672 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_topiary_pots.glb (470,616 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 화분 토피어리. 얼굴 · 글자 없음.",
+    "hamlet_wood_signpost": "Tripo cute_chibi_village_wooden_signpost_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 149,614,840 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_wood_signpost.glb (485,504 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 나무 이정표. 얼굴 · 글자 없음.",
+    "hamlet_white_fence": "Tripo cute_chibi_white_fence_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,144,576 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_white_fence.glb (474,084 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 흰 울타리. 얼굴 · 글자 없음.",
+    "hamlet_garden_gazebo": "Tripo cute_chibi_village_garden_gazebo_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,171,048 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_garden_gazebo.glb (568,416 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 정원 정자. 얼굴 · 글자 없음.",
+    "hamlet_water_pump": "Tripo cute_chibi_village_hand_water_pump_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,879,504 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_water_pump.glb (467,796 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 손 펌프. 얼굴 · 글자 없음.",
+    "hamlet_birdhouse": "Tripo cute_chibi_birdhouse_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,773,696 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_birdhouse.glb (505,220 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 새집. 얼굴 · 글자 없음.",
+    "hamlet_street_lamp": "Tripo cute_chibi_village_street_lamp_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,183,976 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_street_lamp.glb (536,276 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 마을 가로등. 얼굴 · 글자 없음.",
+    "hamlet_picnic_umbrella": "Tripo cute_chibi_picnic_table_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 146,677,544 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_picnic_umbrella.glb (455,468 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 파라솔 피크닉 탁자. 얼굴 · 글자 없음.",
+    "hamlet_veg_garden": "Tripo cute_chibi_vegetable_garden_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 145,473,552 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_veg_garden.glb (569,336 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 텃밭. 얼굴 · 글자 없음.",
+    "hamlet_beehive": "Tripo cute_chibi_beehive_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 146,747,320 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_beehive.glb (486,404 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 꿀벌 통. 얼굴 · 글자 없음.",
+    "hamlet_pretzel_stand": "Tripo cute_chibi_pretzel_stand_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 147,021,668 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_pretzel_stand.glb (517,940 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 프레첼 노점. 얼굴 · 글자 없음.",
+    "hamlet_chicken_coop": "Tripo cute_chibi_chicken_coop_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 148,664,672 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_chicken_coop.glb (505,884 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 닭장. 얼굴 · 글자 없음.",
+    "hamlet_flower_wheelbarrow": "Tripo cute_chibi_village_wooden_wheelbarrow_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 149,210,904 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_flower_wheelbarrow.glb (549,012 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 꽃 수레. 얼굴 · 글자 없음.",
+    "hamlet_hay_bale": "Tripo cute_chibi_hay_bale_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 147,074,208 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_hay_bale.glb (446,312 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 건초 더미. 얼굴 · 글자 없음.",
+    "hamlet_stone_oven": "Tripo browser-download-20261213T164248.086159632Z-1-stone_bread_oven_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 795,844 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_stone_oven.glb (508,560 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 돌 빵 화덕. 얼굴 · 글자 없음.",
+    "hamlet_cat_statue": "Tripo browser-download-20261213T164456.922882779Z-2-stone_cat_statue_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 456,796 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_statue.glb (310,652 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 돌 고양이 석상. 얼굴 · 글자 없음.",
+    "hamlet_cat_signpost": "Tripo browser-download-20261213T164018.161136373Z-0-wooden_village_signpost_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 492,984 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_signpost.glb (326,668 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 고양이 이정표. 얼굴 · 글자 없음.",
+    "hamlet_plaza_fountain": "Tripo browser-download-20261213T153000.325418708Z-7-village_plaza_fountain_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 2,387,256 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_plaza_fountain.glb (811,580 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 옛 광장 분수. 얼굴 · 글자 없음.",
+    "hamlet_bread_stall": "Tripo browser-download-20261213T162352.934652752Z-17-cheese-cat_bakery_bread_stall_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 2,426,700 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_bread_stall.glb (807,884 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 빵 노점. 얼굴 · 글자 없음.",
+    "hamlet_bakery_sign": "Tripo browser-download-20261213T161816.093248357Z-15-cheese-cat_bakery_signpost_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 2,334,568 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_bakery_sign.glb (786,736 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 빵집 안내판. 얼굴 · 글자 없음.",
+    "hamlet_cat_white": "Tripo browser-download-20261213T133402.186505665Z-8-white_cat_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 3,011,524 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_white.glb (434,376 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 흰 이웃 고양이. 앉아 쉬는 이웃 고양이(동물이라 얼굴 있음 · 글자 없음).",
+    "hamlet_cat_calico": "Tripo browser-download-20261213T133447.502439473Z-9-cute_cat_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 3,629,208 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_calico.glb (462,692 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 삼색 이웃 고양이. 앉아 쉬는 이웃 고양이(동물이라 얼굴 있음 · 글자 없음).",
+    "hamlet_cat_black": "Tripo browser-download-20261213T133253.914559726Z-7-black_cat_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 3,709,592 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_black.glb (429,956 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 검은 이웃 고양이. 앉아 쉬는 이웃 고양이(동물이라 얼굴 있음 · 글자 없음).",
+    "hamlet_cat_kitten": "Tripo cute_ginger_kitten_3d_model.glb (12-15 2차 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 HD 파일, Drive 874,096 B): gltf-transform 로 경량화(삼각형 8,000 · 텍스처 1024 jpeg · meshopt 없음) → town_hamlet_cat_kitten.glb (405,404 B). 마을 밖 이웃 동네 바깥 띠(TOWN_HAMLET_GLB · GROUND_HAMLET). 에셋 팩(pack/ · lite/)은 이 파일에서 다시 만든다(tools/build_town_pack.mjs). 시각 검수(3/4 · 위에서): 치즈 아기 고양이. 앉아 쉬는 이웃 고양이(동물이라 얼굴 있음 · 글자 없음)."
   },
   "_upload": "Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 8차 5종(링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈) — 14:53 대기열 05:52 UTC cherry_blossom_tree_patch.glb · stone_lantern_patch.glb · clay_bread_oven_patch.glb · wooden_swing_patch.glb · milk_crate_patch.glb. (이전: Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 7차 8종(링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈) — 14:29 대기열 05:29 UTC windmill_patch.glb · mushroom_patch.glb · cat_statue_patch.glb, 14:38 대기열 05:38 UTC fountain_patch.glb · gazebo_patch.glb · mailbox_patch.glb · herb_garden_patch.glb · clothesline_patch.glb. (이전: Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 6차 24종 + 같은 슬롯 새 판 2종(링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈) — 13:25 대기열 04:25 UTC fern_grove_patch.glb · ivy_wall_patch.glb · moss_rock_patch.glb · vegetable_garden_patch.glb, 13:39 대기열 04:37 UTC clover_patch.glb(새 판 — ground_clover 덮어씀) · wooden_fence_patch.glb · garden_lantern_patch.glb · birdhouse_patch.glb · pumpkin_patch.glb, 13:50 대기열 04:50 UTC lavender_patch.glb · stepping_stone_patch.glb · wooden_bench_patch.glb · apple_tree_patch.glb · flower_cart_patch.glb, 14:00 대기열 04:58 UTC rose_bush_patch.glb · sunflower_patch_v2.glb(ground_sunflower 덮어씀) · wooden_signpost_patch.glb · stone_pond_patch.glb, 14:13 대기열 05:12 UTC beehive_patch.glb · wooden_wheelbarrow_patch.glb · poppy_meadow_patch.glb · daffodil_patch.glb, 14:22 대기열 05:22 UTC strawberry_patch.glb · tulip_meadow_patch.glb · market_stall_patch.glb · wooden_bridge_patch.glb. 반입 안 함: hydrangea_bush_patch_v2.glb(04:58 UTC, 탑뷰에서 파란 덩어리로만 읽힘 — 14:00 지시대로 기록만), picnic_blanket_patch.glb(04:25 UTC, 14:29 기존 파일과 이름 겹침으로 폐기). 다시 올림 기록은 아래 이전 판. (이전: Google Drive 'cheese-cat tripo' 폴더: 12-14 정기 체크 정원 풍경 5차 7종(소나무 셋 pine_tree_cluster.glb · 버드나무 연못 willow_tree_pond.glb · 대나무 숲 bamboo_grove_patch.glb · 데이지 들판 daisy_meadow_patch.glb 04:01 UTC — 13:02 대기열, 코스모스 들판 cosmos_meadow_patch.glb · 빨간 지붕 돌우물 stone_well_patch.glb · 빨간 버섯 숲 mushroom_grove_patch.glb 04:16 UTC — 13:13 대기열 · 13:17 업로드 확인, 링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈 · 모두 TOWN_GROUND_GLB(소나무 · 버드나무 · 대나무 · 돌우물은 tree)), 12-14 정기 체크 정원 풍경 4차 17종(장미 덤불 rose_flower_patch.glb 02:49 UTC, 토분 셋 terracotta_flower_pot_cluster.glb · 공원 나무 벤치 wooden_park_bench.glb · 꽃 산울타리 공 round_flower_hedge_bush.glb(재생성본) · 해바라기 풀밭 sunflower_patch.glb 03:05 UTC, 꽃길 조각 flower_lane_patch.glb · 고양이 발바닥 화단 cat_paw_flower_bed.glb · 그늘나무 벤치 tree_shade_bench.glb 03:19 UTC, 튤립 꽃밭 tulip_flower_patch.glb · 둥근 클로버 잔디 clover_grass_patch.glb · 돌 포장 조각 cobblestone_path_patch.glb · 이끼 돌길 굽이 mossy_stone_path_curve.glb 03:35 UTC, 둥근 라벤더 밭 lavender_round_patch.glb · 동글 관목 셋 round_shrub_cluster.glb 03:47 UTC, 벚나무 cherry_blossom_tree.glb · 단풍나무 autumn_maple_tree.glb · 갈대 웅덩이 pond_reed_edge_patch.glb 03:55 UTC, 링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈 · 벤치 · 발바닥 화단 · 토분 셋은 코드 소품 자리(front_bench · front_flowerbed · lot_planters)를 GLB 로, 나머지 14종은 TOWN_GROUND_GLB(나무 3종은 tree). 같은 03:55 UTC 수국 덤불 hydrangea_bush_patch.glb 는 시각 검수 탈락 — 반입 안 함), 12-14 정기 체크 정원 풍경 3차 9종(나무 울타리 rustic_wooden_fence_segment.glb · 장미 아치 rose_flower_arch.glb · 연잎 작은 연못 small_pond_lily_pads.glb · 풀 언덕 grassy_hill_mound.glb 02:02 UTC, 개울 나무다리 small_wooden_bridge.glb · 라벤더 꽃밭 lavender_flower_patch.glb · 새 물그릇 돌대 stone_bird_bath.glb 02:18 UTC, 꽃 손수레 wooden_wheelbarrow_flower.glb · 돌 석등 stone_lantern_toro.glb 02:36 UTC, 링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈 · 장미 아치 · 꽃 손수레는 마을 소품, 나머지 7종은 TOWN_GROUND_GLB), 12-14 정기 체크 지면 2차 8종(징검돌 판 stepping_stone_path.glb · 흙길 조각 dirt_path_segment.glb · 풀 덤불 풀밭 grass_tuft_patch.glb · 클로버 풀밭 clover_patch.glb 01:24 UTC, 버섯 의자 mushroom_stool_cluster.glb · 피크닉 돗자리 picnic_blanket_basket_set.glb · 흰 울타리 white_picket_fence_flower_segment.glb · 꽃 두른 돌우물 stone_well_flower_ring.glb 01:39 UTC, 링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈 · 지면 4종은 TOWN_GROUND_GLB · 돌우물은 공원으로 옮겨 park_stone_well), 12-14 정기 체크 5종(딸기 쇼트케이크 오두막 strawberry_shortcake_cottage.glb · 레몬 타르트 배 재생성본 lemon_tart_boat.glb · 자갈 돌길 조각 cobblestone_path_segment.glb · 들풀 꽃 패치 meadow_grass_flower_patch.glb 00:44 UTC, 둥근 꽃밭 flower_bed_round.glb 00:54 UTC, 링크가 있는 모든 사용자 뷰어 — 받은 이름은 _intake 에, 슬롯 이름으로만 바꿈 · 지면 3종은 TOWN_GROUND_GLB), 12-14 08:56 배치 3종(프레첼 아치 문 · 진저브레드 풍차 · 컵케이크 열기구, 00:18 UTC, 링크가 있는 모든 사용자 뷰어 — 진저브레드 풍차 · 컵케이크 열기구 반입, 프레첼 아치 문은 기존 shops_pretzel_gate 와 중복 · 보류), 12-14 09:00 확정 4종(푸딩 연못 스푼 다리 재생성본 · 꿀단지 오두막 · 도넛 회전목마 · 팝콘 수레, 00:00 UTC, 링크가 있는 모든 사용자 뷰어 · 링크 뷰어에서 팝콘 수레 3D 열림 확인), 12-14 08:43 대기열 3종(와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대, 23:43 UTC, 링크가 있는 모든 사용자 뷰어 — 푸딩 연못 스푼다리는 얼굴이 생겨 불합격 · 재생성 중이라 제외), 12-14 08:29 대기열 4종(쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀 · 딸기잼 병 온실, 23:29 UTC, 링크가 있는 모든 사용자 뷰어), Google Drive 'cheese-cat tripo' 폴더: 12-14 08:16 대기열 4종(마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널, 23:16 UTC — 받은 파일명은 하이픈(macaron-street-lamp.glb 등)이라 _intake 에 그대로 적고 슬롯 이름으로만 바꿈, 링크가 있는 모든 사용자 뷰어), Google Drive 'cheese-cat tripo' 폴더: 12-14 2차 대기열 6종(딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대, 22:58 UTC — 파일명 town_*.glb 그대로 _intake 에, 링크가 있는 모든 사용자 뷰어), 12-14 07:27 대기열 6종(버터 정자 · 꿀단지 벌통 재생성본 · 컵케이크 토피어리 재재생성본 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대, 22:36 UTC — 파일명 town_*.glb 그대로 _intake 에, 링크가 있는 모든 사용자 뷰어), 12-14 07:20 3종(치즈 베이커리 키오스크 · 발바닥 징검다리 다리 22:12 UTC, 도넛 파라솔 테이블 재생성본 22:19 UTC — 파일명 town_*.glb 그대로 _intake 에, 링크가 있는 모든 사용자 뷰어), 12-14 정기 체크 2차 9종(크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리 21:10 UTC, 고양이 귀 카페 간판 · 우유병 화분 · 치즈 가로등 21:23 UTC, 밀가루 포대 더미 · 달걀 바구니 수레 · 고양이 귀 우물 21:37 UTC — 파일명 town_*.glb 그대로 _intake 에, 링크가 있는 모든 사용자 뷰어), 12-14 정기 체크 5종(우유병 분수 · 빵 모양 벤치 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 재생성본 · 고양이 귀 마을 게시판, 20:49 UTC, 링크가 있는 모든 사용자 뷰어 — 브라우저 작업에서 업로드 권한이 막혔다가 다시 올림, 파일명 browser-download-20261213T2041~2044…-3~7-*.glb 는 _intake 에), 05:15 3종(고양이 귀 버스정류장 · 크로와상 그네 · 우유병 우체통, 링크가 있는 모든 사용자 뷰어), 04:48 4종(고양이 귀 대문 · 꽃 아치 · 고양이 귀 등대 · 딸기잼 병 가로등), 04:20 3종(고양이 마을 시계탑 · 고양이 발바닥 분수 · 우유병 가로등), 03:52 3종(디딤돌 · 치즈 벤치 · 고양이 귀 아치) 업로드 · 링크 뷰어 확인, Drive 커넥터로 받아 크기 · 바이트 일치 확인 후 반입. (03:11 로그인 복구 뒤 업로드 메뉴 활성 → 02:30 뷰어 막힘 해소.) 원본(100 MB 대)은 저장소가 아니라 이 폴더에 둔다)))",
   "_pending": {
