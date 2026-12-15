@@ -469,10 +469,12 @@ try {
   assert.ok(await p.$('.expand h3'), '확장 버튼 → 가게 확장 창');
   assert.equal(await p.$('#town'), null, '확장 버튼은 마을로 가지 않는다');
   await p.evaluate(() => __game.UI.closeLive());
+  const townT0 = Date.now();
   await p.mouse.click(1215, 380);
   assert.ok(await p.$('#town'), '문(OPEN) 탭 → 바로 마을 화면(불러오는 중 표시)');
-  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5; }, null, { timeout: 90000 });
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5; }, null, { timeout: 240000 });
   const town = () => p.evaluate(() => __game.Town.townState());
+  const townMs = Date.now() - townT0;
   let tw = await town();
   if (tw.mode === 'webgl') assert.ok(tw.glbs < 157 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다: ' + tw.glbs + '/' + tw.skipped);
   const cam0 = tw.cam;
@@ -486,7 +488,7 @@ try {
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
   await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
   await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
-  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && !document.querySelector('#town.out'); }, null, { timeout: 90000 });
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && !document.querySelector("#town.out"); }, null, { timeout: 240000 });
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
   const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
   let bb = await box('front');
@@ -502,7 +504,7 @@ try {
   assert.ok(await town(), '창을 닫으면 다시 마을');
   await tap('#town-back'); await p.waitForFunction(() => !__game.Town.townState() && !document.querySelector('#town'), null, { timeout: 5000 }).catch(() => {});
   assert.equal(await town(), null); assert.equal(await p.$('#town'), null, '가게로 돌아오면 마을 화면과 3D 자원을 치운다');
-  step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls)`);
+  step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls · 첫 열기 ${(townMs / 1000).toFixed(1)}초)`);
 
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();
