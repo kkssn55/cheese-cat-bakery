@@ -15,7 +15,7 @@ import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene } from './town_scene.js';
-import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
+import { decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
 
 /**
  * @param THREE three.js 모듈
@@ -39,7 +39,7 @@ import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
  */
 const ownedOf = (S) => TOWN_ZONE_IDS.filter((z) => landOwned(S, z));
 /** 지금 세울 땅 설계 GLB · 2D 소품 목록 */
-export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza') });
+export const plotState = (S) => ({ shopLv: S.shopLv || 1, plazaStage: zoneStage(S, 'plaza'), openShops: TOWN_SHOPS.filter((sh) => shopOpen(S, sh.id)).map((sh) => sh.id) });
 /** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
 export const plotGLBList = (S) => [...plotGLBState(ownedOf(S), plotState(S)), ...decoGLBList(S)];
 /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
@@ -78,6 +78,15 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       return o;
     },
     update: (cam, w, h, opts) => lod.update(cam, w, h, opts),
+    /** 꾸미기: 아직 안 읽은 장식 GLB 를 더 읽는다(사기 전에 놓아 보기). 읽은 id 목록 */
+    loadExtra: async (ids) => {
+      const need = ids.filter((id) => !loaded.glbs.has(id));
+      if (gone || !need.length) return ids.filter((id) => loaded.glbs.has(id));
+      const more = await loadTownGLBs(THREE, { base, only: new Set(need), maxTex, url, slim });
+      if (gone) { disposeTownGLBs(more.glbs); return []; }
+      for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
+      return ids.filter((id) => loaded.glbs.has(id));
+    },
     /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
     glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
     ground: (map) => {

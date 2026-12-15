@@ -12,12 +12,16 @@ import { zoneOpen, zoneSign } from '../data/town_content.js';
 import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js';
 import { STICKER_DIR } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
-import { landOwned, landState, buyLand } from '../data/town_land.js';
+import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
+import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE } from '../data/town_deco.js';
+import { emit } from '../core/bus.js';
+import * as M from '../data/meta.js';
+import { missionState, passClaimable } from '../game/meta.js';
 import { ownedBox } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
-import { enterEdit, exitEdit, editTap, editDragTo, editHit, placeTools } from './town_edit.js';
+import { enterEdit, exitEdit, editTap, editDragTo, editHit, editLongPress, placeTools, openDecoShop, checkLevelUp } from './town_edit.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { dayState } from '../game/daynight.js';
 import { sfx } from '../core/sfx.js';
@@ -29,7 +33,7 @@ import {
   TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z,
   zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
 } from '../data/town.js';
-import { toast, openCards, openHire, openUpgrade, closeLive } from './ui.js';
+import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
 import { openSocial } from './social_ui.js';
 
@@ -48,7 +52,46 @@ export const townState = () => cur && {
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
   openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
+  decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
+
+/** 검수용: 카메라를 (cx, cz, zoom) 으로 바로 옮긴다(스크린샷 · 테스트) */
+export function townLook(cx, cz, zoom = 1) { if (!cur) return; cur.cam = { cx, cz, zoom }; cur.goal = { cx, cz, zoom }; cur.zoomTo = zoom; cur.vel = { x: 0, z: 0 }; }
+
+/**
+ * 검수용(12-15 합격 기준 g): 내 땅 조각마다 맨 잔디 비율 — 땅 그림에서 8 px 칸 안이 모두 풀색(꽃 · 길 · 바닥 · 그림자 없음)이면 맨 잔디.
+ * 건물 · 소품 바닥(그림자 타원) 밑은 빼고 센다.
+ */
+export async function townBare() {
+  const cv = cur?.ground?.paint;
+  if (!cv) return null;
+  const { PLATEAU, PLOTS } = await import('../data/town_plots.js');
+  const { PAINT_PX } = await import('../game/town_paint.js');
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, W = cv.width;
+  const grass = (i) => { const r = d[i], g = d[i + 1], b = d[i + 2]; return g > r + 15 && g > b + 25 && g - b < 120; };
+  const out = {};
+  for (const [id, [x0, z0, x1, z1]] of Object.entries(PLOTS)) {
+    if (!landOwned(S, id) && !(id === 'bakery' && landOwned(S, 'front'))) continue;
+    let bare = 0, all = 0;
+    for (let py = (z0 - PLATEAU.z0) * PAINT_PX; py < (z1 - PLATEAU.z0) * PAINT_PX - 8; py += 8) for (let px = (x0 - PLATEAU.x0) * PAINT_PX; px < (x1 - PLATEAU.x0) * PAINT_PX - 8; px += 8) {
+      const wx = PLATEAU.x0 + (px + 4) / PAINT_PX, wz = PLATEAU.z0 + (py + 4) / PAINT_PX;
+      if (cur.ground.shadows.some(([ax, az, rx, rz]) => ((ax - wx) / rx) ** 2 + ((az - wz) / rz) ** 2 < 1)) continue; // 건물 · 물체가 덮은 자리
+      all++;
+      let ok = true;
+      for (let y = 0; y < 8 && ok; y += 2) for (let x = 0; x < 8 && ok; x += 2) ok = grass(((Math.round(py) + y) * W + Math.round(px) + x) * 4);
+      if (ok) bare++;
+    }
+    out[id] = +(bare / all).toFixed(3);
+  }
+  return out;
+}
+
+/** 검수용: 땅 설계 GLB 의 실제 높이 · 자리(크기 위계 · 나무/건물 비율 검사) */
+export function townSizes() {
+  if (!cur?.ground || !THREE) return null;
+  const b = new THREE.Box3(), v = new THREE.Vector3();
+  return cur.ground.objects.map((o) => { b.setFromObject(o); b.getSize(v); return { id: o.userData.glbId, x: +o.position.x.toFixed(2), z: +o.position.z.toFixed(2), h: +v.y.toFixed(2) }; });
+}
 
 export const zoneUnlocked = (z) => zoneOpen(S, z.id); // 잠금 판정은 data/town_content.js 한곳(구역 콘텐츠와 같은 값)
 
@@ -70,11 +113,15 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   const card = h('div', { class: 'town-card', hidden: true });
   const root = h('div', { class: 'town', id: 'town' },
     canvas, labels,
+    // 평상시 HUD(12-15 브리프): 왼쪽 위 마을 레벨 · 경험치, 오른쪽 위 골드 · 냥젤리, 오른쪽 아래 꾸미기 · 상점 · 퀘스트 버튼만
     h('div', { class: 'town-top' },
-      h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
-      h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요')),
-      h('div', { class: 'walk-chip', id: 'walk-chip' }, ''),
-      h('button', { class: 'town-deco-btn', id: 'town-deco', onTap: () => startEdit(t) }, '🛠 꾸미기')),
+      h('button', { class: 'town-back', id: 'town-back', 'aria-label': '가게로', onTap: () => closeTown() }, '◀'),
+      h('button', { class: 'town-lv', id: 'town-lv', onTap: () => openUnlocks(t) }, h('b', { class: 'lv' }, ''), h('span', { class: 'xp' }, h('i', {})), h('small', { class: 'next' }, ''))),
+    h('div', { class: 'town-wallet', id: 'town-wallet' }, h('span', { class: 'cost' }, h('i', { class: 'coin' }), h('b', { class: 'g' }, '')), h('span', { class: 'cost' }, h('i', { class: 'gem' }), h('b', { class: 'j' }, ''))),
+    h('div', { class: 'town-actions' },
+      h('button', { class: 'town-act', id: 'town-quest', onTap: () => { sfx.tap(); openEvents('daily'); } }, h('span', { class: 'ico' }, '📜'), h('b', {}, '퀘스트'), h('small', { class: 'walk-chip', id: 'walk-chip' }, ''), h('i', { class: 'dot', hidden: true })),
+      h('button', { class: 'town-act', id: 'town-shop', onTap: () => { sfx.tap(); openDecoShop('today', (id) => startEdit(t, id)); } }, h('span', { class: 'ico' }, '🛍️'), h('b', {}, '상점')),
+      h('button', { class: 'town-act main', id: 'town-deco', onTap: () => startEdit(t) }, h('span', { class: 'ico' }, '🛠️'), h('b', {}, '꾸미기'))),
     card, h('div', { class: 'town-loading' },
       h('div', { class: 'town-loading-box' },
         h('b', {}, '마을로 나가는 중…'),
@@ -96,11 +143,14 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   });
   t.catTag = h('div', { class: 'town-tag cat' }, S.cat.name || '우리 고양이');
   labels.append(t.catTag);
+  // 상점가 가게 셋(꽃집 → 잡화점 → 카페): 열렸으면 가게 이름, 아니면 해금 예고
+  t.shopTags = TOWN_SHOPS.map((sh) => { const el = h('div', { class: 'town-tag shop', 'data-shop': sh.id }); labels.append(el); return { sh, el }; });
 
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
   if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
   t.loading = false; root.classList.remove('loading'); t.openMs = Math.round(performance.now() - t.t0);
+  hud(t);
   bindInput(t);
   t.onResize = () => resize(t);
   addEventListener('resize', t.onResize);
@@ -161,6 +211,11 @@ function bindInput(t) {
     if (touches.size === 2) { pinchStart(); t.pinches++; return; }
     if (touches.size > 2 || down) return;
     down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target, ghost: !!t.edit && editHit(t, p.x, p.y) };
+    // 꾸미기 중 길게 누르기(0.42초, 움직이지 않음): 놓인 장식을 집어 바로 끌어 옮긴다
+    if (t.edit && !down.ghost && e.target === t.canvas) {
+      const d = down;
+      d.lp = setTimeout(() => { if (down === d && !d.drag && editLongPress(t, d.x, d.y)) { d.ghost = true; d.drag = true; t.root.classList.add('dragging'); } }, 420);
+    }
     t.vel.x = t.vel.z = 0;
     t.goal = null; // 누르면 진행 중이던 카메라 이동을 멈춘다 (줌 연출은 따로 끝까지 간다)
   });
@@ -174,7 +229,7 @@ function bindInput(t) {
     }
     if (!down || e.pointerId !== down.id) return;
     const p = pt(e), now = performance.now();
-    if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
+    if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { clearTimeout(down.lp); down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
     if (down.drag && down.ghost) { editDragTo(t, p.x, p.y); down.x = p.x; down.y = p.y; return; } // 고른 장식을 끌어 옮긴다
     if (down.drag) {
       const { dx, dz } = dragDelta(p.x - down.x, p.y - down.y, t.cam.zoom, VIEW.w, VIEW.h);
@@ -197,6 +252,7 @@ function bindInput(t) {
     if (!down || e.pointerId !== down.id) return;
     const d = down;
     down = null;
+    clearTimeout(d.lp);
     t.root.classList.remove('dragging');
     if (e.type === 'pointercancel') { t.vel.x = t.vel.z = 0; return; }
     if (d.drag) {
@@ -251,22 +307,60 @@ function select(t, z) {
 /** 잠긴 땅 카드의 '땅 넓히기' 버튼(data/town_land.js) — 살 수 있으면 누르면 바로 넓히고 마을을 다시 세운다 */
 function landButton(t, z) {
   const L = landState(S, z.id);
-  const txt = { buy: `🪙 ${L.cost.toLocaleString()} 땅 넓히기`, gold: `🪙 ${L.cost.toLocaleString()} 코인이 모자라요`, goal: `할 일 ${L.goalLeft}개 더 하면 넓힐 수 있어요` }[L.state] || '넓힐 수 없어요';
+  const txt = { buy: `🪙 ${L.cost.toLocaleString()} 땅 넓히기`, gold: `🪙 ${L.cost.toLocaleString()} 골드가 모자라요`, level: `🔒 마을 Lv.${L.lv}에 넓힐 수 있어요` }[L.state] || '넓힐 수 없어요';
   return h('button', { class: 'btn' + (L.state === 'buy' ? '' : ' off'), id: 'town-buy', disabled: L.state !== 'buy', onTap: () => {
-    if (!buyLand(S, z.id)) { sfx.tap(); toast(L.state === 'gold' ? '코인이 조금 모자라요' : '아직 넓힐 수 없어요'); return; }
+    if (!buyLand(S, z.id)) { sfx.tap(); toast(L.state === 'gold' ? '골드가 조금 모자라요' : '아직 넓힐 수 없어요'); return; }
     saveState(); sfx.coin?.(); toast(`새 땅을 넓혔어요! ${z.name}이(가) 열렸어요`);
-    rebuild(t, z);
+    rebuild(t, z); hud(t);
   } }, txt);
 }
 
 /** 마을 꾸미기 모드(ui/town_edit.js): 3D 마을에서만 */
-function startEdit(t) {
+function startEdit(t, pick = null) {
   if (t.mode !== 'webgl' || t.loading) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
   sfx.tap(); select(t, null);
   enterEdit(t, {
     THREE, scene: t.scene, glbObj: (id, s) => t.layer?.glbObj(id, s),
-    rebuild: async (then) => { await rebuild(t, null); if (t.edit) t.scene.add(t.edit.ring); then?.(); },
-  });
+    loadExtra: (ids) => t.layer?.loadExtra(ids) ?? Promise.resolve([]),
+    renderNow: () => { if (t.renderer) drawGL(t); },
+    hud: () => hud(t),
+    rebuild: async (then) => { await rebuild(t, null); if (t.edit) t.scene.add(t.edit.grid); then?.(); },
+  }, pick);
+}
+
+/** 평상시 HUD 값: 마을 레벨 · 경험치 · 잔액 · 퀘스트 알림 · 상점가 가게 이름표. 레벨이 오르면 알린다 */
+function hud(t) {
+  if (!t.root) return;
+  const L = townLevel(S), q = (sel) => t.root.querySelector(sel);
+  q('#town-lv .lv').textContent = `마을 Lv.${L.lv}`;
+  q('#town-lv .xp i').style.width = `${Math.round(L.frac * 100)}%`;
+  const nx = nextUnlocks(S, LAND, Object.fromEntries(ZONES.map((z) => [z.id, z.name])))[0];
+  q('#town-lv .next').textContent = L.max ? `경험치 ${L.xp.toLocaleString()}` : `${L.xp - L.lo}/${L.hi - L.lo}` + (nx ? ` · Lv.${nx.lv} ${nx.name}` : '');
+  q('#town-wallet .g').textContent = Math.floor(S.gold).toLocaleString();
+  q('#town-wallet .j').textContent = (S.gems || 0).toLocaleString();
+  const can = M.MISSIONS.some((m) => { const st = missionState(m); return st.done && !st.claimed; }) || !S.daily?.attended || passClaimable();
+  q('#town-quest .dot').hidden = !can;
+  for (const { sh, el } of t.shopTags || []) {
+    const open = shopOpen(S, sh.id);
+    el.className = 'town-tag shop' + (open ? '' : ' locked soon');
+    el.textContent = open ? `${{ flower: '🌷', general: '🧺', cafe: '☕' }[sh.id]} ${sh.name}` : `Lv.${sh.lv} ${sh.name} 오픈 예정`;
+    el.hidden = !landOwned(S, 'shops');
+  }
+  if (checkLevelUp().length) rebuild(t, null); // 가게가 열렸다: 상점가 건물을 다시 세운다
+  t.hudAt = performance.now();
+}
+
+/** 마을 레벨 창: 경험치 얻는 법 · 해금 예고(땅 · 가게) */
+function openUnlocks(t) {
+  sfx.tap();
+  const L = townLevel(S), names = Object.fromEntries(ZONES.map((z) => [z.id, z.name]));
+  const list = nextUnlocks(S, LAND, names).slice(0, 6);
+  const el = modal(
+    h('h2', {}, `마을 Lv.${L.lv}`),
+    h('p', { class: 'modal-msg' }, L.max ? '최고 레벨이에요!' : `다음 레벨까지 경험치 ${L.hi - L.xp}`),
+    h('p', { class: 'unlock-how' }, `경험치: 할 일 하나 +${GOAL_XP} · 꾸미기 세트 완성 +40 ~ 80 · 구역 완성(장식 ${ZONE_DONE.n}개 · 두 분류 이상) +${ZONE_DONE.score}`),
+    h('ul', { class: 'unlock-list', id: 'unlock-list' }, ...list.map((u) => h('li', { class: u.kind }, h('b', {}, `Lv.${u.lv}`), u.kind === 'shop' ? ` ${u.name} 오픈 — ${u.desc}` : ` 땅 넓히기: ${u.name}`))),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onTap: () => el.remove() }, '닫기')));
 }
 
 /** 땅을 넓힌 뒤 마을을 그 자리에서 다시 세운다(카메라 · 화면은 그대로) */
@@ -448,6 +542,7 @@ function loop(t, now) {
   t.cost += performance.now() - c0;
   placeLabels(t);
   placeTools(t);
+  if (performance.now() - (t.hudAt || 0) > 1000) hud(t);
   t.raf = requestAnimationFrame((n) => loop(t, n));
 }
 
@@ -465,7 +560,15 @@ function placeLabels(t) {
   // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
   t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
   t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+  for (const { sh, el } of t.shopTags || []) {
+    if (el.hidden) continue;
+    const at = SHOP_TAG_AT[sh.id], q = project(at[0], 4.6, at[1], t.cam, VIEW.w, VIEW.h);
+    el.style.visibility = placeBubbles([{ rect: tagRect(el, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
+    el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
+  }
 }
+/** 상점가 가게 자리(data/town_plots.js SHOP_SLOTS 와 같은 x, z) */
+const SHOP_TAG_AT = { flower: [21.5, -8.8], general: [25.6, -8.8], cafe: [29.7, -8.8] };
 
 function resize(t) {
   const r = t.root.getBoundingClientRect();
@@ -569,7 +672,7 @@ function buildGifts(t) {
 function walkChip(t) {
   const el = t.root?.querySelector('#walk-chip'); if (!el) return;
   const got = walkToday().got.length;
-  el.textContent = got >= TOWN_WALK.perDay ? '🎁 오늘 산책 선물 다 찾았어요' : `🎁 산책 선물 ${got}/${TOWN_WALK.perDay} — 마을 곳곳을 둘러보세요`;
+  el.textContent = got >= TOWN_WALK.perDay ? '🎁 다 찾음' : `🎁 ${got}/${TOWN_WALK.perDay}`;
   el.classList.toggle('done', got >= TOWN_WALK.perDay);
 }
 /** 누른 자리 가까이에 선물이 있으면 연다 → true */
@@ -585,7 +688,8 @@ function tapGift(t, x, y) {
   grant(r, 'town_walk');
   t.scene.remove(best.g); t.gifts = t.gifts.filter((g) => g !== best);
   sfx.coin?.() ?? sfx.tap();
-  toast(`산책 선물! 코인 +${r.gold.toLocaleString()}${r.gems ? ` · 젤리 +${r.gems}` : ''}`);
+  toast(`산책 선물! 골드 +${r.gold.toLocaleString()}${r.gems ? ` · 냥젤리 +${r.gems}` : ''}`);
+  emit('progress', 'gift', 1);
   walkChip(t);
   return true;
 }

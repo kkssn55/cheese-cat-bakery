@@ -5,8 +5,8 @@
 // - 소품 단독 배치 금지: 모든 나무 · 2D 소품은 4 단위 안에 다른 것(나무 · 건물 · 소품)이 있다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
-import { ROAD_Z, ROAD_X, ROAD_W, toView, viewSpan } from '../www/js/data/town.js';
+import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, PLOT_BUILDING_H, treeSprites, TREE_GLB_H, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
+import { ROAD_Z, ROAD_X, ROAD_W, toView, viewSpan, ZOOM_MIN } from '../www/js/data/town.js';
 import { LAND_ORDER, LAND_START } from '../www/js/data/town_land.js';
 
 const ALL = [...LAND_START, ...LAND_ORDER];
@@ -23,10 +23,10 @@ test('모든 배치는 섬 안 · 자기 땅 안 · 길 밖', () => {
   }
 });
 
-test('같은 그림은 한 화면(줌 1)에 3번까지', () => {
-  const items = [...plotGLBState(ALL, { shopLv: 5, plazaStage: 0 }), ...PLOT_TREES, ...plotBBState(ALL)];
-  for (const [w, h] of [[2340, 1080], [1280, 720], [2048, 1536]]) {
-    const { vw, vd } = viewSpan(w, h, 1);
+test('같은 그림은 한 화면(줌 1 · 가장 멀리 ZOOM_MIN)에 3번까지', () => {
+  const items = [...plotGLBState(ALL, { shopLv: 5, plazaStage: 0 }), ...treeSprites(PLOT_TREES), ...plotBBState(ALL)]; // 3D 나무는 plotGLBState 에 들어 있다
+  for (const [w, h, zm] of [[2340, 1080, 1], [1280, 720, 1], [2048, 1536, 1], [2340, 1080, ZOOM_MIN], [1280, 720, ZOOM_MIN], [2048, 1536, ZOOM_MIN]]) {
+    const { vw, vd } = viewSpan(w, h, zm);
     const box = ownedBox(ALL);
     let worst = { n: 0 };
     for (let cx = box.x0; cx <= box.x1; cx += 1) for (let cz = box.z0; cz <= box.z1; cz += 1) {
@@ -37,12 +37,19 @@ test('같은 그림은 한 화면(줌 1)에 3번까지', () => {
       }
       for (const [id, k] of n) if (k > worst.n) worst = { n: k, id, cx, cz };
     }
-    assert.ok(worst.n <= 3, `${w}x${h}: ${worst.id} 가 화면(${worst.cx}, ${worst.cz})에 ${worst.n}번`);
+    assert.ok(worst.n <= 3, `${w}x${h} 줌 ${zm}: ${worst.id} 가 화면(${worst.cx}, ${worst.cz})에 ${worst.n}번`);
   }
 });
 
 test('크기 위계 · 홀로 선 소품 없음', () => {
-  for (const [, id, , , hgt] of PLOT_TREES) assert.ok(hgt >= 3.0 && hgt <= 3.6, `나무 ${id} 높이 ${hgt}`);
+  // 나무 높이 = 가까운 건물(같은 땅, 없으면 10 단위 안)의 0.8 ~ 1.2 배 · 소품(≤ 2.4)보다 크다 — 거대한 나무 없음(건물보다 큰 나무 금지: 1.0 배 이하로 둔다)
+  for (const [zone, id, x, z, hgt] of PLOT_TREES) {
+    assert.ok(hgt >= 3.0 && hgt <= 6.0, `나무 ${id} 높이 ${hgt}`);
+    if (TREE_GLB_H[id]) assert.ok(hgt <= 4.5, `3D 나무 ${id} 는 4.5 이하(크게 키우면 각진 큰 덩어리로 보인다): ${hgt}`);
+    const d = (b) => Math.hypot(b[1] - x, b[2] - z), byD = (a, b) => d(a) - d(b);
+    const same = PLOT_BUILDING_H.filter((b) => b[0] === zone).sort(byD), near = same[0] || PLOT_BUILDING_H.filter((b) => d(b) < 10).sort(byD)[0];
+    if (near) assert.ok(hgt / near[3] >= 0.8 && hgt / near[3] <= 1.0, `나무 ${id} (${x}, ${z}) ${hgt} / 건물 ${near[3]} = ${(hgt / near[3]).toFixed(2)}`);
+  }
   for (const [, id, , , hgt] of PLOT_BB) assert.ok(hgt >= 0.8 && hgt <= 2.4, `소품 ${id} 높이 ${hgt}`);
   const all = [...PLOT_GLB, ...PLOT_TREES, ...PLOT_BB];
   for (const it of [...PLOT_TREES, ...PLOT_BB]) {

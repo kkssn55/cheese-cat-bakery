@@ -576,8 +576,8 @@ export function zoneSign(S, id) {
   if (!zoneOpen(S, id)) {
     const L = landState(S, id), cost = L.cost.toLocaleString();
     const by = {
-      goal: { tag: `할 일 ${L.goalLeft}개 더`, lock: `'지금 할 일'을 ${L.goalLeft}개 더 끝내면 이 땅을 넓힐 수 있어요`, progress: 0 },
-      gold: { tag: `땅 넓히기 🪙${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
+      level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 이 땅을 넓힐 수 있어요 (지금 Lv.${L.lvNow}) — 할 일을 끝내고 세트 · 구역 꾸미기를 완성하면 레벨이 올라요`, progress: 0 },
+      gold: { tag: `땅 넓히기 🪙${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
       buy: { tag: `땅 넓히기 🪙${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
     }[L.state];
     return { id, state: 'locked', land: L.state, cost: L.cost, stage: '', next: '', need: '', ...by };

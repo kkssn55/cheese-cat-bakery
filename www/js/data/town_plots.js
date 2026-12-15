@@ -49,8 +49,9 @@ export const PLOT_GLB = [
   ['plaza', 'hamlet_cheese_block_bench', 12.5, -12.0, 0, 1.4],
   ['plaza', 'hamlet_croissant_lamp', 16.9, -6.6, 0, 1.25],
   ['plaza', 'hamlet_baguette_lamp', 7.9, -5.6, 0, 1.3],
-  // 상점가: 가게 셋(빵 시장 · 우유 가판 · 와플 책방)
-  ['shops', 'hamlet_bakery_market', 21.5, -8.8, 0, 1.85],
+  // 상점가: 가게 셋(줄무늬 꽃 노점 · 우유 가판 · 와플 책방)
+  ['shops', 'hamlet_bread_stall', 21.5, -8.8, 0, 2.0], // 꽃집: 빵 장터 노점 소형본은 지붕이 깨져 보여(QA) 줄무늬 노점 + 꽃 수레
+  ['shops', 'hamlet_flower_cart', 19.6, -7.0, 0.5, 1.2],
   ['shops', 'hamlet_milk_kiosk', 25.6, -8.8, 0, 1.8],
   ['shops', 'hamlet_waffle_bookshop', 29.7, -8.8, 0, 1.68],
   // 정류장: 머핀 역사(중심)
@@ -62,7 +63,7 @@ export const PLOT_GLB = [
   ['homes', 'hamlet_tiny_cottage', 18.0, 10.0, 0, 2.05],
   ['homes', 'hamlet_green_roof_bakery', 25.5, 10.0, 0, 1.75],
   ['homes', 'hamlet_cupcake_lighthouse', 10.5, 16.8, 0, 1.85],
-  ['homes', 'hamlet_cat_lighthouse', 18.0, 16.8, 0, 2.15],
+  ['homes', 'hamlet_honeycomb_cottage', 18.0, 16.8, 0, 2.35], // 고양이 귀 등대는 무텍스처(QA 불합격) → 꿀벌집 오두막
   ['homes', 'hamlet_strawberry_windmill', 25.5, 16.8, 0, 1.65],
   // 큰길 남쪽 가로등: 땅마다 하나씩, 모양 번갈아(같은 모양 한 화면 3개 이하)
   ['station', 'hamlet_street_lamp', -29.5, 5.8, 0, 1.25],
@@ -71,33 +72,47 @@ export const PLOT_GLB = [
   ['homes', 'hamlet_street_lamp', 25.0, 5.8, 0, 1.25],
 ];
 
-/** 나무(2D 스티커 판): [구역(null = 늘 보임), 스티커, x, z, 높이]. 군집 = 서로 다른 나무 2 ~ 3그루 */
+/**
+ * 땅 설계 건물의 실제 높이(실빌드 Box3 실측, ui/town.js townSizes — 12-15): [구역, x, z, 높이]. 나무 높이 검사(가까운 건물의 0.8 ~ 1.2 배)에 쓴다.
+ * 확장 예정지 별관(가게 단계마다 자람, 최대 5.68)은 단계에 따라 없을 수 있어 가장 큰 단계로 본다.
+ */
+export const PLOT_BUILDING_H = [
+  ['bakery', -9.5, -8.95, 6.6], ['farm', -20.0, -10.4, 4.16], ['lot', 1.0, -7.8, 5.68],
+  ['shops', 21.5, -8.8, 3.69], ['shops', 25.6, -8.8, 3.59], ['shops', 29.7, -8.8, 4.02], ['station', -25.0, 12.0, 3.99],
+  ['homes', 10.5, 10.0, 4.26], ['homes', 18.0, 10.0, 4.1], ['homes', 25.5, 10.0, 4.19], ['homes', 10.5, 16.8, 4.41], ['homes', 18.0, 16.8, 4.16], ['homes', 25.5, 16.8, 4.29],
+];
+
+/** 나무(2D 스티커 판): [구역(null = 늘 보임), 스티커, x, z, 높이]. 군집 = 서로 다른 나무 2 ~ 3그루. 높이 = 같은 땅(없으면 10 단위 안) 가까운 건물의 0.8 ~ 1.2 배 */
 export const PLOT_TREES = [
   // 시작 땅: 베이커리 서쪽 · 동쪽 어깨
-  ['bakery', 'apple_tree', -15.6, -13.6, 3.33], ['bakery', 'cherry_blossom_tree', -15.9, -10.4, 3.5],
-  ['bakery', 'twin_trees', -3.9, -13.9, 3.21],
-  // 농장 북쪽 군집
-  ['farm', 'twin_trees', -33.0, -15.8, 3.16], ['farm', 'apple_tree', -29.2, -16.4, 3.27], ['farm', 'cherry_blossom_tree', -25.0, -16.0, 3.39],
+  ['bakery', 'apple_tree', -15.6, -13.6, 5.6], ['bakery', 'cherry_blossom_tree', -15.9, -10.4, 5.4],
+  ['bakery', 'twin_trees', -3.9, -13.9, 5.5],
+  // 농장: 나무 대신 밀밭 · 풍차 · 텃밭(한 화면 같은 나무 3번 규칙 — 가장 멀리 본 넓은 폰 화면에서 서쪽 나무가 넘쳤다)
   // 확장 예정지 뒤
-  ['lot', 'cherry_blossom_tree', -1.6, -15.6, 3.33], ['lot', 'apple_tree', 3.8, -16.0, 3.16],
+  ['lot', 'apple_tree', -1.6, -15.6, 5.3], ['lot', 'twin_trees', 3.8, -16.0, 5.0],
   // 광장 뒤
-  ['plaza', 'twin_trees', 8.0, -16.2, 3.21], ['plaza', 'apple_tree', 17.4, -16.4, 3.27],
+  ['plaza', 'ground_pine_trees', 8.0, -16.2, 3.21], ['plaza', 'cherry_blossom_tree', 17.4, -16.4, 3.27],
   // 상점가 뒤
-  ['shops', 'cherry_blossom_tree', 20.6, -15.6, 3.39], ['shops', 'twin_trees', 27.0, -16.2, 3.21], ['shops', 'apple_tree', 33.4, -14.8, 3.21],
+  ['shops', 'ground_pine_trees', 20.6, -15.6, 3.39], ['shops', 'twin_trees', 24.2, -16.0, 3.3], ['shops', 'apple_tree', 28.2, -15.4, 3.5],
   // 정류장: 대나무 숲 + 남쪽 군집
-  ['station', 'bamboo', -33.4, 7.6, 3.1], ['station', 'bamboo', -33.0, 10.4, 3.0],
-  ['station', 'twin_trees', -32.0, 19.6, 3.21], ['station', 'apple_tree', -27.4, 21.0, 3.27], ['station', 'cherry_blossom_tree', -22.2, 19.4, 3.44],
+  ['station', 'bamboo', -33.4, 7.6, 3.4], ['station', 'bamboo', -33.0, 10.4, 3.3],
+  ['station', 'ground_pine_trees', -30.6, 19.8, 3.4], ['station', 'apple_tree', -27.4, 21.0, 3.5], ['station', 'twin_trees', -24.0, 19.6, 3.6],
   // 공원 남쪽 가장자리
-  ['park', 'apple_tree', -18.6, 22.4, 3.21], ['park', 'cherry_blossom_tree', -8.6, 22.6, 3.5], ['park', 'twin_trees', -1.0, 22.0, 3.16],
+  ['park', 'ground_pine_trees', -11.6, 21.8, 3.5], ['park', 'cherry_blossom_tree', -8.0, 22.2, 3.16],
   // 이웃 마을 집 사이 · 남쪽
-  ['homes', 'cherry_blossom_tree', 14.2, 21.6, 3.39], ['homes', 'apple_tree', 21.8, 22.2, 3.21], ['homes', 'twin_trees', 33.4, 21.0, 3.16],
+  ['homes', 'apple_tree', 20.4, 20.0, 3.5], ['homes', 'cherry_blossom_tree', 28.0, 19.8, 3.6],
 ];
+
+/** 3D 나무 GLB 의 원래 높이(data/town_content.js TOWN_GROUND_GLB.h — 순환 import 를 피해 사본). 2D 나무 스티커가 3종뿐이라 한 화면 3번 규칙을 지키려고 원뿔 소나무만 섞는다 */
+export const TREE_GLB_H = { ground_pine_trees: 1.63 }; // 둥근 3D 나무(벚나무 · 단풍 · 사과)는 큰 덩어리 구체로 보여 안 쓴다(12-15 합격 기준 a)
+/** 2D 판으로 그리는 나무만 */
+export const treeSprites = (list) => list.filter(([, id]) => !TREE_GLB_H[id]);
 
 /** 작은 2D 소품(스티커 판): [구역, 스티커, x, z, 높이] — 군집 곁 장식 */
 export const PLOT_BB = [
   ['lot', 'storage_boxes', -0.8, -9.6, 1.3], ['lot', 'wood_sign', 1.8, -9.2, 1.4],
-  ['park', 'park_bench', -9.4, 13.2, 1.1],
-  ['station', 'signpost', -21.6, 7.0, 1.6],
+  ['park', 'park_bench', -9.4, 18.6, 1.1],
+  ['station', 'signpost', -22.2, 9.4, 1.6],
 ];
 
 /** 땅 그림(game/town_paint.js): 구역 바닥 모양 · 곡선 길 · 연못 · 밀밭 · 꽃밭. 좌표는 땅 단위 */
@@ -107,7 +122,7 @@ export const PAINT = {
     ['front', 'deck', -9.5, -2.2, 5.2, 2.6],
     ['plaza', 'paving', 12.5, -7.5, 5.6, 5.4],
     ['shops', 'brick', 25.5, -4.6, 5.6, 2.6],
-    ['lot', 'dirt', 1.0, -7.2, 3.6, 4.4],
+    ['lot', 'stone', 1.0, -7.2, 3.6, 4.4], // 자갈 마당(맨흙 아님)
     ['station', 'slate', -26.0, 9.6, 4.6, 3.4],
   ],
   /** 곡선 길(흙 · 돌): [구역, 재질, 폭, [[x, z] …]] — 점을 매끈하게 잇는다 */
@@ -127,12 +142,21 @@ export const PAINT = {
  * 지금 상태에 따라 더하는 GLB: 확장 예정지 별관(가게 단계 2 부터, 단계마다 커진다) · 분수 광장 0단계 가운데 정원 분수(1단계부터는 고양이 발바닥 분수).
  * @param owned 내 땅 · shopLv 가게 단계 · plazaStage 광장 단계(data/town_content.js zoneStage)
  */
-export function plotGLBState(owned, { shopLv = 1, plazaStage = -1 } = {}) {
-  const out = plotItems(PLOT_GLB, owned);
+export function plotGLBState(owned, { shopLv = 1, plazaStage = -1, openShops = null } = {}) {
+  // 상점가 가게 셋은 마을 레벨로 열린다(꽃집 → 잡화점 → 카페, data/town_deco.js TOWN_SHOPS). 안 열린 자리는 '공사 예정' 팻말
+  const out = plotItems(PLOT_GLB, owned).flatMap((it) => {
+    const slot = SHOP_SLOTS[it[1]];
+    if (!slot || !openShops || openShops.includes(slot)) return [it];
+    return [[it[0], 'hamlet_wood_signpost', it[2], it[3] + 0.6, 0.3, 1.3]];
+  });
+  // 3D 나무(PLOT_TREES 중 ground_*): 높이 h 가 되게 배율, 같은 나무가 나란히 같은 쪽을 보지 않게 자리마다 돌린다
+  for (const [zone, id, x, z, h] of plotItems(PLOT_TREES, owned)) if (TREE_GLB_H[id]) out.push([zone, id, x, z, (x * 1.7 + z) % (Math.PI * 2), +(h / TREE_GLB_H[id]).toFixed(3)]);
   if (owned.includes('lot') && shopLv > 1) out.push(['lot', 'hamlet_jam_cottage', 1.0, -7.8, 0, Math.min(2.6, 1.6 + 0.25 * (shopLv - 1))]);
   if (owned.includes('plaza') && plazaStage < 1) out.push(['plaza', 'hamlet_garden_fountain', 12.5, -7.5, 0, 2.0]);
   return out;
 }
+/** 상점가 가게 자리 GLB → 가게(data/town_deco.js TOWN_SHOPS id) */
+export const SHOP_SLOTS = { hamlet_bread_stall: 'flower', hamlet_milk_kiosk: 'general', hamlet_waffle_bookshop: 'cafe' };
 /** 2D 소품: 확장 예정지 공사 상자 · 팻말은 빈터(가게 1단계)일 때만 */
 export const plotBBState = (owned, { shopLv = 1 } = {}) => plotItems(PLOT_BB, owned).filter(([z]) => z !== 'lot' || shopLv <= 1);
 

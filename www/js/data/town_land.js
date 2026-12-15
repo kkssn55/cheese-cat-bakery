@@ -1,34 +1,35 @@
 // 마을 땅 넓히기: 처음엔 베이커리 + 문 앞 마당 한 덩어리만 내 땅. 나머지 구역은 안개 덮인 '넓힐 수 있는 땅'.
-// 땅 하나 = 구역 하나. 사려면 ① 그 구역의 원래 열림 조건(data/town_content.js ZONE_UNLOCK → goals.js UNLOCK_AT)을 채우고
-// ② 코인을 낸다(구역은 모두 큰길에 닿아 있어 길 따라 넓힌다 — 맞닿음 조건은 두지 않는다: 상점가(할 일 5)가 확장 예정지(할 일 8) 뒤에 막히지 않게). 사면 그 구역(가게 · 광장 · 정류장 …)이 마을에 서고 구역 창이 열린다.
+// 땅 하나 = 구역 하나. 사려면 ① 마을 레벨(data/town_deco.js townLevel — 할 일 경험치 + 꾸미기 점수)이 그 땅의 lv 에 닿고
+// ② 골드를 낸다(구역은 모두 큰길에 닿아 있어 길 따라 넓힌다 — 맞닿음 조건은 두지 않는다: 상점가(할 일 5)가 확장 예정지(할 일 8) 뒤에 막히지 않게). 사면 그 구역(가게 · 광장 · 정류장 …)이 마을에 서고 구역 창이 열린다.
 // 순수 데이터 · 계산만(DOM · three 없음). 세이브: S.land = { owned: [구역 id …] }.
 import { UNLOCK_AT } from './goals.js';
+import { townLevel } from './town_deco.js';
 
 export const LAND_START = ['bakery', 'front'];
 /** 땅을 넓힐 수 있게 되는 할 일 조건: data/goals.js 의 UNLOCK_AT 키(목표 진행). 없는 땅(농장)은 코인만 */
 export const ZONE_UNLOCK = { lot: 'expand', plaza: 'events', shops: 'shop', station: 'helpers', park: 'mini', homes: 'social' };
 
-/** 넓힐 땅 값(코인). 그 무렵 목표 보상(60 ~ 800 코인)에 맞춘다 */
+/** 넓힐 땅: 값(골드, 그 무렵 목표 보상 60 ~ 800 에 맞춘다) · 필요한 마을 레벨. 상점가는 꽃집(마을 Lv.3)과 함께 열린다 */
 export const LAND = {
-  bakery: { cost: 0 }, front: { cost: 0 },
-  farm: { cost: 60 }, shops: { cost: 120 }, plaza: { cost: 180 }, lot: { cost: 300 }, park: { cost: 450 }, station: { cost: 650 }, homes: { cost: 900 },
+  bakery: { cost: 0, lv: 1 }, front: { cost: 0, lv: 1 },
+  farm: { cost: 60, lv: 2 }, shops: { cost: 120, lv: 3 }, plaza: { cost: 180, lv: 4 }, lot: { cost: 300, lv: 5 }, park: { cost: 450, lv: 6 }, station: { cost: 650, lv: 7 }, homes: { cost: 900, lv: 8 },
 };
-/** 사는 순서 안내(구역 카드 · 테스트) */
-export const LAND_ORDER = ['farm', 'lot', 'plaza', 'shops', 'park', 'station', 'homes'];
+/** 사는 순서 안내(구역 카드 · 테스트) — 레벨 순 */
+export const LAND_ORDER = ['farm', 'shops', 'plaza', 'lot', 'park', 'station', 'homes'];
 
 export const landOwned = (S, id) => (S.land?.owned || LAND_START).includes(id);
 
 /**
- * 땅 상태: owned | buy(살 수 있음) | goal(할 일 조건이 남음) | gold(코인 모자람)
- * @returns {{ state: string, cost: number, goalLeft?: number }}
+ * 땅 상태: owned | buy(살 수 있음) | level(마을 레벨이 모자람) | gold(골드 모자람)
+ * @returns {{ state: string, cost: number, lv: number, lvNow?: number }}
  */
 export function landState(S, id) {
   const L = LAND[id];
-  if (!L || landOwned(S, id)) return { state: 'owned', cost: 0 };
-  const key = ZONE_UNLOCK[id];
-  if (key && (S.goal?.i || 0) < UNLOCK_AT[key]) return { state: 'goal', cost: L.cost, goalLeft: UNLOCK_AT[key] - (S.goal?.i || 0) };
-  if ((S.gold || 0) < L.cost) return { state: 'gold', cost: L.cost };
-  return { state: 'buy', cost: L.cost };
+  if (!L || landOwned(S, id)) return { state: 'owned', cost: 0, lv: L?.lv || 1 };
+  const lvNow = townLevel(S).lv;
+  if (lvNow < L.lv) return { state: 'level', cost: L.cost, lv: L.lv, lvNow };
+  if ((S.gold || 0) < L.cost) return { state: 'gold', cost: L.cost, lv: L.lv };
+  return { state: 'buy', cost: L.cost, lv: L.lv };
 }
 
 /** 땅을 산다(세이브를 바꾼다). 성공하면 true */

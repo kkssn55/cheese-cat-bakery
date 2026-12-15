@@ -54,21 +54,27 @@ export const MISSIONS = [
   { id: 'pet',   name: '고양이 10번 쓰다듬기', goal: 10, gems: 5,  xp: 30 },
   { id: 'rush',  name: '오븐 러시 1번 하기',   goal: 1,  gems: 5,  xp: 30 },
   { id: 'clean', name: '먼지 5번 치우기',      goal: 5,  gems: 5,  xp: 30 },
+  { id: 'deco',  name: '마을 꾸미기 3번 하기',  goal: 3,  gems: 5,  xp: 30, token: 20 },
+  { id: 'gift',  name: '마을 산책 선물 2개 줍기', goal: 2, gems: 5,  xp: 30, token: 20 },
 ];
+/** 일일 미션을 받으면 시즌 토큰도 준다(미션에 token 이 없으면 이만큼) — 무과금 시즌 장식 수급 */
+export const MISSION_TOKEN = 10;
+/** 무료로 냥젤리를 모으는 길(상점 · 꾸미기 상점에 늘 보인다) */
+export const FREE_GEMS = ['출석 7일', '일일 미션', '냥패스 무료 트랙', '세트 완성 보상', '보상형 광고(선택)'];
 
 // 냥패스: 한 달 시즌, 레벨당 100 XP. free = 누구나, paid = 냥패스 구매자
 export const PASS_XP = 100;
 export const PASS = [
   { free: { gold: 500 },   paid: { gems: 50 } },
   { free: { energy: 10 },  paid: { gold: 3000 } },
-  { free: { gems: 5 },     paid: { gems: 50 } },
+  { free: { gems: 5, token: 100 }, paid: { gems: 50 } },
   { free: { gold: 1500 },  paid: { energy: 30 } },
   { free: { gems: 10 },    paid: { gems: 80 } },
   { free: { gold: 4000 },  paid: { gold: 15000 } },
-  { free: { energy: 20 },  paid: { gems: 80 } },
+  { free: { energy: 20, token: 150 }, paid: { gems: 80 } },
   { free: { gems: 10 },    paid: { gold: 40000 } },
-  { free: { gold: 10000 }, paid: { gems: 120 } },
-  { free: { gems: 20 },    paid: { theme: 'starnight', gems: 150 } },
+  { free: { gold: 10000 }, paid: { gems: 120, theme: 'starnight' } },
+  { free: { gems: 20, token: 200 }, paid: { landmark: true, gems: 150 } }, // 최종 보상: 이번 달 시즌 랜드마크 장식(data/town_deco.js passLandmark)
 ];
 
 // 상시 이벤트 (기기 시각 기준). active(Date) 가 true 인 동안 효과 적용.
@@ -80,6 +86,7 @@ export const EVENTS = [
 export const activeEvents = (d = new Date()) => EVENTS.filter((e) => e.active(d));
 
 export const rewardText = (r) => [
-  r.gold && `골드 ${r.gold.toLocaleString('ko-KR')}`, r.gems && `젤리 ${r.gems}`, r.energy && `행동력 ${r.energy}`,
+  r.gold && `골드 ${r.gold.toLocaleString('ko-KR')}`, r.gems && `냥젤리 ${r.gems}`, r.energy && `행동력 ${r.energy}`,
+  r.token && `시즌 토큰 ${r.token}`, r.landmark && '시즌 랜드마크', r.deco && `장식 ${r.deco.length}개`,
   r.theme && `테마 '${THEME_BY_ID[r.theme].name}'`,
 ].filter(Boolean).join(' + ');

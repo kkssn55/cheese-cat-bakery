@@ -1,8 +1,8 @@
 // 마을 섬 장면(12-15 아이소메트릭 · 땅 넓히기): 잔디 섬(윗면 그림 + 흙 옆면) · 잠긴 땅 위 구름 · 땅마다 설계한 건물/소품(GLB) · 나무/소품(2D 스티커 판).
 // 그리는 데이터는 data/town_plots.js, 땅 그림은 game/town_paint.js. 브라우저 전용.
-import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotItems } from '../data/town_plots.js';
+import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotItems, treeSprites } from '../data/town_plots.js';
 import { TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_PROPS } from '../data/town_content.js';
-import { paintPlateau, paintCliff, paintCloud } from './town_paint.js';
+import { paintPlateau, paintCliff } from './town_paint.js';
 import { buildTownGroundGLB } from './town_props.js';
 import { buildTownBillboards } from './town_billboards.js';
 import { TOWN_PITCH, TOWN_YAW } from './town_lod.js';
@@ -27,7 +27,7 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const keep = (o) => (disp.push(o), o);
   const P = PLATEAU, W = P.x1 - P.x0, D = P.z1 - P.z0;
   // 섬 윗면(그림 한 장)
-  const topTex = keep(new THREE.CanvasTexture(paintPlateau(map)));
+  const paint = paintPlateau(map), topTex = keep(new THREE.CanvasTexture(paint));
   topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
   const topGeo = keep(new THREE.PlaneGeometry(W, D)); topGeo.rotateX(-Math.PI / 2);
   const top = new THREE.Mesh(topGeo, keep(new THREE.MeshLambertMaterial({ map: topTex })));
@@ -46,44 +46,27 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const objects = [];
   const glbGroup = new THREE.Group(); glbGroup.name = 'plotGLB'; group.add(glbGroup);
   let deco = 0;
-  for (const [zone, id, x, z, rot, s] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
+  for (const [zone, id, x, z, rot, s, flip] of map.glbList || plotItems(PLOT_GLB, map.owned)) {
     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
+    if (o) o.userData.glbId = id;
+    if (o && flip) o.scale.x *= -1; // 꾸미기 '뒤집기'(좌우 거울)
     // 구역 없는 것 = 내가 놓은 장식(data/town_deco.js decoGLBList, 놓은 순서): 꾸미기 모드가 골라 옮길 수 있게 합치지 않는다
     if (o && zone == null) Object.assign(o.userData, { dyn: true, decoIdx: deco });
     if (zone == null) deco++;
     if (o) { glbGroup.add(o); objects.push(o); }
   }
   // 2D 나무 · 소품
-  const bbList = [...plotItems(PLOT_TREES, map.owned), ...(map.bbList || plotItems(PLOT_BB, map.owned))].map(([, name, x, z, h]) => [name, x, z, h]);
+  const bbList = [...treeSprites(plotItems(PLOT_TREES, map.owned)), ...(map.bbList || plotItems(PLOT_BB, map.owned))].map(([, name, x, z, h]) => [name, x, z, h]);
   const billboards = typeof document !== 'undefined' ? buildTownBillboards(THREE, bbList, pitch, yaw) : null;
   if (billboards) group.add(billboards.group);
 
-  // 잠긴 땅 위 구름(카메라를 보는 판, InstancedMesh 하나)
-  const lockedPlots = Object.entries(PLOTS).filter(([id]) => !map.owned.includes(id));
-  const puffs = [];
-  let seed = 3;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const [id, [x0, z0, x1, z1]] of lockedPlots) {
-    const n = Math.max(3, Math.round((x1 - x0) * (z1 - z0) / 28));
-    for (let i = 0; i < n; i++) puffs.push({ id, x: x0 + 1.5 + rnd() * (x1 - x0 - 3), z: z0 + 1.5 + rnd() * (z1 - z0 - 3), y: 0.6 + rnd() * 1.2, s: 5 + rnd() * 3.5, ph: rnd() * 6.28 });
-  }
-  let clouds = null;
-  if (puffs.length && typeof document !== 'undefined') {
-    const ctex = keep(new THREE.CanvasTexture(paintCloud())); ctex.colorSpace = THREE.SRGBColorSpace;
-    const q = keep(new THREE.PlaneGeometry(1, 0.62)); q.rotateX(-pitch); q.rotateY(yaw);
-    clouds = new THREE.InstancedMesh(q, keep(new THREE.MeshBasicMaterial({ map: ctex, transparent: true, depthWrite: false, opacity: 0.96 })), puffs.length);
-    clouds.name = 'lockedClouds'; clouds.frustumCulled = false; clouds.renderOrder = 3; group.add(clouds);
-  }
-  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-  const update = (time) => {
-    if (!clouds) return;
-    puffs.forEach((p, i) => clouds.setMatrixAt(i, m4.compose(v.set(p.x + Math.sin(time * 0.25 + p.ph) * 0.6, p.y + Math.sin(time * 0.4 + p.ph) * 0.12, p.z), qq, sc.set(p.s, p.s, 1))));
-    clouds.instanceMatrix.needsUpdate = true;
-  };
-  update(0);
+  // 잠긴 땅은 땅 그림(town_paint lockedHedge: 풀숲 띠 + 옅은 안개)으로만 덮는다 — 같은 구름 판을 화면에 수십 번 되풀이하지 않게(12-15 합격 기준 f).
+  // (예전: 카메라를 보는 구름 판 InstancedMesh. puffs 는 비워 둔다)
+  const puffs = [], clouds = null;
+  const update = () => {};
   return {
-    group, objects, billboards, clouds, puffs,
+    group, objects, billboards, clouds, puffs, paint, shadows: map.shadows || [],
     update,
-    dispose() { group.removeFromParent(); billboards?.dispose(); clouds?.dispose(); disp.forEach((d) => d.dispose()); },
+    dispose() { group.removeFromParent(); billboards?.dispose(); disp.forEach((d) => d.dispose()); },
   };
 }
