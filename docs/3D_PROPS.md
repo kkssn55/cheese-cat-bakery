@@ -1007,6 +1007,17 @@ Gemini 로 만든 동물 손님 파츠 시트. 27~31 다섯 장은 검토 합격
 - 그림: `docs/screenshots/town_garden7_before_after.png`(같은 화면 정원 풍경 6차까지 / 7차 8종 — 워크트리 `e8c4f24` + 6.3 연결, 후반 상태 · 가게 5단계: 북쪽 잔디 가운데 · 북동 모퉁이 · 북서 · 서쪽 끝 · 마을 전체), `docs/screenshots/town_lod_budget.png` 덮어씀(7차 뒤 16:9 줌 1 화면 LOD 쪽).
 - **그때 다음 묶음:** 14:53 대기열 5종은 아래 "정원 풍경 8차" 로 반입했다(같은 종류 슬롯과 다른 파일 · 다른 모양이라 중복 아님 → 새 지면 장식, 어린 벚꽃나무 · 흙 빵 화덕은 색 보정 grade).
 
+### 마을 밖 이웃 동네 (`TOWN_HAMLET_GLB`, 12-15 Drive 'cheese-cat tripo' 전체 대조 14종)
+
+Drive 'cheese-cat tripo' 폴더 전체(214개)를 저장소 기록 · 파일 크기와 대조해 **기록에 없던 새 파일 52개**를 찾았다. 10 MB 이하 23개를 받아(크기 Drive 와 일치) `check_glb` · `glb_preview`(앞 · 3/4 · 마을 카메라 55°)로 눈 검수했다.
+
+- **반입 14종 (바이트 그대로 · 슬롯 이름으로만 바꿈):** `town_hamlet_{jam_cottage, waffle_bookshop, muffin_station, strawberry_windmill, cupcake_lighthouse, pancake_terrace, cinnamon_carousel, gingerbread_stop, honey_well, donut_fountain, croissant_bench, teacup_planter, baguette_lamp, clover_plant}.glb` — 각 Drive 원래 이름 · 크기는 `town.json` `_intake`. 얼굴 · 글자 없음, 텍스처 있음. 금속 텍스처가 있던 10종은 `matte`(거칠기 0.8 · 금속 0, 파일은 그대로).
+- **자리:** 마을 안 잔디는 이미 꽉 차서(같은 겹침 · 가림 규칙으로 훑으면 큰 건물 8종은 크기 0.55 로도 들어갈 자리가 없음) **둘레 숲 너머 동 · 서쪽 들판**(`HAMLET_BAND` x ±37.5 ~ 45 · z -20 ~ 16, 들판 흙길 z -6.5 · 10.5 에서 0.6 비킴)에 `GROUND_HAMLET` 19곳. 남쪽은 카메라 쪽이라 마을을 가리고 북쪽은 화면 위 끝이라 뺐다. 가게 단계(`ACCENT_SHOW_LV`)에 따라 새 게임 17곳 → 가게 2단계 18 → 3단계부터 19곳.
+- **화면에 들어오게:** 마을 브랜치 `clampPan`(PAN_MARGIN 2.5)으로는 보이는 끝이 x ±34.5 라 이웃 동네가 안 보인다 → 마을 화면 연결 때 x 축만 `HAMLET_PAN_MARGIN_X` 13(보이는 끝 x ±45)으로 넓힌다(`merge-checklist-v07.md` 6.3 15번). 땅은 x ±62 까지 깔려 빈 곳이 안 보인다.
+- **화면 예산:** 지면 장식처럼 1 단계부터 LOD(원본 합 99,264 → 1 단계). 넓힌 패닝 범위 전체를 화면비 4 × 줌 1 · 1.9 로 훑어도 이 층 ≤ 95,000 · 숨김 0(`town_content.test` "화면 예산 실측" · `town_props_test` 화면 예산).
+- **반입 안 함:** 얼굴이 있는 5종(butter_bridge · caramel_pudding · pudding_trampoline · egg_carton_greenhouse · macaron_ferris_wheel), 텍스처 없고 얼굴 있는 3종(cute_cat_lighthouse · 이름 없는 둘), 쿠키 시계탑 사본(`homes_cookie_clock` 과 중복), 캐릭터 파일(생강 새끼고양이 · white_cat — 마을 소품 아님, 따로 검수). **HD 27종(cute_chibi_* 26 + 벌집 오두막, 각 약 145 MB)** 은 Drive 커넥터 한도(10 MB)로 받을 수 없고 저장소 한도(10 MB)도 넘는다 → 리토폴로지 · meshopt 압축본(2 MB 이하)을 Drive 에 올리면 반입한다.
+- **테스트:** `town_content.test` "이웃 동네 14종"(파일 · 반입 기록 · matte · 19곳 띠 안 · 흙길 · 서로 · 둘레 숲 안 겹침 · PAN_MARGIN 2.5 로는 0곳 / 넓히면 19곳 · 가게 단계 17/18/19 · 실물 바닥 · 상자 안), `town_props_test`(GLB 요청 157 · 예산 계획 265).
+
 ### Tripo 반입 (12-14 정기 체크 정원 풍경 8차 5종 — 납작한 지면 장식 3종 + 키 큰 지면 장식 2종, Drive 05:52 UTC)
 
 전달(정기 체크 대기열 14:53): Drive 'cheese-cat tripo' 폴더에 실제로 올라온 것(05:52 UTC 다섯 장 · 링크가 있는 모든 사용자 뷰어 · 전달 KB 와 바이트 일치)을 확인한 뒤에만 받았다. 다섯 장 모두 **바이트 그대로**(cmp 일치) 슬롯 이름으로만 바꿨고, 모두 `TOWN_GROUND_GLB`(코드 소품 자리 아님). 이미 있는 슬롯과 같은 종류(벚나무 · 석등 · 빵 화덕 · 그네 · 우유병 소품)라 저장소 GLB 141개와 바이트(md5) · 크기 · 모양을 견줬다 — 같은 파일 없음 · 모양 다름 → 다섯 장 모두 새 지면 장식 슬롯. Tripo 크레딧 1,541 로 새 Tripo 생성은 중단 — 이 배치도, 이 뒤 계획도 새 소품 생성을 전제로 하지 않는다.

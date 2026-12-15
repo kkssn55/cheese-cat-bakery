@@ -163,7 +163,7 @@ git push origin claude/semi-auto-core
 ### 6.3 구역 콘텐츠 연결 (8 단계에서 그 PR 이 할 일)
 
 #14 에 들어간 `www/js/game/town_layer.js`(`createTownLayer`: 구역 단계 소품 99종(GLB 69종 반입) + 바닥 교체 4곳(GLB 2곳: 베이커리 건물 · 고양이 발바닥 분수) + 모양 교체 2종(가로수 · 빵 가로등) + `town.json` GLB 읽기를 한 번에) ·
-`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열네 군데다(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11, 13번 화면 삼각형 예산은 12-14 추가, 14번 지면은 12-14 09:04 사용자 지적 "마을 배경이 그냥 찰흙 덩어리 같음" 뒤 추가).
+`www/js/data/town_content.js` · `www/js/game/town_props.js` · `www/assets/models/town.json` 을 마을 화면(`www/js/ui/town.js`)이 읽게 하는 곳은 아래 열다섯 군데다(15번 이웃 동네 패닝은 12-15)(10번 우유 가게는 12-14 02:30, 11 · 12번 모양 교체는 12-14 03:11, 13번 화면 삼각형 예산은 12-14 추가, 14번 지면은 12-14 09:04 사용자 지적 "마을 배경이 그냥 찰흙 덩어리 같음" 뒤 추가).
 임시 워크트리에서 `e8c4f24` 에 그대로 붙여 실측했다(원격에는 아무것도 밀지 않음). meshopt 디코더(`www/vendor/three/addons/libs/meshopt_decoder.module.js`)는 #14 에 있으므로 #14 가 먼저 머지돼야 GLB 를 읽는다.
 
 ```js
@@ -211,6 +211,10 @@ t.layer.update(t.cam, VIEW.w, VIEW.h);
 //     어느 구역 안 장식 · 어느 가게 단계 장식(정원 풍경 3차 16곳 · 4차 32곳 · 5차 16곳 · 6차 36곳 · 7차 12곳 · 8차 7곳, S.shopLv)을 깔지는 소품과 같이 3번 createTownLayer(THREE, S) 때의 S 기준 — 마을을 다시 열면(initGL) 새 S 로 소품 · 지면 장식이 같이 자란다(ground() 를 다시 부르면 앞 묶음은 알아서 풀림)
 t.ground = t.layer.ground({ town: TOWN, zones: ZONES, nodes: NODES, roads: ROADS, roadW: ROAD_W, roadX: ROAD_X, roadZ: ROAD_Z, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } }, scene);
 scene.add(t.ground.group);
+// 15) 마을 밖 이웃 동네(12-15, data/town_ground.js GROUND_HAMLET · 지면 묶음 안 'townHamletGLB' — 14번 ground() 가 같이 깐다): 둘레 숲 너머 동 · 서쪽 들판(x ±37.5 ~ 45)이라
+//     PAN_MARGIN 2.5 로는 화면에 안 들어온다 → clampPan 의 x 축만 HAMLET_PAN_MARGIN_X(13)로 넓힌다(z 축 · 둘레 숲 · 땅 상자는 그대로, 땅은 x ±62 까지 깔림)
+import { HAMLET_PAN_MARGIN_X } from './town_ground.js'; // data/town.js 맨 위
+//   clampPan 안: return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, HAMLET_PAN_MARGIN_X), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };  (lim 에 여유 인자 m 를 받게)
 ```
 
 **열다섯째 — 구역 표지 (12-15 정기 체크 "구역 이름 / 상호작용 가능 여부 / 다음 행동이 한눈에")**: #14 의 `zoneSign`(`data/town_content.js`) · `ui/town_sign.js` · `style.css` "마을 구역 표지" 를 마을 화면이 쓰게 한다. 이름표가 두 줄이 된다 — 열린 구역은 할 수 있는 일("가게 확장 ›", 초록), 잠긴 구역은 "🔒 할 일 n개 더"(회색 바탕). 구역 카드의 "단계" 한 줄과 "할 일을 조금 더 진행하면 열려요" 는 상태 블록(지금 n/최대 단계 · 다음 할 일 · 진행 막대, 잠김이면 여는 조건)으로 바뀐다. 카드를 열 때마다 이름표를 다시 그려(가게 확장 · 목표 달성 뒤 마을로 돌아와도) 상태가 늘 맞다. 같은 워크트리에서 확인: 새 게임 열림 3 · 잠김 6(할 일 5 · 6 · 8개 더), 목표 8 · 가게 2단계면 9구역 모두 열림, 확장 예정지 카드 "지금 2/4단계 · 다음 가게를 3단계로 … (가게 단계 2/3)", 페이지 오류 0 — 그림은 12-15 지시(GitHub 에셋 업로드 금지)로 저장소에 올리지 않고 로컬 보관.

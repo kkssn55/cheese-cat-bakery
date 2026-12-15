@@ -290,12 +290,18 @@ export const ACCENT_SHOW_LV = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 };
 export const GROUND_HAMLET_MAX_H = 2.6;
 /** 이웃 동네를 두는 띠: 둘레 나무줄 밑 띠(마을 상자 + 1 + 4 = x 37) 바깥, 동 · 서쪽만(남쪽은 카메라 쪽이라 마을을 가리고, 북쪽은 화면 위 끝) */
 export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 12, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
+/**
+ * 이웃 동네가 화면에 들어오게 하는 동서 패닝 여유. 마을 브랜치 data/town.js PAN_MARGIN(2.5)은 마을 끝 너머 2.5 까지만 보여 x ±37.5 바깥 동네가
+ * 안 보인다 → 마을 화면 연결 때 clampPan 의 x 축만 이 값을 쓴다(docs/merge-checklist-v07.md 6.3 열셋째, z 축은 2.5 그대로).
+ * 13 이면 보이는 끝이 x ±45 = 이웃 동네 띠 바깥(HAMLET_BAND.xOut) — 땅(GROUND_EXTENT ±62)은 그 너머까지 깔려 빈 곳이 안 보인다
+ */
+export const HAMLET_PAN_MARGIN_X = 13;
 /** 밭 사이 흙길(game/town_ground.js 마을 밖 들판 — 동서 z -6.5 · 10.5): 이웃 동네 모형은 길에서 0.6 넘게 비킨다 */
 export const HAMLET_LANES_Z = [-6.5, 10.5];
 /**
  * 자리 [슬롯 id, x, z, 회전, 크기 s, 가게 단계]. 동쪽 = 풍차 · 오두막 · 책방 · 우물 · 기차역 · 찻잔 화분, 서쪽 = 등대 · 정류장 · 팬케이크 테라스 ·
  * 회전목마 · 도넛 분수, 흙길 가에 바게트 가로등 · 크루아상 벤치, 사이사이 클로버 둔덕. 정면(+Z, 카메라 쪽)을 본다(회전 0).
- * 가게 단계(ACCENT_SHOW_LV 와 같은 문턱): 새 게임부터 9곳 → 가게 2단계 +4 → 3단계 +3 → 4단계(실제 2단계) +1 → 5단계(실제 3단계) +1
+ * 가게 단계(ACCENT_SHOW_LV 와 같은 문턱 — 1~3 은 1단계부터, 4 는 가게 2단계, 5 는 3단계): 새 게임 17곳 → 가게 2단계 18곳 → 3단계부터 19곳 모두
  */
 export const GROUND_HAMLET = [
   // 동쪽

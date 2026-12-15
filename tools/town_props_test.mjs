@@ -166,10 +166,11 @@ try {
       'ground_garden_fence', 'ground_moss_rock', 'ground_rose_shrub', 'ground_beehive', 'ground_tulip_meadow', 'ground_pumpkin', 'ground_ivy_wall',
       'ground_birdhouse', 'ground_wheelbarrow', 'ground_signpost', 'ground_market_stall', 'ground_lavender_stalks', 'ground_daffodil', 'ground_fern_grove', 'ground_apple_tree', 'ground_flower_wagon',
       'ground_windmill', 'ground_mushroom_ring', 'ground_cat_statue', 'ground_garden_fountain', 'ground_gazebo', 'ground_mailbox', 'ground_herb_garden', 'ground_clothesline',
-      'ground_blossom_tree', 'ground_lantern_rocks', 'ground_clay_oven', 'ground_wooden_swing', 'ground_milk_crate'];
+      'ground_blossom_tree', 'ground_lantern_rocks', 'ground_clay_oven', 'ground_wooden_swing', 'ground_milk_crate',
+      'hamlet_jam_cottage', 'hamlet_waffle_bookshop', 'hamlet_muffin_station', 'hamlet_strawberry_windmill', 'hamlet_cupcake_lighthouse', 'hamlet_pancake_terrace', 'hamlet_cinnamon_carousel', 'hamlet_gingerbread_stop', 'hamlet_honey_well', 'hamlet_donut_fountain', 'hamlet_croissant_bench', 'hamlet_teacup_planter', 'hamlet_baguette_lamp', 'hamlet_clover_plant'];
     assert.equal(r.ids.length, 99, '소품 99종');
     assert.deepEqual({ ...r.loaded, loaded: [...r.loaded.loaded].sort() }, { ready: READY, loaded: [...READY].sort(), failed: [] }, '읽은 순서는 내려받기가 끝난 순서');
-    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 백마흔세 개(소품 · 바닥 교체 60 + 12-14 정기 체크 소품 2 · 지면 장식 3 + 지면 2차 소품 4 · 지면 장식 4 + 정원 풍경 3차 소품 2 · 지면 장식 7 + 4차 소품 3 · 지면 장식 14 + 5차 지면 장식 7 + 6차 지면 장식 24 + 7차 지면 장식 8)만 요청한다');
+    assert.deepEqual(asked.sort(), READY.map((id) => `town_${id}.glb`).sort(), '반입된 GLB 백쉰일곱 개(이웃 동네 14종 + 소품 · 바닥 교체 60 + 12-14 정기 체크 소품 2 · 지면 장식 3 + 지면 2차 소품 4 · 지면 장식 4 + 정원 풍경 3차 소품 2 · 지면 장식 7 + 4차 소품 3 · 지면 장식 14 + 5차 지면 장식 7 + 6차 지면 장식 24 + 7차 지면 장식 8)만 요청한다');
     assert.equal(r.base.farm_wheat, null, '밀밭 GLB 없음 → null (마을이 원래 밀밭 6줄을 그린다)');
     { // 고양이 발바닥 분수: 코드 분수 자리(수반 반지름 2.4 · 중심 12.5, -7.5)를 꽉 채우고 높이 2.8 이하 · 바닥이 땅
       const f = r.base.plaza_fountain, d = r.baseDefs.plaza_fountain, w = f.max[0] - f.min[0], dd = f.max[2] - f.min[2], h = f.max[1] - f.min[1];
@@ -193,7 +194,7 @@ try {
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
   }
-  step('지금 저장소(ready = 베이커리 건물 + Tripo 142종 — 지면 장식 72종 포함) → GLB 요청 143 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등 · 고양이 귀 대문 · 정원 꽃 아치 · 고양이 귀 등대 · 잼 병 가로등 · 고양이 귀 버스정류장 · 크로와상 그네 · 우유병 우체통 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 · 고양이 귀 마을 게시판 · 고양이 귀 카페 간판(별관 벽) · 고양이 귀 우물 · 치즈 가로등 · 우유병 화분 · 밀가루 포대 더미 · 달걀 바구니 수레 · 크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리 · 치즈 베이커리 키오스크 · 도넛 파라솔 테이블 · 발바닥 징검다리 다리 · 버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대 · 딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대 · 마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널 · 쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀(90° 돌림) · 딸기잼 병 온실 · 와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대 · 팝콘 수레 · 도넛 회전목마 · 푸딩 연못 스푼 다리 · 꿀단지 오두막 · 진저브레드 풍차 · 컵케이크 열기구 · 딸기 쇼트케이크 오두막 · 레몬 타르트 배(연못 위) · 꽃 두른 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자는 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅(벽 간판은 맞춤 상자 · 올린 높이, 연못 위 다리는 물높이 0.06) · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 33종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
+  step('지금 저장소(ready = 베이커리 건물 + Tripo 156종 — 지면 장식 72종 · 이웃 동네 14종 포함) → GLB 요청 157 · 디딤돌 · 치즈 벤치 · 고양이 귀 아치 · 고양이 시계탑 · 우유병 가로등 · 고양이 귀 대문 · 정원 꽃 아치 · 고양이 귀 등대 · 잼 병 가로등 · 고양이 귀 버스정류장 · 크로와상 그네 · 우유병 우체통 · 빵 모양 벤치 · 우유병 분수 · 딸기잼 병 화분 · 고양이 귀 우체국 간판 · 고양이 귀 마을 게시판 · 고양이 귀 카페 간판(별관 벽) · 고양이 귀 우물 · 치즈 가로등 · 우유병 화분 · 밀가루 포대 더미 · 달걀 바구니 수레 · 크루아상 아치 · 치즈 조각 화단 · 프레첼 울타리 · 치즈 베이커리 키오스크 · 도넛 파라솔 테이블 · 발바닥 징검다리 다리 · 버터 정자 · 꿀단지 벌통 · 컵케이크 토피어리 · 롤케이크 그네 · 치즈 바퀴 풍차 · 팬케이크 무대 · 딸기 케이크 분수 · 프레첼 아치 문 · 블루베리 머핀 우체통 · 찻주전자 정자 · 와플 울타리 벤치 · 시나몬 롤 전망대 · 마카롱 가로등 · 크루아상 버스정류장 · 바게트 이정표 · 롤케이크 터널 · 쿠키 시계탑 · 우유병 급수탑 · 치즈 웨지 미끄럼틀(90° 돌림) · 딸기잼 병 온실 · 와플 대관람차 · 도토리 도서관 · 머랭 구름 전망대 · 팝콘 수레 · 도넛 회전목마 · 푸딩 연못 스푼 다리 · 꿀단지 오두막 · 진저브레드 풍차 · 컵케이크 열기구 · 딸기 쇼트케이크 오두막 · 레몬 타르트 배(연못 위) · 꽃 두른 돌우물 · 흰 울타리 · 피크닉 돗자리 · 버섯 의자는 실제 GLB 가 자리 상자를 꽉 채우고 바닥이 땅(벽 간판은 맞춤 상자 · 올린 높이, 연못 위 다리는 물높이 0.06) · 고양이 발바닥 분수는 분수 자리 4.8 × 4.8 · 나머지 33종 코드 도형 · 밀밭은 마을 코드 도형 그대로 · 선언한 자리/크기 안(벽 · 공중은 y · fit) · 소품끼리 3D 겹침 0 · 경고 0 · 오류 0');
 
   // 2) GLB 반입: 풍선 수레 = 테스트 GLB → GLB 로, 자리(foot · h)에 맞춰 줄임. 건초 = 깨진 파일, 시소 = 없음, ghost = 모르는 이름 → 그 소품만 코드 도형, 경고 한 줄
   {
@@ -366,7 +367,8 @@ try {
       'ground_garden_fence', 'ground_moss_rock', 'ground_rose_shrub', 'ground_beehive', 'ground_tulip_meadow', 'ground_pumpkin', 'ground_ivy_wall',
       'ground_birdhouse', 'ground_wheelbarrow', 'ground_signpost', 'ground_market_stall', 'ground_lavender_stalks', 'ground_daffodil', 'ground_fern_grove', 'ground_apple_tree', 'ground_flower_wagon',
       'ground_windmill', 'ground_mushroom_ring', 'ground_cat_statue', 'ground_garden_fountain', 'ground_gazebo', 'ground_mailbox', 'ground_herb_garden', 'ground_clothesline',
-      'ground_blossom_tree', 'ground_lantern_rocks', 'ground_clay_oven', 'ground_wooden_swing', 'ground_milk_crate'].sort(), '건물 + Tripo 105종(03:52 · 04:20 · 04:48 · 05:15 · 정기 체크 · 정기 체크 2차 · 07:20 · 07:27 대기열 · 2차 대기열 · 08:16 대기열 · 08:29 대기열 · 08:43 대기열 · 09:00 확정 · 08:56 배치 · 12-14 정기 체크 5종 · 지면 2차 8종 · 정원 풍경 3차 9종 · 4차 17종 · 5차 7종 · 6차 24종 · 7차 8종 — 지면 장식 67종 포함)'); assert.deepEqual(r.failed, []);
+      'ground_blossom_tree', 'ground_lantern_rocks', 'ground_clay_oven', 'ground_wooden_swing', 'ground_milk_crate',
+      'hamlet_jam_cottage', 'hamlet_waffle_bookshop', 'hamlet_muffin_station', 'hamlet_strawberry_windmill', 'hamlet_cupcake_lighthouse', 'hamlet_pancake_terrace', 'hamlet_cinnamon_carousel', 'hamlet_gingerbread_stop', 'hamlet_honey_well', 'hamlet_donut_fountain', 'hamlet_croissant_bench', 'hamlet_teacup_planter', 'hamlet_baguette_lamp', 'hamlet_clover_plant'].sort(), '건물 + Tripo 105종 + 이웃 동네 14종(03:52 · 04:20 · 04:48 · 05:15 · 정기 체크 · 정기 체크 2차 · 07:20 · 07:27 대기열 · 2차 대기열 · 08:16 대기열 · 08:29 대기열 · 08:43 대기열 · 09:00 확정 · 08:56 배치 · 12-14 정기 체크 5종 · 지면 2차 8종 · 정원 풍경 3차 9종 · 4차 17종 · 5차 7종 · 6차 24종 · 7차 8종 — 지면 장식 67종 포함)'); assert.deepEqual(r.failed, []);
     assert.deepEqual(r.useCode, { farm_wheat: true, bakery_building: false, shops_milk_shop: true, plaza_fountain: true }, '포토카드 0장(광장 0단계): 건물만 GLB, 분수는 파일이 있어도 코드 분수');
     assert.equal(r.fountainCode, false, '포토카드 2장(꽃길 광장): 고양이 발바닥 분수 GLB'); assert.equal(r.fountainSrc, 'glb');
     assert.ok(r.fountain[0] >= 12.5 - 2.41 && r.fountain[2] <= 12.5 + 2.41 && r.fountain[1] >= -7.5 - 2.41 && r.fountain[3] <= -7.5 + 2.41 && r.fountain[5] <= 2.81 && Math.abs(r.fountain[4]) < 0.01,
@@ -444,8 +446,8 @@ try {
       const layer = await createTownLayer(THREE, S, { base: '/assets/models/' });
       const scene = new THREE.Scene(); scene.add(layer.props); for (const o of Object.values(layer.base)) if (o) scene.add(o);
       const gr = layer.ground({ zones: C.ZONE_RECT, nodes, roads, roadW: 4, roadX: 3, roadZ: 3, pond: { x: -13.5, z: 15.5, rx: 3.9, rz: 2.9 } });
-      scene.add(gr.accents); // 지면 장식 GLB 묶음만(코드 지면 삼각형은 이 층 계획 밖)
-      const accents = gr.accentIds.length;
+      scene.add(gr.accents, gr.hamlet); // 지면 장식 GLB · 이웃 동네 묶음만(코드 지면 삼각형은 이 층 계획 밖)
+      const accents = gr.accentIds.length, hamlets = gr.hamletIds.length, MX = (await import('/js/data/town_ground.js')).HAMLET_PAN_MARGIN_X;
       scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); scene.add(sun);
       const canvas = document.getElementById('c');
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xbfe09a);
@@ -458,12 +460,12 @@ try {
         renderer.render(scene, camera); return renderer.info.render.triangles;
       };
       const original = () => { for (const it of layer.lod.items) { it.obj.visible = true; for (const [m, l, ms] of it.meshes) { m.geometry = l[0]; m.material = ms[0]; } it.cur = 0; } };
-      const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5, rows = []; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN (clampPan)
+      const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 }, M = 2.5, rows = []; // 마을 브랜치 data/town.js TOWN · PAN_MARGIN (clampPan) — x 는 이웃 동네까지 넓힌 HAMLET_PAN_MARGIN_X(merge-checklist 6.3 열셋째)
       let shots = null;
       for (const [name, ar] of [['4:3', 4 / 3], ['16:9', 16 / 9], ['19.5:9', 19.5 / 9], ['21:9', 21 / 9]]) for (const zoom of [1, 1.9]) {
         const h = 720, w = Math.round(h * ar), hh = L.TOWN_VIEW_UNITS / 2 / zoom, vw = 2 * hh * ar, vd = (2 * hh) / Math.sin(P);
-        const lim = (lo, hi, span) => { const a = lo + span / 2 - M, b = hi - span / 2 + M; return a > b ? [(lo + hi) / 2, (lo + hi) / 2] : [a, b]; };
-        const [xa, xb] = lim(TOWN.x0, TOWN.x1, vw), [za, zb] = lim(TOWN.z0, TOWN.z1, vd);
+        const lim = (lo, hi, span, m) => { const a = lo + span / 2 - m, b = hi - span / 2 + m; return a > b ? [(lo + hi) / 2, (lo + hi) / 2] : [a, b]; };
+        const [xa, xb] = lim(TOWN.x0, TOWN.x1, vw, MX), [za, zb] = lim(TOWN.z0, TOWN.z1, vd, M);
         let views = 0, heavy = null, worst = 0, dropped = 0, two = 0, three = 0;
         for (let cx = xa; cx <= xb + 1e-9; cx += 0.5) for (let cz = za; cz <= zb + 1e-9; cz += 0.5) {
           const p = L.planTownLOD(layer.lod.items, { cx, cz, zoom }, w, h); views++;
@@ -478,13 +480,14 @@ try {
       }
       const lods = layer.lods, items = layer.lod.items.length;
       layer.dispose(); renderer.dispose();
-      return { rows, lods, items, accents, budget: L.TOWN_LAYER_BUDGET, reserve: L.TOWN_CODE_RESERVE, screen: L.TOWN_SCREEN_BUDGET, shots };
+      return { rows, lods, items, accents, hamlets, budget: L.TOWN_LAYER_BUDGET, reserve: L.TOWN_CODE_RESERVE, screen: L.TOWN_SCREEN_BUDGET, shots };
     }, { wantShot: !!LOD_SHOT, nodes: NODES, roads: ROADS });
     assert.deepEqual(real.errors, []); await real.p.close();
     assert.equal(r.budget, 95000); assert.equal(r.screen - r.reserve, r.budget, '이 층 예산 = 화면 12만 − 마을 코드 도형 몫');
-    assert.equal(Object.keys(r.lods).length, 143, '반입된 GLB 143개(지면 장식 72종 포함) 모두 단순한 판이 있다');
+    assert.equal(Object.keys(r.lods).length, 157, '반입된 GLB 157개(지면 장식 72종 · 이웃 동네 14종 포함) 모두 단순한 판이 있다');
     assert.equal(r.accents, 145, '후반 상태(가게 5단계): 지면 장식 145곳이 다 깔린다');
-    assert.equal(r.items, 99 + 2 + 145, '예산 계획 대상 = 소품 99 + 바닥 교체 2 + 지면 장식 145');
+    assert.equal(r.hamlets, 19, '후반 상태: 마을 밖 이웃 동네 19곳');
+    assert.equal(r.items, 99 + 2 + 145 + 19, '예산 계획 대상 = 소품 99 + 바닥 교체 2 + 지면 장식 145 + 이웃 동네 19');
     for (const [id, t] of Object.entries(r.lods)) assert.ok(t.length === 4 && t[1] <= t[0] * 0.5 && t[2] <= t[1] && t[3] <= t[2], `${id}: 단계 0 > 1 > 2 ≥ 3(비상) (${t.join(' / ')})`);
     for (const x of r.rows) {
       assert.ok(x.after <= x.planned && x.planned <= r.budget, `${x.name} 줌 ${x.zoom}: 그린 삼각형 ${x.after} ≤ 계획 ${x.planned} ≤ ${r.budget}`);
@@ -574,7 +577,7 @@ try {
       return out;
     });
     const a = await open(null), ra = await look(a.p);
-    assert.deepEqual(ra.matte, { homes_teapot_gazebo: 1, park_pudding_pond: 1, ground_stepping_stone: 1, ground_bird_bath: 1 }, '찻주전자 정자 · 푸딩 연못(09:00, 금속 스푼) · 징검돌 판(12-14 지면 2차, 거칠기 평균 0.14) · 새 물그릇(정원 풍경 3차, 0.54) 재질 1개씩만 무광');
+    assert.deepEqual(ra.matte, { homes_teapot_gazebo: 1, park_pudding_pond: 1, ground_stepping_stone: 1, ground_bird_bath: 1, hamlet_waffle_bookshop: 1, hamlet_muffin_station: 1, hamlet_strawberry_windmill: 1, hamlet_cupcake_lighthouse: 1, hamlet_pancake_terrace: 1, hamlet_cinnamon_carousel: 1, hamlet_gingerbread_stop: 1, hamlet_honey_well: 1, hamlet_donut_fountain: 1, hamlet_clover_plant: 1 }, '찻주전자 정자 · 푸딩 연못(09:00, 금속 스푼) · 징검돌 판(12-14 지면 2차, 거칠기 평균 0.14) · 새 물그릇(정원 풍경 3차, 0.54) · 이웃 동네 10종(12-15, 금속 텍스처) 재질 1개씩만 무광');
     for (const m of ra.pudding) { assert.ok(!m.rmap && !m.mmap && m.map && m.nmap, '푸딩: 거칠기 · 금속 텍스처만 떼고 색 · 노멀은 그대로'); assert.equal(m.r, 0.6); assert.equal(m.m, 0); }
     for (const m of ra.teapot) { assert.ok(!m.rmap && !m.mmap && m.map && m.nmap, '거칠기 · 금속 텍스처만 떼고 색 · 노멀은 그대로'); assert.equal(m.r, man.matte.homes_teapot_gazebo.roughness); assert.equal(m.m, 0); assert.deepEqual(m.tag, { roughness: 0.75, metalness: 0 }); }
     for (const m of ra.muffin) assert.ok(m.rmap && m.mmap && !m.tag, '다른 GLB(머핀 우체통)는 받은 재질 그대로');
@@ -622,11 +625,11 @@ try {
       // 지면 장식 GLB(TOWN_GROUND_GLB): 새 게임 상태라 열린 구역 · 구역 사이 자리만. 코드 지면 메시 검사(램버트 · 이름)에서는 뺀다
       const accLod = layer.lod.items.filter((it) => g.accents.children.includes(it.obj));
       const acc = {
-        name: g.accents.name, parent: g.accents.parent === g.group, ids: g.accentIds, want: G.groundAccentsShown(S0).map(([id]) => id),
+        name: g.accents.name, parent: g.accents.parent === g.group, ids: g.accentIds, hamlet: { name: g.hamlet.name, parent: g.hamlet.parent === g.group, ids: g.hamletIds, want: G.hamletShown(S0).map(([id]) => id) }, want: G.groundAccentsShown(S0).map(([id]) => id),
         items: [items0, items1, layer.lod.items.length], lod: accLod.map((it) => ({ key: it.key, fixed: !!it.fixed, tris: it.tris[0] })), lods: layer.lods,
         boxes: g.accents.children.map((o) => { const b = new THREE.Box3().setFromObject(o, true); return { id: o.userData.townGround, src: o.userData.src, min: b.min.toArray(), max: b.max.toArray(), x: o.position.x, z: o.position.z }; }),
       };
-      const meshes = []; g.group.traverse((o) => { if (o.isMesh && !g.accents.children.some((a) => a === o || a.getObjectById(o.id))) meshes.push({ name: o.name, lambert: o.material.isMeshLambertMaterial, inst: !!o.isInstancedMesh, count: o.isInstancedMesh ? o.count : 1, zones: o.userData.zones, tri: o.geometry.index ? o.geometry.index.count / 3 : 0 }); });
+      const meshes = []; g.group.traverse((o) => { if (o.isMesh && ![...g.accents.children, ...g.hamlet.children].some((a) => a === o || a.getObjectById(o.id))) meshes.push({ name: o.name, lambert: o.material.isMeshLambertMaterial, inst: !!o.isInstancedMesh, count: o.isInstancedMesh ? o.count : 1, zones: o.userData.zones, tri: o.geometry.index ? o.geometry.index.count / 3 : 0 }); });
       const canvas = document.getElementById('c'), W = 1280, H = 720;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xbfe09a); renderer.setSize(W, H, false);
       const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400), P = (55 * Math.PI) / 180, D = 60;
@@ -645,7 +648,7 @@ try {
         camera.position.set(cx, Math.sin(P) * D, cz + Math.cos(P) * D); camera.lookAt(cx, 0, cz);
         renderer.render(scene, camera); return { tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ...stats() };
       };
-      g.accents.visible = false; const codeOnly = draw(0, 0, 1); g.accents.visible = true; // 코드 지면만의 draw call
+      g.accents.visible = g.hamlet.visible = false; const codeOnly = draw(0, 0, 1); g.accents.visible = g.hamlet.visible = true; // 코드 지면만의 draw call
       const after = { overview: draw(0, 0, 1), grass: draw(24, 14, 1.9), road: draw(-24, 3, 7), codeOnly };
       after.zones = { farm: draw(-24, -6, 2.6), park: draw(-5, 11, 2.6), homes: draw(19, 17.5, 2.6) }; // 12-15 구역별 지면 테마: 잔디 구역 셋을 소품 없는 쪽으로 확대 // 이웃 마을 잔디(포장 없음) 확대 · 큰길(정류장 앞, 길 폭만 보이게) 확대
       // 전: 마을 브랜치 e8c4f24 의 땅 상자(#bfe09a 한 색) — 같은 카메라로
@@ -682,7 +685,8 @@ try {
       assert.equal(a.ids.length, 105, `새 게임 지면 장식 ${a.ids.length}곳(12-14 "마을이 초라함": ACCENT_SHOW_LV 로 가게 4 · 5단계 자리를 2 · 3단계로 당김)`); assert.equal(GROUND_ACCENTS.length, 145); assert.deepEqual(a.ids, a.want, 'groundAccentsShown(S) 그대로 깐다');
       const dc = r.after.overview.calls - r.after.codeOnly.calls;
       assert.ok(dc >= 6 && dc <= a.ids.length, `마을 전체 화면(1280 × 720, 줌 1)에 든 장식 ${dc}곳 = draw call ${dc} (한 곳 = 프리미티브 1, 화면 밖은 절두체 컬링)`);
-      assert.equal(a.items[1] - a.items[0], a.ids.length, '장식은 lod 예산 계획에 들어간다'); assert.equal(a.items[2], a.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
+      assert.deepEqual([a.hamlet.name, a.hamlet.parent, a.hamlet.ids.length], ['townHamletGLB', true, 17], '새 게임 이웃 동네 17곳(지면 묶음 안)'); assert.deepEqual(a.hamlet.ids, a.hamlet.want);
+      assert.equal(a.items[1] - a.items[0], a.ids.length + a.hamlet.ids.length, '장식 · 이웃 동네는 lod 예산 계획에 들어간다'); assert.equal(a.items[2], a.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
       assert.equal(r.acc.itemsAfterDispose, a.items[0], 'layer.dispose 뒤 지면 장식 lod 항목은 빠진다(소품 · 바닥 교체 항목만 남음)');
       for (const it of a.lod) { assert.ok(/^ground:ground_[a-z_]+:\d+$/.test(it.key) && !it.fixed, `${it.key}: 거리별 LOD 대상`); }
       for (const b of a.boxes) {
