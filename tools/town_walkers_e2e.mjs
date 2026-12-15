@@ -77,6 +77,19 @@ try {
     step(`내 고양이 3D ${cat3d}프레임: 땅 위에서 가는 쪽 = 몸이 보는 쪽(45° 안)`);
   }
 
+  // 잠긴 땅 미리보기(12-17 검수): 마을을 먼저 보이고 뒤에서 받은 첫 단계 건물 · 나무가 잠긴 땅에만 안개 빛으로 선다
+  await p.evaluate(async () => { window.__T = await import('./js/ui/town.js'); });
+  await p.waitForFunction(() => window.__T.townPreviewInfo()?.ready, null, { timeout: 60000 });
+  const pv = await p.evaluate(() => window.__T.townPreviewInfo());
+  const { PLOTS } = await import('../www/js/data/town_plots.js');
+  const owned = await p.evaluate(() => window.__game.S.land?.owned || []);
+  const inOwned = pv.at.filter(([x, z]) => owned.some((id) => { const r = PLOTS[id]; return r && x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]; }));
+  assert.ok(pv.glb >= 40 && pv.bb >= 5, `미리보기 GLB ${pv.glb} · 2D 판 ${pv.bb}`);
+  assert.equal(pv.plain, 0, `안개 재질 아닌 미리보기 메시 ${pv.plain}/${pv.meshes}`);
+  assert.equal(pv.bbPlain, 0, '미리보기 2D 판도 안개 재질');
+  assert.deepEqual(inOwned, [], '미리보기는 잠긴 땅에만');
+  step(`잠긴 땅 미리보기: GLB ${pv.glb}개(메시 ${pv.meshes}) · 2D 판 ${pv.bb}장, 전부 안개 재질 · 잠긴 땅에만`);
+
   if (SHOTS) { // 걷는 손님 가까이: 같은 손님을 0.25초 뒤 한 번 더(움직인 쪽을 눈으로 비교)
     const fs = await import('node:fs');
     fs.mkdirSync(SHOTS, { recursive: true });

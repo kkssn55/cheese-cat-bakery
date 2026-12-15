@@ -1,9 +1,11 @@
 // 마을 섬 윗면 그림(12-15 아이소메트릭 재설계): 섬 위 땅 전체를 캔버스 한 장에 그린다 → 판 하나(삼각형 2)에 붙인다.
 // 직사각형 색 판 없이: 잔디 바탕(큰 얼룩 그라데이션 + 풀결) 위에 꽃밭 · 클로버 · 허브 밭(빈 땅 채움, data/town_plots.js PAINT.meadows) · 밀밭 · 구역 바닥(물결 둥근 모양)
 // · 연못 · 곡선 길(큰길 · 샛길 · 공원 둘레 길) · 교차 광장(원) · 그림자(해 반대 한 방향)를 그린다. 모양은 모두 data/town_plots.js blobShape 로 같은 값을 쓴다.
-// 잠긴 땅은 짙은 들풀(위에 구름이 덮인다).
+// 잠긴 땅(12-17 검수 '잠긴 땅이 넓은 빈 잔디'): map.preview 면 그 땅의 길 · 바닥 · 꽃밭도 다 그리고 맨 위를 안개로 덮는다(lockedHaze —
+// 그 위에 선 미리보기 건물 · 나무는 game/town_haze.js 가 같은 안개 빛으로 흐리게). preview 가 없으면 예전처럼 덤불숲 + 안개(lockedHedge).
 // 좌표는 땅 단위(data/town_plots.js PLATEAU 기준). 브라우저 전용(캔버스).
 import { PLATEAU, PLOTS, PAINT, SHADOW_DIR, blobShape, floorShape, fieldShape, pondShape, meadowShape, isRoadside, inPoly } from '../data/town_plots.js';
+import { HAZE_RGB, HAZE_MIX } from './town_haze.js';
 
 export const PAINT_PX = 32; // 땅 1 단위 = 32 px (줌 1 화면 1 단위 ≈ 33 px)
 
@@ -69,7 +71,9 @@ export function paintPlateau(map, seed = 1215) {
   const owned = new Set(map.owned);
   const locked = Object.entries(PLOTS).filter(([id]) => !owned.has(id) && !(id === 'bakery' && owned.has('front'))).map(([, rc]) => rc);
   const inLocked = (x, z) => locked.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
-  const mine = (zone) => !zone || isRoadside(zone) || owned.has(zone); // 길가 띠는 누구 땅도 아니고 늘 보인다
+  const preview = !!map.preview; // 잠긴 땅 미리보기: 잠긴 땅도 그 땅 그림을 그리고 안개로 덮는다
+  const mine = (zone) => preview || !zone || isRoadside(zone) || owned.has(zone); // 길가 띠는 누구 땅도 아니고 늘 보인다
+  const wildAt = (x, z) => !preview && inLocked(x, z);
 
   // 1) 잔디 바탕: 큰 얼룩으로 밝기 결(그라데이션), 잠긴 땅은 짙은 들풀
   g.fillStyle = GRASS.base; g.fillRect(0, 0, W, H);
@@ -78,14 +82,14 @@ export function paintPlateau(map, seed = 1215) {
     const c = r() < 0.5 ? GRASS.light : GRASS.dark;
     gr.addColorStop(0, c + 'aa'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  for (const [x0, z0, x1, z1] of locked) {
+  for (const [x0, z0, x1, z1] of preview ? [] : locked) {
     const gr = g.createLinearGradient(0, Z(z0), 0, Z(z1)); gr.addColorStop(0, WILD.base); gr.addColorStop(1, '#9cc980');
     g.fillStyle = gr; g.beginPath(); smoothPath(g, blobPts(r, X((x0 + x1) / 2), Z((z0 + z1) / 2), (x1 - x0) * PX / 2 + 10, (z1 - z0) * PX / 2 + 10, 0.05, 32, 2.6), true); g.fill();
   }
   // 풀결: 짧은 잎 획 (잠긴 땅은 길고 짙게)
   g.lineCap = 'round';
   for (let i = 0; i < 26000; i++) {
-    const x = r() * W, y = r() * H, wx = P.x0 + x / PX, wz = P.z0 + y / PX, wild = inLocked(wx, wz);
+    const x = r() * W, y = r() * H, wx = P.x0 + x / PX, wz = P.z0 + y / PX, wild = wildAt(wx, wz);
     g.strokeStyle = pick(r, wild ? WILD.blade : GRASS.blade); g.lineWidth = wild ? 2 : 1.5;
     const len = (wild ? 7 : 4) + r() * 4, a = -Math.PI / 2 + (r() - 0.5) * 0.9;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
@@ -154,7 +158,7 @@ export function paintPlateau(map, seed = 1215) {
       const [x0, z0, x1, z1] = [P.x0, P.z0, P.x1, P.z1];
       for (let z = z0 + 0.4; z < z1 - 0.2; z += 0.42) for (let x = x0 + 0.3; x < x1 - 0.2; x += 0.42) {
         const jx = x + (r() - 0.5) * 0.4, jz = z + (r() - 0.5) * 0.4;
-        if (inLocked(jx, jz) || inBed(jx, jz) || !isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
+        if (wildAt(jx, jz) || inBed(jx, jz) || !isGrass(X(jx), Z(jz)) || (map.shadows || []).some(([ax, az, rx, rz]) => ((ax - jx) / (rx + 0.2)) ** 2 + ((az - jz) / (rz + 0.2)) ** 2 < 1)) continue; // 물체 바로 밑만 비운다(둘레 잔디 띠 없이)
         const k = nz(jx, jz), [c1, c2] = pal[Math.floor(((k + 3) / 6) * 3.999)];
         // 잎 덤불(아래) + 꽃 3 ~ 5 송이
         g.fillStyle = k > 0.8 ? '#bdf292' : '#cbf8a4'; g.beginPath(); g.ellipse(X(jx), Z(jz), 11 + r() * 4, 8 + r() * 3, 0, 0, 7); g.fill();
@@ -194,6 +198,43 @@ export function paintPlateau(map, seed = 1215) {
       }
       g.restore();
     }
+  };
+
+  // 4-4) 잠긴 땅 안개(미리보기): 잠긴 땅 모양 가면(이웃한 잠긴 땅끼리 겹쳐 한 덩어리 — 겹친 자리가 더 짙어지지 않게 불투명 가면 하나)을
+  //   작은 캔버스(1/HZ)에 그려 키워 붙이면 가장자리가 1 단위쯤 부드럽게 번진다(ctx.filter 블러는 iOS 사파리에서 안 될 수 있다).
+  //   가면 안에서 안개 짙기가 얼룩마다 다르다(짙은 흰 뭉치 · 옅은 틈) — 같은 그림 판 되풀이 없이 땅마다 다른 모양.
+  const HAZE_BASE = 0.6; // 바탕 안개 = HAZE_MIX(물체 안개와 같은 세기), 가장자리 둑 · 안개 결은 그보다 짙게(최대 HAZE_MIX / HAZE_BASE)
+  const lockedHaze = () => {
+    if (!locked.length) return;
+    const HZ = 12, mw = Math.ceil(W / HZ), mh = Math.ceil(H / HZ);
+    const m = document.createElement('canvas'); m.width = mw; m.height = mh;
+    const mg = m.getContext('2d'), [hr, hg, hb] = HAZE_RGB.map((v) => Math.round(v * 255));
+    mg.scale(1 / HZ, 1 / HZ);
+    const edges = locked.map(([x0, z0, x1, z1]) => blobPts(r, X((x0 + x1) / 2), Z((z0 + z1) / 2), (x1 - x0) * PX / 2 + 6, (z1 - z0) * PX / 2 + 6, 0.02, 44, 5));
+    // 바탕 안개(조금 비침) — 이웃 땅끼리 한 덩어리
+    mg.fillStyle = `rgba(${hr},${hg},${hb},${HAZE_BASE})`;
+    mg.beginPath(); for (const e of edges) smoothPath(mg, e, true); mg.fill();
+    mg.globalCompositeOperation = 'source-atop';
+    // 가장자리 안개 둑: 땅 끝을 따라 짙은 흰 띠(안쪽으로 번진다) — 어디까지가 잠긴 땅인지 한눈에
+    mg.strokeStyle = 'rgba(255,255,255,1)'; mg.lineJoin = 'round';
+    for (const e of edges) { mg.lineWidth = 2.6 * PX; mg.beginPath(); smoothPath(mg, e, true); mg.stroke(); }
+    // 흐르는 안개 결: 길고 얇은 흰 띠(바람 한 방향 — 해 그림자와 같은 동북동), 땅마다 다른 자리 · 길이
+    const [ux, uz] = SHADOW_DIR, ang = Math.atan2(uz, ux);
+    for (const [x0, z0, x1, z1] of locked) for (let i = 0, n = Math.max(2, Math.round((x1 - x0) * (z1 - z0) / 55)); i < n; i++) {
+      const x = X(x0 + r() * (x1 - x0)), y = Z(z0 + r() * (z1 - z0)), L = (3 + r() * 5) * PX, T = (0.7 + r() * 0.8) * PX;
+      mg.save(); mg.translate(x, y); mg.rotate(ang + (r() - 0.5) * 0.4); mg.scale(1, T / L);
+      const gr = mg.createRadialGradient(0, 0, 0, 0, 0, L); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      mg.fillStyle = gr; mg.beginPath(); mg.arc(0, 0, L, 0, 7); mg.fill(); mg.restore();
+    }
+    // 옅은 틈: 땅 가운데 쪽 몇 곳은 미리보기가 더 비친다
+    mg.globalCompositeOperation = 'destination-out';
+    for (const [x0, z0, x1, z1] of locked) for (let i = 0, n = Math.max(1, Math.round((x1 - x0) * (z1 - z0) / 70)); i < n; i++) {
+      const x = X(x0 + 2.5 + r() * (x1 - x0 - 5)), y = Z(z0 + 2.5 + r() * (z1 - z0 - 5)), R = (2 + r() * 2.5) * PX;
+      const gr = mg.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(0,0,0,0.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      mg.fillStyle = gr; mg.beginPath(); mg.ellipse(x, y, R * 1.4, R, 0, 0, 7); mg.fill();
+    }
+    g.save(); g.globalAlpha = HAZE_MIX / HAZE_BASE; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(m, 0, 0, mw, mh, 0, 0, mw * HZ, mh * HZ); g.restore();
   };
 
   // 5) 밀밭: 물결 가장자리 안에 황금 줄
@@ -294,8 +335,7 @@ export function paintPlateau(map, seed = 1215) {
     g.fillStyle = '#f2b8c6'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
   }
   meadowFill();
-  lockedHedge();
-  shadows();
+  if (preview) { shadows(); lockedHaze(); } else { lockedHedge(); shadows(); }
   return cv;
 }
 

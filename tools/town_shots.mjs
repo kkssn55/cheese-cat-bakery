@@ -38,7 +38,7 @@ try {
   // 섬 윗면 그림 캔버스를 잡아 둔다(맨 잔디 픽셀 실측)
   await p.evaluate(() => { const make = document.createElement.bind(document); window.__canvases = []; document.createElement = (t, ...a) => { const el = make(t, ...a); if (String(t).toLowerCase() === 'canvas') window.__canvases.push(el); return el; }; });
   await p.evaluate(() => __game.Town.openTown('menu'));
-  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 30; }, null, { timeout: 240000 });
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 30 && t.previewReady; }, null, { timeout: 240000 }); // 잠긴 땅 미리보기(뒤에서 받음)까지
   const look = async (name, cx, cz, zoom) => {
     if (ONLY.length && !ONLY.includes(name)) return;
     await p.evaluate(([cx, cz, zoom]) => import('./js/ui/town.js').then((m) => m.townLook(cx, cz, zoom)), [cx, cz, zoom]);

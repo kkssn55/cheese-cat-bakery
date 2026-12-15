@@ -146,6 +146,20 @@ export const RIVAL_STALL_AT = (() => { const i = LAYOUT.find((q) => q.cond === '
 /** 2D 소품: 확장 예정지 공사 상자 · 팻말은 빈터(가게 1단계)일 때만 */
 export const plotBBState = (owned, st = {}) => plotItems(PLOT_BB, owned).filter((e) => condOK(e[5], st, e[0]));
 
+/** 잠긴 땅: 아직 안 산 땅 조각(빵집 자리는 문 앞 마당을 가지면 내 땅) */
+export const lockedPlots = (owned) => Object.keys(PLOTS).filter((id) => !owned.includes(id) && !(id === 'bakery' && owned.includes('front')));
+/**
+ * 잠긴 땅 미리보기(12-17 검수 '잠긴 땅이 넓은 빈 잔디'): 잠긴 땅마다 그 땅을 지금 샀을 때(stageOf(땅) = 그때 구역 단계, 기본 0) 서는 건물 · 나무 · 소품.
+ * 화면(game/town_scene.js)은 이것을 안개 너머로 흐리게 세운다 — 잠긴 땅도 빈 덤불 판이 아니라 앞으로 열릴 마을이 비쳐 보인다.
+ * st = game/town_layer.js plotState 값(가게가 안 열린 자리는 '공사 예정' 팻말 그대로 — 사고 나서 바뀌는 것이 없게)
+ * @returns {{ glb: Array, bb: Array<[zone, name, x, z, h]> }} glb = plotGLBState 꼴, bb = 2D 나무 + 소품
+ */
+export function plotPreview(locked, st = {}, stageOf = () => 0) {
+  const stages = { ...st.stages, ...Object.fromEntries(locked.map((z) => [z, Math.max(0, stageOf(z))])) }, pst = { ...st, stages };
+  const inL = ([zone]) => zone && locked.includes(zone);
+  return { glb: plotGLBState(locked, pst).filter(inL), bb: [...PLOT_TREES.filter(inL), ...plotBBState(locked, pst).filter(inL)].map(([z, n, x, zz, h]) => [z, n, x, zz, h]) };
+}
+
 /** 지금 그릴 것만: 내 땅(owned) 구역 것 + 구역 없는 것 */
 export const plotItems = (list, owned) => list.filter(([zone]) => !zone || owned.includes(zone));
 

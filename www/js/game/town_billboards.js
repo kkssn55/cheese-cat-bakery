@@ -6,6 +6,7 @@ import { TOWN_BILLBOARDS } from '../data/stickers.js';
 import { TOWN_BILLBOARD_FILL } from '../data/town_billboard_fill.js';
 import { STICKER_DIR, WARN_TAG } from './stickers.js';
 import { TOWN_PITCH, TOWN_YAW } from './town_lod.js';
+import { hazeShader } from './town_haze.js';
 
 export const TOWN_BILLBOARDS_ALL = [...TOWN_BILLBOARDS, ...TOWN_BILLBOARD_FILL];
 
@@ -37,8 +38,9 @@ function blobTexture(THREE) {
 }
 
 /** @returns {{ group, ready: Promise<{loaded:number, failed:string[], kinds:number}>, dispose() }} */
-export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = TOWN_PITCH, yaw = TOWN_YAW, { shadows: withShadows = false } = {}) {
-  const group = new THREE.Group(); group.name = 'townBillboards';
+// haze: 잠긴 땅 미리보기 판(game/town_haze.js 안개 빛)
+export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = TOWN_PITCH, yaw = TOWN_YAW, { shadows: withShadows = false, haze = false } = {}) {
+  const group = new THREE.Group(); group.name = haze ? 'townBillboardsHaze' : 'townBillboards';
   const loader = new THREE.TextureLoader(), mats = [], texs = [], geos = [], failed = [];
   // 아랫변 가운데가 원점인 1×1 판을 카메라 쪽으로 기울인다(위쪽 = 화면 위쪽 (0, cos P, −sin P))
   const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0); quad.rotateX(-pitch); quad.rotateY(yaw); geos.push(quad); // 12-15 아이소메트릭: 카메라 yaw 만큼 돌려 정면
@@ -53,6 +55,7 @@ export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = T
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; texs.push(tex);
       const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.35, side: THREE.DoubleSide }); mats.push(mat);
       if (SWAY_KINDS.test(name)) swayMaterial(mat);
+      if (haze) hazeShader(mat);
       const im = new THREE.InstancedMesh(quad, mat, rows.length), ar = tex.image.width / tex.image.height;
       rows.forEach(([, x, z, h, lift = 0], i) => {
         const w = h * ar;
@@ -60,7 +63,7 @@ export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = T
         if (!lift) shadows.push([x, z, w]);
       });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.frustumCulled = false;
-      im.name = 'billboard:' + name; im.userData.sticker = name; im.userData.count = rows.length;
+      im.name = 'billboard:' + name; im.userData.sticker = name; im.userData.count = rows.length; if (haze) im.userData.preview = true;
       group.add(im); loaded += rows.length; done();
     }, undefined, () => { failed.push(name); done(); });
   }))).then(() => {

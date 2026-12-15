@@ -523,7 +523,10 @@ export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BAS
 
 /** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */
 export function zoneStage(S, id) {
-  if (!zoneOpen(S, id)) return -1;
+  return zoneOpen(S, id) ? zoneStageIfOpen(S, id) : -1;
+}
+/** 그 땅을 지금 사면 바로 될 구역 단계(진행 값은 땅과 상관없이 쌓인다) — 잠긴 땅 미리보기(data/town_plots.js plotPreview)가 쓴다 */
+export function zoneStageIfOpen(S, id) {
   const { metric, stages } = ZONE_STAGES[id];
   const v = ZONE_METRICS[metric].get(S);
   let st = 0;

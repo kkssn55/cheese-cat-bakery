@@ -6,8 +6,8 @@
 // 후반 상태(땅 모두 · 모든 구역 최대 단계 · 가게 5단계)가 가장 붐비는 마을이다.
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_audit.mjs
 import { readFileSync } from 'node:fs';
-import { ROADSIDE, PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
-import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, zoneBase, zoneStage } from '../www/js/data/town_content.js';
+import { ROADSIDE, PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, plotPreview, lockedPlots, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, zoneBase, zoneStage, zoneStageIfOpen } from '../www/js/data/town_content.js';
 import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
 
 /** 받을 수 있는 GLB(assets/models/town.json ready) — 화면은 GLB 없는 소품 · 건물을 그리지 않는다(12-15 재설계) */
@@ -26,8 +26,9 @@ export const neighborStates = () => [['이웃 · 단계 0', { ...openedState(), 
 export const startState = () => ({ ...lateState(), goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: {}, stations: {}, helpers: {}, mini: {}, land: { owned: ['bakery', 'front'] } });
 
 /** 지금 그리는 물체 전부: { asset, kind, x, z, w, d, rot, h } (w · d = 바닥 크기) */
-/** force: { 땅: 단계 } — 그 땅만 그 구역 단계로 본다(단계마다 검사할 때) */
-export function townObjects(S = lateState(), ready = READY, force = {}) {
+/** force: { 땅: 단계 } — 그 땅만 그 구역 단계로 본다(단계마다 검사할 때)
+ *  preview: 잠긴 땅 미리보기(안개 너머로 흐리게 서는 첫 단계 건물 · 나무 · 소품, data/town_plots.js plotPreview)도 넣는다 — 화면에 보이므로 '같은 에셋 화면당' 셈에 든다 */
+export function townObjects(S = lateState(), ready = READY, force = {}, { preview = false } = {}) {
   const owned = TOWN_ZONE_IDS.filter((id) => S.land.owned.includes(id));
   const stages = Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, force[z] ?? zoneStage(S, z)]));
   const plazaStage = stages.plaza, shopsStage = stages.shops;
@@ -50,6 +51,16 @@ export function townObjects(S = lateState(), ready = READY, force = {}) {
       out.push({ asset: id, kind: 'prop', x, z, w, d, rot, h: p.h || 1 });
     }
     for (const id of baseOf(zone).filter((k) => ready.has(k))) { const b = TOWN_BASE[id]; out.push({ asset: id, kind: 'base', x: b.at[0], z: b.at[1], w: b.foot[0], d: b.foot[1], rot: b.rot || 0, h: b.h }); }
+  }
+  if (preview) {
+    const pv = plotPreview(lockedPlots(owned), st, (z) => zoneStageIfOpen(S, z));
+    for (const [, id, x, z, rot, s] of pv.glb) {
+      if (!ready.has(id)) continue;
+      const def = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id];
+      out.push({ asset: id, kind: 'glb', x, z, w: def.foot[0] * s, d: def.foot[1] * s, rot, h: def.h * s, preview: true });
+    }
+    const treeNames = new Set(PLOT_TREES.map((e) => e[1]));
+    for (const [, id, x, z, h] of pv.bb) out.push({ asset: id, kind: treeNames.has(id) ? 'tree' : 'bb', x, z, w: h * (treeNames.has(id) ? 0.48 : 0.6), d: h * (treeNames.has(id) ? 0.48 : 0.6), rot: 0, h, preview: true });
   }
   return out;
 }
@@ -143,8 +154,8 @@ export function loneProps(S = lateState(), gap = 1.0) {
 /** 한 에셋에 나무가 여러 그루 든 것(12-16 검수 '소나무 3그루 초과로 보임'): 화면 개수는 그루 수로 센다 — 소나무 셋 GLB 1개 = 3회 */
 export const TREES_IN = { ground_pine_trees: 3, twin_trees: 2 };
 
-export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1 } = {}) {
-  const objs = townObjects(S), box = ownedBox(S.land.owned), h = 720;
+export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1, preview = false } = {}) {
+  const objs = townObjects(S, READY, {}, { preview }), box = ownedBox(S.land.owned), h = 720;
   let views = 0; const worst = {};
   for (const ar of ratios) for (const zoom of zooms) {
     const w = Math.round(h * ar);

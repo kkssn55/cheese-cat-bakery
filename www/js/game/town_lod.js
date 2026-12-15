@@ -16,6 +16,7 @@
 //   재질은 같은 값의 꼭짓점 색 재질(텍스처 없음)로 바꿔 낀다. 다 원 단계로 내려도 예산을 넘는 줌 1 전체 보기의 가장 먼 것에만 쓰인다(town_content.test "화면 예산 실측").
 //   숨기는 것보다 낫다.
 // - 순수 계산(planTownLOD)은 three 없이 돈다(tools/town_content.test). 도형 교체는 attachTownLOD 가 한다.
+import { hazeSource } from './town_haze.js';
 
 export const TOWN_SCREEN_BUDGET = 120000;
 export const TOWN_CODE_RESERVE = 25000;
@@ -62,7 +63,8 @@ export function planTownLOD(items, cam, w, h, { budget = TOWN_LAYER_BUDGET, ...v
   let tris = fixed + glb;
   const full = tris;
   const d = (it) => Math.hypot((it.box[0] + it.box[1]) / 2 - v.cx, (it.box[4] + it.box[5]) / 2 - v.cz);
-  const far = vis.slice().sort((a, b) => d(b) - d(a) || (a.key < b.key ? -1 : 1)); // 먼 것부터 (같으면 이름순 — 프레임마다 같은 결과)
+  // 먼 것부터 (같으면 이름순 — 프레임마다 같은 결과). 잠긴 땅 미리보기(안개 너머)는 내 땅 것보다 먼저 줄이고 먼저 뺀다
+  const far = vis.slice().sort((a, b) => (b.preview ? 1 : 0) - (a.preview ? 1 : 0) || d(b) - d(a) || (a.key < b.key ? -1 : 1));
   const deepest = Math.max(1, ...items.map((it) => it.tris.length)) - 1;
   for (let k = 1; k <= deepest && tris > budget; k++) {
     for (const it of far) {
@@ -302,7 +304,8 @@ export function attachTownLOD(THREE, objs = []) {
   const items = [];
   const box = new THREE.Box3();
   let seq = 0; // 열쇠 번호: 빼고 다시 붙여도 겹치지 않게 늘기만 한다
-  const add = (obj) => {
+  // haze(game/town_haze.js townHaze): 잠긴 땅 미리보기 물체 — 단계마다 재질(굽기 판의 꼭짓점 색 재질 포함)을 안개 복제로
+  const add = (obj, haze = null) => {
     obj.updateWorldMatrix(true, true);
     const meshes = [], u = obj.userData || {}, min = u.src === 'glb' ? u.minLevel || 0 : 0;
     obj.traverse((o) => {
@@ -310,7 +313,8 @@ export function attachTownLOD(THREE, objs = []) {
       // minLevel(지면 장식 1): 그 앞 단계도 minLevel 판으로 채워 단계 번호를 모두 같게 둔다 — 장식의 "2 단계" 가 다른 GLB 와 같은 원 단계,
       // 3 단계(비상)는 다 원 단계로 내려도 넘을 때만 (한 칸 당겨 세면 장식의 비상 판이 보통 화면에서 원 단계처럼 쓰인다)
       const l = LODS.get(o.geometry) || [o.geometry], from = Math.min(min, l.length - 1), ls = l.map((_, k) => l[Math.max(k, from)]);
-      const src = o.material, ms = ls.map((x) => levelMaterial(src, x)); // 굽기 판은 꼭짓점 색 재질과 짝
+      const src = o.material, base = hazeSource(src) || src; // 안개 복제면 받은 재질로 굽기 판 재질을 찾는다
+      const ms = ls.map((x) => { const m = levelMaterial(base, x); return m === base ? src : haze ? haze.mat(m) : m; }); // 굽기 판은 꼭짓점 색 재질과 짝
       o.geometry = ls[0]; o.material = ms[0]; meshes.push([o, ls, ms]);
     });
     const depth = Math.max(1, ...meshes.map(([, l]) => l.length));
@@ -320,11 +324,11 @@ export function attachTownLOD(THREE, objs = []) {
     const i = seq++;
     const key = u.townProp || (u.townBase && `base:${u.townBase}`) || (u.townShape && `shape:${u.townShape}:${i}`) || (u.townGround && `ground:${u.townGround}:${i}`) || `obj:${i}`;
     const fixed = u.src !== 'glb'; // 코드 도형은 마을의 mergeStatic 이 합친다 → 고정 몫
-    const it = { key, obj, meshes, tris: fixed ? [tris[0]] : tris, fixed, cur: 0, box: [box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z] };
+    const it = { key, obj, meshes, tris: fixed ? [tris[0]] : tris, fixed, cur: 0, preview: !!u.preview, box: [box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z] };
     items.push(it);
     return it;
   };
-  objs.forEach(add);
+  objs.forEach((o) => add(o)); // (forEach 의 번호가 haze 자리로 들어가지 않게)
   const remove = (obj) => {
     const k = items.findIndex((it) => it.obj === obj);
     if (k < 0) return false;

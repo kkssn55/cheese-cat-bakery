@@ -135,6 +135,26 @@ export function openDecoShop(tab = 'today', onTry) {
 }
 
 // ───────── 꾸미기 모드 ─────────
+/** 놓을 자리 표시 색: 됨(크림빛 금색) · 안 됨(산호색) */
+export const FOOT_OK = 0xffd45e, FOOT_BAD = 0xff7a70;
+/** 놓을 자리 표시 그림(흰색): 둥근 네모 점선 테두리 + 안쪽으로 옅어지는 빛 · 가운데는 거의 비친다(칠한 판으로 안 보이게) */
+export function footprintCanvas(size = 128) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), m = size * 0.09, w = size - m * 2, rad = size * 0.26;
+  const path = () => { g.beginPath(); g.roundRect(m, m, w, w, rad); };
+  // 안쪽 빛: 테두리에서 안쪽으로 옅어진다(가운데 알파 0.1)
+  g.save(); path(); g.clip();
+  const gr = g.createRadialGradient(size / 2, size / 2, w * 0.12, size / 2, size / 2, w * 0.72);
+  gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.32)'); gr.addColorStop(1, 'rgba(255,255,255,0.75)');
+  g.fillStyle = gr; g.fillRect(0, 0, size, size); g.restore();
+  // 점선 테두리(그림자 한 겹 아래)
+  g.lineCap = 'round'; g.setLineDash([size * 0.09, size * 0.065]);
+  g.strokeStyle = 'rgba(80,50,20,0.55)'; g.lineWidth = size * 0.075; path(); g.stroke(); // 밝은 바닥(나무 데크 · 판석)에서도 보이게 어두운 테 한 겹
+  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = size * 0.05; path(); g.stroke();
+  g.setLineDash([]);
+  return c;
+}
+
 /** 꾸미기 모드 시작. api: { THREE, scene, glbObj(id, s), loadExtra(ids), rebuild(then), renderNow(), hud() } */
 export function enterEdit(t, api, pick = null) {
   if (t.edit) { if (pick) pickItem(t, pick); return; }
@@ -144,16 +164,13 @@ export function enterEdit(t, api, pick = null) {
   e.tray = h('div', { class: 'town-edit', id: 'town-edit' });
   e.tools = h('div', { class: 'tdeco-tools', id: 'tdeco-tools', hidden: true });
   t.root.append(e.tray, e.tools);
-  // 놓을 자리 격자(바닥): cells × cells 칸, 초록 = 됨 / 빨강 = 안 됨
+  // 놓을 자리 표시(바닥): 칠한 네모 판(12-17 검수 '배치 미리보기 녹색 매트' — 직사각형 색 판) 대신 둥근 점선 테두리 + 가장자리만 옅게 빛나는 발자리.
+  // 됨 = 크림빛 금색 / 안 됨 = 산호색(재질 color 로 물들인다 — 그림은 흰색 한 장). 놓는 물건이 표시를 가리게 깊이 검사는 켠다.
   const { THREE } = api;
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(0, 0, 64, 64);
-  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 6; g.strokeRect(3, 3, 58, 58);
-  e.gridTex = new THREE.CanvasTexture(c); e.gridTex.wrapS = e.gridTex.wrapT = THREE.RepeatWrapping;
-  e.gridMat = new THREE.MeshBasicMaterial({ map: e.gridTex, color: 0x6fd66a, transparent: true, opacity: 0.92, depthWrite: false, depthTest: false });
+  e.gridTex = new THREE.CanvasTexture(footprintCanvas()); e.gridTex.colorSpace = THREE.SRGBColorSpace;
+  e.gridMat = new THREE.MeshBasicMaterial({ map: e.gridTex, color: FOOT_OK, transparent: true, depthWrite: false });
   e.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), e.gridMat);
-  e.grid.position.y = 0.04; e.grid.visible = false; e.grid.renderOrder = 20; // 안개 · 풀숲에 가리지 않게 맨 위에
+  e.grid.position.y = 0.04; e.grid.visible = false; e.grid.renderOrder = 20;
   api.scene.add(e.grid);
   e.ring = e.grid; // town.js 가 다시 세울 때 다시 붙인다
   drawTray(t);
@@ -314,8 +331,8 @@ function showSel(t) {
   s.obj.position.set(s.x, 0, s.z); s.obj.rotation.y = s.rot;
   s.obj.scale.x = Math.abs(s.obj.scale.x) * (s.flip ? -1 : 1);
   e.grid.visible = true; e.grid.position.set(s.x, 0.04, s.z);
-  e.grid.scale.set(d.cells, 1, d.cells); e.gridTex.repeat.set(d.cells, d.cells);
-  e.gridMat.color.set(bad ? 0xf06a6a : 0x6fd66a);
+  e.grid.scale.set(d.cells + 0.3, 1, d.cells + 0.3); // 테두리가 물건 바닥 바깥에 오게 조금 넓게
+  e.gridMat.color.set(bad ? FOOT_BAD : FOOT_OK);
   const pr = decoPrice(s.id, dayNumber(), lv()), sell = s.idx >= 0 ? sellPrice(s.id) : 0;
   const via = pr.gold ? 'gold' : pr.gems ? 'gems' : 'token';
   const okLabel = s.buy ? ['사고 놓기 ', ...priceParts(pr).find((x, i) => i === 0)] : ['놓기'];

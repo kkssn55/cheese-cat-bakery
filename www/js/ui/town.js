@@ -53,7 +53,7 @@ export const townState = () => cur && {
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
-  openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
+  openMs: cur.openMs, preview: cur.previewGLB || 0, previewReady: cur.mode !== 'webgl' || !!cur.previewReady, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
   neighbor: ((w) => (w ? { x: +w.x.toFixed(2), z: +w.z.toFixed(2), vis: w.vis } : null))(cur.walkers.find((w) => w.kind === 'neighbor')), // 이웃 마롱(엔딩 뒤)
   // 걷는 것마다: 화면 자리 · 그림 · 원래 보는 쪽 · 지금 좌우 배율 · 3D 몸이면 바라보는 각(검수: 가는 쪽과 보는 쪽이 같은가 — tools/town_walkers_e2e.mjs)
@@ -66,6 +66,16 @@ export const townState = () => cur && {
 
 /** 테스트 · 검수용: 꾸미기 모드 상태 — 놓을 자리 격자가 장면에 붙어 있나 · 고른 것(고스트)이 장면에 있나 */
 export const townEditInfo = () => cur?.edit && { grid: !!cur.edit.grid?.parent, gridShown: !!cur.edit.grid?.visible, sel: cur.edit.sel?.id || null, selInScene: !!cur.edit.sel?.obj?.parent, rebuilt: cur.rebuilt || 0, busy: !!cur.rebuilding };
+/** 테스트 · 검수용: 잠긴 땅 미리보기 — 선 GLB 수 · 그중 안개 재질 아닌 메시 수 · 미리보기 2D 판 수 · 미리보기 물체가 선 땅 */
+export const townPreviewInfo = () => {
+  const g = cur?.ground?.preview;
+  if (!g) return null;
+  let meshes = 0, plain = 0;
+  for (const o of g.objects) o.traverse((m) => { if (m.isMesh && m.visible !== false) { meshes++; if (![].concat(m.material).every((x) => x?.userData?.townHaze)) plain++; } });
+  const bb = g.billboards?.group.children.reduce((n, m) => n + (m.userData.count || 0), 0) || 0;
+  const bbPlain = g.billboards?.group.children.filter((m) => !m.material?.userData?.townHaze).length || 0;
+  return { ready: !!cur.previewReady, glb: g.objects.length, meshes, plain, bb, bbPlain, at: g.objects.map((o) => [+o.position.x.toFixed(2), +o.position.z.toFixed(2)]) };
+};
 /** 테스트 · 검수용: 지금 장면에 선 놓인 장식(decoIdx) — 번호 · 장식 id · 자리 */
 export const townDecoObjs = () => { const out = []; cur?.scene?.traverse((o) => { if (Number.isInteger(o.userData.decoIdx) && o.parent && o.visible) out.push({ i: o.userData.decoIdx, x: +o.position.x.toFixed(2), z: +o.position.z.toFixed(2) }); }); return out.sort((a, b) => a.i - b.i); };
 /** 테스트 · 검수용: 카메라를 (cx, cz, zoom) 으로 바로 옮긴다(범위 제한 없음) */
@@ -195,6 +205,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
   if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
   t.loading = false; root.classList.remove('loading'); t.openMs = Math.round(performance.now() - t.t0);
+  previewLater(t);
   hud(t);
   bindInput(t);
   t.onResize = () => resize(t);
@@ -451,11 +462,21 @@ async function rebuild(t, z) {
       pack?.release?.();
       buildTown(t);
       t.walkers = []; makeWalkers(t); buildWalkerMeshes(t); buildGifts(t);
+      previewLater(t);
       if (t.edit) await reattachEdit(t); // 꾸미는 중이면 격자 · 고른 것을 다시 붙인다(레벨 업으로 다시 세울 때 사라지던 것)
     } else { t.walkers = []; makeWalkers(t); }
     t.rebuilt = (t.rebuilt || 0) + 1;
   } finally { t.rebuilding = false; t.root.classList.remove('loading'); }
   select(t, z);
+}
+
+/** 잠긴 땅 미리보기(안개 너머 건물 · 나무, game/town_layer.js loadPreview): 마을을 먼저 보이고 GLB 는 뒤에서 받아 세운다 */
+function previewLater(t) {
+  const layer = t.layer;
+  if (t.mode !== 'webgl' || !layer?.loadPreview) return;
+  t.previewReady = false;
+  layer.loadPreview().then((n) => { if (t.layer === layer) t.previewGLB = (t.previewGLB || 0) + n; }).catch((e) => console.warn('[town] 잠긴 땅 미리보기 못 받음', e?.message || e))
+    .finally(() => { if (t.layer === layer) t.previewReady = true; });
 }
 
 /** 구역의 상호작용 */
@@ -932,8 +953,7 @@ function buildTown(t) {
   // 큰길은 물결 곡선, 샛길은 길 노드 → 굽이 → 구역 노드로 한 번 굽는 곡선
   const roads = [{ pts: mainRoadLine(TOWN.x0 - 6, TOWN.x1 + 6), w: ROAD_W, kind: 'cobble' }, { pts: southRoadLine(ROAD_Z + 1, TOWN.z1 + 4), w: ROAD_W, kind: 'cobble' }];
   for (const [g, n] of SPURS) {
-    const zone = zoneAt(...NODES[n]);
-    if (zone && !own(zone.id)) continue;
+    const zone = zoneAt(...NODES[n]); // 잠긴 땅 샛길도 그린다 — 그 땅 위는 안개가 덮고(미리보기), 큰길에서 안개 속으로 이어지는 길이 보인다
     if (zone?.id === 'front' || zone?.id === 'bakery') continue; // 문 앞 마당은 나무 데크가 길
     const pts = [NODES[g], NODES[`${n}_bend`], NODES[n]].filter(Boolean);
     roads.push({ pts, w: ['plaza', 'shops', 'station'].includes(zone?.id) ? 1.8 : 1.6, kind: ['plaza', 'shops', 'station', 'lot'].includes(zone?.id) ? 'stone' : 'dirt' });
