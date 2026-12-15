@@ -476,7 +476,7 @@ function paintZoneDress(id, rect, seed) {
     grain(Math.round(W * H / 9), 'rgba(150,150,170,0.16)');
     for (let i = 0; i < 160; i++) { g.fillStyle = pick(r, petal); g.globalAlpha = 0.55 + r() * 0.3; g.beginPath(); g.arc(r() * W, r() * H, 1.2 + r() * 1.1, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
-    speck(Math.round(W * H / 70), ['#ffffff', '#eef0f6', '#c9cfdc', '#ffb3c7', '#bfe8a6']);
+    speck(Math.round(W * H / 45), ['#ffffff', '#eef0f6', '#c9cfdc', '#ffb3c7', '#bfe8a6']); // 12차: 70 → 45
     edge(520, 0.8);
     // 큰길에서 정류장 안으로 들어오는 고양이 발자국(시계 자리 앞 빈 돌판 — 지붕 · 버스에 안 가리는 곳)
     for (let k = 0; k < 6; k++) {
@@ -548,6 +548,7 @@ function paintZoneDress(id, rect, seed) {
     // 9차: 파라솔 발치 · 마당 모서리 꽃무더기 · 꽃 상자
     for (const [x, z, rad] of [[-13, -1.6, 0.45], [-6, -1.6, 0.45], [-14.3, -4.4, 0.4], [-4.7, -4.4, 0.4], [-14.3, 0.3, 0.4], [-4.7, 0.3, 0.4], [-10.3, -4.3, 0.3], [-8.6, -4.3, 0.3], [-12.0, -0.2, 0.32], [-5.4, -0.6, 0.32], [-6.6, -3.6, 0.34], [-6.6, -0.9, 0.34], [-8.4, -2.0, 0.28], [-11.0, -3.3, 0.3], [-11.6, -1.4, 0.3], [-8.4, -3.9, 0.26]]) bed(x, z, rad, [pick(r, warm), pick(r, warm)]);
     for (const [x, z] of [[-14.2, -3.2], [-4.8, -3.2]]) crate(x, z, 0.6, 0.4, ['#ffb3c7', '#fff07a', '#ffffff']);
+    speck(Math.round(W * H / 50), ['#ffffff', '#fff6e6', '#e6b886', '#ffb3c7', '#fff07a'], 0.3); // 12-15 12차: 마당 돌판 사이 작은 꽃잎 · 모래 점
     edge(480, 0.85);
   } else if (id === 'bakery') {
     // 베이커리 타일: 밀가루 발자국 · 따뜻한 햇살 · 빵 부스러기 · 문 앞 화분 둘 · 둘레 꽃
@@ -603,7 +604,7 @@ function paintZoneDress(id, rect, seed) {
     // 10차: 골목 한가운데(가로등 둘레) 둥근 꽃 화분 셋 · 작은 꽃무더기
     for (const [x, z] of [[24.1, -2.9], [27.1, -2.9], [25.6, -3.7]]) pot(x, z, pick(r, warm), 0.28 * PX);
     for (const [x, z] of [[23.2, -3.6], [24.9, -2.3], [26.4, -2.4], [27.9, -3.4], [22.4, -3.1]]) bed(x, z, 0.26, [pick(r, warm), '#ffffff']);
-    speck(Math.round(W * H / 70), ['#ffffff', '#ffb3c7', '#fff07a', '#e8b8a0', '#ffd0dc'], 0.4);
+    speck(Math.round(W * H / 38), ['#ffffff', '#ffb3c7', '#fff07a', '#e8b8a0', '#ffd0dc'], 0.4); // 12차: 70 → 38 (골목 벽돌 맨바닥 조각 줄이기)
     edge(560, 0.8);
   } else if (id === 'farm') {
     // 재료 농장 잔디: 채소 이랑 · 흩어진 짚 · 닭 발자국 · 클로버 · 둘레 들꽃(밀밭 · 헛간 둘레 빈 풀밭)
@@ -631,7 +632,7 @@ function paintZoneDress(id, rect, seed) {
     for (let z = -13.4; z < -6.6; z += 0.75) bed(-21.55 + (r() - 0.5) * 0.3, z, 0.3, [pick(r, warm), '#ffffff']);
     for (const [x, z] of [[-19.4, -4.9], [-18.2, -3.8], [-20.8, -3.6], [-19.0, -2.4], [-17.4, -4.2], [-20.3, -4.4]]) bed(x, z, 0.3, [pick(r, warm), pick(r, warm)]);
     for (let i = 0; i < 60; i++) { const x = X(-22 + r() * 5), y = Z(-6.5 + r() * 4.3); for (let k = 0; k < 3; k++) leaf(x + (r() - 0.5) * 7, y + (r() - 0.5) * 5, 2 + r() * 2, 'rgba(150,210,104,0.6)'); }
-    speck(Math.round(W * H / 110), ['#ffffff', '#fff07a', '#ffb3c7', '#d9c6ff']);
+    speck(Math.round(W * H / 65), ['#ffffff', '#fff07a', '#ffb3c7', '#d9c6ff']); // 12차: 110 → 65
     edge(600, 0.85);
   } else if (id === 'homes') {
     // 이웃 마을 잔디: 집 여섯 채(ui/town.js: x 10.5 + 7.5k, z 10.2 · 16.8) 문 앞 디딤돌 · 마당 꽃무리 · 두 줄 사이 골목 디딤돌 · 클로버 · 둘레 꽃
