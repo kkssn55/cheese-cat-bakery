@@ -7,7 +7,7 @@
 //   못 읽은 이유는 모아서 콘솔 경고 한 줄(`[마을 소품] …`). 가짜 GLB 는 넣지 않는다(docs/3D_PROPS.md "마을 구역 소품").
 // - 코드 도형은 마을 화면(ui/town.js)의 기본 건물과 같은 말투: 납작한 램버트 재질 · 파스텔 · 단순한 상자/원기둥/공.
 // - 모든 소품은 자기 자리(at)를 원점으로, 앞(+Z, 큰길 쪽)을 보고 만든다. rot 은 y 축 회전.
-import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, townPropFile } from '../data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, townPropFile } from '../data/town_content.js';
 import { buildTownLODs, disposeTownLODs } from './town_lod.js';
 
 export const TOWN_MANIFEST = 'town.json';
@@ -814,7 +814,7 @@ export function buildTownShape(THREE, id, glbs = new Map(), x = 0, z = 0, s = 1,
  * 도형 · 재질은 받은 장면과 공유. GLB 가 없으면 null — 코드 대체 없음(그 자리는 지면 묶음의 코드 잔디 그대로).
  */
 export function buildTownGroundGLB(THREE, id, glbs = new Map(), x = 0, z = 0, rot = 0, s = 1) {
-  const def = TOWN_GROUND_GLB[id];
+  const def = TOWN_GROUND_GLB[id] || TOWN_HAMLET_GLB[id]; // 마을 밖 이웃 동네(TOWN_HAMLET_GLB)도 같은 복제 방식
   if (!def) throw new Error(`알 수 없는 지면 장식 슬롯: ${id}`);
   const g = glbs.get(id);
   if (!g) return null;
@@ -957,8 +957,8 @@ export function townMatteScene(scene, v) {
  * town.json grade[id] 가 있으면 읽은 뒤 색 텍스처를 보정한다(townGradeScene, 파일은 그대로). matte[id] 가 있으면 재질을 무광으로 둔다(townMatteScene, 파일은 그대로).
  * 받은 GLB 마다 화면 예산용 단순한 판(LOD, town_lod.js)을 한 번 만든다 — 못 만들면 단계 0 만(그래도 뷰 컬링 · 먼 것 숨기기로 예산을 지킨다).
  */
-export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
-  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], lods: {}, graded: {}, matte: {} };
+export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0 } = {}) {
+  const out = { glbs: new Map(), ready: [], loaded: [], failed: [], skipped: [], lods: {}, graded: {}, matte: {}, shrunk: {} };
   let list, m;
   try {
     const r = await fetch(base + TOWN_MANIFEST);
@@ -974,6 +974,8 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
   // 탈락한 모델(rejected) · 검수 통과 기록 전 재생성본(recheck, 예: 꽃수레 rev 2)은 ready 에 들어가도 파일을 읽지 않는다 → 코드 도형
   for (const id of list) { const why = townIntakeBlock(m, id); if (why) out.failed.push([id, why]); }
   list = list.filter((k) => !townIntakeBlock(m, k));
+  // only(Set): 지금 그릴 것만 받는다(마을 화면 — 새 게임에 안 보이는 소품 · 장식까지 다 받으면 휴대폰 메모리를 넘는다). 나머지는 skipped
+  if (only) { out.skipped = list.filter((k) => !only.has(k)); list = list.filter((k) => only.has(k)); }
   if (!list.length) {
     if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
     return out;
@@ -988,7 +990,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
     return out;
   }
   await Promise.all(list.map(async (id) => {
-    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
+    if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id] && !TOWN_HAMLET_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
       const gltf = await loader.loadAsync(base + townPropFile(id));
       let meshes = 0;
@@ -1007,6 +1009,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
         if (why) console.warn(`${TOWN_WARN} ${id}: 무광 보정 안 함 (${why}) → 받은 재질 그대로`);
         else try { out.matte[id] = townMatteScene(gltf.scene, mt); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 무광 보정 실패 → 받은 재질 그대로`, e); }
       }
+      if (maxTex > 0) out.shrunk[id] = townShrinkTextures(gltf.scene, maxTex); // 탑뷰에서는 작게 보인다 → 텍스처 한 변 maxTex 로(GPU 메모리 1/16)
       try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
     } catch (e) {
       out.failed.push([id, String(e?.message || e).slice(0, 80)]);
@@ -1014,6 +1017,27 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/' } = {}) {
   }));
   if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
   return out;
+}
+
+/** 장면의 텍스처 그림을 한 변 max 이하로 줄인다(비율 유지, 같은 그림은 한 번만). 줄인 텍스처 수를 돌려준다. 파일은 그대로 */
+export function townShrinkTextures(scene, max) {
+  const done = new Map();
+  let n = 0;
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const mt of [].concat(o.material || [])) for (const v of Object.values(mt)) {
+      if (!v?.isTexture || done.has(v)) continue;
+      done.set(v, true);
+      const img = v.image, w = img?.width, h = img?.height;
+      if (!w || !h || Math.max(w, h) <= max || typeof document === 'undefined') continue;
+      const k = max / Math.max(w, h), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+      img.close?.(); // ImageBitmap 원본은 바로 놓는다
+      v.image = c; v.needsUpdate = true; n++;
+    }
+  });
+  return n;
 }
 
 /** loadTownGLBs 가 받은 장면의 도형 · 재질 · 텍스처를 푼다 */

@@ -7,7 +7,7 @@
 // 마을 건물/장식(tools/fixtures/town_village.json) · 길 · 걷는 손님 쉬는 자리와 겹치지 않고, 카메라(남쪽 위 55°) 쪽에서 소품을 가리지 않는다
 // (높이 0.65 이하 + 소품 · 건물과 0.45 이상 띄움, 장식 자신도 건물 · 나무 · 소품 뒤에 숨지 않는 자리만). 새 소품을 놓을 때 이 자리와 겹치면 테스트가 잡는다 → 장식을 옮기거나 빼고 다시 잰다.
 
-import { ZONE_RECT, TOWN_GROUND_GLB, zoneOpen } from './town_content.js';
+import { ZONE_RECT, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneOpen } from './town_content.js';
 
 /** 땅을 까는 범위: 마을 브랜치의 땅 상자(마을보다 가로 60 · 세로 50 넓게, 패닝 끝에서도 빈 곳이 안 보이게)와 같다 */
 export const GROUND_EXTENT = { x0: -62, x1: 62, z0: -47, z1: 47 };
@@ -284,6 +284,48 @@ export function groundAccentsShown(S, list = GROUND_ACCENTS) {
 /** 6번째 값(기록한 가게 단계) → 실제로 깔리기 시작하는 가게 단계. 12-14 사용자 피드백 "마을이 너무 초라함": 새 게임 마을이 비어 보여
  *  1~3 은 1단계부터, 4 는 2단계, 5 는 3단계부터로 당겼다(새 게임 57곳 → 105곳, 가게 3단계에 145곳 모두 — 성장 연출은 남긴다) */
 export const ACCENT_SHOW_LV = { 1: 1, 2: 1, 3: 1, 4: 2, 5: 3 };
+
+// ── 마을 밖 이웃 동네(TOWN_HAMLET_GLB, 12-15 Drive 전체 대조 Tripo 14종) ──
+/** 이웃 동네 모형 높이 상한(크기 1 · 땅 위) — 마을 안 키 큰 소품(쿠키 시계탑 2.2 · 우유병 급수탑 2.4)과 비슷하게 */
+export const GROUND_HAMLET_MAX_H = 2.6;
+/** 이웃 동네를 두는 띠: 둘레 나무줄 밑 띠(마을 상자 + 1 + 4 = x 37) 바깥, 동 · 서쪽만(남쪽은 카메라 쪽이라 마을을 가리고, 북쪽은 화면 위 끝) */
+export const HAMLET_BAND = { xIn: GROUND_TOWN.x1 + 1 + 4.5, xOut: GROUND_TOWN.x1 + 1 + 12, z0: GROUND_TOWN.z0 + 2, z1: GROUND_TOWN.z1 - 6 };
+/**
+ * 이웃 동네가 화면에 들어오게 하는 동서 패닝 여유. 마을 브랜치 data/town.js PAN_MARGIN(2.5)은 마을 끝 너머 2.5 까지만 보여 x ±37.5 바깥 동네가
+ * 안 보인다 → 마을 화면 연결 때 clampPan 의 x 축만 이 값을 쓴다(docs/merge-checklist-v07.md 6.3 열셋째, z 축은 2.5 그대로).
+ * 13 이면 보이는 끝이 x ±45 = 이웃 동네 띠 바깥(HAMLET_BAND.xOut) — 땅(GROUND_EXTENT ±62)은 그 너머까지 깔려 빈 곳이 안 보인다
+ */
+export const HAMLET_PAN_MARGIN_X = 13;
+/** 밭 사이 흙길(game/town_ground.js 마을 밖 들판 — 동서 z -6.5 · 10.5): 이웃 동네 모형은 길에서 0.6 넘게 비킨다 */
+export const HAMLET_LANES_Z = [-6.5, 10.5];
+/**
+ * 자리 [슬롯 id, x, z, 회전, 크기 s, 가게 단계]. 동쪽 = 풍차 · 오두막 · 책방 · 우물 · 기차역 · 찻잔 화분, 서쪽 = 등대 · 정류장 · 팬케이크 테라스 ·
+ * 회전목마 · 도넛 분수, 흙길 가에 바게트 가로등 · 크루아상 벤치, 사이사이 클로버 둔덕. 정면(+Z, 카메라 쪽)을 본다(회전 0).
+ * 가게 단계(ACCENT_SHOW_LV 와 같은 문턱 — 1~3 은 1단계부터, 4 는 가게 2단계, 5 는 3단계): 새 게임 17곳 → 가게 2단계 18곳 → 3단계부터 19곳 모두
+ */
+export const GROUND_HAMLET = [
+  // 동쪽
+  ['hamlet_strawberry_windmill', 40.5, -15, 0, 1, 1], ['hamlet_jam_cottage', 43, -10, 0, 1, 1], ['hamlet_honey_well', 39.8, -9.6, 0, 1, 2],
+  ['hamlet_baguette_lamp', 38.8, -5.3, 0, 1, 1], ['hamlet_croissant_bench', 40.2, -5.3, 0, 1, 2], ['hamlet_waffle_bookshop', 41, -2, 0, 1, 1],
+  ['hamlet_clover_plant', 39.5, 3, 0, 1, 1], ['hamlet_muffin_station', 41.5, 6.5, 0, 1, 3], ['hamlet_teacup_planter', 39.2, 9.3, 0, 1, 2],
+  ['hamlet_clover_plant', 42, 13.5, 0, 0.9, 3],
+  // 서쪽
+  ['hamlet_pancake_terrace', -41, -14.5, 0, 1, 2], ['hamlet_gingerbread_stop', -39.5, -8.2, 0, 1, 1], ['hamlet_baguette_lamp', -41.2, -5.3, 0, 1, 1],
+  ['hamlet_cupcake_lighthouse', -40.5, -2, 0, 1, 1], ['hamlet_clover_plant', -43.5, 2.5, 0, 0.9, 2], ['hamlet_cinnamon_carousel', -40, 5.5, 0, 1, 3],
+  ['hamlet_croissant_bench', -39.8, 9.3, 0, 1, 4], ['hamlet_donut_fountain', -41, 13.5, 0, 1, 5], ['hamlet_clover_plant', -38.8, 13.2, 0, 0.8, 1],
+];
+
+/** 이웃 동네 모형 하나의 상자 [x0, z0, x1, z1, y0, y1] (groundAccentBox 와 같은 규칙) */
+export function hamletBox([id, x, z, rot = 0, s = 1]) {
+  const d = TOWN_HAMLET_GLB[id], [w, dd] = d.foot, c = Math.abs(Math.cos(rot)), n = Math.abs(Math.sin(rot));
+  const hw = ((w * c + dd * n) * s) / 2, hd = ((w * n + dd * c) * s) / 2;
+  return [x - hw, z - hd, x + hw, z + hd, 0, (d.h - (d.sink || 0)) * s];
+}
+
+/** 지금 둘 이웃 동네 모형: 가게 단계 문턱(ACCENT_SHOW_LV)만 — 마을 밖이라 구역 열림과 상관없다. 가게가 클수록 동네가 늘어난다 */
+export function hamletShown(S, list = GROUND_HAMLET) {
+  return list.filter(([, , , , , lv]) => !lv || (S.shopLv || 1) >= ACCENT_SHOW_LV[lv]);
+}
 
 // ── 구역별 지면 테마(12-15 00:43 사용자 피드백 "마을이 초라하지 않게 — 구역별 차별화(색 · 소품 · 분위기)") ──
 /**

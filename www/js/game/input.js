@@ -14,7 +14,7 @@ const onActor = (px, py, a, hgt, half) => Math.abs(px - a.x) < half && py > a.y 
 // 꾸미기 자리의 탭 영역 (가구 크기에 맞춘 대략적인 상자)
 const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [60, 45, 45], menu: [60, 45, 45], cushion: [60, 34, 12], vase: [20, 60, 6], garland: [140, 10, 60], lamp: [105, 0, 50] };
 
-/** ui: { upgrade(st), rush(), unlock(bread), hire(), catRoom(), staff(id), tower(), decor(slot), expand(), flyer(), play() } */
+/** ui: { upgrade(st), rush(), unlock(bread), hire(), catRoom(), staff(id), tower(), decor(slot), town(), flyer(), play() } */
 export function handleTap(px, py, ui) {
   const { world } = G;
 
@@ -75,7 +75,7 @@ export function handleTap(px, py, ui) {
   }
   if (inRect(px, py, ST.counter, 10)) { world.pulse.counter = 0.25; sfx.tap(); return ui.upgrade('counter'); }
   if (inRect(px, py, ST.pantry)) { world.pulse.pantry = 0.25; sfx.tap(); return ui.upgrade('pantry'); }
-  if (inRect(px, py, ST.door)) { sfx.tap(); return ui.expand(); }
+  if (inRect(px, py, ST.door)) { sfx.tap(); return ui.town(); } // 문(OPEN)을 열고 마을로 — 가게 확장은 오른쪽 위 '확장' 버튼 · 메뉴 · 마을 '확장 예정지' 에서
   const b = ST.board;
   if (Math.abs(px - b.x) < b.w / 2 + 8 && Math.abs(py - b.y) < b.h / 2 + 8) { world.pulse.board = 0.25; sfx.tap(); return ui.hire(); }
 }

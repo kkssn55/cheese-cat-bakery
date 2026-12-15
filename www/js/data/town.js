@@ -1,0 +1,128 @@
+// 마을(탑뷰) 데이터와 순수 계산: 구역 · 길 · 카메라 투영 · 패닝 한계 · 탭/드래그 구분.
+// 화면(ui/town.js)과 테스트가 같은 값을 쓴다. DOM · three.js 에 의존하지 않는다.
+import { HAMLET_PAN_MARGIN_X } from './town_ground.js';
+//
+// 좌표: 땅은 XZ 평면(1 단위 ≈ 고양이 한 마리 폭). +X 는 동쪽(화면 오른쪽), +Z 는 남쪽(화면 아래), Y 는 높이.
+// 가게 문은 남쪽(큰길)을 보고 있어서, 2D 베이커리 화면의 오른쪽 문으로 나가면 '문 앞 마당'에 선다.
+
+export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
+export const PITCH = (55 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
+export const VIEW_UNITS = 22;              // 화면 세로에 들어오는 길이(단위)
+export const PAN_MARGIN = 2.5;             // 마을 끝에서 이만큼까지만 더 밀린다
+export const TAP_SLOP = 9;                 // 이보다 적게 움직이고 (화면 px)
+export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, 아니면 드래그/길게 누름
+export const ROAD_Z = 3;                   // 큰길(동서) 중심선
+export const ROAD_X = 3;                   // 남쪽 길(남북) 중심선
+export const ROAD_W = 4;
+
+/**
+ * 구역. rect = [x0, z0, x1, z1], at = 이름표/카메라가 맞추는 지점, gate = 길에서 들어오는 지점(ROADS 의 노드).
+ * act: enter(가게 안으로) | panel(메뉴 창) | station(가게로 돌아가 설비 창) · unlock: data/goals.js 의 UNLOCK_AT 키
+ */
+export const ZONES = [
+  { id: 'bakery', name: '치즈냥 베이커리', rect: [-15, -13, -4, -5], at: [-9.5, -8.5], gate: 'door', color: '#f6c98f',
+    use: '우리 가게. 빵을 굽고 파는 곳이에요.', move: '손님은 큰길 → 문 앞 마당 → 문으로 들어와 계산대에 줄을 서요.',
+    act: 'enter', label: '가게로 들어가기' },
+  { id: 'front', name: '문 앞 마당', rect: [-15, -5, -4, 1], at: [-9.5, -2], gate: 'yard', color: '#f3dfc0',
+    use: '입간판과 테라스 자리. 손님이 들어가기 전에 모이고, 빵을 산 손님이 쉬어 가요.', move: '큰길과 가게 문을 잇는 길목이에요.',
+    act: 'panel', panel: 'dex', label: '손님 도감' },
+  { id: 'lot', name: '확장 예정지', rect: [-3, -12, 5, -2], at: [1, -6.5], gate: 'lot', color: '#e6d2a8',
+    use: '가게를 넓힐 빈터. 확장할수록 건물이 올라가요.', move: '공사 자재가 큰길에서 들어와요.',
+    act: 'panel', panel: 'expand', unlock: 'expand', label: '가게 확장' },
+  { id: 'plaza', name: '분수 광장', rect: [7, -14, 18, -1], at: [12.5, -7], gate: 'plaza', color: '#f1e4cf',
+    use: '마을 한가운데. 출석 선물과 이벤트 소식이 열려요.', move: '손님들이 빵을 들고 분수 둘레를 돌며 쉬어요.',
+    act: 'panel', panel: 'events', unlock: 'events', label: '선물 · 이벤트' },
+  { id: 'shops', name: '상점가', rect: [20, -13, 31, -1], at: [25.5, -6.5], gate: 'shops', color: '#f5d9c9',
+    use: '꽃집 · 잡화점 · 젤리 가게. 꾸미기 묶음과 젤리를 사요.', move: '큰길 동쪽 끝. 장을 본 손님이 베이커리로 건너와요.',
+    act: 'panel', panel: 'shop', unlock: 'shop', label: '상점 가기' },
+  { id: 'farm', name: '재료 농장', rect: [-31, -14, -17, -2], at: [-24, -8], gate: 'farm', color: '#d9e6a3',
+    use: '밀밭과 풍차. 재료 창고로 밀가루가 들어오는 곳이에요.', move: '수레가 큰길 서쪽에서 가게 뒷문으로 다녀요.',
+    act: 'station', station: 'pantry', label: '재료 창고 보기' },
+  { id: 'station', name: '정류장', rect: [-31, 6, -21, 14], at: [-26, 9.5], gate: 'station', color: '#dfe3ee',
+    use: '먼 동네 손님과 알바생이 버스에서 내려요.', move: '정류장 → 큰길 → 베이커리. 희귀 손님도 여기로 와요.',
+    act: 'panel', panel: 'helpers', unlock: 'helpers', label: '알바생 모집' },
+  { id: 'park', name: '냥냥 공원', rect: [-19, 7, 0, 20], at: [-9.5, 13.5], gate: 'park', color: '#bfe3a1',
+    use: '연못과 놀이터. 미니게임을 하러 가요.', move: '빵을 산 손님이 남쪽 길로 내려와 벤치에서 먹어요.',
+    act: 'panel', panel: 'mini', unlock: 'mini', label: '놀이 하러 가기' },
+  { id: 'homes', name: '이웃 마을', rect: [7, 7, 31, 20], at: [18.5, 13.5], gate: 'homes', color: '#f4d6b8',
+    use: '이웃 고양이들의 집. 놀러 가서 하트를 주고받아요.', move: '아침마다 집에서 나온 손님이 남쪽 길로 올라와요.',
+    act: 'panel', panel: 'social', unlock: 'social', label: '이웃 만나기' },
+];
+export const zoneById = (id) => ZONES.find((z) => z.id === id);
+
+/** 길 그래프: 노드 좌표와 이어진 길. 손님은 이 길만 따라 걷는다. */
+export const NODES = {
+  west: [-32.5, ROAD_Z], stationG: [-26, ROAD_Z], station: [-26, 8], farmG: [-22, ROAD_Z], farm: [-22, -2.6],
+  yardG: [-9.5, ROAD_Z], yard: [-9.5, -1.2], door: [-9.5, -4.4],
+  lotG: [1, ROAD_Z], lot: [1, -2.6], cross: [ROAD_X, ROAD_Z],
+  plazaG: [12.5, ROAD_Z], plaza: [12.5, -3], shopsG: [25.5, ROAD_Z], shops: [25.5, -2.4], east: [32.5, ROAD_Z],
+  south: [ROAD_X, 13.5], park: [-2.5, 13.5], homes: [8.5, 13.5], southEnd: [ROAD_X, 22.5],
+};
+export const ROADS = [
+  ['west', 'stationG'], ['stationG', 'station'], ['stationG', 'farmG'], ['farmG', 'farm'], ['farmG', 'yardG'],
+  ['yardG', 'yard'], ['yard', 'door'], ['yardG', 'lotG'], ['lotG', 'lot'], ['lotG', 'cross'],
+  ['cross', 'plazaG'], ['plazaG', 'plaza'], ['plazaG', 'shopsG'], ['shopsG', 'shops'], ['shopsG', 'east'],
+  ['cross', 'south'], ['south', 'park'], ['south', 'homes'], ['south', 'southEnd'],
+];
+/** 손님이 나타나는 곳(마을 밖 · 집 · 정류장)과 빵을 산 뒤 가는 곳 */
+export const ORIGINS = ['west', 'east', 'southEnd', 'station', 'homes', 'homes', 'shops'];
+export const LEISURE = ['plaza', 'plaza', 'park', 'park', 'homes', 'station', 'east', 'yard'];
+
+const ADJ = (() => {
+  const adj = Object.fromEntries(Object.keys(NODES).map((k) => [k, []]));
+  for (const [a, b] of ROADS) { adj[a].push(b); adj[b].push(a); }
+  return adj;
+})();
+
+/** a → b 로 가는 노드 이름 목록 (너비 우선: 길이 트리라서 곧 유일한 경로) */
+export function route(a, b) {
+  const prev = { [a]: null }, q = [a];
+  while (q.length) {
+    const n = q.shift();
+    if (n === b) break;
+    for (const m of ADJ[n]) if (!(m in prev)) { prev[m] = n; q.push(m); }
+  }
+  if (!(b in prev)) return [];
+  const out = [];
+  for (let n = b; n != null; n = prev[n]) out.unshift(n);
+  return out;
+}
+export const routeLength = (names) => names.slice(1).reduce((s, n, i) => s + Math.hypot(NODES[n][0] - NODES[names[i]][0], NODES[n][1] - NODES[names[i]][1]), 0);
+
+/** (x, z) 가 속한 구역 (없으면 null) */
+export function zoneAt(x, z) {
+  return ZONES.find(({ rect: [x0, z0, x1, z1] }) => x >= x0 && x <= x1 && z >= z0 && z <= z1) || null;
+}
+
+// ───────── 카메라 (직교 투영, 남쪽 위에서 PITCH 각도로 내려다본다) ─────────
+/** 화면 크기(w, h) 에서 1 단위가 몇 px 인지, 한 화면에 땅이 얼마나 들어오는지 */
+export function viewSpan(w, h, zoom = 1, pitch = PITCH) {
+  const ppu = (h / VIEW_UNITS) * zoom;
+  return { ppu, vw: w / ppu, vd: h / (ppu * Math.sin(pitch)) };
+}
+
+/** 카메라 중심(cx, cz)을 마을 안으로 제한한다. 화면이 마을보다 넓으면 가운데에 고정. */
+export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MARGIN, marginX = HAMLET_PAN_MARGIN_X) {
+  const { vw, vd } = viewSpan(w, h, zoom, pitch);
+  const lim = (v, lo, hi, span, m) => {
+    const a = lo + span / 2 - m, b = hi - span / 2 + m;
+    return a > b ? (lo + hi) / 2 : Math.max(a, Math.min(b, v));
+  };
+  // 동서는 둘레 숲 너머 이웃 동네(data/town_ground.js GROUND_HAMLET)까지 보이게 넓게, 남북은 마을 끝 + PAN_MARGIN
+  return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, marginX), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };
+}
+
+/** 월드 (X, Y, Z) → 화면 px */
+export function project(X, Y, Z, cam, w, h, pitch = PITCH) {
+  const { ppu } = viewSpan(w, h, cam.zoom, pitch);
+  return { x: w / 2 + (X - cam.cx) * ppu, y: h / 2 + ((Z - cam.cz) * Math.sin(pitch) - Y * Math.cos(pitch)) * ppu };
+}
+
+/** 화면 px → 높이 Y 인 평면 위의 월드 (x, z) */
+export function unproject(sx, sy, cam, w, h, Y = 0, pitch = PITCH) {
+  const { ppu } = viewSpan(w, h, cam.zoom, pitch);
+  return { x: cam.cx + (sx - w / 2) / ppu, z: cam.cz + ((sy - h / 2) / ppu + Y * Math.cos(pitch)) / Math.sin(pitch) };
+}
+
+/** 누른 뒤 (dx, dy) px 움직이고 ms 만에 뗐을 때 탭인가 */
+export const isTap = (dx, dy, ms) => Math.hypot(dx, dy) <= TAP_SLOP && ms <= TAP_MS;

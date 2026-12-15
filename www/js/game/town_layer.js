@@ -9,8 +9,8 @@
 //     그 위에 지면 장식 GLB(TOWN_GROUND_GLB: 자갈 돌길 조각 · 들풀 꽃 패치 · 둥근 꽃밭, data/town_ground.js GROUND_ACCENTS 자리)를 지면 묶음 안
 //     'townGroundGLB' 묶음으로 얹는다 — 화면 예산(LOD 1 단계부터)에 같이 들고, GLB 가 없으면 그 자리는 코드 잔디 그대로.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
-import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';
-import { groundAccentsShown } from '../data/town_ground.js';
+import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen } from '../data/town_content.js';
+import { groundAccentsShown, hamletShown } from '../data/town_ground.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownGround, collectGroundBoxes } from './town_ground.js';
@@ -35,8 +35,11 @@ import { buildTownGround, collectGroundBoxes } from './town_ground.js';
  *   root = 나무 · 건물을 다 그린 장면(합치기 mergeStatic 전) — 나무 그늘 · 건물 둘레 그림자 자리를 뽑는다. 다시 부르면 앞 것을 풀고 새로 짓고, dispose 가 같이 푼다.
  *   반환의 accents 는 group 안 지면 장식 GLB 묶음(지금 열린 구역 · 구역 사이 잔디 자리만, accentIds = 깔린 슬롯 id), tris 는 코드 지면만(장식은 update 예산이 센다).
  */
-export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' } = {}) {
-  const loaded = await loadTownGLBs(THREE, { base });
+export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0 } = {}) {
+  // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
+  const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
+    ...groundAccentsShown(S).map(([id]) => id), ...hamletShown(S).map(([id]) => id)]) : null;
+  const loaded = await loadTownGLBs(THREE, { base, only, maxTex });
   const kit = townPropKit(THREE, mat ? { mat } : {});
   const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z));
   // 바닥 교체부터: GLB 건물이면 그 건물에 맞춘 소품 자리(glbProps)로 소품을 짓는다
@@ -48,12 +51,13 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' }
   for (const [id, o] of Object.entries(baseObjs)) src[id] = o ? 'glb' : 'code';
   for (const id of Object.keys(TOWN_SHAPES)) src[id] = loaded.glbs.has(id) ? 'glb' : 'code';
   for (const id of Object.keys(TOWN_GROUND_GLB)) src[id] = loaded.glbs.has(id) ? 'glb' : 'none'; // 지면 장식은 코드 대체가 없다
+  for (const id of Object.keys(TOWN_HAMLET_GLB)) src[id] = loaded.glbs.has(id) ? 'glb' : 'none'; // 마을 밖 이웃 동네도
   const lod = attachTownLOD(THREE, [...group.children, ...Object.values(baseObjs).filter(Boolean)]);
   let gone = false, ground = null;
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
   const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
   return {
-    props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, lods: loaded.lods,
+    props: group, base: baseObjs, ids, src, loaded: loaded.loaded, failed: loaded.failed, skipped: loaded.skipped, lods: loaded.lods,
     useCode: (id) => (TOWN_SHAPES[id] ? !loaded.glbs.has(id) : !baseObjs[id]),
     shape: (id, x, z, s = 1, rot = 0) => {
       const o = gone ? null : buildTownShape(THREE, id, loaded.glbs, x, z, s, rot);
@@ -72,9 +76,17 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/' }
         if (!o) continue;
         acc.add(o); accents.push(o); accentIds.push(id);
       }
-      ground.group.add(acc);
+      // 마을 밖 이웃 동네(동 · 서쪽 들판, 가게 단계 연동) — accents 목록에 같이 넣어 LOD · 다시 짓기를 함께 탄다
+      const ham = new THREE.Group(); ham.name = 'townHamletGLB';
+      const hamletIds = [];
+      for (const [id, x, z, rot, s] of hamletShown(S)) {
+        const o = buildTownGroundGLB(THREE, id, loaded.glbs, x, z, rot, s);
+        if (!o) continue;
+        ham.add(o); accents.push(o); hamletIds.push(id);
+      }
+      ground.group.add(acc); ground.group.add(ham); // 이웃 동네는 지면 장식 묶음 옆(같은 지면 묶음 안 — 다시 짓기/풀기를 같이 탄다)
       for (const o of accents) lod.add(o);
-      ground.accents = acc; ground.accentIds = accentIds;
+      ground.accents = acc; ground.accentIds = accentIds; ground.hamlet = ham; ground.hamletIds = hamletIds;
       return ground;
     },
     lod,

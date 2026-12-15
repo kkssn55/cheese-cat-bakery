@@ -125,7 +125,8 @@ try {
 
   // 4) 꾸미기 맞춤(사용자 피드백: 안경이 얼굴에서 따로 놀았다 · 회색 태비는 리본 · 별이 몸속, 베레모 · 왕관이 머리에 박혔다).
   //    털색 5 × 꾸미기 6 = 30 가지를 실제 화면에서 다 씌워 본다:
-  //    · 안경: 렌즈 가운데가 그 고양이의 눈 자리(rig.face)에서 0.02 안, 반지름 ≤ 0.2 · 테 ≤ 0.016(작고 얇게), 테가 85% 이상 보인다
+  //    · 안경(12-15 사용자 정정 "동글안경은 기존처럼 크게, 얼굴에 딱 붙여"): 렌즈 가운데가 그 고양이의 눈 자리(rig.face)에서 0.02 안, 반지름 0.24 ~ 0.3(예전 큰 안경 0.27) ·
+  //      테 0.026, 얼굴 겉면에 맞춰 앉힘 — 테 둘레가 겉면 속으로 안 들어가고(최소 틈 ≥ 테 굵기 − 0.006) 떠 있지 않음(평균 틈 ≤ SEAT_MEAN) — 테 가운데는 어디서도 겉면 속에 안 들어감(콧등 · 눈두덩 몇 곳은 털에 반쯤 얹힘), 테가 85% 이상 보인다
   //    · 나머지: 카메라에서 꾸미기 정점까지 몸에 먼저 닿지 않는 비율 ≥ 0.6 (얹힌 베레의 아랫면만큼은 가려진다. 고치기 전 회색 리본 0.04 · 별 0 · 베레 0)
   //    · GLB 는 잰 머리 꼭대기가 있다. props.json 의 GLB 털색 슬롯은 모두 눈 2 + 코 자리(face)를 적는다
   {
@@ -133,7 +134,7 @@ try {
       assert.equal(cfg.face?.eyes?.length, 2, `${slot}: face.eyes 두 개`); assert.equal(cfg.face?.nose?.length, 3, `${slot}: face.nose`);
     }
     const { p, errors, warns } = await open(null);
-    const rows = [];
+    const rows = [], seats = [], SEAT_MEAN = 0.09;
     for (const coat of ['cheese', 'grey', 'milk', 'calico', 'choco']) {
       await pick(p, coat);
       for (const acc of ['glasses', 'flower', 'ribbon', 'star', 'beret', 'crown']) {
@@ -141,7 +142,11 @@ try {
         assert.ok(r.a.visible >= 0.6, `${coat} ${acc}: 몸에 묻히지 않고 보인다 (${r.a.visible.toFixed(2)})`);
         if (r.glb && (acc === 'beret' || acc === 'crown')) assert.ok(r.a.fit?.top > 0.5, `${coat} ${acc}: 머리 꼭대기를 쟀다`);
         if (acc === 'glasses') {
-          assert.ok(r.g.r <= 0.2 && r.g.tube <= 0.016, `${coat}: 안경이 작고 얇다 (r ${r.g.r}, 테 ${r.g.tube})`);
+          assert.ok(r.g.r >= 0.24 && r.g.r <= 0.3 && r.g.tube >= 0.024, `${coat}: 안경이 예전처럼 크다 (r ${r.g.r}, 테 ${r.g.tube})`);
+          seats.push(`${coat} r${r.g.r.toFixed(3)} 틈 ${r.g.seat?.min}~${r.g.seat?.max} 평균 ${r.g.seat?.mean} 보임 ${r.g.visible.toFixed(2)}`); console.log('  안경 ' + seats.at(-1));
+          assert.ok(r.g.seat?.fitted && r.g.seat.n >= 40, `${coat}: 얼굴 겉면에 맞춰 앉힘 (${JSON.stringify(r.g.seat)})`);
+          assert.ok(r.g.seat.min >= -0.006, `${coat}: 테 가운데가 얼굴 속으로 안 들어감 — 콧등 · 눈두덩 몇 곳만 털에 반쯤 얹힘 (최소 틈 ${r.g.seat.min})`);
+          assert.ok(r.g.seat.mean <= SEAT_MEAN, `${coat}: 얼굴에 딱 붙음 (평균 틈 ${r.g.seat.mean} ≤ ${SEAT_MEAN})`);
           assert.ok(r.g.off.every((d) => d < 0.02), `${coat}: 렌즈가 눈 위에 (${r.g.off})`);
           assert.ok(r.g.visible >= 0.85, `${coat}: 안경테가 얼굴에 묻히지 않는다 (${r.g.visible})`);
         }
@@ -150,7 +155,7 @@ try {
     }
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
-    step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 작고 얇게 · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
+    step(`꾸미기 맞춤 30 가지: 안경은 눈 위 · 예전처럼 크게 · 얼굴에 딱 붙게(${seats.join(' / ')}) · 85%↑ 보임, 리본 · 별 · 베레모 · 왕관 · 꽃 모두 60%↑ 보임 (${rows.join(' ')})`);
   }
 
   // 5) 살아 있는 치즈 · 회색 태비(사용자 피드백: 원화의 얼굴 · 비율 · 표정 그대로 숨 쉬고, 귀 · 꼬리가 움직이고, 쓰다듬으면 반응).

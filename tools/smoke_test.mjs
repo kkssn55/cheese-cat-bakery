@@ -451,6 +451,58 @@ try {
   await tap('[data-coat=cheese]'); await p.waitForFunction((m) => document.querySelector('.cat-stage').dataset.mode === m, gl ? '3d' : '2.5d', { timeout: 30000 });
   await p.evaluate(() => __game.UI.closeLive());
   step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 회색 ${slots.grey} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);
+  // 마을 탑뷰: 길 그래프가 모든 구역을 가게 문과 잇는다 · 구역끼리 겹치지 않는다
+  const net = await p.evaluate(async () => {
+    const T = await import('./js/data/town.js');
+    const lost = T.ZONES.filter((z) => T.route(z.gate, 'door').length < 1 || !T.NODES[z.gate]).map((z) => z.id);
+    const overlap = [];
+    for (const a of T.ZONES) for (const b of T.ZONES) if (a.id < b.id && a.rect[0] < b.rect[2] && b.rect[0] < a.rect[2] && a.rect[1] < b.rect[3] && b.rect[1] < a.rect[3]) overlap.push(a.id + '/' + b.id);
+    const outside = Object.entries(T.NODES).filter(([, [x, z]]) => x < T.TOWN.x0 - 1 || x > T.TOWN.x1 + 1 || z < T.TOWN.z0 - 1 || z > T.TOWN.z1 + 1).map(([k]) => k);
+    return { lost, overlap, outside, n: T.ZONES.length, taps: [T.isTap(4, 3, 120), T.isTap(30, 0, 120), T.isTap(2, 2, 900)] };
+  });
+  assert.deepEqual([net.lost, net.overlap, net.outside], [[], [], []], '구역 연결/겹침: ' + JSON.stringify(net));
+  assert.deepEqual(net.taps, [true, false, false], '탭/드래그 구분 기준');
+  // 가게 문 탭 → 마을 → 드래그 패닝(경계 제한) → 이름표 위 드래그는 탭이 아님 → 구역 탭 → 창 → 가게로
+  await p.evaluate(() => __game.UI.closeLive());
+  // 가게 확장은 문이 아니라 오른쪽 위 '확장' 버튼으로 연다
+  await tap('#btn-expand-quick'); await p.waitForTimeout(250);
+  assert.ok(await p.$('.expand h3'), '확장 버튼 → 가게 확장 창');
+  assert.equal(await p.$('#town'), null, '확장 버튼은 마을로 가지 않는다');
+  await p.evaluate(() => __game.UI.closeLive());
+  await p.mouse.click(1215, 380);
+  assert.ok(await p.$('#town'), '문(OPEN) 탭 → 바로 마을 화면(불러오는 중 표시)');
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5; }, null, { timeout: 90000 });
+  const town = () => p.evaluate(() => __game.Town.townState());
+  let tw = await town();
+  if (tw.mode === 'webgl') assert.ok(tw.glbs < 157 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다: ' + tw.glbs + '/' + tw.skipped);
+  const cam0 = tw.cam;
+  await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
+  tw = await town();
+  assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
+  assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
+  await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600);
+  tw = await town();
+  const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
+  assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
+  await p.evaluate(() => __game.Town.closeTown()); await p.waitForTimeout(400);
+  await p.evaluate(() => __game.UI.closeLive()); await p.mouse.click(1215, 380);
+  await p.waitForFunction(() => { const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 && !document.querySelector('#town.out'); }, null, { timeout: 90000 });
+  await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
+  const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
+  let bb = await box('front');
+  await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.mouse.move(bb.x - 120, bb.y + 40, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(300);
+  assert.equal((await town()).selected, null, '이름표에서 시작한 드래그는 구역을 누르지 않는다');
+  bb = await box('front');
+  await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(300);
+  tw = await town();
+  assert.equal(tw.selected, 'front'); assert.ok(await p.$('#town-go'), '구역 안내 카드');
+  await tap('#town-go'); await p.waitForTimeout(200);
+  assert.ok(await p.$('#tab-dex.on'), '문 앞 마당 → 손님 도감 창이 마을 위에 열린다');
+  await p.evaluate(() => __game.UI.closeLive());
+  assert.ok(await town(), '창을 닫으면 다시 마을');
+  await tap('#town-back'); await p.waitForFunction(() => !__game.Town.townState() && !document.querySelector('#town'), null, { timeout: 5000 }).catch(() => {});
+  assert.equal(await town(), null); assert.equal(await p.$('#town'), null, '가게로 돌아오면 마을 화면과 3D 자원을 치운다');
+  step(`마을 탑뷰 (${tw.mode}): 구역 ${net.n}곳 · 드래그 패닝 · 경계 제한 · 탭/드래그 구분 · 구역 → 창 · 가게로 (${tw.calls} draw calls)`);
 
   // 저장 → 10시간 뒤 재접속 → 오프라인 정산(8시간 상한) → 광고 2배(광고 제거 구매 상태라 바로)
   const before = await S();

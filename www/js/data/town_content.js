@@ -376,6 +376,31 @@ export const TOWN_GROUND_GLB = {
   ground_milk_crate:       { name: '우유병 나무 상자', foot: [1.1, 1.09], h: 0.54, sink: 0.1, minLevel: 1 },
 };
 
+/**
+ * 마을 밖 이웃 동네(TOWN_HAMLET_GLB, 12-15 Drive 'cheese-cat tripo' 전체 대조 — 저장소에 없던 Tripo 소품 14종):
+ * 마을 안은 구역 · 구역 사이 잔디 모두 빈자리가 없어(1.2 m 빈자리 0), 둘레 나무줄 바깥 동 · 서쪽 들판(x 38 ~ 44, 마을 밖 밭 조각보 위)에
+ * 작은 이웃 동네로 둔다 — 줌 1 큰 화면 가장자리가 밭 무늬만 있던 곳이 집 · 풍차 · 등대 · 분수가 있는 동네가 된다.
+ * 지면 장식(TOWN_GROUND_GLB)과 같은 방식(복제본 · 코드 대체 없음 · LOD 1 단계부터), 자리는 data/town_ground.js GROUND_HAMLET.
+ * foot · h: 크기 1 일 때 자리(실물 비율 — 받은 모델의 폭 : 깊이 : 높이 그대로), 마을 안 소품보다 한 둘레 크게(멀리 가장자리라).
+ * 파일은 Drive 에서 받은 바이트 그대로 town_<id>.glb. 금속거칠기 텍스처가 있는 11종은 town.json matte 로 읽을 때만 무광.
+ */
+export const TOWN_HAMLET_GLB = {
+  hamlet_jam_cottage:         { name: '딸기잼 병 오두막',   foot: [2.0, 1.98], h: 2.2,  minLevel: 1 }, // jam_jar_cottage.glb 0.91 : 1 : 0.90
+  hamlet_waffle_bookshop:     { name: '와플 지붕 책방',     foot: [2.16, 2.5], h: 2.4,  minLevel: 1 }, // waffle_roof_bookshop.glb 0.90 : 1 : 1.04
+  hamlet_muffin_station:      { name: '머핀 기차역',        foot: [2.32, 2.32], h: 2.0, minLevel: 1 }, // muffin_train_station.glb 1.16 : 1 : 1.16
+  hamlet_strawberry_windmill: { name: '딸기우유 풍차',      foot: [2.42, 2.39], h: 2.6, minLevel: 1 }, // strawberry_milk_windmill.glb 0.93 : 1 : 0.92
+  hamlet_cupcake_lighthouse:  { name: '컵케이크 등대',      foot: [1.82, 1.87], h: 2.4, minLevel: 1 }, // cupcake_lighthouse.glb 0.76 : 1 : 0.78
+  hamlet_pancake_terrace:     { name: '팬케이크 테라스',    foot: [2.2, 2.52], h: 1.8,  minLevel: 1 }, // pancake_stack_terrace.glb 1.22 : 1 : 1.40
+  hamlet_cinnamon_carousel:   { name: '시나몬 롤 회전목마', foot: [1.84, 1.82], h: 2.0, minLevel: 1 }, // cinnamon_roll_carousel.glb 0.92 : 1 : 0.91
+  hamlet_gingerbread_stop:    { name: '진저브레드 정류장',  foot: [1.76, 1.37], h: 1.4, minLevel: 1 }, // gingerbread_bus_stop.glb 1.26 : 1 : 0.98
+  hamlet_honey_well:          { name: '꿀 막대 우물',       foot: [1.44, 1.44], h: 1.2, minLevel: 1 }, // honey_dipper_well.glb 1.20 : 1 : 1.20
+  hamlet_donut_fountain:      { name: '도넛 분수',          foot: [1.51, 1.51], h: 1.3, minLevel: 1 }, // donut_fountain.glb 1.16 : 1 : 1.16
+  hamlet_croissant_bench:     { name: '크루아상 벤치',      foot: [0.92, 0.54], h: 0.75, minLevel: 1 }, // croissant_bench.glb 1.22 : 1 : 0.72
+  hamlet_teacup_planter:      { name: '찻잔 화분',          foot: [0.87, 0.77], h: 0.7, minLevel: 1 }, // teacup_planter.glb 1.24 : 1 : 1.10
+  hamlet_baguette_lamp:       { name: '바게트 가로등',      foot: [0.54, 0.54], h: 1.8, minLevel: 1 }, // baguette_lamp_post.glb 0.30 : 1 : 0.30
+  hamlet_clover_plant:        { name: '클로버 풀 둔덕',     foot: [1.8, 1.8],  h: 0.5, sink: 0.05, minLevel: 1 }, // clover_plant.glb 3.61 : 1 : 3.62
+};
+
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
 
 /** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */
