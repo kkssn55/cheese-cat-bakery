@@ -197,6 +197,42 @@ function earLayer(src, bx, e) {
   return { img: pc, x: x0, y: y0, w, h, m, back: kc, bx: gx, by: gy, bw: gw, bh: gh, px: e.px, py: e.py, side: e.side }; // m: 귀 자리(조각 왼쪽 위 기준, w × 마스크 높이)
 }
 
+/** 몸 레이어(bx)에서 효과선 덩어리를 떼어 낸다: rects 밖으로 이어지지 않는 불투명 덩어리 = 효과선. 가까운 귀 번호(ear)를 붙인다 */
+function fxLayers(bx, rects, ears) {
+  if (!rects.length) return [];
+  const W = bx.canvas.width, H = bx.canvas.height, id = bx.getImageData(0, 0, W, H), d = id.data;
+  const inR = (x, y) => rects.some(([rx, ry, rw, rh]) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
+  const seen = new Uint8Array(W * H), out = [];
+  for (const [rx, ry, rw, rh] of rects) for (let y = Math.max(0, ry); y < Math.min(H, ry + rh); y++) for (let x = Math.max(0, rx); x < Math.min(W, rx + rw); x++) {
+    const i0 = y * W + x;
+    if (seen[i0] || d[i0 * 4 + 3] < 16) continue;
+    const comp = [], st = [i0]; let leak = false; seen[i0] = 1;
+    while (st.length) {
+      const i = st.pop(), cx = i % W, cy = (i / W) | 0; comp.push(i);
+      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + ox, ny = cy + oy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (seen[j] || d[j * 4 + 3] < 16) continue;
+        if (!inR(nx, ny)) { leak = true; continue; }
+        seen[j] = 1; st.push(j);
+      }
+    }
+    if (leak || comp.length < 12) continue;
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (const i of comp) { const px = i % W, py = (i / W) | 0; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, [c, cx] = mk(w, h), cd = cx.createImageData(w, h);
+    for (const i of comp) { const px = i % W, py = (i / W) | 0, t = ((py - y0) * w + px - x0) * 4; for (let k = 0; k < 4; k++) cd.data[t + k] = d[i * 4 + k]; d[i * 4 + 3] = 0; }
+    cx.putImageData(cd, 0, 0);
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    let ear = -1, best = 1e9;
+    ears.forEach((e, k) => { const q = Math.hypot(e.x + e.w / 2 - mx, e.y + e.h / 2 - my); if (q < best) { best = q; ear = k; } });
+    out.push({ img: c, x: x0, y: y0, w, h, ear });
+  }
+  bx.putImageData(id, 0, 0);
+  return out;
+}
+
 /**
  * 그림(im)에 리그를 붙인다: 꼬리를 떼어 낸 몸 레이어, 꼬리 레이어, 눈 레이어. dy = 위쪽 여백(액세서리용)
  * opt.base = 액세서리를 얹기 전 그림(눈 둘레 털을 여기서 뜬다), opt.over = 액세서리만 그린 레이어(감은 눈 위에 다시 얹는다)
@@ -227,6 +263,9 @@ export function rigSprite(im, rig, dy = 0, opt = {}) {
   // 귀: 귀 모양 그대로(딱 떨어지는 경계) 떼어 내고 몸에서는 그 자리를 비운다 → earLayer. 액세서리는 귀에 붙이지 않는다(over 가 맨 위에 다시 얹는다)
   const earL = (rig.ears || []).map(([ex, ey, ew, eh, px, py, side, poly]) =>
     earLayer(src, bx, { ex, ey: ey + dy, ew, eh, px, py: py + dy, side, poly: poly && poly.map((v, i) => (i % 2 ? v + dy : v)), fx: (rig.fx || []).map(([fx, fy, fw, fh]) => [fx, fy + dy, fw, fh]) })).filter(Boolean);
+  // 효과선(!) 덩어리: fx 칸 안에서 몸과 이어지지 않은 불투명 덩어리만 떼어 따로 그린다(drawPuppet). 몸에 남겨 두면
+  //  귀가 털 때 귀 위로 노란 선이 겹쳐 보인다 → 가까운 귀가 휜 만큼 같이 밀려 늘 같은 틈을 둔다
+  const fxL = fxLayers(bx, (rig.fx || []).map(([fx, fy, fw, fh]) => [fx, fy + dy, fw, fh]), earL);
   // 귀에 걸친 액세서리(꽃 · 리본)는 귀 자리를 비울 때 같이 지워졌다 → 그 자리에 액세서리만 다시 그려 둔다: 액세서리는 머리에 꽂힌 채 있고 귀만 그 밑에서 움직인다
   if (opt.over) for (const e of earL) {
     const mh = e.m.length / e.w, [mc, mcx] = mk(e.w, mh), md = mcx.createImageData(e.w, mh);
@@ -235,7 +274,7 @@ export function rigSprite(im, rig, dy = 0, opt = {}) {
     mcx.drawImage(opt.over, e.x, e.y, e.w, mh, 0, 0, e.w, mh);
     bx.drawImage(mc, e.x, e.y);
   }
-  body.rig = { ...rig, dy, earL, tailImg: tail, eyeL: eyes, tilt, over: opt.over || null, src: im };
+  body.rig = { ...rig, dy, earL, fxL, tailImg: tail, eyeL: eyes, tilt, over: opt.over || null, src: im };
   body.puppet = true;
   return body;
 }
@@ -319,9 +358,11 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
   // 귀: 가끔 쫑긋(짧게 털기), 쓰다듬으면(pose.ears) 옆으로 눕는다. 몸 아래에 그린다(밑판 → 귀 → 몸): 몸에 비워 둔 귀 자리로만 보이고
   // 뿌리는 머리에 가려진다. 통째로 돌리지 않고 Live2D 처럼 휜다: 뿌리(피벗 높이)는 제자리, 위로 갈수록 더 옆으로(끝이 a 라디안만큼 기운 거리).
   // 머리가 기울면 귀도 몸 띠와 같은 기울기(피벗 → 귀 끝 lean 차이만큼 비스듬히)로 따라간다
+  const earOff = [];
   for (const e of rig.earL || []) {
     const tw = earTwitch(t, (pose.seed || 0) + e.side), a = e.side * (tw * 0.16 + (pose.ears || 0) * 0.3);
     const sk = (lean(e.y) - lean(e.py)) / (e.y - e.py || 1), len = e.py - e.y, n = Math.ceil(e.h / EAR_STRIP);
+    earOff.push({ a, py: e.py, len });
     x.save();
     x.translate(dx + (e.px + lean(e.py)) * k, dy + e.py * k); x.transform(1, 0, sk, 1, 0, 0);
     x.drawImage(e.back, (e.bx - e.px) * k, (e.by - e.py) * k, e.bw * k, e.bh * k);
@@ -334,6 +375,12 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
     x.restore();
   }
   strips(im);
+  // 효과선: 몸 띠와 같이 기울고, 가까운 귀 끝이 휜 만큼 같은 쪽으로 밀린다 → 귀와 겹치지 않는다
+  for (const f of rig.fxL || []) {
+    const eo = earOff[f.ear], up = eo ? Math.max(0, Math.min(1, (eo.py - f.y) / (eo.len || 1))) : 0; // 효과선 윗끝 높이에서 귀가 휜 거리
+    const off = lean(f.y + f.h / 2) + (eo ? eo.a * eo.len * up ** 1.4 : 0);
+    x.drawImage(f.img, dx + (f.x + off) * k, dy + f.y * k, f.w * k, f.h * k);
+  }
 
   // 눈: 깜빡임(저절로, 두 눈 함께 · 가끔 윙크) 과 감은 눈(쓰다듬는 동안 · 낮잠 · 기쁠 때) 중 더 감긴 쪽. 눈마다 따로 정한다
   const base = Math.min(1, pose.closed || 0);

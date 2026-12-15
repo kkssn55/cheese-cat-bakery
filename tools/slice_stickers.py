@@ -138,6 +138,10 @@ def slice_sheet(inp, SPLIT=0):
   return res
 
 
+# 머리 무게중심 추정이 틀리는 손님(12-15 영상: 꼬리가 크거나 머리가 가운데라 걷는 쪽과 반대로 뒤집혀 뒷걸음질) — 눈으로 본 값
+FACE = {"squirrel": -1, "persian_white": -1, "ragdoll_grey": -1, "longhair_tabby": -1}
+
+
 def main():
   OUT.mkdir(parents=True, exist_ok=True)
   man = {"_doc": "tools/slice_stickers.py 가 만든다(손으로 고치지 않음). 이름 → group(쓰는 곳) · sheet(Tripo 이미지 번호) · w · h(px)", "items": {}}
@@ -150,7 +154,7 @@ def main():
       man["items"][name] = {"group": group, "sheet": n, "w": im.width, "h": im.height}
       if group == "guest":  # 바라보는 쪽: 머리(위 40%) 무게중심이 몸 전체보다 폭의 3% 넘게 왼쪽이면 왼쪽(-1) — 가게에서 걷는 쪽으로 뒤집을 때 씀
         al = np.asarray(im)[:, :, 3] > 128; ys, xs = np.nonzero(al); top = ys < ys.min() + 0.4 * (ys.max() - ys.min())
-        man["items"][name]["face"] = -1 if (xs[top].mean() - xs.mean()) / im.width < -0.03 else 1
+        man["items"][name]["face"] = FACE.get(name, -1 if (xs[top].mean() - xs.mean()) / im.width < -0.03 else 1)
   (OUT / "stickers.json").write_text(json.dumps(man, ensure_ascii=False, indent=1) + "\n")
   print(len(man["items"]), "stickers")
 

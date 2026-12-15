@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// 교감 탭 털색 슬롯이 Tripo 리깅본 같은 GLB(본 · 클립이 있는 스킨 메시)를 실제 화면에서 읽는지 (ui/cat3d.js).
+// 털색 슬롯이 Tripo 리깅본 같은 GLB(본 · 클립이 있는 스킨 메시)를 실제 화면에서 읽는지 (ui/cat3d.js).
+// 12-15: 교감 탭은 2D 퍼펫으로 바뀌었고(ui/cat25d.js) 3D 고양이는 마을을 걷는 내 고양이로 쓴다 →
+//   여기서는 교감 탭과 같은 크기의 무대(440 x 560)를 테스트가 직접 만들고 createCat3D 를 올려 본다(mount3d)
 //   node tools/coat_glb_test.mjs
 // 저장소에 있는 실제 Tripo 털색 GLB 는 치즈 태비(pet_cat.glb, 라이트 리깅본 5.46 MB)와 회색 태비(pet_cat_grey.glb, 0.91 MB) 두 개다 (main e0b3a52 → 12-14 02:30 반입).
 // 1 · 2 번 장면은 테스트 안에서 만든 리깅 GLB(tools/fixtures/make_glb.mjs: 상자 몸 + Spine · Neck · Head · Ear_L · Ear_R · Tail1 · Tail2 + Idle · Jump)를
@@ -49,26 +51,40 @@ async function open(files) {
   await p.mouse.click(900, 360);
   await p.fill('#name-input', '모찌'); await p.dispatchEvent('#name-ok', 'pointerdown');
   await p.waitForFunction(() => !document.querySelector('#hud').hidden);
-  await p.evaluate(() => __game.UI.openCatRoom());
+  await p.evaluate(() => {
+    // 예전 교감 탭 mount 와 같은 규칙: 치즈(glbOnly)는 GLB 가 없거나 깨지면 2.5D 퍼펫, 다른 털색은 코드 3D 고양이
+    window.__mount3d = async (coat) => {
+      const { createCat3D } = await import('/js/ui/cat3d.js');
+      let s = document.querySelector('.cat-stage');
+      if (!s) { s = document.createElement('div'); s.className = 'cat-stage'; s.style.cssText = 'position:fixed;left:420px;top:60px;width:440px;height:560px;z-index:999'; document.body.append(s); }
+      window.__cat3d?.dispose?.(); window.__cat3d = null;
+      const cv = document.createElement('canvas'); cv.className = 'cat-canvas3d'; s.replaceChildren(cv);
+      s.dataset.coat = coat; delete s.dataset.mode;
+      const c = await createCat3D(cv, { accessory: 'none', coat, glbOnly: coat === 'cheese' });
+      if (s.dataset.coat !== coat) { c?.dispose(); return; }
+      if (c) { window.__cat3d = c; s.dataset.mode = c.isGLB ? '3d' : '3d-basic'; } else { cv.hidden = true; s.append(Object.assign(document.createElement('canvas'), { width: 60, height: 80 })); s.dataset.mode = '2.5d'; }
+    };
+    window.__mount3d('cheese');
+  });
   await p.waitForFunction(() => document.querySelector('.cat-stage')?.dataset.mode, null, { timeout: 30000 }); // 치즈: GLB 를 다 읽으면 3d, 없으면 2.5d
   return { p, errors, warns };
 }
 async function pick(p, coat) {
-  await p.dispatchEvent(`button[data-coat=${coat}]`, 'pointerdown'); // 무대(.cat-stage)에도 data-coat 가 있어 버튼으로 좁힌다
+  await p.evaluate((c) => window.__mount3d(c), coat);
   await p.waitForFunction((c) => { const s = document.querySelector('.cat-stage'); return s.dataset.coat === c && s.dataset.mode; }, coat, { timeout: 30000 });
   return p.evaluate(() => {
     const s = document.querySelector('.cat-stage'), c = window.__cat3d, cv = s.querySelector('canvas:not([hidden])'), r = cv.getBoundingClientRect();
-    for (let i = 0; i < 30; i++) c.step?.(1 / 30);
-    const zone = c.pet?.(r.left + r.width / 2, r.top + r.height * 0.55); c.release?.(); // 가운데를 쓰다듬기
-    for (let i = 0; i < 30; i++) c.step?.(1 / 30);
+    for (let i = 0; i < 30; i++) c?.step?.(1 / 30);
+    const zone = c?.pet?.(r.left + r.width / 2, r.top + r.height * 0.55); c?.release?.(); // 가운데를 쓰다듬기
+    for (let i = 0; i < 30; i++) c?.step?.(1 / 30);
     const t = document.createElement('canvas'); t.width = 60; t.height = 80; const x = t.getContext('2d'); x.drawImage(cv, 0, 0, 60, 80);
     const d = x.getImageData(0, 0, 60, 80).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) k++;
-    return { mode: s.dataset.mode, rig: c.rigInfo ? JSON.parse(JSON.stringify(c.rigInfo)) : null, zone, drawn: k > 60 * 80 * 0.04 };
+    return { mode: s.dataset.mode, rig: c?.rigInfo ? JSON.parse(JSON.stringify(c.rigInfo)) : null, zone, drawn: k > 60 * 80 * 0.04 };
   });
 }
 
 try {
-  console.log('교감 탭 털색 GLB (리깅본)');
+  console.log('털색 GLB (리깅본) — 3D 고양이(마을을 걷는 내 고양이)');
   const glbs = Object.fromEntries(Object.entries(COATS).map(([c, color]) => [c, makeRiggedCatGLB({ color })]));
 
   // 1) 흰 · 삼색 · 검은 · 회색 태비 모두 리깅 GLB → 3D(GLB), 본 · 클립을 찾아 쓰고, 쓰다듬기가 닿는다. 치즈 슬롯이 비면 2.5D 퍼펫
@@ -80,7 +96,7 @@ try {
       assert.deepEqual(r.rig, { neck: 'Head', earL: 'Ear_L', earR: 'Ear_R', tail: ['Tail1', 'Tail2'], clips: ['Idle', 'Jump'], idle: 'Idle', blink: false, live: null }, `${coat}: 본 · 클립 매칭 (귀 · 꼬리 본이 있으면 코드로 보태지 않음)`);
       assert.ok(r.zone, `${coat}: 가운데를 쓰다듬으면 닿는다 (${r.zone})`); assert.ok(r.drawn, `${coat}: 그려진다`);
     }
-    await p.dispatchEvent('[data-coat=cheese]', 'pointerdown');
+    await p.evaluate(() => window.__mount3d('cheese'));
     await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.mode === '2.5d');
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
@@ -107,7 +123,7 @@ try {
   {
     const { p, errors, warns } = await open(null);
     const first = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
-    assert.equal(first, '3d', '교감 탭을 열면 기본 털색 치즈가 실제 GLB 로 뜬다');
+    assert.equal(first, '3d', '기본 털색 치즈가 실제 GLB 로 뜬다');
     const want = { neck: 'mixamorigHead', clips: [], idle: null, earL: 'liveEarL', earR: 'liveEarR', tail: ['liveTail0', 'liveTail1', 'liveTail2'], blink: false };
     for (const coat of ['grey', 'cheese']) {
       const r = await pick(p, coat);

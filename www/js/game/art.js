@@ -263,9 +263,58 @@ const drawAccessory = {
   },
 };
 
-/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리로 다시 합성 */
-export function composeMyCat(accessory) {
-  const src = img.cheese;
+// 내 고양이 털색(data/coats.js)별 2D 그림: 치즈 손그림의 '털'만 다시 칠한다.
+//  털 = 주황 계열(색상 14 ~ 40°, 채도 있음) 픽셀. 빵(가운데 아래 타원) · 효과선(RIGS.cheese.fx) · 외곽선 · 볼터치 · 스카프 · 흰 털은 그대로
+//  삼색이: 흰 털 바탕 + 왼쪽 귀 · 이마 주황 얼룩(원래 색 그대로) + 오른쪽 귀 · 머리 짙은 갈색 얼룩, 꼬리는 주황
+export const COAT_TINT = {
+  milk: { s: -0.94, l: 0.22 },
+  grey: { s: -0.9, l: -0.02 },
+  choco: { s: -0.72, l: -0.44 },
+  calico: { s: -0.94, l: 0.22 },
+};
+const BREAD = [105, 205, 50, 43];          // cheese.png 안 빵 타원 [x, y, 반지름 x, 반지름 y]
+const KEEP = [BREAD, [228, 226, 50, 28], [175, 45, 74, 44]]; // 빵 · 스카프 · 모자(크레용 결에 주황 점이 섞여 있다)
+const CALICO_KEEP = [[78, 100, 46, 36], [250, 272, 40, 34]]; // 주황 그대로: 왼쪽 귀 · 이마, 꼬리
+const CALICO_DARK = [[205, 118, 42, 34]];  // 짙은 갈색 얼룩: 오른쪽 귀 · 머리
+const coatCache = {};
+let myCoat = 'cheese';
+const inEll = (x, y, [cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+function hsl2rgb(H, Sa, L) {
+  const C = (1 - Math.abs(2 * L - 1)) * Sa, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m = L - C / 2;
+  const [R, G, B] = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+  return [(R + m) * 255, (G + m) * 255, (B + m) * 255];
+}
+function coatSprite(coat) {
+  if (coat === 'cheese' || !COAT_TINT[coat]) return img.cheese;
+  if (coatCache[coat]) return coatCache[coat];
+  const src = img.cheese, [c, x] = canvas(src.width, src.height);
+  x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width, fx = RIGS.cheese.fx || [];
+  const tint = COAT_TINT[coat];
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const px = (i / 4) % W, py = (i / 4 / W) | 0;
+    if (KEEP.some((e) => inEll(px, py, e)) || (py > 245 && px < 215) || fx.some(([rx, ry, rw, rh]) => px >= rx && px < rx + rw && py >= ry && py < ry + rh)) continue;
+    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+    let L = (mx + mn) / 2;
+    if (df < 0.2 || L > 0.93 || mx !== r) continue;        // 크림색 털 · 흰 앞치마는 그대로
+    const H = (((g - b) / df) % 6) * 60, Sa = df / (1 - Math.abs(2 * L - 1));
+    if (H < 14 || H > 40 || Sa < 0.6) continue;            // 주황 털만 (볼터치 · 스카프는 더 빨갛고, 외곽선은 어둡다)
+    if (L < 0.5) continue;                                   // 갈색 외곽선 · 크레용 가장자리
+    if (coat === 'calico' && CALICO_KEEP.some((e) => inEll(px, py, e))) continue;
+    let t = tint;
+    if (coat === 'calico' && CALICO_DARK.some((e) => inEll(px, py, e))) t = { s: -0.45, l: -0.3 };
+    const S2 = Math.max(0, Math.min(1, Sa * (1 + t.s))), L2 = Math.max(0, Math.min(1, L + t.l));
+    [p[i], p[i + 1], p[i + 2]] = hsl2rgb(H, S2, L2);
+  }
+  x.putImageData(d, 0, 0);
+  return (coatCache[coat] = c);
+}
+
+/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리 · 털색으로 다시 합성 (털색을 안 주면 마지막 털색) */
+export function composeMyCat(accessory, coat = myCoat) {
+  myCoat = coat || 'cheese';
+  const src = coatSprite(myCoat);
   const [base, bx] = canvas(src.width, src.height + CAT_PAD);
   bx.drawImage(src, 0, CAT_PAD);
   // 액세서리는 따로 그려 둔다: 눈을 감을 때 안경이 눈꺼풀 아래로 묻히지 않게 퍼펫이 맨 위에 다시 얹는다
@@ -276,6 +325,6 @@ export function composeMyCat(accessory) {
   const [c, x] = canvas(base.width, base.height);
   x.drawImage(base, 0, 0); x.drawImage(over, 0, 0);
   const has = drawAccessory[accessory] && accessory !== 'none';
-  img.mycat = rigSprite(c, RIGS.cheese, CAT_PAD, has ? { base, over } : {});
+  img.mycat = rigSprite(c, myCoat === 'choco' ? { ...RIGS.cheese, eyeShine: true, glint: false } : RIGS.cheese, CAT_PAD, has ? { base, over } : {});
   return img.mycat;
 }
