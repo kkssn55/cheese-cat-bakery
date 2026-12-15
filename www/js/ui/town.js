@@ -36,6 +36,7 @@ import {
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
 import { openSocial } from './social_ui.js';
+import { rivalLive } from './rival_ui.js';
 
 const EXITS = ['west', 'east', 'southEnd', 'station', 'homes'];
 const FRICTION = 6;          // 관성 감속 (1/초)
@@ -120,6 +121,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
     h('div', { class: 'town-wallet', id: 'town-wallet' }, h('span', { class: 'cost' }, h('i', { class: 'coin' }), h('b', { class: 'g' }, '')), h('span', { class: 'cost' }, h('i', { class: 'gem' }), h('b', { class: 'j' }, ''))),
     h('div', { class: 'town-actions' },
       h('button', { class: 'town-act', id: 'town-quest', onTap: () => { sfx.tap(); openEvents('daily'); } }, h('span', { class: 'ico' }, '📜'), h('b', {}, '퀘스트'), h('small', { class: 'walk-chip', id: 'walk-chip' }, ''), h('i', { class: 'dot', hidden: true })),
+      h('button', { class: 'town-act', id: 'town-rival', hidden: !rivalLive(), onTap: () => { sfx.tap(); openEvents('event'); } }, h('span', { class: 'ico' }, '🥐'), h('b', {}, '라이벌')),
       h('button', { class: 'town-act', id: 'town-shop', onTap: () => { sfx.tap(); openDecoShop('today', (id) => startEdit(t, id)); } }, h('span', { class: 'ico' }, '🛍️'), h('b', {}, '상점')),
       h('button', { class: 'town-act main', id: 'town-deco', onTap: () => startEdit(t) }, h('span', { class: 'ico' }, '🛠️'), h('b', {}, '꾸미기'))),
     card, h('div', { class: 'town-loading' },
@@ -340,6 +342,7 @@ function hud(t) {
   q('#town-wallet .j').textContent = (S.gems || 0).toLocaleString();
   const can = M.MISSIONS.some((m) => { const st = missionState(m); return st.done && !st.claimed; }) || !S.daily?.attended || passClaimable();
   q('#town-quest .dot').hidden = !can;
+  const rv = q('#town-rival'); if (rv) rv.hidden = !rivalLive(); // 이벤트 기간(+여운 기간)에만
   for (const { sh, el } of t.shopTags || []) {
     const open = shopOpen(S, sh.id);
     el.className = 'town-tag shop' + (open ? '' : ' locked soon');

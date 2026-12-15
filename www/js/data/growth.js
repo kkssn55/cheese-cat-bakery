@@ -8,8 +8,10 @@ export const INBOUND_SOURCES = ['x', 'threads', 'share_sheet'];
 export const INBOUND_CAMPAIGNS = ['cat_card', 'rival_win', 'collection'];
 /** 딥링크 스킴 · 호스트(등록은 needs:human). 랜딩 주소는 core/share_card.js SHARE_LINK_BASE */
 export const DEEPLINK = { scheme: 'cheesecat:', host: 'card' };
-/** 환영 선물: 카드 털색 스티커(외형만). 첫 실행 뒤 이만큼 안에 들어온 링크만 '새로 온 사람'으로 본다 */
+/** 환영 선물: 카드 털색과 닮은 이웃 고양이 장식 1개(마을 꾸미기 보관함, 외형만). 첫 실행 뒤 이만큼 안에 들어온 링크만 '새로 온 사람'으로 본다 */
 export const WELCOME_WINDOW_MS = 24 * 3600000;
+/** 털색 → 환영 장식(data/town_deco.js 상시 장식 id) */
+export const WELCOME_DECO = { cheese: 'p_cat_baker', milk: 'w_cat_apron', calico: 'p_cat_calico', choco: 'p_cat_black', grey: 'p_cat_calico' };
 
 const one = (v, allowed) => (allowed.includes(v) ? v : null);
 
@@ -41,14 +43,14 @@ export function recordInbound(S, inbound, now = Date.now()) {
   return true;
 }
 
-/** 환영 선물을 줄 수 있으면 { sticker, coat } (한 번만). 새로 시작한 지 WELCOME_WINDOW_MS 안에 링크로 들어온 경우만 */
+/** 환영 선물을 줄 수 있으면 { deco, coat }(장식 id = WELCOME_DECO[털색]) (한 번만). 새로 시작한 지 WELCOME_WINDOW_MS 안에 링크로 들어온 경우만 */
 export function claimWelcome(S, now = Date.now()) {
   const f = S.growth?.first;
   if (!f || S.growth.welcome) return null;
   if (f.at - (S.createdAt || 0) > WELCOME_WINDOW_MS || now < f.at) return null;
   S.growth.welcome = true;
   const coat = f.coat || 'cheese';
-  return { sticker: `welcome_${coat}`, coat };
+  return { deco: WELCOME_DECO[coat] || WELCOME_DECO.cheese, coat };
 }
 
 /** 인트로 털색 선택에서 먼저 골라 둘 털색(카드 속 고양이). 없으면 null */

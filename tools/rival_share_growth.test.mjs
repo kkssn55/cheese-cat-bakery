@@ -14,7 +14,8 @@ import {
 import {
   buildCardModel, MODEL_KEYS, cleanCatName, shareText, shareUrl, intentUrl, drawCard, catImagePath, breadImagePath, CARD_KINDS, CARD_SIZES, SHARE_LINK_BASE, renderCard,
 } from '../www/js/core/share_card.js';
-import { parseInbound, recordInbound, claimWelcome, suggestedCoat, WELCOME_WINDOW_MS } from '../www/js/data/growth.js';
+import { parseInbound, recordInbound, claimWelcome, suggestedCoat, WELCOME_WINDOW_MS, WELCOME_DECO } from '../www/js/data/growth.js';
+import { DECO_BY_ID } from '../www/js/data/town_deco.js';
 import { COATS } from '../www/js/data/coats.js';
 import { defaultState } from '../www/js/core/state.js';
 
@@ -203,9 +204,33 @@ test('유입: 딥링크 · 랜딩 쿼리는 허용 목록만 · 첫 유입만 �
   assert.equal(recordInbound(S, parseInbound('cheesecat://card?coat=milk'), t0 + 120000), false, '첫 유입만');
   assert.equal(suggestedCoat(S), 'calico');
   assert.deepEqual(Object.keys(S.growth.first).sort(), ['at', 'campaign', 'coat', 'kind', 'source']);
-  assert.deepEqual(claimWelcome(S, t0 + 180000), { sticker: 'welcome_calico', coat: 'calico' });
+  assert.deepEqual(claimWelcome(S, t0 + 180000), { deco: 'p_cat_calico', coat: 'calico' });
   assert.equal(claimWelcome(S, t0 + 240000), null, '한 번만');
   const old = fresh(); recordInbound(old, { kind: 'profile', coat: 'milk', source: 'x', campaign: 'cat_card' }, old.createdAt + WELCOME_WINDOW_MS + 1);
   assert.equal(claimWelcome(old), null, '오래 한 사람이 링크를 눌러도 선물은 없다(보상 노린 공유 방지)');
   assert.equal(recordInbound(fresh(), null), false);
+});
+
+test('화면 연결: 이벤트 보상 · 기념 세트 · 환영 선물은 모두 마을 꾸미기 장식(보관함) — 상점에서 팔지 않고 되팔 수 없다', async () => {
+  const { catalog, sellPrice, invCount } = await import('../www/js/data/town_deco.js');
+  const { PRODUCT_BY_ID, PRICE_KRW } = await import('../www/js/data/products.js');
+  const cat = new Set(catalog().map((d) => d.id));
+  for (const it of [...RIVAL_SHOP, ...RIVAL_BUNDLE.items]) {
+    const d = DECO_BY_ID[it.id];
+    assert.ok(d && d.event === 'rival', `${it.id}: 이벤트 장식`);
+    assert.equal(d.name, it.name, `${it.id}: 이름이 같다`);
+    assert.ok(!cat.has(it.id) && sellPrice(it.id) === 0, `${it.id}: 상점에 없고 되팔 수 없다(도장 · 결제로만)`);
+  }
+  for (const id of Object.values(WELCOME_DECO)) assert.ok(DECO_BY_ID[id] && !DECO_BY_ID[id].event, `환영 장식 ${id}: 상시 장식`);
+  assert.deepEqual(Object.keys(WELCOME_DECO).sort(), COATS.map((c) => c.id).sort(), '털색마다 환영 장식');
+  // 도장 상점에서 바꾸면 보관함에 들어간다
+  const S = fresh(), EV = { ...RIVAL_EVENT, start: Date.UTC(2026, 11, 1) - 9 * 3600000 };
+  rivalState(S, EV).stamps = 30;
+  assert.equal(rivalShopBuy(S, 'rv_water_bowl', EV), null);
+  assert.equal(invCount(S, 'rv_water_bowl'), 1, '보관함으로');
+  // 기념 세트 = 스토어 상품 rivalSet(이벤트 화면 전용 탭), 지급 내용 = 세트 장식 셋, 가격은 PRICE_KRW 한곳
+  const P = PRODUCT_BY_ID[RIVAL_BUNDLE.productId];
+  assert.equal(P.tab, 'event'); assert.equal(P.type, 'non_consumable');
+  assert.deepEqual(P.grant, { deco: RIVAL_BUNDLE.items.map((i) => i.id) }, '세트는 장식만(재화 · 도장 없음)');
+  assert.equal(PRICE_KRW.rivalSet, 3300); assert.equal(RIVAL_BUNDLE.priceLabel, undefined, '가격 문자열을 따로 두지 않는다');
 });

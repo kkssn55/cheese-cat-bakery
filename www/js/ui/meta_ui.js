@@ -15,6 +15,7 @@ import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
 import { decoShopBody } from './town_edit.js';
 import { tokenWallet } from '../data/town_deco.js';
+import { rivalSection } from './rival_ui.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
@@ -145,12 +146,12 @@ export function openEvents(tab = 'daily') {
         return h('div', { class: 'pass-col' + (open ? ' open' : '') }, h('small', {}, `Lv.${i + 1}`), cell('free'), cell('paid'));
       })));
   };
-  const event = () => h('div', { class: 'list' }, M.EVENTS.map((e) => {
+  const event = () => h('div', {}, rivalSection(), h('div', { class: 'list' }, M.EVENTS.map((e) => {
     const onNow = e.active(new Date());
     return h('div', { class: 'list-row' + (onNow ? ' live' : '') },
       h('div', {}, h('b', {}, e.name), h('p', {}, e.desc)),
       h('div', { class: onNow ? 'tag' : 'tag off' }, onNow ? '진행 중' : '예정'));
-  }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요'));
+  }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요')));
   panel('선물', () => h('div', {}, tabs(), tab === 'daily' ? daily() : tab === 'pass' ? pass() : event()));
 }
 

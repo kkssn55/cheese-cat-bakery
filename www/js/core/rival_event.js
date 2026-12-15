@@ -3,6 +3,7 @@
 //
 // 상태: S.events.rival (세이브 기본값을 고치지 않으려고 없으면 여기서 만든다 — core/state.js 는 #104 와 겹치는 핫스팟)
 //   { id, day(마지막으로 본 이벤트 날), base{metric}, days[{ picks[id], done[bool], result }], stamps, spent, owned{}, ending, bundle }
+import { giveDeco } from '../data/town_deco.js';
 import {
   RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_CHALLENGE_BY_ID, CHALLENGES_PER_DAY, WIN_AT, DRAW_AT, STAMPS,
   RIVAL_SHOP_BY_ID, RIVAL_BUNDLE, RIVAL_ENDING,
@@ -107,13 +108,14 @@ export function updateRival(S, now = Date.now(), ev = RIVAL_EVENT) {
 export const todayOutlook = (view) => judge(view.picks.filter((p) => p.done).length);
 
 /** 무료 상점 교환. 실패면 이유 문자열, 성공이면 null */
-export function rivalShopBuy(S, itemId, ev = RIVAL_EVENT) {
+export function rivalShopBuy(S, itemId, ev = RIVAL_EVENT, give = giveDeco) {
   const it = RIVAL_SHOP_BY_ID[itemId];
   if (!it) return '없는 상품';
   const R = rivalState(S, ev);
   if (R.owned[itemId]) return '이미 받았어요';
   if (R.stamps - R.spent < it.cost) return '도장이 모자라요';
   R.spent += it.cost; R.owned[itemId] = true;
+  give(S, itemId); // 마을 꾸미기 보관함으로(data/town_deco.js giveDeco)
   return null;
 }
 
@@ -123,7 +125,7 @@ export const canBuyBundle = (S, ev = RIVAL_EVENT, bundle = RIVAL_BUNDLE) => !!bu
 export function grantBundle(S, ev = RIVAL_EVENT, bundle = RIVAL_BUNDLE) {
   const R = rivalState(S, ev);
   if (R.bundle) return false;
-  R.bundle = true;
+  R.bundle = true; // 장식은 스토어 결제 지급(data/products.js rivalSet grant.deco)이 넣는다 — 여기서는 받은 표시만(두 번 들어가지 않게)
   for (const it of bundle.items) R.owned[it.id] = true;
   return true;
 }

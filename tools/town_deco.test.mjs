@@ -160,7 +160,7 @@ test('진행: 마을 레벨 → 땅 넓히기 · 가게 해금(꽃집 → 잡화
 });
 
 test('BM 상품: 상품 ID 와 가격(원) 분리 · 초안 가격 · 확률 상자 없음', () => {
-  assert.deepEqual(PRICE_KRW, { starterPack: 1500, monthlyJelly: 4500, nyanPass: 9900, removeAds: 7900, costumeBerry: 3300, themePack: 4400, gems_s: 3900, gems_m: 5500, gems_l: 11000 });
+  assert.deepEqual(PRICE_KRW, { starterPack: 1500, monthlyJelly: 4500, nyanPass: 9900, removeAds: 7900, costumeBerry: 3300, themePack: 4400, gems_s: 3900, gems_m: 5500, gems_l: 11000, rivalSet: 3300 });
   for (const p of PRODUCTS) assert.ok(PRICE_KRW[p.id], `${p.id}: 가격은 PRICE_KRW 한곳`);
   assert.equal(PRODUCTS.find((p) => p.id === 'monthlyJelly').days, 30);
   assert.ok(!PRODUCTS.some((p) => /random|gacha|box/i.test(p.id + (p.type || ''))), '확률 상자 상품 없음');

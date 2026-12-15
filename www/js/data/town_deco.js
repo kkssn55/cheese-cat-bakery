@@ -132,6 +132,19 @@ export const SEASONS = [
 
 /** 팩 전용(돈으로만, 한 번): 첫 구매 팩 장식 */
 const PACK_RAW = [['k_starter_arch', 'hamlet_cheese_cat_arch', '치즈 고양이 아치', 'building', 'base', 'pack', 2.4]];
+/**
+ * 이벤트 한정 장식(data/rival_event.js — 옆 가게 라이벌 오픈 이벤트): 도장 상점 4종(무료) · 기념 세트 3종(유료, 외형만).
+ * 상점 목록(catalog)에 나오지 않고 되팔 수 없다(sellPrice 0). GLB 는 마을 설계 · 상시 상품에 안 쓰는 것만 골랐다(같은 그림 반복 방지)
+ */
+const EVENT_RAW = [
+  ['rv_pastry_counter', 'hamlet_pastry_counter', '마카롱 살롱 진열대', 'decor', 'base', 'event', 1.0],
+  ['rv_cookie_baker', 'hamlet_cat_cookie_baker', '쿠키 든 아기 제빵사', 'decor', 'base', 'event', 0.7],
+  ['rv_pretzel_arch', 'hamlet_pretzel_arch', '프레첼 아치', 'building', 'base', 'event', 1.8],
+  ['rv_water_bowl', 'hamlet_cat_water_bowl', '고양이 돌 물그릇', 'decor', 'base', 'event', 0.5],
+  ['rv_marong_clay', 'hamlet_cat_cream_clay', '마롱 점토 인형', 'decor', 'base', 'event', 0.9],
+  ['rv_bakery_corner', 'hamlet_bakery_corner', '살롱 모퉁이 진열', 'building', 'base', 'event', 1.4],
+  ['rv_cat_lamp_sign', 'hamlet_cat_lamp_sign', '고양이 가로등 이정표', 'decor', 'base', 'event', 1.8],
+];
 
 /** 3D 렌더 썸네일 검수에서 떨어진 GLB: 상품으로 팔지 않는다 */
 export const QA_FAIL = {
@@ -145,6 +158,7 @@ export const QA_FAIL = {
 
 const parsePrice = (p) => {
   if (p === 'pack') return { pack: true };
+  if (p === 'event') return { event: true }; // 이벤트 보상(라이벌 도장 상점 · 기념 세트) — 상점에서 팔지 않고 되팔 수 없다
   if (typeof p === 'number') return { gold: p };
   const out = {};
   for (const part of String(p).split('|')) out[{ g: 'gems', t: 'token' }[part[0]]] = +part.slice(1);
@@ -174,6 +188,7 @@ export const DECO = [
   ...SEASONS.flatMap((se) => se.items.map(([id, glb, name, kind, price, size]) => mk([id, glb, name, 'season', 'base', price, size, 'season_' + se.id], { season: se.id, kind }))),
   ...SEASONS.flatMap((se) => se.landmarks.map(([id, glb, name, size], i) => mk([id, glb, name, 'season', 'base', 'pack', size], { season: se.id, kind: 'building', landmark: true, month: se.months[i] }))),
   ...PACK_RAW.map((x) => mk(x)),
+  ...EVENT_RAW.map((x) => mk(x, { event: 'rival' })),
 ];
 export const DECO_BY_ID = Object.fromEntries(DECO.map((d) => [d.id, d]));
 /** 검수 합격(슬롯이 있고 탈락 목록에 없음) */
@@ -277,7 +292,7 @@ export function catalog(now = Date.now()) {
   const wk = weekNumber(now), se = seasonNow(now).id;
   const weekly = DECO.filter((d) => d.weekly);
   const w = weekly[wk % weekly.length];
-  return DECO.filter((d) => qaPass(d) && !d.pack && !d.landmark && (d.weekly ? d === w : d.season ? d.season === se : true));
+  return DECO.filter((d) => qaPass(d) && !d.pack && !d.event && !d.landmark && (d.weekly ? d === w : d.season ? d.season === se : true));
 }
 export const weeklyItem = (now = Date.now()) => catalog(now).find((d) => d.weekly) || null;
 /** 그 날 정오(한국)의 시각 */
@@ -303,7 +318,7 @@ export function decoPrice(id, day = dayNumber(), lv = 99) {
 export function buyBlock(S, id, now = Date.now()) {
   const d = DECO_BY_ID[id];
   if (!d) return '모르는 장식';
-  if (!catalog(now).includes(d)) return d.landmark ? '냥패스 보상이에요' : d.pack ? '팩 전용이에요' : '지금은 팔지 않아요';
+  if (!catalog(now).includes(d)) return d.landmark ? '냥패스 보상이에요' : d.pack ? '팩 전용이에요' : d.event ? '이벤트 보상이에요' : '지금은 팔지 않아요';
   if (!lineOpen(S, d.line)) { const sh = LINE_SHOP[d.line]; return `마을 Lv.${sh.lv} ${sh.name}이 열리면 살 수 있어요`; }
   return null;
 }

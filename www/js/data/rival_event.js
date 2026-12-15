@@ -42,28 +42,28 @@ export const WIN_AT = 2, DRAW_AT = 1;
 /** 도장: 과제 하나마다 · 승 · 무승부 · 엔딩 */
 export const STAMPS = { challenge: 1, win: 3, draw: 1, lose: 0, ending: 5 };
 
-// 무료 이벤트 상점(도장으로 교환). 모두 외형이다 — 능력치 · 재화 없음.
+// 무료 이벤트 상점(도장으로 교환). 모두 마을에 놓는 장식(data/town_deco.js EVENT_RAW, 받으면 보관함) — 능력치 · 재화 없음.
 // 4승(과제 2개씩) + 3무승부 + 엔딩 = 31 도장이면 전부 받을 수 있다(합계 30, tools/rival_share_growth.test.mjs)
 export const RIVAL_SHOP = [
-  { id: 'acc_macaron_pin',     kind: 'accessory', name: '마카롱 머리핀',         cost: 8 },
-  { id: 'deco_macaron_parasol', kind: 'deco',     name: '마카롱 파라솔',         cost: 8 },
-  { id: 'frame_rival_polaroid', kind: 'frame',    name: '라이벌 폴라로이드 프레임', cost: 6 },
-  { id: 'deco_macaron_pot',    kind: 'deco',      name: '마카롱 화분',           cost: 8 },
+  { id: 'rv_pastry_counter', kind: 'deco', name: '마카롱 살롱 진열대', cost: 8 },
+  { id: 'rv_cookie_baker',   kind: 'deco', name: '쿠키 든 아기 제빵사', cost: 8 },
+  { id: 'rv_pretzel_arch',   kind: 'deco', name: '프레첼 아치',        cost: 8 },
+  { id: 'rv_water_bowl',     kind: 'deco', name: '고양이 돌 물그릇',    cost: 6 },
 ];
 export const RIVAL_SHOP_BY_ID = Object.fromEntries(RIVAL_SHOP.map((i) => [i.id, i]));
 
 // 엔딩(4승) 보상: 포토카드 · 마을 이웃 마롱(연결은 다음 단계)
 export const RIVAL_ENDING = { card: 'rival_friend', title: '라이벌은 친구', neighbor: 'marong' };
 
-// 유료 기념 세트(1회 구매, 내용물 고정 · 미리 전부 공개 · 외형만).
-// 스토어 상품(data/products.js) 등록 전이라 registered: false — core/rival_event.js canBuyBundle 이 막는다
+// 유료 기념 세트(1회 구매, 내용물 고정 · 미리 전부 공개 · 외형만 — 마을 장식 셋).
+// 스토어 상품 rivalSet(data/products.js, grant.deco 로 보관함에 들어간다)은 콘솔 등록 전이라 registered: false — 이벤트 화면이 세트를 보이지 않는다(needs:human)
 export const RIVAL_BUNDLE = {
-  productId: 'rivalSet', registered: false, priceLabel: '₩3,300',
+  productId: 'rivalSet', registered: false, // 가격은 data/products.js PRICE_KRW 한곳
   name: '라이벌 기념 세트',
   items: [
-    { id: 'acc_salon_apron',      kind: 'accessory', name: '살롱 앞치마' },
-    { id: 'deco_macaron_showcase', kind: 'deco',     name: '마카롱 쇼케이스' },
-    { id: 'frame_gold_polaroid',  kind: 'frame',     name: '금박 폴라로이드 프레임' },
+    { id: 'rv_marong_clay',   kind: 'deco', name: '마롱 점토 인형' },
+    { id: 'rv_bakery_corner', kind: 'deco', name: '살롱 모퉁이 진열' },
+    { id: 'rv_cat_lamp_sign', kind: 'deco', name: '고양이 가로등 이정표' },
   ],
   // 세트는 도장 · 골드 · 젤리 · 진행을 주지 않는다(돈으로 대결을 살 수 없다)
   grants: {},

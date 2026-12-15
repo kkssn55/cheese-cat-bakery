@@ -97,16 +97,17 @@ export function saveState() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
 }
 
-/** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다) */
-export const exportSave = () => JSON.stringify({ ...S, photos: [] });
+/** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다 · 유입 기록 S.growth 는 기기 안에만 — data/growth.js) */
+export const exportSave = () => JSON.stringify({ ...S, photos: [], growth: undefined });
 /** 클라우드에서 받은 세이브로 교체 */
 export function importSave(json) {
-  const photos = S?.photos || [];
+  const photos = S?.photos || [], growth = S?.growth;
   const o = JSON.parse(json);
   S = merge(defaultState(), o);
   if (!o.land) S.land = landFromOldSave(o);
   migrate(S);
   S.photos = photos;
+  if (growth) S.growth = growth; // 기기 안 기록은 클라우드 세이브로 덮지 않는다
   S.v = SAVE_VERSION;
   saveState();
   return S;
