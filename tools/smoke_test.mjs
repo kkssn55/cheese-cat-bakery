@@ -474,6 +474,7 @@ try {
   assert.equal(await p.$('#town'), null, '확장 버튼은 마을로 가지 않는다');
   await p.evaluate(() => __game.UI.closeLive());
   const townT0 = Date.now();
+  await p.evaluate(() => { window.__sameLoad = 1; }); // 페이지가 다시 읽히면 사라진다(12-15 "마을로 나가면 매장으로 재로딩" 회귀)
   await p.mouse.click(1215, 380);
   assert.ok(await p.$('#town'), '문(OPEN) 탭 → 바로 마을 화면(불러오는 중 표시)');
   const townWait = (extra = '') => p.waitForFunction(new Function(`const t = __game.Town.townState(); return t && !t.loading && t.frames > 5 ${extra};`), null, { timeout: 240000 })
@@ -483,12 +484,15 @@ try {
   const townMs = Date.now() - townT0;
   let tw = await town();
   if (tw.mode === 'webgl') assert.ok(tw.glbs < 270 && tw.skipped > 0, '새 게임은 보이는 모델만 불러온다(반입 270개 중 — 12-15 3차 셋째 띠 63종 · 4차 넷째 띠 26종은 새 게임부터): ' + tw.glbs + '/' + tw.skipped);
+  // 휴대폰 WebView 메모리: 마을은 색 텍스처만(노멀 · 거칠기 · 금속 뗌), 마을 밖 동네 · 지면 장식은 256² — 텍스처 GPU 어림 200 MB 이하(고치기 전 603 MB)
+  if (tw.mode === 'webgl') assert.ok(tw.gpu.texMB <= 200, '마을 텍스처 메모리 ' + tw.gpu.texMB + ' MB ≤ 200');
   const cam0 = tw.cam;
   await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
   assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
   assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
   for (let k = 0; k < 3; k++) { await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); } // 동서 패닝 여유 28(셋째 띠)이라 한 번으론 끝까지 안 간다
+  assert.ok(await p.evaluate(() => window.__sameLoad === 1 && !!document.querySelector('#town')), '마을에서 끌어 다녀도 페이지가 다시 읽히지 않고(매장으로 안 튕김) 마을 화면 그대로');
   tw = await town();
   const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
   assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);

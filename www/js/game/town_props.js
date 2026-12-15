@@ -960,7 +960,7 @@ export function townMatteScene(scene, v) {
 /** 마을 GLB 동시 받기 수 · 파일 하나 제한 시간(ms) */
 export const TOWN_LOAD_PAR = 6, TOWN_LOAD_MS = 25000;
 
-export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0, url = null } = {}) {
+export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0, url = null, slim = false } = {}) {
   // url(id) → 그 GLB 주소(Promise 가능) — 마을 화면은 에셋 팩(game/town_pack.js: 기기 캐시 또는 앱에 든 소형본)을 준다
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [], skipped: [], lods: {}, graded: {}, matte: {}, shrunk: {} };
   let list, m;
@@ -1023,7 +1023,9 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
         if (why) console.warn(`${TOWN_WARN} ${id}: 무광 보정 안 함 (${why}) → 받은 재질 그대로`);
         else try { out.matte[id] = townMatteScene(gltf.scene, mt); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 무광 보정 실패 → 받은 재질 그대로`, e); }
       }
-      if (maxTex > 0) out.shrunk[id] = townShrinkTextures(gltf.scene, maxTex); // 탑뷰에서는 작게 보인다 → 텍스처 한 변 maxTex 로(GPU 메모리 1/16)
+      if (slim) townSlimScene(gltf.scene); // 마을 화면: 색 텍스처만(노멀 · 거칠기 · 금속 · AO 뗌) — 휴대폰 WebView 메모리(아래 TOWN_SLIM)
+      const texMax = slim && (TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id]) ? TOWN_SLIM.farTex : maxTex;
+      if (texMax > 0) out.shrunk[id] = townShrinkTextures(gltf.scene, texMax); // 탑뷰에서는 작게 보인다 → 텍스처 한 변 maxTex 로(GPU 메모리 1/16)
       try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
     } catch (e) {
       out.failed.push([id, String(e?.message || e).slice(0, 80)]);
@@ -1031,6 +1033,28 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
   }
   if (out.failed.length) console.warn(`${TOWN_WARN} ${out.failed.map(([id, why]) => `${id}: ${why}`).join(' · ')} → 그 소품만 코드 도형`);
   return out;
+}
+
+/**
+ * 마을 화면 메모리 줄이기(12-15 "마을로 나가면 매장으로 재로딩"): 에셋 팩 270개가 모델마다 색 · 노멀 · 거칠기/금속 512² 를 2 ~ 3장씩 들고 와
+ * 마을에 들어가자마자 텍스처만 GPU 600 MB 넘게(실측 603 MB 새 게임 · 648 MB 후반) + 같은 그림의 CPU 사본 → 휴대폰 WebView 가 웹 프로세스를 죽이고
+ * 앱이 페이지를 다시 읽어 매장으로 돌아갔다. 마을은 55° 탑뷰라 모델이 화면에서 30 ~ 300px — 노멀 · 거칠기 결은 보이지 않는다 →
+ * 색 텍스처만 남기고(빛나는 판의 emissive 는 둔다) 무광 값으로, 마을 밖 이웃 동네 · 지면 장식은 색 텍스처도 farTex 로.
+ */
+export const TOWN_SLIM = { drop: ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'lightMap'], roughness: 0.85, farTex: 256 };
+export function townSlimScene(scene) {
+  const dropped = new Set(), mats = new Set();
+  scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) if (m) mats.add(m); });
+  for (const m of mats) {
+    let n = 0;
+    for (const k of TOWN_SLIM.drop) if (m[k]) { dropped.add(m[k]); m[k] = null; n++; }
+    if (n && m.isMeshStandardMaterial && !m.userData.townMatte) { m.roughness = TOWN_SLIM.roughness; m.metalness = 0; }
+    if (n) m.needsUpdate = true;
+  }
+  const used = new Set();
+  for (const m of mats) for (const x of Object.values(m)) if (x?.isTexture) used.add(x);
+  for (const t of dropped) if (!used.has(t)) { t.image?.close?.(); t.dispose(); }
+  return dropped.size;
 }
 
 /** 장면의 텍스처 그림을 한 변 max 이하로 줄인다(비율 유지, 같은 그림은 한 번만). 줄인 텍스처 수를 돌려준다. 파일은 그대로 */
