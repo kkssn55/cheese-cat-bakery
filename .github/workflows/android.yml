@@ -50,6 +50,8 @@ jobs:
         run: |
           npm ci
           npx cap sync android
+          # 앱 본체에는 마을 소형본만: 원본 · 팩은 빼고 첫 마을 진입 때 팩을 받는다(game/town_pack.js)
+          node tools/ci/strip_bundle.mjs android/app/src/main/assets/public
 
       - name: 업로드 키 준비
         if: env.HAS_KEYSTORE == 'true'
