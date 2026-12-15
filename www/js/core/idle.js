@@ -4,7 +4,7 @@
 import { DECOR, DECOR_BY_ID } from '../data/decor.js';
 import { BREADS } from '../data/breads.js';
 import { activeEvents, BOOST_MULT } from '../data/meta.js';
-import { beautyBonus } from './deco.js';
+import { beautyBonus } from '../data/town_deco.js';
 
 export const TICK_SEC = 8;           // 수익 틱 간격
 export const TICK_BASE = 1;          // 초기: 8초당 1코인
@@ -29,7 +29,7 @@ export function decorBest(S) {
   for (const d of DECOR) if (S.decor?.[d.id] && (!best[d.slot] || best[d.slot].tier < d.tier)) best[d.slot] = d;
   return best;
 }
-/** 가게 가구 + 마을 꾸미기 아름다움(core/deco.js beautyBonus, 최대 +15%) */
+/** 가게 가구 + 마을 꾸미기 아름다움(data/town_deco.js beautyBonus, 최대 +15%) */
 export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0) + beautyBonus(S);
 export const decorMult = (S) => 1 + decorBonus(S);
 

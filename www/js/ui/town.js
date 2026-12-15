@@ -13,13 +13,11 @@ import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js'
 import { STICKER_DIR } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand } from '../data/town_land.js';
-import { ownedBox, PLOTS, LAYOUT } from '../data/town_plots.js';
+import { ownedBox } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
 import { placeBubbles } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
-import { enterDecoEdit, exitDecoEdit, decoEditFrame, decoEditing } from './deco_edit.js';
-import { townDecoHost, landFromPlots } from './deco_town.js';
-import { onMainRoad } from '../core/deco.js';
+import { enterEdit, exitEdit, editTap, editDragTo, editHit, placeTools } from './town_edit.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { dayState } from '../game/daynight.js';
 import { sfx } from '../core/sfx.js';
@@ -78,7 +76,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
       h('button', { class: 'town-back', id: 'town-back', onTap: () => closeTown() }, '◀ 가게로'),
       h('div', { class: 'town-title' }, h('b', {}, '치즈냥 마을'), h('small', {}, '드래그로 둘러보고, 두 손가락으로 확대 · 축소, 구역을 눌러 보세요')),
       h('div', { class: 'walk-chip', id: 'walk-chip' }, ''),
-      h('button', { class: 'town-deco-btn', id: 'town-deco', onTap: () => startDeco(t) }, '🛠 꾸미기')),
+      h('button', { class: 'town-deco-btn', id: 'town-deco', onTap: () => startEdit(t) }, '🛠 꾸미기')),
     card, h('div', { class: 'town-loading' },
       h('div', { class: 'town-loading-box' },
         h('b', {}, '마을로 나가는 중…'),
@@ -120,7 +118,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
 export function closeTown(then) {
   const t = cur;
   if (!t || t.closing) return false;
-  if (decoEditing()) exitDecoEdit(false); // 꾸미기 중에 닫으면 편집은 버린다(완료한 것만 세이브에 있다)
+  if (t.edit) { t.edit.dirty = false; exitEdit(t); } // 꾸미기 중에 닫으면: 놓은 것은 이미 저장됐다
   t.closing = true;
   t.skipPack?.(); // 팩을 받는 중이면 멈춘다
   sfx.tap();
@@ -164,7 +162,7 @@ function bindInput(t) {
     try { t.root.setPointerCapture(e.pointerId); } catch {}
     if (touches.size === 2) { pinchStart(); t.pinches++; return; }
     if (touches.size > 2 || down) return;
-    down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target };
+    down = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, t0: performance.now(), tl: performance.now(), drag: false, target: e.target, ghost: !!t.edit && editHit(t, p.x, p.y) };
     t.vel.x = t.vel.z = 0;
     t.goal = null; // 누르면 진행 중이던 카메라 이동을 멈춘다 (줌 연출은 따로 끝까지 간다)
   });
@@ -179,6 +177,7 @@ function bindInput(t) {
     if (!down || e.pointerId !== down.id) return;
     const p = pt(e), now = performance.now();
     if (!down.drag && !isTap(p.x - down.x0, p.y - down.y0, 0)) { down.drag = true; t.drags++; t.root.classList.add('dragging', 'seen'); }
+    if (down.drag && down.ghost) { editDragTo(t, p.x, p.y); down.x = p.x; down.y = p.y; return; } // 고른 장식을 끌어 옮긴다
     if (down.drag) {
       const { dx, dz } = dragDelta(p.x - down.x, p.y - down.y, t.cam.zoom, VIEW.w, VIEW.h);
       const before = { ...t.cam };
@@ -222,7 +221,7 @@ function bindInput(t) {
 }
 
 function tapAt(t, x, y, target) {
-  if (decoEditing()) return; // 꾸미기 중 포인터는 편집기(ui/deco_edit.js)가 먼저 받는다 — 여기 오면 무시
+  if (t.edit) { editTap(t, x, y); return; } // 꾸미기 중: 장식 고르기 · 옮기기
   if (!target?.closest?.('[data-zone]') && tapGift(t, x, y)) return;
   const id = target?.closest?.('[data-zone]')?.dataset.zone;
   const g = unproject(x, y, t.cam, VIEW.w, VIEW.h);
@@ -262,18 +261,14 @@ function landButton(t, z) {
   } }, txt);
 }
 
-/** 마을 꾸미기 모드(ui/deco_edit.js · 규칙은 core/deco.js): 3D 마을에서만. 놓을 땅 = 내 땅 조각, 막힌 자리 = 땅 설계의 건물 · 나무 · 소품(군집 배치 전부) · 큰길 */
-const plotLand = () => {
-  const owned = ZONES.map((z) => z.id).filter((id) => landOwned(S, id));
-  return landFromPlots(PLOTS, owned, { glbs: LAYOUT.map((i) => [i.zone, i.id, i.x, i.z, 0, (i.r || 0.9) / 0.9]), road: onMainRoad });
-};
-function startDeco(t) {
-  if (t.mode !== 'webgl' || t.loading || t.rebuilding) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
+/** 마을 꾸미기 모드(ui/town_edit.js): 3D 마을에서만 */
+function startEdit(t) {
+  if (t.mode !== 'webgl' || t.loading) { toast('3D 마을에서 꾸밀 수 있어요'); return; }
   sfx.tap(); select(t, null);
-  enterDecoEdit(townDecoHost(t, {
-    THREE, glbObj: (id, s) => t.layer?.glbObj(id, s), clamp: (c) => clampCam(t, c), land: plotLand(),
-    onExit: (changed) => { if (changed && cur === t) rebuild(t, null); },
-  }));
+  enterEdit(t, {
+    THREE, scene: t.scene, glbObj: (id, s) => t.layer?.glbObj(id, s),
+    rebuild: async (then) => { await rebuild(t, null); if (t.edit) t.scene.add(t.edit.ring); then?.(); },
+  });
 }
 
 /** 땅을 넓힌 뒤 마을을 그 자리에서 다시 세운다(카메라 · 화면은 그대로) */
@@ -454,7 +449,7 @@ function loop(t, now) {
   if (t.mode === 'webgl') drawGL(t); else drawFlat(t);
   t.cost += performance.now() - c0;
   placeLabels(t);
-  decoEditFrame();
+  placeTools(t);
   t.raf = requestAnimationFrame((n) => loop(t, n));
 }
 

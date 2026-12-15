@@ -15,8 +15,7 @@ import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene } from './town_scene.js';
-import { DECO_BY_ID } from '../data/deco_shop.js';
-import { decoRenderList, decoState } from '../core/deco.js';
+import { decoGLBList, DECO_BY_ID } from '../data/town_deco.js';
 
 /**
  * @param THREE three.js 모듈
@@ -47,10 +46,10 @@ export const plotState = (S, has = shownGLB) => {
   const st = { shopLv: S.shopLv || 1, plazaStage, shopsStage, stages: Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, zoneStage(S, z)])) };
   return has ? { ...st, milkShop: shopsStage >= 1 && has.has('shops_milk_shop'), fountain: plazaStage >= 1 && has.has('plaza_fountain') } : st;
 };
-/** 그릴 GLB: 땅 설계 + 내가 놓은 장식(core/deco.js decoRenderList — 끝의 uid 로 꾸미기 편집기가 물체를 찾는다) */
-export const plotGLBList = (S, has = shownGLB) => [...plotGLBState(ownedOf(S), plotState(S, has)), ...decoRenderList(S).map((d) => [null, d.glb, d.x, d.z, d.rot, d.s, d.uid])];
+/** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
+export const plotGLBList = (S, has = shownGLB) => [...plotGLBState(ownedOf(S), plotState(S, has)), ...decoGLBList(S)];
 /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
-export const decoInvGLB = (S) => Object.keys(decoState(S).inv).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
+export const decoInvGLB = (S) => Object.keys(S.deco?.inv || {}).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
 /** 걷는 것(수레)에 쓰는 GLB */
 export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
 

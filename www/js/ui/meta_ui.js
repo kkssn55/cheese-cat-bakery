@@ -13,8 +13,8 @@ import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, shopLadder } from './ui.js';
 import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
-import { decoShopBody } from './deco_shop.js';
-const decoSt = { tab: 'shop', cat: 'all' }; // 상점 '마을 꾸미기' 탭(ui/deco_shop.js 와 같은 몸통)
+import { decoCard, beautyLine } from './town_edit.js';
+import { DECO, dailyDeals } from '../data/town_deco.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
@@ -55,7 +55,8 @@ export function openShop(tab = 'pack') {
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
       : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
         h('p', { class: 'fx-line center' }, '젤리는 출석 · 미션 · 냥패스 · 미니게임으로도 모을 수 있어요'))
-        : tab === 'deco' ? h('div', {}, decoShopBody(decoSt, () => openShop('deco'), { onBought: () => openShop('deco') }),
+        : tab === 'deco' ? h('div', {}, beautyLine(),
+          h('div', { class: 'shop-deco' }, [...DECO].sort((a, b) => dailyDeals().includes(b.id) - dailyDeals().includes(a.id)).map((d) => decoCard(d, () => openShop('deco')))),
           h('p', { class: 'fx-line center' }, '산 장식은 마을 → 🛠 꾸미기 → 보관함에서 놓을 수 있어요'))
         : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
           : h('div', { class: 'list' },
