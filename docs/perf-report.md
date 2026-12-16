@@ -14,6 +14,8 @@
 |---|---|---|---|---|
 | [#110](https://github.com/kkssn55/cheese-cat-bakery/commit/71e5950a2ce175cc7ee3d0f52a353dcc203705e2) `71e5950` | 5.365 · 4.889 · 4.498 → **4.889** | 5.730 · 6.008 · 5.768 → **5.768** | 16.83 / 9.17 | 0 / WebGL |
 | [#115](https://github.com/kkssn55/cheese-cat-bakery/commit/51982e9b1aada0ac3e2c671ecb6ef2c901051048) `51982e9` | 4.493 · 3.586 · 4.985 → **4.493** | 5.120 · 4.963 · 4.388 → **4.963** | 16.86 / 9.17 | 0 / WebGL |
+| [#117](https://github.com/kkssn55/cheese-cat-bakery/commit/ccab9901adec5350048d57bcc67e575a59c989ea) `ccab990` | 4.543 · 3.537 · 4.159 → **4.159** | 4.879 · 3.361 · 4.065 → **4.065** | 17.73 / 9.17 | 0 / WebGL |
+| [#120](https://github.com/kkssn55/cheese-cat-bakery/commit/39e9101c4e05f8e972139e6abb2c3fe5739b3eb1) `39e9101` | 4.215 · 4.740 · 3.542 → **4.215** | 4.637 · 4.510 · 3.416 → **4.510** | 17.75 / 9.17 | 0 / WebGL |
 
 ## 개발 작업본과 남은 검증
 
