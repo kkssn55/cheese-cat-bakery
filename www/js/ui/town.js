@@ -1118,8 +1118,7 @@ function buildWalkerMeshes(t) {
   const shadow = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const changed = () => { if (t.edit) t.edit.redraw = true; };
   const load = (name, m, ready) => {
-    const path = (name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp';
-    const tex = loader.load(path, () => {
+    const tex = loader.load((name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp', () => {
       if (t.kit !== kit || t.finished) return tex.dispose();
       m.map = tex; m.needsUpdate = true;
       ready(tex.image.width / tex.image.height); changed();
