@@ -46,6 +46,9 @@ async function open(models) {
     return r.fulfill({ contentType: key.endsWith('.json') ? 'application/json' : 'model/gltf-binary', body: typeof v === 'object' && !Buffer.isBuffer(v) ? JSON.stringify(v) : v });
   });
   await p.goto(URL0);
+  // 받기 제한: 게임은 25초(TOWN_LOAD_MS)지만, CI 는 시험 14개를 함께 돌려 CPU 를 나눠 써 큰 GLB 디코딩이 25초를 넘을 때가 있다(12-16 #113: park_paw_stones).
+  // 여기서는 '받아지는가'를 보므로 120초로 늘린다 — 404 · 깨진 파일은 제한과 상관없이 바로 실패한다
+  await p.evaluate(async () => { (await import('/js/game/town_props.js')).townLoadOpts.ms = 120000; });
   return { p, errors, warns };
 }
 
