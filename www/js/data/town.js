@@ -214,6 +214,31 @@ export function unproject(sx, sy, cam, w, h, Y = 0, pitch = PITCH) {
   return { x: cam.cx + o.dx, z: cam.cz + o.dz };
 }
 
+/** 카드를 놓을 두 쪽을 실제 카메라 한계까지 대입한다. 가장자리에 있는 정류장도 가리지 않는다. */
+export function zoneFraming([x, z], zoom, { w, h, sl, sr, sb }, cardWidth, box) {
+  const left = sl + 18, right = w - sr - 18;
+  const y = (h - sb) * .54;
+  function option(side, zoom) {
+    const l = left + (side === 'left' ? cardWidth : 0);
+    const r = right - (side === 'right' ? cardWidth : 0);
+    const target = (l + r) / 2;
+    const offset = unproject(target, y, { cx: 0, cz: 0, zoom }, w, h);
+    const goal = { ...clampPan(x - offset.x, z - offset.z, w, h, zoom, box), zoom };
+    const p = project(x, 0, z, goal, w, h);
+    const inset = Math.min(p.x - l, r - p.x, p.y - 58, h - sb - p.y);
+    return { side, goal, inset, error: Math.hypot(p.x - target, p.y - y) };
+  }
+  // 잠긴 땅은 패닝 범위 밖에 있을 수 있다. 선택 지점이 가려질 때만 한 단계씩 물러난다.
+  for (let zoomTo = zoom; ; zoomTo = Math.max(ZOOM_MIN, zoomTo * .85)) {
+    const a = option('left', zoomTo), b = option('right', zoomTo);
+    const primary = a.error <= b.error + .5 ? a : b;
+    const other = primary === a ? b : a;
+    if (primary.inset >= 52) return primary;
+    if (other.inset >= 52) return other;
+    if (zoomTo <= ZOOM_MIN) return primary.inset >= other.inset ? primary : other;
+  }
+}
+
 /** 카메라 위치(three.js): 바라보는 점(cx, 0, cz)에서 남동쪽 위로 D 만큼 */
 export function cameraPos(cam, D = 120, pitch = PITCH) {
   return [cam.cx + SY * Math.cos(pitch) * D, Math.sin(pitch) * D, cam.cz + CY * Math.cos(pitch) * D];

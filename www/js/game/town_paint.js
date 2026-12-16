@@ -80,7 +80,7 @@ const SURF = {
  * @param map  { roads: [{ pts: [[x, z]…], w, kind }] 큰길 · 샛길 곡선, cross: [x, z, r] 교차 광장, owned: [구역 id], shadows: [[x, z, rx, rz]] 물체 바닥 }
  * @returns HTMLCanvasElement
  */
-export function paintPlateau(map, seed = 1215) {
+export function paintPlateau(map, seed = 1215, onMeadow) {
   const P = PLATEAU, PX = PAINT_PX, W = Math.round((P.x1 - P.x0) * PX), H = Math.round((P.z1 - P.z0) * PX);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), r = rng(seed);
@@ -181,6 +181,9 @@ export function paintPlateau(map, seed = 1215) {
       }
     }
   }
+
+  // 들판까지만 한 번 복사한다. 건물·길·구역 그림자가 바깥 능선에 반복되지 않는다.
+  onMeadow?.(cv);
 
   // 4-2) (12-16 검수 ②) 남은 잔디에 섬 전체로 꽃 점을 뿌리던 풀밭 채움(meadowFill)은 지웠다 — 색종이처럼 흩뿌려진 꽃이 군집을 흐렸다.
   //   빈 땅은 설계(town_design.js → PAINT.meadows 화단 · 덤불 정원)로 채우고, 남은 잔디는 tools/town_audit.mjs bareByPlot 이 구역당 15% 이하로 잰다.
@@ -348,18 +351,5 @@ export function paintPlateau(map, seed = 1215) {
     g.fillStyle = '#f2b8c6'; g.beginPath(); g.arc(cx, cy, 14, 0, 7); g.fill();
   }
   if (preview) { shadows(); lockedHaze(); } else { lockedHedge(); shadows(); }
-  return cv;
-}
-
-/** 섬 옆면(흙 · 잔디 입술) 그림: 가로 반복 한 칸 */
-export function paintCliff() {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128;
-  const g = cv.getContext('2d'), r = rng(77);
-  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#c99a6b'); gr.addColorStop(1, '#a87a52');
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
-  for (let y = 40; y < 128; y += 28) { g.fillStyle = 'rgba(120,80,50,.25)'; g.fillRect(0, y, 256, 5); }
-  for (let i = 0; i < 40; i++) { g.fillStyle = r() < 0.5 ? '#d8ad80' : '#9a6c46'; g.beginPath(); g.ellipse(r() * 256, 30 + r() * 95, 5 + r() * 7, 3 + r() * 4, 0, 0, 7); g.fill(); }
-  g.fillStyle = '#9fd27f'; g.fillRect(0, 0, 256, 16); // 잔디 입술
-  for (let x = 0; x < 256; x += 10) { g.beginPath(); g.ellipse(x + 5, 16, 7, 6 + r() * 5, 0, 0, Math.PI); g.fill(); }
   return cv;
 }

@@ -35,7 +35,7 @@ import { TOWN_WALK, remainingGifts, walkReward } from '../data/town_walk.js';
 import { h, $, walletAmount } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZOOM_MIN, ZOOM_MAX, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  townFrame, townDensity, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
+  townFrame, townDensity, zoneById, zoneAt, zoneFraming, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -382,10 +382,6 @@ function select(t, z) {
   t.selected = z;
   for (const { z: zz, el } of t.tags) { const sg = zoneSign(S, zz.id); el.className = zoneTagClass(sg) + (zz === z ? ' on' : ''); el.replaceChildren(...zoneTagParts(zz, sg)); el._w = 0; }
   if (!z) { t.card.hidden = true; return; }
-  // 카드가 오른쪽을 가리므로 구역이 화면 왼쪽 2/5 쯤에 오게 맞춘다
-  const { vw } = viewSpan(VIEW.w, VIEW.h, t.zoomTo);
-  t.goal = { cx: z.at[0] + vw * 0.13, cz: z.at[1] + 0.8, zoom: t.zoomTo };
-  clampCam(t, t.goal);
   const open = zoneUnlocked(z);
   t.card.replaceChildren(
     h('button', { class: 'x', 'aria-label': '닫기', onTap: () => select(t, null) }, '×'),
@@ -395,6 +391,14 @@ function select(t, z) {
     zoneCardStatus(z, zoneSign(S, z.id)),
     ...(open ? [h('button', { class: 'btn', id: 'town-go', onTap: () => act(z) }, z.label)] : [landButton(t, z)]));
   t.card.hidden = false;
+  frameCard(t);
+}
+
+function frameCard(t) {
+  const { side, goal } = zoneFraming(t.selected.at, t.zoomTo, VIEW, t.card.offsetWidth, panBox());
+  t.card.dataset.side = side;
+  t.zoomTo = goal.zoom;
+  t.goal = goal;
 }
 
 /** 잠긴 땅 카드의 '땅 넓히기' 버튼(data/town_land.js) — 살 수 있으면 누르면 바로 넓히고 마을을 다시 세운다 */
@@ -778,8 +782,8 @@ function placeLabels(t) {
     }
     const fits = rect.l >= VIEW.sl && rect.r <= VIEW.w - VIEW.sr && rect.t >= top && rect.b <= VIEW.h - VIEW.sb;
     // '문 앞 마당'과 빵집은 월드에서 가깝다. 두 핀이 몇 px 맞닿아도
-    // 눌러야 할 구역을 숨기지 말고, 소유한 땅 위에서만 한 줄 안으로 비킨다.
-    if (fits && el.dataset.zone && landOwned(S, el.dataset.zone) && fixed.some(r => rectsHit(rect, r))) {
+    // 레벨 바에 걸친 잠긴 정류장도 탭할 수 있게, 원래 자리에서 한 줄 안으로만 비킨다.
+    if (fits && el.dataset.zone && fixed.some(r => rectsHit(rect, r))) {
       const moves = [];
       for (const r of fixed) if (rectsHit(rect, r)) {
         moves.push([0, r.b - rect.t + 1], [0, r.t - rect.b - 1],
@@ -787,7 +791,8 @@ function placeLabels(t) {
       }
       moves.sort(([a, b], [c, d]) => Math.abs(a + b) - Math.abs(c + d));
       for (const [ox, oy] of moves) {
-        if (Math.abs(ox) > width / 2 || Math.abs(oy) > height) continue;
+        // 위 3px·아래 9px 여백까지 포함한 한 줄. 좁은 화면에서 4px 차이로 정류장이 사라지지 않게 한다.
+        if (Math.abs(ox) > width / 2 || Math.abs(oy) > rect.b - rect.t) continue;
         const moved = { l: rect.l + ox, t: rect.t + oy, r: rect.r + ox, b: rect.b + oy };
         if (moved.l < VIEW.sl || moved.r > VIEW.w - VIEW.sr || moved.t < top || moved.b > VIEW.h - VIEW.sb) continue;
         if (fixed.some(r => rectsHit(moved, r))) continue;
@@ -829,7 +834,8 @@ function resize(t) {
     t.canvas.height = Math.round(VIEW.h * pr);
   }
   clampCam(t, t.cam);
-  if (t.goal) clampCam(t, t.goal);
+  if (t.selected && !t.card.hidden && !t.edit && !t.closing) frameCard(t);
+  else if (t.goal) clampCam(t, t.goal);
 }
 
 // ───────── three.js 마을 ─────────
@@ -1058,7 +1064,7 @@ function buildTown(t) {
   // 섬 · 땅 그림 · 땅 설계 건물/나무/소품 · 구름(잠긴 땅)
   const owned = ZONES.map((z) => z.id).filter(own);
   // 큰길은 물결 곡선, 샛길은 길 노드 → 굽이 → 구역 노드로 한 번 굽는 곡선
-  const roads = [{ pts: mainRoadLine(TOWN.x0 - 6, TOWN.x1 + 6), w: ROAD_W, kind: 'cobble' }, { pts: southRoadLine(ROAD_Z + 1, TOWN.z1 + 4), w: ROAD_W, kind: 'cobble' }];
+  const roads = [{ pts: mainRoadLine(NODES.west[0], NODES.east[0]), w: ROAD_W, kind: 'cobble' }, { pts: southRoadLine(ROAD_Z + 1, NODES.southEnd[1]), w: ROAD_W, kind: 'cobble' }];
   for (const [g, n] of SPURS) {
     const zone = zoneAt(...NODES[n]); // 잠긴 땅 샛길도 그린다 — 그 땅 위는 안개가 덮고(미리보기), 큰길에서 안개 속으로 이어지는 길이 보인다
     if (zone?.id === 'front' || zone?.id === 'bakery') continue; // 문 앞 마당은 나무 데크가 길

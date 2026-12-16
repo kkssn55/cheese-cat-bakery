@@ -43,5 +43,14 @@ export const OUTSKIRTS = [
   ['ground_blossom_tree', 12.9, -20.4, -.49, 1.83],
   ['ground_shrub_cluster', 15.3, -20, .7, 1.86],
   ['ground_rose_shrub', 10.8, -20.7, -.7, 1.56],
+  // 정류장 건너와 남문, 동쪽 고갯길. 새 모델을 받지 않고 이미 있는 수종을 이어 심는다.
+  ['ground_pine_trees', -30.6, 28.6, -.4, 2.2],
+  ['ground_blossom_tree', -27.9, 27.6, -.62, 1.65],
+  ['ground_fern_grove', -25.8, 27.2, .75, 1.72],
+  ['ground_cherry_tree', -16.2, 28.6, .5, 1.59],
+  ['ground_rose_shrub', -14.5, 27.7, 1.4, 1.43],
+  ['ground_pine_trees', 12.3, 28.5, .3, 2.05],
+  ['ground_shrub_cluster', 15.1, 27.4, -.43, 1.5],
+  ['ground_blossom_tree', 38.3, 14.2, .51, 1.48],
 ];
 export const SCENERY_MODELS = [...new Set([...OUTSKIRTS.map(a => a[0]), ...Object.values(TREE_REPLACEMENTS)])];
