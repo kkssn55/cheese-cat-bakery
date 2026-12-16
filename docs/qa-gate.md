@@ -130,3 +130,15 @@
 | 마을 | 조작 가능한 [첫 화면](screenshots/m1_living/village-entry.webp) 뒤 카메라를 드래그하면 왼쪽 아래에 흙 단면과 하늘이 함께 보임 | 검사·녹화 동시 진행 시 잠긴 땅까지 채워지는 것을 65초 안에 확인하지 못함. 첫 화면 준비 시점과 구분함 | **불합격** · [절단면](screenshots/m1_living/village-cut.webp) |
 
 [PR CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49857530404) 전체 21/21, 단위 검사 282/282. 3D 이동 방향 허용 오차 45도 밖 0/2,400. 보행 전용 검사의 표본은 산책·배달 외 다른 고양이도 포함한다. 여러 로컬 검사를 겹쳐 돌린 결과에는 출석 목록 재측정 중 DOM 교체와 보행 대체 화면의 진입 제한 시간 초과가 각각 있었다. 이 결과는 합격으로 고쳐 쓰지 않는다.
+
+### 산책과 배달 · 전환 동작 보류
+
+같은 병합본을 Chromium 768×432에서 다시 열고 잠금 구역이 채워진 뒤 촬영했다. 검수 카메라가 대상 고양이를 따라간다. 고양이의 이동과 관절은 실제 게임 상태다. 소프트웨어 렌더링 기록으로 기기 프레임 속도를 판정하지 않는다.
+
+| 장면 | 촬영본 | 관절과 동선 | 완성도 · 재미 판정 |
+|---|---|---|---|
+| 산책 | [앞](screenshots/m1_living/stroll.webp) · [회전](screenshots/m1_living/stroll-turn.webp) · [36.12초](screenshots/m1_living/stroll.mp4) | 흰 아기 고양이 258프레임. 꼬리 3마디, 좌우 귀와 다리 변화 확인 | 즉시 방향 45° 초과 10/221, 최대 61.06°. 선회 어색함 **불합격** |
+| 배달 | [복귀](screenshots/m1_living/delivery.webp) · [바구니](screenshots/m1_living/delivery-basket.webp) · [37.28초](screenshots/m1_living/delivery.mp4) | 삼색 고양이 232프레임. 짐을 든 장면 25프레임. 배달 짐이 다시 붙는 동작 확인 | 즉시 방향 45° 초과 6/146, 최대 178.86°. 돌아설 때 몸이 늦게 따라옴 **불합격** |
+| 우체통 | [선택](screenshots/m1_living/tray.webp) · [미리보기](screenshots/m1_living/ghost.webp) · [배치](screenshots/m1_living/mailbox.webp) · [8.28초](screenshots/m1_living/deco.mp4) | 실제 탭에서 배치와 저장 상태 검사. 페이지 오류 0 | 배치 성공. 입력 지연 시간과 실기기 감각은 별도 판정 |
+
+CI는 앞뒤 9프레임의 이동이 같은 방향일 때 전방과 비교한다. 추가 촬영에서는 앞뒤 각 1프레임의 이동이 0.025 이상이고 방향 차가 45° 이내인 구간에서 방금 걸어온 방향과 모델 정면을 대조했다. 짧은 선회에서 9프레임 누적 방향이 늦을 수 있어 두 기준을 함께 유지한다.
