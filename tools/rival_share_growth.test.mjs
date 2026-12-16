@@ -1,6 +1,6 @@
 // 라이벌 오픈 이벤트 · 공유 카드 · 유입 (docs/rival-share-growth/README.md)
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tools/rival_share_growth.test.mjs
-// npm test 에는 tools/deco_core.test.mjs 가 이 파일을 불러와서 들어간다(package.json 은 #104 와 겹치는 핫스팟이라 고치지 않음)
+// npm test: tools/run_tests.mjs 의 unit 묶음
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import {
   RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_SHOP, RIVAL_BUNDLE, STAMPS, CHALLENGES_PER_DAY, RIVAL_REMATCH, RIVAL_EVENTS, RIVAL_FRIEND_END,
 } from '../www/js/data/rival_event.js';
 import {
-  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook, rivalNeighbor, currentRivalEvent, rivalWins,
+  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook, rivalNeighbor, currentRivalEvent, rivalWins, rivalOpen,
 } from '../www/js/core/rival_event.js';
 import {
   buildCardModel, MODEL_KEYS, cleanCatName, shareText, shareUrl, intentUrl, drawCard, catImagePath, breadImagePath, CARD_KINDS, CARD_SIZES, SHARE_LINK_BASE, renderCard,
@@ -17,7 +17,8 @@ import {
 import { parseInbound, recordInbound, claimWelcome, suggestedCoat, WELCOME_WINDOW_MS, WELCOME_DECO } from '../www/js/data/growth.js';
 import { DECO_BY_ID } from '../www/js/data/town_deco.js';
 import { COATS } from '../www/js/data/coats.js';
-import { defaultState } from '../www/js/core/state.js';
+import { CARDS } from '../www/js/data/cat.js';
+import { defaultState, loadState, saveState, importSave, exportSave } from '../www/js/core/state.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const EV = { ...RIVAL_EVENT, start: '2026-12-21' };
@@ -263,6 +264,169 @@ function runEvent(S, ev, t, wins) {
   return updateRival(S, t(ev.days), ev);
 }
 
+test('라이벌 종료: KST D+7 직전까지 진행, 자정부터 닫힘 · 미참여자는 종료 뒤 상태를 만들지 않는다', () => {
+  for (const [ev, t] of [[EV, dayT], [EV2, day2]]) {
+    const end = t(7, 0);
+    assert.equal(rivalOpen(t(0, 0) - 1, ev), false);
+    assert.equal(rivalOpen(t(0, 0), ev), true);
+    assert.equal(rivalOpen(end - 1, ev), true);
+    for (const now of [end, end + 1, t(365)]) {
+      assert.equal(eventPhase(now, ev), 'after');
+      assert.equal(rivalOpen(now, ev), false);
+      const S = fresh();
+      assert.equal(updateRival(S, now, ev).phase, 'after');
+      assert.equal(S.events, undefined);
+    }
+  }
+});
+
+test('라이벌 종료: 마지막 날 4승째 · 종료 1ms 전 / 정확히 / 직후 · 재접속과 시계 역행에도 한 번만 정산', () => {
+  const S = fresh(), end = dayT(7, 0);
+  for (let d = 0; d < 7; d++) {
+    updateRival(S, dayT(d), EV);
+    play(S, d, d < 3 ? 1 : 2);
+    updateRival(S, dayT(d + 1, 0) - 1, EV);
+  }
+  const before = updateRival(S, end - 1, EV);
+  assert.equal(before.phase, 'active');
+  assert.equal(before.record.win, 3);
+  assert.equal(S.cards.rival_friend, undefined);
+  const v = updateRival(S, end, EV);
+  assert.equal(v.phase, 'after');
+  assert.deepEqual(v.record, { win: 4, draw: 3, lose: 0 });
+  assert.equal(v.stamps, 31);
+  assert.deepEqual(v.newly, ['rival_friend']);
+  assert.equal(S.cards.rival_friend, end);
+  assert.equal(CARDS.filter((c) => c.id === 'rival_friend').length, 1);
+  assert.equal(buildCardModel(S, { kind: 'collection' }).cards, 1);
+  const saved = JSON.stringify(S);
+  for (const now of [end, end + 1, dayT(30), dayT(365), end - 1, dayT(0)]) {
+    const T = JSON.parse(saved);
+    const again = updateRival(T, now, EV);
+    assert.equal(again.phase, 'after');
+    assert.equal(again.day, 7);
+    assert.deepEqual(again.picks, []);
+    assert.deepEqual(again.newly, []);
+    assert.equal(again.stamps, 31);
+    assert.equal(JSON.stringify(T), saved);
+  }
+});
+
+test('라이벌 종료: 4승 미만도 닫힘 · 지난 날로 돌아가거나 뒤늦게 과제 수치가 늘어도 새 보상 없음', () => {
+  const S = fresh();
+  const v = runEvent(S, EV, dayT, [2, 2, 2, 1, 1, 1, 1]);
+  assert.equal(v.ending, false);
+  assert.equal(S.cards.rival_friend, undefined);
+  const closed = structuredClone(S.events);
+  play(S, 6, 3);
+  for (const now of [dayT(6), dayT(0), dayT(8)]) {
+    assert.equal(updateRival(S, now, EV).phase, 'after');
+    assert.deepEqual(S.events, closed);
+    assert.equal(S.cards.rival_friend, undefined);
+  }
+  assert.equal(rivalNeighbor(S), false);
+});
+
+function localSave(t) {
+  const disk = new Map();
+  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (k) => disk.get(k), setItem: (k, v) => disk.set(k, v),
+  } });
+  t.after(() => {
+    if (storage) Object.defineProperty(globalThis, 'localStorage', storage);
+    else delete globalThis.localStorage;
+  });
+}
+
+test('기기 전용 저장: 사진과 최초 유입 기록은 클라우드에 내보내지 않고, 가져올 때도 이 기기 값을 유지', (t) => {
+  localSave(t);
+  const S = loadState();
+  S.photos = [{ t: 100, d: 'local-thumb' }];
+  S.growth = { first: { source: 'x' }, welcome: true };
+  saveState();
+  const cloud = JSON.parse(exportSave());
+  assert.deepEqual(cloud.photos, []);
+  assert.equal(Object.hasOwn(cloud, 'growth'), false);
+  const restored = importSave(JSON.stringify({ ...cloud, gold: 42, photos: [], growth: { first: { source: 'threads' } } }));
+  assert.equal(restored.gold, 42);
+  const reloaded = loadState();
+  assert.deepEqual(reloaded.photos, [{ t: 100, d: 'local-thumb' }]);
+  assert.deepEqual(reloaded.growth, { first: { source: 'x' }, welcome: true });
+});
+
+test('라이벌 저장: 진행 중 재실행 → 종료 시각에 불러오기 → 다시 시작 · 가져오기에도 같은 정산', (t) => {
+  localSave(t);
+  let now = dayT(0, 0);
+  t.mock.method(Date, 'now', () => now);
+  const original = RIVAL_EVENT.start;
+  t.after(() => { RIVAL_EVENT.start = original; });
+  RIVAL_EVENT.start = EV.start;
+  const S = loadState();
+  for (let d = 0; d < 7; d++) {
+    now = dayT(d);
+    updateRival(S);
+    play(S, d, d < 3 ? 1 : 2);
+    updateRival(S);
+  }
+  saveState();
+  const running = loadState();
+  assert.deepEqual(running.events, S.events);
+  assert.equal(running.events.rival.stamps, 23);
+  assert.equal(running.cards.rival_friend, undefined);
+  now = dayT(7, 0);
+  const closed = loadState();
+  assert.equal(closed.events.rival.day, 7);
+  assert.equal(closed.events.rival.stamps, 31);
+  assert.equal(closed.cards.rival_friend, now);
+  assert.equal(closed.lastSeen, running.lastSeen, '정산으로 오프라인 보상의 기준 시각을 바꾸지 않음');
+  now += 1000;
+  const titleReload = loadState(); // 게임을 시작하지 않고 타이틀에서 바로 종료
+  assert.deepEqual(titleReload.cards, closed.cards);
+  assert.equal(titleReload.lastSeen, running.lastSeen);
+  now = dayT(3);
+  const again = importSave(exportSave());
+  assert.equal(rivalOpen(now, EV, again), false, '시계가 뒤로 돌아가도 대결에 재진입하지 않음');
+  assert.deepEqual(again.events, closed.events);
+  assert.deepEqual(loadState().cards, closed.cards);
+});
+
+test('라이벌 앨범: 기존 저장의 엔딩 또는 이웃 흔적으로 누락된 카드 복구 · 개최일 없이도 로컬/클라우드에 한 번만 보존', (t) => {
+  localSave(t);
+  for (const events of [{ rival: { id: EV.id, day: 7, ending: true, stamps: 31, spent: 8 } }, { neighbors: ['marong'] }]) {
+    const old = fresh({ events, cards: { open: 123 } });
+    const S = importSave(JSON.stringify(old));
+    const got = S.cards.rival_friend;
+    assert.ok(Number.isFinite(got) && got > 0);
+    assert.equal(S.cards.open, 123);
+    assert.deepEqual(S.events.neighbors, ['marong']);
+    assert.deepEqual(S.events.rival, events.rival);
+    assert.deepEqual(loadState().cards, { open: 123, rival_friend: got });
+    saveState();
+    assert.deepEqual(importSave(exportSave()).cards, { open: 123, rival_friend: got });
+  }
+  assert.deepEqual(importSave(JSON.stringify(fresh())).cards, {});
+});
+
+test('리턴 매치: 지난 개최 요청이 현재 상태를 덮지 않음 · 다시 4승해도 앨범 취득 시각과 이웃은 한 번만', () => {
+  const S = fresh();
+  const first = runEvent(S, EV, dayT, [2, 2, 2, 2]);
+  const got = S.cards.rival_friend;
+  assert.equal(got, dayT(7));
+  updateRival(S, day2(0), EV2);
+  const current = structuredClone(S);
+  assert.notEqual(updateRival(S, dayT(3), EV).phase, 'active');
+  assert.ok(rivalShopBuy(S, RIVAL_SHOP[0].id, EV));
+  assert.equal(canBuyBundle(S, EV, { ...RIVAL_BUNDLE, registered: true }), false);
+  assert.equal(grantBundle(S, EV), false);
+  assert.deepEqual(S, current);
+  const second = runEvent(S, EV2, day2, [2, 2, 2, 2]);
+  assert.equal(second.stamps, first.stamps * 2, '이번 개최 엔딩 도장은 따로 받음');
+  assert.deepEqual(second.newly, []);
+  assert.equal(S.cards.rival_friend, got);
+  assert.deepEqual(S.events.neighbors, ['marong']);
+});
+
 test('리턴 매치 데이터: 1회차를 이어 오는 2회차 · 개최일은 사람이 정한다 · 날마다 마롱 한마디(새 대사) · 규칙은 1회차와 같다', () => {
   assert.deepEqual(RIVAL_EVENTS.map((e) => e.id), [RIVAL_EVENT.id, RIVAL_REMATCH.id]);
   assert.equal(RIVAL_REMATCH.carryFrom, RIVAL_EVENT.id);
@@ -336,8 +500,27 @@ test('리턴 매치: 1회차 마지막 날 뒤로 안 들어온 사람도 — �
   assert.equal(rivalNeighbor(S), false);
   const v = updateRival(S, day2(0), EV2);
   assert.equal(rivalNeighbor(S), true, '1회차 4승 → 이웃');
+  assert.equal(S.cards.rival_friend, day2(0), '1회차 결과를 보지 못한 채 2회차로 넘어가도 카드 획득');
   assert.equal(v.carry, 0, '엔딩을 봤으니 이어 오기 0');
   assert.equal(v.stamps, 3 * (1 + 1) + 4 * (2 + 3) + STAMPS.ending, '1회차 판정 · 엔딩 도장까지 이어 옴');
+});
+
+test('리턴 매치: 두 개최가 모두 지난 뒤 접속하면 진행했던 1회차만 한 번 정산', () => {
+  const S = fresh();
+  for (const d of [0, 1, 2, 6]) {
+    updateRival(S, dayT(d), EV);
+    play(S, d, 2);
+    updateRival(S, dayT(d, 23), EV);
+  }
+  const end = day2(7, 0);
+  assert.equal(updateRival(S, end, EV2).phase, 'after');
+  assert.equal(S.events.rival.id, EV.id);
+  assert.equal(S.events.rival.day, 7);
+  assert.equal(S.events.rival.stamps, 25);
+  assert.equal(S.cards.rival_friend, end);
+  const saved = structuredClone(S);
+  updateRival(S, day2(365), EV2);
+  assert.deepEqual(S, saved);
 });
 
 test('리턴 매치: 이어 오기는 carryFrom 개최에서만 — 다른 개최 상태 · 이벤트 없는 세이브는 이어 오지 않는다', () => {

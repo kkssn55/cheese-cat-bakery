@@ -8,6 +8,7 @@
 //  ⑤ 유입: ?c=profile&coat=calico&utm_source=x 로 새로 시작 → S.growth 기록 · 환영 장식(삼색 → p_cat_calico) 1개 · 클라우드 세이브(exportSave)에는 growth 없음
 //  ⑦ 마롱의 리턴 매치(2회차): 1회차 3승 4무로 끝남 → 이벤트 카드에 짧은 우정 엔딩('3승 — 1승만 더') → 2회차 시작 → 마을 이름표 '마롱의 리턴 매치'
 //     · 카드 제목 · '지난 대결 3승 이어 옴' · 1회차에 받은 장식은 '받음'
+//  ⑧ 대결을 열지 않아도 마지막 과제 정산 → 재실행 뒤 앨범에 '라이벌은 친구' 한 장
 //   node tools/rival_e2e.mjs            (RIVAL_SHOTS=폴더 → 이벤트 카드 · 공유 카드 창 스크린샷)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -207,7 +208,7 @@ try {
   await p.evaluate(async () => {
     const d = await import('./js/data/rival_event.js'), S = __game.S;
     const ymd = (k) => new Date(Date.now() + 9 * 3600e3 + k * 86400e3).toISOString().slice(0, 10);
-    d.RIVAL_EVENT.start = ymd(-9); d.RIVAL_REMATCH.start = null; // 1회차는 이틀 전에 끝남(여운)
+    d.RIVAL_EVENT.start = ymd(-9); d.RIVAL_REMATCH.start = null; // 1회차는 이틀 전에 끝남
     const day = (result, n) => ({ picks: ['sell', 'serve', 'bake'], done: [n > 0, n > 1, false], result });
     S.events.neighbors = [];
     S.events.rival = { id: d.RIVAL_EVENT.id, day: 7, base: {}, days: [day('win', 2), day('win', 2), day('win', 2), day('draw', 1), day('draw', 1), day('draw', 1), day('draw', 1)],
@@ -215,12 +216,13 @@ try {
   });
   await closeAll();
   await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
-  await p.waitForSelector('#rival-card');
-  const fe = await p.evaluate(() => ({ end: document.querySelector('#rival-friend-end')?.textContent || '', rec: document.querySelector('#rival-card .rival-record')?.textContent }));
+  await p.waitForSelector('#rival-result');
+  assert.equal(await p.$('#rival-card, #rival-result .list-row, #rival-result [data-buy]'), null, '결과에 대결 · 과제 · 기념 세트 없음');
+  const fe = await p.evaluate(() => ({ end: document.querySelector('#rival-friend-end')?.textContent || '', rec: document.querySelector('#rival-result .rival-record')?.textContent }));
   assert.match(fe.end, /우정 엔딩/); assert.match(fe.end, /3승/); assert.match(fe.end, /1승만 더/, fe.end);
   assert.equal(fe.rec, '3승 4무 0패');
   await shot('rival_rematch_1_friend_end');
-  step('1회차 3승 4무로 끝남 → 짧은 우정 엔딩 · 리턴 매치 때 1승만 더(이어 오기 안내)', 4);
+  step('1회차 3승 4무로 끝남 → 대결 닫힘 · 짧은 우정 엔딩 · 리턴 매치 때 1승만 더(이어 오기 안내)', 5);
   await closeAll();
   await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_REMATCH.start = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); });
   await p.evaluate(() => import('./js/ui/town.js').then((m) => { m.closeTown?.(); m.openTown(); }));
@@ -238,7 +240,39 @@ try {
   await shot('rival_rematch_2_card');
   step("2회차 시작 → 마을 이름표 '마롱의 리턴 매치' · 카드 제목 · 3승 이어 옴 · 받은 장식 표시", 8);
   await closeAll();
-  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_EVENT.start = null; d.RIVAL_REMATCH.start = null; });
+  await p.close();
+
+  // ⑧ q는 첫 실행 뒤 대결에 들어간 적이 없다. 마지막 날 4번째 승리 직전 저장을 두고 게임 루프가 정산하기를 기다린다.
+  await q.evaluate(async () => {
+    const { RIVAL_EVENT } = await import('./js/data/rival_event.js');
+    const { rivalState } = await import('./js/core/rival_event.js');
+    const { saveState, S } = await import('./js/core/state.js');
+    RIVAL_EVENT.start = new Date(Date.now() + 9 * 3600e3 - 7 * 86400e3).toISOString().slice(0, 10);
+    const R = rivalState(S, RIVAL_EVENT);
+    R.day = 6;
+    R.days = Array.from({ length: 7 }, (_, i) => ({
+      picks: ['sell', 'serve', 'bake'], done: [true, i >= 3, false], result: i === 6 ? null : i < 3 ? 'draw' : 'win',
+    }));
+    R.stamps = 23; // 3무 × 2 + 3승 × 5 + 마지막 날 과제 2개
+    saveState();
+  });
+  await q.waitForFunction(() => __game.S.events.rival.day === 7, null, { timeout: 30000 });
+  const result = () => q.evaluate(async () => {
+    const { rivalLive } = await import('./js/ui/rival_ui.js'), S = __game.S;
+    return { live: rivalLive(), stamps: S.events.rival.stamps, ending: S.events.rival.ending, neighbors: S.events.neighbors, got: S.cards.rival_friend };
+  });
+  const settled = await result();
+  assert.ok(settled.got > 0);
+  assert.deepEqual(settled, { live: false, stamps: 31, ending: true, neighbors: ['marong'], got: settled.got });
+  await q.reload();
+  await q.waitForSelector('#title:not([hidden])');
+  await q.mouse.click(900, 400);
+  await q.waitForSelector('#hud:not([hidden])');
+  assert.deepEqual(await result(), settled, '재실행 뒤 도장 · 이웃 · 카드 취득 시각 그대로');
+  await q.evaluate(() => __game.UI.openCards());
+  await q.waitForSelector('.card-grid');
+  assert.equal(await q.locator('.card-grid .card:not(.locked)').getByText('라이벌은 친구', { exact: true }).count(), 1);
+  step('마지막 날 4승째 → 자동 종료 · 31도장 · 재실행 뒤 앨범에 라이벌은 친구 한 장', 4);
 
   assert.deepEqual(errors, [], errors.join('\n'));
   step('페이지 오류 0');

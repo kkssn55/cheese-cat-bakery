@@ -1,14 +1,14 @@
 // 옆 가게 라이벌 오픈 이벤트 로직 (데이터: data/rival_event.js, 기획: docs/rival-share-growth/README.md)
 // 순수 함수 + 상태 S 만 만진다. 저장 · 화면 · 네트워크는 부르는 쪽이 한다.
 //
-// 상태: S.events.rival (세이브 기본값을 고치지 않으려고 없으면 여기서 만든다 — core/state.js 는 #104 와 겹치는 핫스팟)
+// 상태: S.events.rival. day === ev.days 는 정산 완료, ending 은 그중 4승 보상까지 받은 경우다.
 //   { id, day(마지막으로 본 이벤트 날), base{metric}, days[{ picks[id], done[bool], result }], stamps, spent, owned{}, ending, bundle }
 //   carry: 앞 개최(RIVAL_REMATCH.carryFrom)에서 이어 온 승리 수 — 엔딩 판정에 더한다
 //   S.events.neighbors: [이웃 id] — 엔딩으로 생긴 마을 이웃(마롱). 다음 개최로 S.events.rival 이 새로 시작돼도 남는다
 import { giveDeco } from '../data/town_deco.js';
 import {
   RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_CHALLENGE_BY_ID, CHALLENGES_PER_DAY, WIN_AT, DRAW_AT, STAMPS,
-  RIVAL_SHOP_BY_ID, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_EVENTS,
+  RIVAL_SHOP_BY_ID, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_EVENTS, hasRivalFriend,
 } from '../data/rival_event.js';
 
 const DAY_MS = 86400000, KST_MS = 9 * 3600000;
@@ -19,7 +19,7 @@ export const dayNoOf = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); 
 
 /**
  * 지금 화면이 쓰는 개최: 시작한(0일째 이후) 개최 중 가장 늦게 시작한 것. 아무것도 시작 전이면 첫 개최(그대로 'closed' · 'before').
- * 1회차가 끝나 여운 기간이어도 2회차가 시작되면 2회차로 넘어간다. 개최일(start)은 사람이 정한다
+ * 종료 뒤에도 결과 조회와 미정산 처리를 위해 다음 개최가 시작되기 전까지는 같은 개최를 가리킨다.
  */
 export function currentRivalEvent(now = Date.now(), list = RIVAL_EVENTS) {
   let best = null;
@@ -32,15 +32,30 @@ export function eventDay(now, ev = RIVAL_EVENT) {
   if (!ev.start) return null;
   return kstDayNo(now) - dayNoOf(ev.start);
 }
-/** 이벤트가 화면에 보이는 기간인가(진행 · 여운). 마을 가판 · 이벤트 카드 · 마을 버튼이 같은 기준을 쓴다 */
 /** 엔딩(4승)으로 마롱이 마을 이웃이 됐는가 — 이벤트가 끝나도, 다음 개최로 이벤트 상태가 새로 시작돼도 그대로다 */
-export const rivalNeighbor = (S) => !!(S?.events?.neighbors?.includes(RIVAL_ENDING.neighbor) || S?.events?.rival?.ending);
-function addNeighbor(S, id) { const n = (S.events.neighbors ||= []); if (!n.includes(id)) n.push(id); }
-export const rivalOpen = (now = Date.now(), ev = currentRivalEvent(now)) => ['active', 'after'].includes(eventPhase(now, ev));
+export const rivalNeighbor = hasRivalFriend;
 
-export function eventPhase(now, ev = currentRivalEvent(now)) {
+// 예전 세이브는 엔딩이나 이웃만 남아 있을 수 있다. 기존 취득 시각과 도장은 바꾸지 않는다.
+function saveFriend(S, now) {
+  if (!rivalNeighbor(S)) return false;
+  const neighbors = (S.events.neighbors ||= []);
+  if (!neighbors.includes(RIVAL_ENDING.neighbor)) neighbors.push(RIVAL_ENDING.neighbor);
+  S.cards ||= {};
+  if (S.cards[RIVAL_ENDING.card]) return false;
+  S.cards[RIVAL_ENDING.card] = now;
+  return true;
+}
+
+const settled = (R, ev) => R?.id === ev.id && (R.day >= ev.days || R.ending);
+// 리턴 매치에 들어간 뒤 시계가 뒤로 가거나 지난 화면에서 요청이 와도 1회차를 다시 만들지 않는다.
+const superseded = (R, ev) => RIVAL_EVENTS.some((e) => e.id === R?.id && e.carryFrom === ev.id);
+export const rivalOpen = (now = Date.now(), ev = currentRivalEvent(now), S) => eventPhase(now, ev, S) === 'active';
+
+export function eventPhase(now, ev = currentRivalEvent(now), S) {
   const d = eventDay(now, ev);
-  if (d === null) return 'closed';
+  const R = S?.events?.rival;
+  if (d === null || superseded(R, ev)) return 'closed';
+  if (settled(R, ev)) return 'after';
   return d < 0 ? 'before' : d < ev.days ? 'active' : 'after';
 }
 
@@ -64,14 +79,16 @@ export const targetOf = (id, shopLv = 1) => {
 };
 
 const metricsOf = (S) => Object.fromEntries(RIVAL_CHALLENGES.map((c) => [c.id, c.metric(S)]));
+const availableStamps = (R) => Math.max(0, (R.stamps || 0) - (R.spent || 0));
 
 /** 상태(없으면 만든다). 다른 이벤트 id 의 상태면 새로 시작 — 그 상태가 이 개최의 carryFrom 이면 이어 온다(carryOver) */
-export function rivalState(S, ev = currentRivalEvent()) {
+export function rivalState(S, ev = currentRivalEvent(), now = Date.now()) {
   S.events ||= {};
   const prev = S.events.rival;
+  if (superseded(prev, ev)) return null;
   if (!prev || prev.id !== ev.id) {
     const R = { id: ev.id, day: -1, base: {}, days: [], stamps: 0, spent: 0, owned: {}, ending: false, bundle: false, carry: 0 };
-    if (ev.carryFrom && prev?.id === ev.carryFrom) carryOver(S, prev, R, ev);
+    if (ev.carryFrom && prev?.id === ev.carryFrom) carryOver(S, prev, R, ev, now);
     S.events.rival = R;
   }
   return S.events.rival;
@@ -82,11 +99,10 @@ export function rivalState(S, ev = currentRivalEvent()) {
  *  · 엔딩을 못 봤으면 승리를 이어 온다(최대 winsForEnding − 1: 이번 개최에서 적어도 1승은 해야 엔딩)
  *  · 받은 상점 장식 · 기념 세트 표시와 쓰지 않은 도장은 그대로(두 번 받지 않게 · 모은 것을 잃지 않게)
  */
-function carryOver(S, prev, R, ev) {
-  (prev.days || []).forEach((_, d) => finalize(prev, d));
-  if (!prev.ending && record(prev).win >= ev.winsForEnding) { prev.ending = true; prev.stamps += STAMPS.ending; addNeighbor(S, RIVAL_ENDING.neighbor); }
+function carryOver(S, prev, R, ev, now) {
+  finishRival(S, prev, now);
   R.owned = { ...(prev.owned || {}) }; R.bundle = !!prev.bundle;
-  R.stamps = Math.max(0, (prev.stamps || 0) - (prev.spent || 0));
+  R.stamps = availableStamps(prev);
   R.carry = prev.ending ? 0 : Math.min(ev.winsForEnding - 1, record(prev).win);
 }
 /** 엔딩 판정에 쓰는 승리 = 이번 개최 승리 + 이어 온 승리 */
@@ -99,7 +115,26 @@ function finalize(R, d) {
   rec.result = judge(rec.done.filter(Boolean).length);
   R.stamps += STAMPS[rec.result];
 }
-export const record = (R) => R.days.reduce((a, r) => (r?.result ? (a[r.result]++, a) : a), { win: 0, draw: 0, lose: 0 });
+export const record = (R) => (R.days || []).reduce((a, r) => (r?.result ? (a[r.result]++, a) : a), { win: 0, draw: 0, lose: 0 });
+
+// 안 들어온 날은 과제 0개. 자정 이후 늘어난 누적값으로 지난 과제를 소급 달성하지 않는다.
+function advanceDays(R, today, ev) {
+  for (let d = Math.max(0, R.day); d < today; d++) {
+    R.days[d] ||= { picks: dayPicks(d, ev), done: [false, false, false], result: null };
+    finalize(R, d);
+  }
+  R.day = today;
+}
+
+// 정상 종료와 다음 개최에서의 밀린 정산은 같은 경로를 쓴다. 반환값은 앨범에 새로 넣었는지 여부.
+function finishRival(S, R, now, ev = RIVAL_EVENTS.find((e) => e.id === R.id)) {
+  if (!ev || settled(R, ev)) return false;
+  advanceDays(R, ev.days, ev);
+  if (rivalWins(R) < ev.winsForEnding) return false;
+  R.ending = true;
+  R.stamps += STAMPS.ending;
+  return saveFriend(S, now);
+}
 
 /**
  * 이벤트를 지금 시각으로 맞춘다: 지난 날 판정 · 새 날 시작값 찍기 · 끝낸 과제 표시(도장 1).
@@ -107,28 +142,26 @@ export const record = (R) => R.days.reduce((a, r) => (r?.result ? (a[r.result]++
  * 반환: 그날 보기 { phase, day, picks[{ id, name, target, have, done }], stamps, record, ending, newly[] }
  */
 export function updateRival(S, now = Date.now(), ev = currentRivalEvent(now)) {
-  const phase = eventPhase(now, ev);
-  if (phase === 'closed' || phase === 'before') return { phase, day: eventDay(now, ev), picks: [], stamps: 0, record: { win: 0, draw: 0, lose: 0 }, carry: 0, ending: false, newly: [] };
-  const R = rivalState(S, ev);
-  const today = Math.min(eventDay(now, ev), ev.days); // 끝난 뒤는 days 로 고정
+  saveFriend(S, now);
+  const phase = eventPhase(now, ev, S), prev = S.events?.rival;
+  if (phase !== 'active' && !(phase === 'after' && prev?.id === ev.id)) {
+    // 2회차까지 통째로 건너뛰었다면 1회차만 정산한다. 미참여 회차는 만들지 않는다.
+    if (phase === 'after' && ev.carryFrom && prev?.id === ev.carryFrom) {
+      finishRival(S, prev, now);
+    }
+    return { phase, day: phase === 'after' ? ev.days : eventDay(now, ev), picks: [], stamps: 0, record: { win: 0, draw: 0, lose: 0 }, carry: 0, ending: false, newly: [] };
+  }
+  const R = rivalState(S, ev, now);
+  const today = phase === 'after' ? ev.days : Math.max(R.day, eventDay(now, ev));
   const newly = [];
-  if (today > R.day) {
-    // 지난 날(안 들어온 날 포함)은 판정만 한다 — 안 들어온 날은 과제 0 → 마롱 승, 잃는 것은 없다
-    for (let d = Math.max(0, R.day); d < today; d++) {
-      if (d >= 0 && d < ev.days && !R.days[d]) R.days[d] = { picks: dayPicks(d, ev), done: [false, false, false], result: null };
-      finalize(R, d);
-    }
-    R.day = today;
-    if (today < ev.days) {
-      R.base = metricsOf(S);
-      R.days[today] = { picks: dayPicks(today, ev), done: [false, false, false], result: null };
-    }
+  if (phase === 'after') {
+    if (finishRival(S, R, now, ev)) newly.push(RIVAL_ENDING.card);
+  } else if (today > R.day) {
+    advanceDays(R, today, ev);
+    R.base = metricsOf(S);
+    R.days[today] = { picks: dayPicks(today, ev), done: [false, false, false], result: null };
   }
-  if (today >= ev.days && !R.ending && rivalWins(R) >= ev.winsForEnding) {
-    R.ending = true; R.stamps += STAMPS.ending; newly.push(RIVAL_ENDING.card);
-    addNeighbor(S, RIVAL_ENDING.neighbor);
-  }
-  const rec = R.days[today];
+  const rec = phase === 'active' && R.days[today];
   const picks = [];
   if (rec && !rec.result) {
     const m = metricsOf(S), lv = S.shopLv || 1;
@@ -138,7 +171,7 @@ export function updateRival(S, now = Date.now(), ev = currentRivalEvent(now)) {
       picks.push({ id, name: RIVAL_CHALLENGE_BY_ID[id].name, target, have: Math.min(have, target), done: rec.done[i] });
     });
   }
-  return { phase, day: today, picks, stamps: R.stamps - R.spent, record: record(R), carry: R.carry || 0, ending: R.ending, newly };
+  return { phase, day: today, picks, stamps: availableStamps(R), record: record(R), carry: R.carry || 0, ending: R.ending, newly };
 }
 
 /** 오늘(진행 중) 지금까지 끝낸 과제로 본 예상 결과 — 결과 화면 미리보기용 */
@@ -148,21 +181,28 @@ export const todayOutlook = (view) => judge(view.picks.filter((p) => p.done).len
 export function rivalShopBuy(S, itemId, ev = currentRivalEvent(), give = giveDeco) {
   const it = RIVAL_SHOP_BY_ID[itemId];
   if (!it) return '없는 상품';
-  const R = rivalState(S, ev);
-  if (R.owned[itemId]) return '이미 받았어요';
-  if (R.stamps - R.spent < it.cost) return '도장이 모자라요';
-  R.spent += it.cost; R.owned[itemId] = true;
+  const R = S.events?.rival;
+  if (R?.id !== ev.id) return '지난 대결이에요';
+  if (R.owned?.[itemId]) return '이미 받았어요';
+  if (availableStamps(R) < it.cost) return '도장이 모자라요';
+  R.spent = (R.spent || 0) + it.cost;
+  R.owned ||= {};
+  R.owned[itemId] = true;
   give(S, itemId); // 마을 꾸미기 보관함으로(data/town_deco.js giveDeco)
   return null;
 }
 
 /** 유료 세트: 스토어 상품 등록 전이면 늘 false. 이벤트 화면에서만 보이고, 진행 · 도장과 상관없다 */
-export const canBuyBundle = (S, ev = currentRivalEvent(), bundle = RIVAL_BUNDLE) => !!bundle.registered && !rivalState(S, ev).bundle;
+export const canBuyBundle = (S, ev = currentRivalEvent(), bundle = RIVAL_BUNDLE) => {
+  const R = S.events?.rival;
+  return !!bundle.registered && (!R || (R.id === ev.id && !settled(R, ev) && !R.bundle));
+};
 /** 결제 확인 뒤(platform/billing.js) 부른다: 외형만 지급, 도장 · 재화 변화 없음 */
 export function grantBundle(S, ev = currentRivalEvent(), bundle = RIVAL_BUNDLE) {
-  const R = rivalState(S, ev);
-  if (R.bundle) return false;
+  const R = S.events?.rival;
+  if (R?.id !== ev.id || R.bundle) return false;
   R.bundle = true; // 장식은 스토어 결제 지급(data/products.js rivalSet grant.deco)이 넣는다 — 여기서는 받은 표시만(두 번 들어가지 않게)
+  R.owned ||= {};
   for (const it of bundle.items) R.owned[it.id] = true;
   return true;
 }
