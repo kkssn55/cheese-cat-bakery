@@ -89,3 +89,38 @@ test('문 앞과 마지막 시야를 함께 준비하고 먼 구역만 늦춘다
     assert.ok(inEntryView([null, ...row.slice(1)], [home]));
   }
 });
+
+test('도착 시 주요 건물과 움직이는 고양이는 상세본, 나머지는 캐시에 상관없이 경량본으로 시작한다', async () => {
+  const { entryModels, entryDetail, DETAIL_LIMIT, WALKER_GLB } = await import('../www/js/game/town_layer.js');
+  const { TOWN_ZONE_IDS } = await import('../www/js/data/town_content.js');
+  const { WALK_CATS } = await import('../www/js/game/town_cats.js');
+  const { townView } = await import('../www/js/game/town_lod.js');
+  const S = { shopLv: 5, land: { owned: TOWN_ZONE_IDS }, dex: {} };
+  const views = cx => [townView({ cx, cz: -5, zoom: 1 }, 852, 393)];
+  const byDoor = entryDetail(S, views(-9.5)), byShop = entryDetail(S, views(25.5));
+  for (const [cx, detail] of [[-9.5, byDoor], [25.5, byShop]]) {
+    const models = entryModels(S, views(cx));
+    assert.ok(detail.size <= DETAIL_LIMIT && DETAIL_LIMIT === 10);
+    assert.ok(models.size > detail.size);
+    for (const id of detail) assert.ok(models.has(id), id);
+    for (const id of [...WALK_CATS, WALKER_GLB.cart, 'bakery_building']) assert.ok(detail.has(id), id);
+  }
+  assert.notDeepEqual(byDoor, byShop);
+});
+
+test('고밀도 화면은 안정된 프레임에서만 해상도를 올리고 지연이 누적되면 원래 밀도로 돌아간다', async () => {
+  const { townDensity } = await import('../www/js/data/town.js');
+  const s = {};
+  const sample = (n, dt, dpr = 3) => {
+    for (let i = 0; i < n; i++) s.density = townDensity(s, dt, dpr);
+    return s.density;
+  };
+  assert.equal(sample(29, 16), 1);
+  assert.equal(sample(1, 16), 1.25);
+  assert.equal(sample(60, 16), 1.5);
+  assert.equal(sample(7, 60), 1.5);
+  assert.equal(sample(60, 32), 1.5);
+  assert.equal(sample(8, 60), 1.25);
+  assert.equal(sample(24, 60), 1);
+  assert.equal(sample(60, 16, 1), 1);
+});

@@ -142,34 +142,49 @@ function bakeLevel(THREE, S, g, src, target, error, texels) {
   };
   if (!g.boundingBox) g.computeBoundingBox();
   const bb = g.boundingBox, q = 1e5 / Math.max(1e-6, bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
-  const key = new Map(), remap = new Uint32Array(n), acc = [];
+  // 축별 범위는 0~100001이다. 17비트씩 51비트로 묶으면 문자열을 만들지 않아도
+  // JS 정수 정밀도 안에서 같은 UV 이음매만 정확히 붙일 수 있다.
+  const bx = Math.round(bb.min.x * q), by = Math.round(bb.min.y * q), bz = Math.round(bb.min.z * q);
+  const key = new Map(), remap = new Uint32Array(n), acc = new Float64Array(n * 10);
+  let count = 0;
   let rough = 0, metal = 0;
   for (let i = 0; i < n; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = `${Math.round(x * q)},${Math.round(y * q)},${Math.round(z * q)}`;
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const k = ((Math.round(x * q) - bx) * 131072 + (Math.round(y * q) - by)) * 131072 + (Math.round(z * q) - bz);
     let j = key.get(k);
-    if (j === undefined) { j = acc.length; key.set(k, j); acc.push([x, y, z, 0, 0, 0, 0, 0, 0, 0]); }
+    if (j === undefined) {
+      j = count++; key.set(k, j);
+      acc[j * 10] = x; acc[j * 10 + 1] = y; acc[j * 10 + 2] = z;
+    }
     remap[i] = j;
-    const a = acc[j];
-    if (N) { a[3] += N.getX(i); a[4] += N.getY(i); a[5] += N.getZ(i); }
-    if (px) { const o = at(px, U.getX(i), U.getY(i)); a[6] += px[o] / 255; a[7] += px[o + 1] / 255; a[8] += px[o + 2] / 255; } else { a[6] += 1; a[7] += 1; a[8] += 1; }
+    const a = j * 10;
+    if (N) { acc[a + 3] += N.getX(i); acc[a + 4] += N.getY(i); acc[a + 5] += N.getZ(i); }
+    if (px) {
+      const o = at(px, U.getX(i), U.getY(i));
+      acc[a + 6] += px[o] / 255; acc[a + 7] += px[o + 1] / 255; acc[a + 8] += px[o + 2] / 255;
+    } else { acc[a + 6]++; acc[a + 7]++; acc[a + 8]++; }
     if (mr) { const o = at(mr, U.getX(i), U.getY(i)); rough += mr[o + 1] / 255; metal += mr[o + 2] / 255; }
-    a[9]++;
+    acc[a + 9]++;
   }
-  const m = acc.length, pos = new Float32Array(m * 3), attr = new Float32Array(m * 6);
+  const m = count, pos = new Float32Array(m * 3), attr = new Float32Array(m * 6);
   for (let j = 0; j < m; j++) {
-    const a = acc[j], l = Math.hypot(a[3], a[4], a[5]);
-    pos[j * 3] = a[0]; pos[j * 3 + 1] = a[1]; pos[j * 3 + 2] = a[2];
-    if (l > 1e-3) { attr[j * 6] = a[3] / l; attr[j * 6 + 1] = a[4] / l; attr[j * 6 + 2] = a[5] / l; } else attr[j * 6 + 1] = 1;
-    attr[j * 6 + 3] = a[6] / a[9]; attr[j * 6 + 4] = a[7] / a[9]; attr[j * 6 + 5] = a[8] / a[9];
+    const a = j * 10, l = Math.hypot(acc[a + 3], acc[a + 4], acc[a + 5]);
+    for (let c = 0; c < 3; c++) {
+      pos[j * 3 + c] = acc[a + c];
+      attr[j * 6 + c] = l > 1e-3 ? acc[a + 3 + c] / l : (c === 1 ? 1 : 0);
+      attr[j * 6 + 3 + c] = acc[a + 6 + c] / acc[a + 9];
+    }
   }
-  const src3 = g.index.array, idx = [];
+  const src3 = g.index.array, indices = new Uint32Array(src3.length);
+  let used = 0;
   for (let t = 0; t < src3.length; t += 3) {
     const a = remap[src3[t]], b = remap[src3[t + 1]], c = remap[src3[t + 2]];
-    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
+    if (a !== b && b !== c && a !== c) { indices[used++] = a; indices[used++] = b; indices[used++] = c; }
   }
-  if (!idx.length) return null;
+  if (!used) return null;
+  const idx = indices.subarray(0, used);
   let res;
-  const run = (err) => { try { return S.simplifyWithAttributes(Uint32Array.from(idx), pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
+  const run = (err) => { try { return S.simplifyWithAttributes(idx, pos, 3, attr, 6, [0.3, 0.3, 0.3, 1, 1, 1], null, target, err, ['Prune'])[0]; } catch { return null; } };
   res = run(error);
   if (!res?.length) return null;
   // 목표(400)의 1.2 배를 넘으면 오차 한도를 두 배로 한 번 더(12-15 4차: 넷째 띠까지 21:9 · 줌 0.75 전체 보기에 다 들어와 비상 단계 합이 예산을 2곳 넘음 —
@@ -249,12 +264,15 @@ export async function buildTownLODs(THREE, scene, levels = TOWN_LOD_LEVELS) {
         const flags = lv.permissive ? ['Prune', 'Permissive'] : ['Prune'];
         const run = (err) => { try { return S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, flags)[0]; } catch { return null; } };
         let res = run(lv.error);
+        // 내장 소형본은 약 2,500면이라 목표 2,000면이 이미 원본의 절반보다 크다.
+        // 이 경우 동일한 목표에 오차만 키운 3회의 재시도는 불필요하다.
+        const retryMid = out.length === 1 && target < idx.length / 2;
         // 1 단계는 원본의 반 이하가 목표: UV 이음매가 많아 못 줄면(예: 시나몬 롤 전망대 52%) 오차 한도를 두 배로 한 번 더 — 더 작게 나온 쪽을 쓴다
-        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        if (retryMid && res && res.length > idx.length / 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
         // 그래도 반을 넘으면(12-14 정원 풍경 3차 장미 아치: 가는 덩굴 · 이음매가 많아 0.04 에서 51%) 네 배로 한 번 더 — 1 단계는 화면에서 작게 보일 때라 2 단계 오차(0.06 ~ 0.12)와 비슷하다
-        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { const r2 = run(lv.error * 4); if (r2 && r2.length && r2.length < res.length) res = r2; }
+        if (retryMid && res && res.length > idx.length / 2) { const r2 = run(lv.error * 4); if (r2 && r2.length && r2.length < res.length) res = r2; }
         // 12-15 3차 Drive 고양이(털 결 · 이음매가 잘게 나뉜 치즈 줄무늬 아기 고양이 52%): 네 배로도 반을 넘으면 이음매를 넘어 줄이는 Permissive 로 한 번 더
-        if (out.length === 1 && res && res.length > triCount(g) * 3 * 0.5) { try { const r2 = S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, lv.error * 4, ['Prune', 'Permissive'])[0]; if (r2 && r2.length && r2.length < res.length) res = r2; } catch { /* 그대로 */ } }
+        if (retryMid && res && res.length > idx.length / 2) { try { const r2 = S.simplifyWithAttributes(idx, pos, 3, attr, 5, [0.5, 0.5, 0.5, 1, 1], null, target, lv.error * 4, ['Prune', 'Permissive'])[0]; if (r2 && r2.length && r2.length < res.length) res = r2; } catch { /* 그대로 */ } }
         // 2 단계(원)도 목표(400)의 두 배를 넘으면 오차 한도를 두 배로 한 번 더(12-14 지면 2차: 소품 77 · 지면 장식 26 이 21:9 전체 보기에 다 들어와 2 단계 합이 예산을 넘음 —
         // 원 단계는 화면에서 수 픽셀이라 0.12 오차가 안 보인다). 더 작게 나온 쪽을 쓴다
         if (out.length === 2 && res && res.length > target * 2) { const r2 = run(lv.error * 2); if (r2 && r2.length && r2.length < res.length) res = r2; }
