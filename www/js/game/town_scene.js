@@ -69,12 +69,12 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const fillPreview = () => {
     const fresh = [];
     if (!pg) return fresh;
-    (pv.glb || []).forEach(([, id, x, z, rot, s], i) => {
+    (pv.glb || []).forEach(([zone, id, x, z, rot, s], i) => {
       if (pvDone.has(i)) return;
       const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
       if (!o) return;
       pvDone.add(i);
-      Object.assign(o.userData, { glbId: id, preview: true });
+      Object.assign(o.userData, { glbId: id, preview: true, zone });
       pv.haze?.apply(o);
       pg.add(o); previewObjs.push(o); fresh.push(o);
     });

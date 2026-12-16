@@ -631,7 +631,8 @@ try {
       const first = layer.ground(map); scene.add(first.group);
       const items1 = layer.lod.items.length;
       const g = layer.ground(map); scene.add(g.group);
-      const life = { firstGone: first.group.parent === null, inScene: g.group.parent === scene, items: [items0, items1, layer.lod.items.length], objects: g.objects.length,
+      const life = { firstGone: first.group.parent === null, inScene: g.group.parent === scene, items: [items0, items1, layer.lod.items.length], objects: g.objects.filter((o) => !o.userData.preview).length, all: g.objects.length,
+        preview: g.objects.filter((o) => o.userData.preview).length, previewOnLocked: g.objects.filter((o) => o.userData.preview).every((o) => o.userData.zone && !['bakery', 'front'].includes(o.userData.zone)),
         want: Pl.plotGLBState(['bakery', 'front'], plotState(S0)).length, clouds: g.clouds ? g.clouds.count : 0, puffs: g.puffs.length,
         locked: Object.keys(Pl.PLOTS).filter((id) => !['bakery', 'front'].includes(id)).length, name: g.group.name, dyn: g.group.userData.dyn };
       layer.dispose(); life.disposed = g.group.parent === null || !scene.children.includes(g.group) ? true : g.group.children.length === 0; life.afterDispose = layer.ground(map);
@@ -683,7 +684,8 @@ try {
     assert.equal(l.name, 'townScene'); assert.equal(l.dyn, true, '마을 mergeStatic 이 건드리지 않게 dyn');
     assert.ok(l.firstGone && l.inScene, '다시 지으면 앞 지면은 장면에서 빠지고 새 것만 남는다');
     assert.equal(l.objects, l.want, '새 게임: 내 땅(베이커리 · 문 앞 마당) 설계 GLB 만 선다');
-    assert.equal(l.items[1] - l.items[0], l.objects, '땅 설계 GLB 는 lod 예산 계획에 들어간다'); assert.equal(l.items[2], l.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
+    assert.ok(l.preview > 0 && l.previewOnLocked, `잠긴 땅은 사면 설 것을 안개 속 미리보기 GLB ${l.preview}개로 보여 준다(내 땅에는 없음)`);
+    assert.equal(l.items[1] - l.items[0], l.all, '땅 설계 GLB(미리보기 포함)는 lod 예산 계획에 들어간다'); assert.equal(l.items[2], l.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
     assert.equal(l.itemsAfterDispose, l.items[0], 'layer.dispose 뒤 지면 lod 항목은 빠진다'); assert.equal(l.afterDispose, null, 'layer.dispose 뒤 ground() 는 null');
     assert.ok(l.clouds === 0 && l.puffs === 0, `잠긴 땅 ${l.locked}곳은 땅 그림(덤불숲 + 안개, #104 town_paint lockedHedge)으로만 덮는다 — 같은 구름 판을 되풀이하지 않는다`);
     assert.ok(r.plateau.length === 5 && r.plateau.every(Boolean), '섬 윗면 · 옆면 넷은 마을과 같은 램버트 재질');
