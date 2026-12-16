@@ -25,8 +25,8 @@
   --gold-star: url('../assets/img/interface/levelup.webp');
   --ink: #613928;
   /* 작은 탭은 프레임과 트레이의 색을 낮춰도 글자 농도를 유지한다. */
-  --tab-ink: #452116;
-  --tab-active: #722317;
+  --tab-ink: #391a10;
+  --tab-active: #460f0e;
   --tap: max(64px, var(--min-tap, 88px));
   color: var(--ink);
 }
