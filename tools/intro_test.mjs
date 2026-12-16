@@ -44,7 +44,9 @@ async function open(model, viewport = { width: 1280, height: 720 }) {
     });
   }
   await p.goto(URL0);
-  await p.waitForSelector('#title:not([hidden]) .intro-stage');
+  await p.waitForSelector('#title:not([hidden])');
+  if (model === 'none') await p.waitForSelector('#title .title-art', { state: 'detached' });
+  else await p.waitForSelector('#title .intro-stage');
   return { p, errors, warns };
 }
 const stage = (p) => p.evaluate(() => {
@@ -64,28 +66,52 @@ const waitReason = (p, re, timeout = 10000) => p.waitForFunction((src) => new Re
 try {
   console.log('인트로 3D 슬롯');
 
-  // 1) 슬롯이 비어 있으면(지금 저장소 상태) 2.5D. 타이틀 동안 HUD 는 숨김, 무대와 글자가 겹치지 않고 화면 안
-  for (const vp of [{ width: 667, height: 375 }, { width: 932, height: 430 }, { width: 1280, height: 720 }]) {
+  // 1) 타이틀 간판의 발바닥 아래에만 한글 CI를 놓는다. 가로·세로 중 더 큰 배율로 배경이 확대된다.
+  for (const vp of [{ width: 667, height: 375 }, { width: 932, height: 430 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }]) {
     const { p, errors } = await open('none', vp);
-    await waitReason(p, /no-slot/);
-    await p.waitForTimeout(400);
-    const s = await stage(p);
-    assert.equal(s.mode, '2.5d'); assert.ok(!s.has3d); assert.ok(s.lit25, '2.5D 가 그려진다');
-    const lay = await p.evaluate(() => {
-      const r = (q) => document.querySelector(q).getBoundingClientRect();
-      const a = r('.intro-stage'), t = r('.title-text');
-      return { hudHidden: document.querySelector('#hud').hidden, overlap: a.right > t.left && t.right > a.left && a.bottom > t.top && t.bottom > a.top, inside: [a, t].every((b) => b.left >= -8 && b.top >= -8 && b.right <= innerWidth + 8 && b.bottom <= innerHeight + 8), landscape: innerWidth > innerHeight };
+    const lay = await p.evaluate(async () => {
+      const logo = document.querySelector('#title .title-logo');
+      await logo.decode();
+      // 실제 시즌 타이틀과 기본 그림의 간판 배치를 한 해상도에서 각각 확인한다.
+      const title = document.getElementById('title');
+      const seasonal = !logo.closest('.kv-fit');
+      const first = logo.getBoundingClientRect();
+      const firstVisible = first.width > 0 && first.left >= 0 && first.right <= innerWidth &&
+        first.top >= 0 && first.bottom < document.querySelector('.title-start').getBoundingClientRect().top;
+      const { layoutTitle } = await import('./js/ui/intro.js');
+      if (seasonal) {
+        const { titleSeason } = await import('./js/data/gpt_art2.js');
+        title.classList.remove(titleSeason());
+        layoutTitle(title, null);
+      }
+      const bottomInset = innerWidth === 1024 ? 20 : 0;
+      document.documentElement.style.setProperty('--sab', bottomInset + 'px');
+      window.dispatchEvent(new Event('resize'));
+      const r = logo.getBoundingClientRect(), css = getComputedStyle(logo);
+      const start = document.querySelector('.title-start').getBoundingClientRect();
+      const k = Math.max(innerWidth / 1672, innerHeight / 941);
+      const x = (innerWidth - 1672 * k) / 2, y = (innerHeight - 941 * k) / 2;
+      return {
+        firstVisible, hudHidden: document.querySelector('#hud').hidden, alt: logo.alt,
+        extras: document.querySelectorAll('#title .kv-sign, #title canvas, #title .intro-stage').length,
+        background: getComputedStyle(document.querySelector('#title .title-bg')).backgroundImage !== 'none',
+        onSign: (r.left - x) / k >= 715 && (r.right - x) / k <= 1060 && (r.top - y) / k >= 262 && (r.bottom - y) / k <= 331,
+        inside: r.width > 0 && r.left >= 0 && r.right <= innerWidth && start.top > r.bottom && start.bottom <= innerHeight - bottomInset + 1,
+        crop: [css.objectFit, css.objectPosition, Math.round(r.height * logo.naturalWidth / r.width)],
+      };
     });
-    assert.ok(lay.hudHidden, '타이틀 동안 HUD 숨김'); assert.ok(!lay.overlap, '인트로 무대와 제목이 겹치지 않음'); assert.ok(lay.inside, '화면 안'); assert.ok(lay.landscape);
+    assert.ok(lay.firstVisible && lay.hudHidden && lay.inside && lay.background && lay.onSign, JSON.stringify(lay));
+    assert.equal(lay.alt, '치즈냥 베이커리');
+    assert.equal(lay.extras, 0, '추가 치즈 그림과 엠블럼 없음');
+    assert.deepEqual(lay.crop, ['cover', '50% 100%', 165], '한글 영역만 보인다');
     assert.deepEqual(errors, []);
     await p.close();
   }
-  step('슬롯 없음 → 2.5D (667×375 · 932×430 · 1280×720, HUD 숨김 · 제목과 안 겹침 · 화면 안)');
+  step('간판 발바닥 아래 한글 CI만 표시 (667×375 · 932×430 · 1024×768 · 1280×720, 배경 · 시작 버튼 유지)');
 
   // 1-1) 타이틀(2.5D) 치즈 귀 · 귀가 있는 퍼펫 전부: 귀는 머리에 붙어 살짝만 움직이고, 두 겹(원래 귀 + 움직이는 귀)으로 보이지 않고, 효과선(!)과 섞이지 않는다
   {
     const { p, errors } = await open('none');
-    await waitReason(p, /no-slot/);
     const ear = await p.evaluate(async () => {
       const A = await import('./js/game/art.js'), { img } = A, P = await import('./js/game/puppet.js');
       // 쫑긋 세기: 늘 -1~1, 5~7초에 0.3초만. (예전엔 나머지 연산이 음수를 돌려줘 타이틀 첫 2.7초 동안 왼쪽 귀가 10배로 튀어 77° 넘게 꺾였다)

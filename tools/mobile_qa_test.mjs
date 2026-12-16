@@ -86,7 +86,7 @@ try {
         return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height };
       };
       const start = box('.title-start');
-      const art = box('.title-art');
+      const art = box('.title-logo');
       const withinSafe = (b) => b && b.l >= insets.l - 1 && b.r <= w - insets.r + 1 && b.t >= insets.t - 1 && b.b <= h - insets.b + 1;
       return { start, art, startSafe: withinSafe(start), artSafe: withinSafe(art) };
     }, prof);
