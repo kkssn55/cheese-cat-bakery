@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_SHOP, RIVAL_BUNDLE, STAMPS, CHALLENGES_PER_DAY,
+  RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_SHOP, RIVAL_BUNDLE, STAMPS, CHALLENGES_PER_DAY, RIVAL_REMATCH, RIVAL_EVENTS, RIVAL_FRIEND_END,
 } from '../www/js/data/rival_event.js';
 import {
-  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook, rivalNeighbor,
+  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook, rivalNeighbor, currentRivalEvent, rivalWins,
 } from '../www/js/core/rival_event.js';
 import {
   buildCardModel, MODEL_KEYS, cleanCatName, shareText, shareUrl, intentUrl, drawCard, catImagePath, breadImagePath, CARD_KINDS, CARD_SIZES, SHARE_LINK_BASE, renderCard,
@@ -25,8 +25,8 @@ const at = (ymd, hh = 12) => Date.UTC(...ymd.split('-').map((v, i) => (i === 1 ?
 const dayT = (d, hh = 12) => at('2026-12-21', hh) + d * 86400000;
 const fresh = (o = {}) => Object.assign(defaultState(), { shopLv: 1 }, o);
 /** 그날 과제를 n 개 끝낸다(목표만큼 누적값을 올린다) */
-function play(S, d, n) {
-  const picks = dayPicks(d, EV);
+function play(S, d, n, ev = EV) {
+  const picks = dayPicks(d, ev);
   for (const id of picks.slice(0, n)) {
     const need = targetOf(id, S.shopLv);
     if (id === 'play') S.mini.plays += need; else S.stats[{ sell: 'sold', serve: 'served', bake: 'baked', pet: 'pets', clean: 'cleans' }[id]] += need;
@@ -252,4 +252,98 @@ test('화면 연결: 이벤트 보상 · 기념 세트 · 환영 선물은 모�
   assert.equal(P.tab, 'event'); assert.equal(P.type, 'non_consumable');
   assert.deepEqual(P.grant, { deco: RIVAL_BUNDLE.items.map((i) => i.id) }, '세트는 장식만(재화 · 도장 없음)');
   assert.equal(PRICE_KRW.rivalSet, 3300); assert.equal(RIVAL_BUNDLE.priceLabel, undefined, '가격 문자열을 따로 두지 않는다');
+});
+
+// ───────── 2회차: 마롱의 리턴 매치(이어 오기 · 짧은 우정 엔딩) ─────────
+const EV2 = { ...RIVAL_REMATCH, start: '2027-06-21' };
+const day2 = (d, hh = 12) => at('2027-06-21', hh) + d * 86400000;
+/** 한 개최를 끝까지: 날마다 과제 n[d] 개, 마지막 다음 날 결과까지 본다 */
+function runEvent(S, ev, t, wins) {
+  for (let d = 0; d < ev.days; d++) { updateRival(S, t(d), ev); play(S, d, wins[d] ?? 0, ev); updateRival(S, t(d, 23), ev); }
+  return updateRival(S, t(ev.days), ev);
+}
+
+test('리턴 매치 데이터: 1회차를 이어 오는 2회차 · 개최일은 사람이 정한다 · 날마다 마롱 한마디(새 대사) · 규칙은 1회차와 같다', () => {
+  assert.deepEqual(RIVAL_EVENTS.map((e) => e.id), [RIVAL_EVENT.id, RIVAL_REMATCH.id]);
+  assert.equal(RIVAL_REMATCH.carryFrom, RIVAL_EVENT.id);
+  assert.equal(RIVAL_REMATCH.start, null, '개최일(needs:human)');
+  assert.notEqual(RIVAL_REMATCH.id, RIVAL_EVENT.id);
+  for (const k of ['days', 'winsForEnding']) assert.equal(RIVAL_REMATCH[k], RIVAL_EVENT[k], k);
+  assert.equal(RIVAL_REMATCH.rival.lines.length, RIVAL_REMATCH.days);
+  assert.ok(RIVAL_REMATCH.rival.lines.every((l) => !RIVAL_EVENT.rival.lines.includes(l)), '2회차 대사는 새것');
+  assert.ok(RIVAL_REMATCH.tag && RIVAL_REMATCH.title && RIVAL_EVENT.tag && RIVAL_EVENT.title);
+  // 압박 없음: 겁주기 · 놓치면 끝 · 남은 시간 경고 문구가 없다
+  const words = [...RIVAL_REMATCH.rival.lines, RIVAL_FRIEND_END.line, RIVAL_FRIEND_END.none, RIVAL_FRIEND_END.carry(3, 1), RIVAL_REMATCH.title, RIVAL_REMATCH.tag].join(' ');
+  for (const bad of ['놓치', '마지막 기회', '서둘러', '곧 끝', '사라', '한정', '구매']) assert.ok(!words.includes(bad), `압박 문구 '${bad}'`);
+  // 2회차 날짜 씨앗은 1회차와 다르다(이벤트 id 가 씨앗에 들어간다)
+  assert.notDeepEqual([0, 1, 2, 3, 4, 5, 6].map((d) => dayPicks(d, EV2).join()), [0, 1, 2, 3, 4, 5, 6].map((d) => dayPicks(d, EV).join()));
+});
+
+test('리턴 매치: 지금 개최 고르기 — 시작한 것 중 가장 늦게 시작한 것 · 둘 다 시작 전이면 1회차(닫힘)', () => {
+  const list = [EV, EV2];
+  assert.equal(currentRivalEvent(Date.now()), RIVAL_EVENT, '개최일이 없으면 1회차(닫힘)');
+  assert.equal(eventPhase(Date.now()), 'closed');
+  assert.equal(currentRivalEvent(dayT(-3), list), EV, '1회차 시작 전 → 1회차(before)');
+  assert.equal(currentRivalEvent(dayT(3), list), EV);
+  assert.equal(currentRivalEvent(day2(-1), list), EV, '2회차 전날까지는 1회차 여운');
+  assert.equal(currentRivalEvent(day2(0), list), EV2, '2회차 0일째부터 2회차');
+  assert.equal(currentRivalEvent(day2(30), list), EV2);
+  assert.equal(currentRivalEvent(day2(0), [EV2, EV]), EV2, '목록 순서와 상관없이 늦게 시작한 것');
+});
+
+test('리턴 매치: 1회차 3승 4무(짧은 우정 엔딩) → 2회차는 3승을 이어 와 1승이면 엔딩 · 받은 장식은 두 번 못 받고 남은 도장은 그대로', () => {
+  const S = fresh();
+  const v1 = runEvent(S, EV, dayT, [2, 2, 2, 1, 1, 1, 1]);
+  assert.deepEqual(v1.record, { win: 3, draw: 4, lose: 0 }); assert.equal(v1.ending, false); assert.equal(rivalNeighbor(S), false, '짧은 우정 엔딩: 이웃 아님');
+  assert.equal(v1.stamps, 3 * (2 + 3) + 4 * (1 + 1), '1회차 도장 23');
+  assert.equal(rivalShopBuy(S, RIVAL_SHOP[0].id, EV), null);
+  const left1 = v1.stamps - RIVAL_SHOP[0].cost;
+  // 2회차 시작
+  const v = updateRival(S, day2(0), EV2), R = rivalState(S, EV2);
+  assert.equal(R.id, EV2.id); assert.equal(v.carry, 3, '3승 이어 옴'); assert.equal(rivalWins(R), 3);
+  assert.equal(v.stamps, left1, '쓰지 않은 도장 이어 옴');
+  assert.equal(rivalShopBuy(S, RIVAL_SHOP[0].id, EV2), '이미 받았어요', '1회차에 받은 장식은 두 번 받지 않는다');
+  assert.equal(S.events.rival.owned[RIVAL_SHOP[0].id], true);
+  // 1승만 하고 나머지는 쉰다 → 4승 엔딩
+  const v2 = runEvent(S, EV2, day2, [2]);
+  assert.deepEqual(v2.record, { win: 1, draw: 0, lose: 6 });
+  assert.equal(v2.ending, true, '이어 온 3승 + 1승 = 엔딩'); assert.equal(rivalNeighbor(S), true);
+  assert.deepEqual(S.events.neighbors, ['marong']);
+  assert.equal(updateRival(S, day2(9), EV2).stamps, v2.stamps, '엔딩 도장은 한 번');
+});
+
+test('리턴 매치: 이어 오는 승리는 최대 3(2회차에서 1승은 해야) · 0승이면 0 · 1회차 엔딩(이웃)이면 0부터 · 이웃은 그대로', () => {
+  const Z = fresh(); runEvent(Z, EV, dayT, [1, 1, 1, 1, 1, 1, 1]);
+  assert.equal(updateRival(Z, day2(0), EV2).carry, 0, '1회차 0승');
+  const Zend = runEvent(Z, EV2, day2, []);
+  assert.equal(Zend.ending, false); assert.equal(rivalNeighbor(Z), false, '2회차 0승 → 이웃 아님');
+
+  const N = fresh(); const e1 = runEvent(N, EV, dayT, [2, 2, 2, 2, 2, 2, 2]);
+  assert.equal(e1.ending, true); assert.equal(rivalNeighbor(N), true);
+  const v = updateRival(N, day2(0), EV2);
+  assert.equal(v.carry, 0, '이미 엔딩 → 승리는 0부터'); assert.equal(v.ending, false, '2회차 엔딩은 새로');
+  assert.equal(rivalNeighbor(N), true, '이웃 · 가판은 그대로');
+  assert.equal(v.stamps, e1.stamps, '남은 도장 이어 옴');
+  const n3 = runEvent(N, EV2, day2, [2, 2, 2]);
+  assert.equal(n3.ending, false, '이어 온 승리가 없으니 3승은 엔딩 아님');
+  assert.deepEqual(N.events.neighbors, ['marong'], '이웃은 한 번');
+});
+
+test('리턴 매치: 1회차 마지막 날 뒤로 안 들어온 사람도 — 판정 안 된 날을 판정해 4승이면 1회차 엔딩(이웃 · 도장)부터 준다', () => {
+  const S = fresh();
+  for (let d = 0; d < 7; d++) { updateRival(S, dayT(d), EV); play(S, d, d < 3 ? 1 : 2); updateRival(S, dayT(d, 23), EV); } // 3무 + 마지막 4일 승 — 4번째 승은 마지막 날이라 판정 전
+  assert.equal(rivalState(S, EV).days[6].result, null, '마지막 날은 아직 판정 전');
+  assert.equal(rivalNeighbor(S), false);
+  const v = updateRival(S, day2(0), EV2);
+  assert.equal(rivalNeighbor(S), true, '1회차 4승 → 이웃');
+  assert.equal(v.carry, 0, '엔딩을 봤으니 이어 오기 0');
+  assert.equal(v.stamps, 3 * (1 + 1) + 4 * (2 + 3) + STAMPS.ending, '1회차 판정 · 엔딩 도장까지 이어 옴');
+});
+
+test('리턴 매치: 이어 오기는 carryFrom 개최에서만 — 다른 개최 상태 · 이벤트 없는 세이브는 이어 오지 않는다', () => {
+  const S = fresh(); runEvent(S, EV, dayT, [2, 2, 2]);
+  const OTHER = { ...EV2, id: 'rival_other', carryFrom: 'nope' };
+  assert.equal(rivalState(S, OTHER).carry, 0); assert.deepEqual(S.events.rival.owned, {}); assert.equal(S.events.rival.stamps, 0);
+  const T = fresh(); assert.equal(updateRival(T, day2(0), EV2).carry, 0, '1회차를 안 한 사람');
+  assert.equal(updateRival(T, day2(0), EV2).stamps, 0);
 });
