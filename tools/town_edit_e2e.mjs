@@ -4,7 +4,8 @@
 //  ② 꾸미다가 마을 레벨이 올라 마을을 다시 세워도 놓을 자리 격자(초록/빨강)가 남는다 — 다음 장식을 고르면 격자가 보인다
 //  ③ 고스트를 고른 채로 다시 세워져도(매초 hud 의 레벨 업) 고스트 · 격자가 남고, 그대로 놓을 수 있다
 //  ④ 놓인 것을 옮기는 중에 다시 세워져도 그 물체를 계속 쥔다 → 놓으면 옮긴 자리 · 방향이 저장된다
-//   node tools/town_edit_e2e.mjs        (TOWN_EDIT_SHOTS=폴더 → 스크린샷 3장)
+//  ⑤ 토스트: '사고 놓기' = "사서 마을에 놓았어요"(보관함 문구 없음) · 상점에서만 사기 = "보관함에 들어갔어요"
+//   node tools/town_edit_e2e.mjs        (TOWN_EDIT_SHOTS=폴더 → 스크린샷 6장)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { serve, newGame } from './deco_harness.mjs';
@@ -41,6 +42,10 @@ const pick = async (id) => {
 try {
   await newGame(p, url);
   await p.evaluate(async () => { window.__T = await import('./js/ui/town.js'); }); // waitForFunction 은 async 판정을 기다리지 않는다(Promise 는 늘 참) → 판정은 동기로
+  // 뜬 토스트를 모두 적어 둔다(줄 서서 하나씩 뜬다)
+  const watchToasts = () => p.evaluate(() => { window.__toasts = []; new MutationObserver(() => { const t = document.querySelector('#toasts .toast')?.textContent; if (t && window.__toasts.at(-1) !== t) window.__toasts.push(t); }).observe(document.querySelector('#toasts'), { childList: true, subtree: true }); });
+  await watchToasts();
+  const toastSeen = (re) => p.waitForFunction((src) => window.__toasts.some((t) => new RegExp(src).test(t)), re.source, { timeout: 15000 });
   await p.evaluate(() => { __game.S.gold = 50000; __game.S.gems = 500; __game.S.goal.i = 0; });
   await p.evaluate(() => __game.Town.openTown('door')); await ready();
   await tap('#town-deco'); await p.waitForSelector('#town-edit');
@@ -53,6 +58,8 @@ try {
   const lv0 = await lv();
   await p.evaluate(() => { __game.S.goal.i = 6; });
   await tap('#tdeco-ok');
+  await toastSeen(/^'나무 우체통'을\(를\) 사서 마을에 놓았어요!$/);
+  await shot('deco_toast_1_placed');
   await rebuiltPast(e0.rebuilt);
   assert.ok((await lv()) > lv0, `마을 레벨 ${lv0} → ${await lv()}`);
   assert.equal((await edit()).grid, true, '다시 세운 뒤에도 격자가 장면에 붙어 있다');
@@ -61,6 +68,9 @@ try {
   assert.ok(e1.grid && e1.gridShown, '레벨 업 뒤 다음 장식을 고르면 격자가 보인다 ' + JSON.stringify(e1));
   await shot('town_edit_1_levelup_grid');
   await tap('#tdeco-ok'); await p.waitForFunction(() => !window.__T.townEditInfo()?.sel);
+  await toastSeen(/^'새집'을\(를\) 사서 마을에 놓았어요!$/);
+  assert.deepEqual(await p.evaluate(() => window.__toasts.filter((t) => t.includes('보관함에 들어갔어요'))), [], "'사고 놓기'에는 보관함 문구가 없다");
+  step("'사고 놓기' 토스트 = '사서 마을에 놓았어요'(보관함 문구 0)", 2);
   step(`꾸미다가 마을 레벨 업(Lv.${lv0} → ${await lv()})으로 다시 세워져도 격자가 남고, 다음 장식에서 보인다`, 4);
 
   // ③ 고스트를 고른 채로 다시 세워진다(매초 hud 가 레벨 업을 본다)
@@ -103,10 +113,26 @@ try {
   assert.deepEqual(await same('◀ 뒤 문으로 다시'), keep);
   await shot('town_edit_3_reentry');
   await p.reload(); await p.waitForSelector('#title:not([hidden])', { timeout: 15000 }); // 새로 읽은 앱이 다 떴다(첫 화면)
+  await p.mouse.click(900, 400); await p.waitForFunction(() => !document.querySelector('#title'), null, { timeout: 10000 }); await p.waitForTimeout(800); // 첫 화면을 눌러 들어간다
+  while (await p.$('.card-get .btn')) { await p.dispatchEvent('.card-get .btn', 'pointerdown'); await p.waitForTimeout(150); }
   await p.evaluate(async () => { window.__T = await import('./js/ui/town.js'); });
+  await watchToasts();
   await p.evaluate(() => __game.Town.openTown('menu')); await ready();
   assert.deepEqual(await same('새로 읽은 뒤'), keep);
   step('완료 → ◀ 가게로 → 문으로 다시 · 새로 읽기: 놓은 장식 3개가 같은 자리 · 방향(세이브 = 장면)', 3);
+
+  // ⑤ 상점에서만 사기(놓지 않음) → 보관함 문구 그대로
+  await tap('#town-shop'); await p.waitForSelector('[data-shop-tab="decor"]'); await tap('[data-shop-tab="decor"]'); await p.waitForSelector('[data-buy-gold="d_fence"]');
+  const inv0 = await p.evaluate(() => __game.S.deco.inv?.d_fence || 0);
+  await tap('[data-buy-gold="d_fence"]');
+  await toastSeen(/^'나무 울타리'을\(를\) 샀어요! 보관함에 들어갔어요$/);
+  assert.equal(await p.evaluate(() => __game.S.deco.inv?.d_fence || 0), inv0 + 1, '보관함 +1');
+  assert.equal((await placed()).length, keep.length, '마을에는 놓이지 않는다');
+  await shot('deco_toast_2_shop');
+  await p.evaluate(() => __game.UI.closeLive());
+  await p.evaluate(() => window.__T.townLook(-3, 0, 0.8)); await p.waitForTimeout(800);
+  await shot('deco_toast_3_village');
+  step("상점에서만 사기: '보관함에 들어갔어요' · 보관함 +1 · 마을엔 안 놓임", 3);
 
   assert.deepEqual(errors, [], errors.join('\n'));
   step('페이지 오류 0');

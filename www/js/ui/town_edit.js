@@ -40,14 +40,15 @@ export function spendFor(kind, n, what) {
 const coinI = () => h('i', { class: 'coin' }), gemI = () => h('i', { class: 'gem' }), tokI = () => h('i', { class: 'tok' });
 const priceParts = (pr) => [pr.gold ? [coinI(), fmt(pr.gold)] : null, pr.gems ? [gemI(), fmt(pr.gems)] : null, pr.token ? [tokI(), fmt(pr.token)] : null].filter(Boolean);
 
-/** 한 장식을 산다(via: gold | gems | token). 성공하면 true */
-function buy(id, via) {
+/** 한 장식을 산다(via: gold | gems | token). 성공하면 true.
+ *  quiet: '사고 놓기'(꾸미기 모드) — 산 뒤 바로 마을에 놓으므로 '보관함에 들어갔어요' 토스트를 띄우지 않는다(놓은 결과를 부르는 쪽이 알린다) */
+function buy(id, via, { quiet = false } = {}) {
   const d = DECO_BY_ID[id], why = buyBlock(S, id);
   if (why) { sfx.no?.(); toast(why); return false; }
   if (via === 'token' && tokenWallet(S).n < decoPrice(id, dayNumber(), lv()).token) { sfx.no?.(); toast(`${seasonNow().token}이(가) 모자라요 — 일일 미션 · 냥패스로 모아요`); return false; }
   if (!buyDeco(S, id, via, (k, m) => spendFor(k, m, 'deco:' + id))) return false;
   saveState(); sfx.ding?.();
-  toast(`'${d.name}'을(를) 샀어요! 보관함에 들어갔어요`);
+  if (!quiet) toast(`'${d.name}'을(를) 샀어요! 보관함에 들어갔어요`);
   return true;
 }
 
@@ -352,12 +353,14 @@ function afterChange(t, fresh = []) {
 function confirmSel(t, via) {
   const e = t.edit, s = e.sel;
   if (!s || problem(t)) return;
-  if (s.buy) { if (!buy(s.id, via)) return; s.buy = false; }
+  const bought = s.buy, name = DECO_BY_ID[s.id].name;
+  if (s.buy) { if (!buy(s.id, via, { quiet: true })) return; s.buy = false; }
   pushUndo(e);
   let fresh;
   if (s.idx < 0) {
     fresh = placeDeco(S, owned(), s.id, s.x, s.z, s.rot, s.flip);
-    if (!fresh) { e.undo.pop(); return; }
+    if (!fresh) { e.undo.pop(); if (bought) toast(`'${name}'을(를) 샀어요! 보관함에 들어갔어요`); return; } // 산 것은 보관함에 남는다
+    if (bought) toast(`'${name}'을(를) 사서 마을에 놓았어요!`);
     s.obj.userData.decoIdx = S.deco.placed.length - 1;
   } else {
     fresh = moveDeco(S, owned(), s.idx, s.x, s.z, s.rot, s.flip);
