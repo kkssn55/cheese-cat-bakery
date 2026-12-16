@@ -258,3 +258,33 @@ Chromium 768×432에서 게임 화면을 녹화했다. 마을은 QA용 저장으
 | 우체통 | [트레이](screenshots/m1_contrast/tray.webp) · [선택](screenshots/m1_contrast/ghost.webp) · [배치](screenshots/m1_contrast/placed.webp) · [6.52초](screenshots/m1_contrast/deco.mp4) | 한 번 선택해 미리보기 후 장면과 배치 기록에 반영됨 | 가격 확인과 취소 위치를 처음부터 찾는지는 미확인이다. |
 
 추가 보행 판정은 앞뒤 각 1프레임에 0.025칸 이상 이동하고 두 걸음의 방향 차가 45° 이내인 같은 상태에서 실제로 들어온 방향과 몸의 각을 비교했다. 실내 상태와 중복 프레임은 세지 않았다. 9프레임 기준의 기존 회귀 검사도 유지한다.
+
+### #153 병합과 5초 확인 영상
+
+[PR 재검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153718164322)는 21개 검사와 283개 단위 테스트를 통과했다. GitHub에서도 ‘건물’ 12개 조건의 최저는 8.22 대 1이었다. #155를 포함한 [병합 커밋 172e082](https://github.com/kkssn55/cheese-cat-bakery/commit/172e082ffa933df5a911ff96e30dff3fdd038fdd)의 파일 트리 `f75fa0e`를 확인했다.
+
+| 화면 | 연속 구간 | 확인한 동작 |
+|---|---|---|
+| [타이틀 5초](screenshots/m1_contrast/title_5s.mp4) | 원본 0–5초 | 눈을 감았다 뜨고 앞발과 빵이 움직인다. 한글 CI와 시작 버튼은 제자리에 있다. |
+| [산책 5초](screenshots/m1_contrast/stroll_5s.mp4) | 원본 2–7초 | 중앙의 흰 고양이가 광장을 벗어나 길을 따라간다. 몸 방향 전환 전체는 위 34.64초 영상에서 검수한다. |
+
+두 파일은 `b648762` 실제 게임 녹화에서 연속 구간만 잘랐다. 768×432 H.264, 소리 없이 각 5.000초, 25fps로 인코딩한 125프레임이다. 재생 속도는 바꾸지 않았다.
+
+### 컷 6 실동선 · main 172e082
+
+1280×720 Chromium 터치 입력으로 확인했다. [화분을 놓은 뒤](screenshots/m1_cut6/pot.webp) 목록을 닫고 [꾸미기 보상](screenshots/m1_cut6/back.webp)을 수령했다. [편집기의 자랑 카드](screenshots/m1_cut6/custom_card.webp)는 온보딩에 기록되지 않는다. [메뉴의 내 고양이 카드](screenshots/m1_cut6/profile.webp) 그림을 읽은 뒤 카드와 완료 기록이 생겼고, 닫기 → 메뉴 → [마을](screenshots/m1_cut6/village.webp) 순으로 이동했다. 두 번 모두 페이지 오류 0건이다. 프로필 카드가 생성될 때까지 공유나 구매를 요구하지 않았다. 미리보기를 빨리 열면 직전 안내가 잠시 그림 위에 남는 경우가 있어 별도 보류한다. 전체 조작 수는 [첫 3분 검수표](first-three-minutes.md)에서 다룬다.
+
+### 타이틀 3장과 산책 4프레임
+
+아래 시각은 위 5초 파일의 시작을 0으로 센 값이다. 25fps에서 해당 번호의 화면을 PNG로 추출했다. 보간하거나 동작 순서를 바꾸지 않았다. 각 링크는 HUD를 포함한 768×432 전체 화면이다.
+
+| 대상 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 치즈 | [0.00초 · 0](screenshots/m1_contrast/title_pose_1.png) | [0.40초 · 10](screenshots/m1_contrast/title_pose_2.png) | [1.40초 · 35](screenshots/m1_contrast/title_pose_3.png) | — |
+| 산책 고양이 | [2.44초 · 61](screenshots/m1_contrast/stroll_pose_1.png) | [2.64초 · 66](screenshots/m1_contrast/stroll_pose_2.png) | [2.84초 · 71](screenshots/m1_contrast/stroll_pose_3.png) | [3.12초 · 78](screenshots/m1_contrast/stroll_pose_4.png) |
+
+![치즈가 눈을 감았다 뜰 때 양쪽 앞발과 트레이도 움직인다](screenshots/m1_contrast/title_detail.png)
+
+![산책 중인 흰 고양이가 길을 따라가며 발 간격을 바꾸는 네 시점](screenshots/m1_contrast/stroll_detail.png)
+
+두 띠는 위 PNG와 같은 시점에서 고정 영역만 잘라 나란히 놓았다. 산책은 카메라가 따라가는 0.68초 구간이다. 길과 둥근 광장 경계가 뒤로 이동하고 발의 간격이 변한다. 흰 고양이와 길의 명도 차가 작아 작은 화면에서 발끝이 흐리게 보인다. 방향 전환과 접지 판정에는 앞의 장시간 기록을 함께 쓴다.
