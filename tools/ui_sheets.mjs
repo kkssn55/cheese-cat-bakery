@@ -77,7 +77,7 @@ function connected(data, w, h) {
 async function save(name, image, width) {
   const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
   if (name.startsWith('tab')) clearPaper(data, info.width, info.height, true);
-  if (!['quest', 'gift', 'event', 'reward', 'tutorial', 'levelup', 'offline', 'rewards', 'dialogue'].includes(name)) {
+  if (!['quest', 'gift', 'event', 'reward', 'tutorial', 'levelup', 'offline', 'rewards', 'dialogue', 'placement'].includes(name)) {
     connected(data, info.width, info.height);
   }
   const result = await sharp(data, { raw: info }).resize({ width, withoutEnlargement: true })
@@ -178,6 +178,15 @@ async function frame(image, seam, y1, y2, width, height) {
     pixels[y * info.width + x] = pixels[y * info.width + 420 + mirror(x - 590, 168)];
   }
   await save('tray', sharp(data, { raw: info }), 1450);
+  // 같은 시트 네 번째 슬롯의 손바느질만 떼어 고스트 밑에 쓴다.
+  // 종이 명도에서 투명도를 구한다. 윤곽과 불규칙한 바느질 위치는 원본 그대로다.
+  const stitch = await c(1095, 255, 1385, 545).raw().toBuffer();
+  for (let i = 0; i < stitch.length; i += 4) {
+    const green = stitch[i + 1];
+    stitch[i + 3] = Math.min(255, Math.max(0, (205 - green) * 3));
+    if (green > 56) stitch[i] = stitch[i + 1] = stitch[i + 2] = 255;
+  }
+  await save('placement', sharp(stitch, { raw: { width: 290, height: 290, channels: 4 } }), 224);
 }
 {
   const c = await sheet('tabs');

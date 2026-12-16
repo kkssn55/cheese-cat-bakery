@@ -350,7 +350,9 @@ try {
               const r = c.getBoundingClientRect(), head = c.querySelector('img').getBoundingClientRect();
               const label = c.querySelector('b').getBoundingClientRect();
               const target = c.querySelector('button, .tag').getBoundingClientRect();
-              return head.top >= r.top + r.height * .27 && label.bottom <= target.top + 1 &&
+              return parseFloat(getComputedStyle(c.querySelector('b')).fontSize) >= 23 &&
+                label.top >= r.top + r.height * .27 && label.bottom <= head.top + .5 &&
+                head.top >= r.top + r.height * .27 && label.bottom <= target.top + 1 &&
                 target.bottom <= r.bottom - r.height * .075 && target.right <= r.right - r.width * .09;
             });
             return { decorRowOk: row.length === 5 && row.every(r => r.top >= b.top - 1 && r.bottom <= b.bottom + 1),

@@ -69,6 +69,19 @@ const audit = async key => {
             Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top) > 0.5) errors.push(ref + '겹침 ' + z.id);
       }
     }
+    if (key === 'station') {
+      // 회전하면 화면의 세로축이 바뀌므로 원화와 같은 무대 좌표로 잰다.
+      const panel = await page.evaluate(() => {
+        const card = document.querySelector('.town-card');
+        const ribbon = parseFloat(getComputedStyle(card, '::before').borderTopWidth);
+        const title = card.querySelector('h3'), cta = card.querySelector('#town-buy');
+        return { ribbon, gap: title.offsetTop - ribbon,
+          room: card.offsetHeight - cta.offsetTop - cta.offsetHeight,
+          spill: Math.max(card.scrollHeight - card.clientHeight, card.scrollWidth - card.clientWidth) };
+      });
+      if (!(panel.ribbon > 0 && panel.gap >= 4 && panel.room >= 38 && panel.spill <= 1))
+        errors.push(at + ' 리본·제목·행동 영역 ' + JSON.stringify(panel));
+    }
     results.push({ count: boxes.length, min: Math.min(...boxes.filter(a => a.touch).map(a => Math.min(a.width, a.height))) });
     if (out && [640, 852, 1280, 393].includes(width)) await page.screenshot({ path: out + '/' + key + '-' + width + '.png' });
   }
