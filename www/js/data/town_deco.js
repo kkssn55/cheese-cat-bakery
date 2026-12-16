@@ -10,9 +10,10 @@
 //    가게마다 새 장식 줄(line)이 상점에 들어온다.
 //  - 검수(QA): 상품은 3D 렌더 썸네일을 눈으로 본 뒤 합격만 판다(QA_FAIL 은 판매 금지 — 흰 무텍스처 도자기 고양이 등).
 // 값 조정은 여기서만(AGENTS.md 3.3: 가격표는 코드가 기준).
-import { PLOTS, PLOT_GLB, PLOT_TREES } from './town_plots.js';
+import { PLOTS, PLOT_GLB, PLOT_TREES, LAYOUT, PAINT, pondShape, fieldShape, inPoly, lineDist } from './town_plots.js';
 import { onMainRoad } from './town.js';
 import { TOWN_GROUND_GLB, TOWN_HAMLET_GLB } from './town_content.js';
+import { H3D_CATALOG, H3D_SEASON_PER_WEEK } from './town_hyper3d.js';
 
 // ───────── 분류 · 가게 줄 ─────────
 /** 상점 탭 [id, 이름] */
@@ -207,6 +208,10 @@ export const DECO = [
   ...SEASONS.flatMap((se) => se.items.map(([id, glb, name, kind, price, size]) => mk([id, glb, name, 'season', 'base', price, size, 'season_' + se.id], { season: se.id, kind }))),
   ...SEASONS.flatMap((se) => se.landmarks.map(([id, glb, name, size], i) => mk([id, glb, name, 'season', 'base', 'pack', size], { season: se.id, kind: 'building', landmark: true, month: se.months[i] }))),
   ...OLD_LANDMARKS.map(([season, id, glb, name, size]) => mk([id, glb, name, 'season', 'base', 'pack', size], { season, kind: 'building', oldLandmark: true })),
+  // Hyper3D 카탈로그 26종(data/town_hyper3d.js): 계절 것은 시즌 한정 탭(그 시즌에만), 상시 것은 건물 · 장식 탭
+  ...H3D_CATALOG.map(([id, glb, name, kind, season, price, size]) => season === 'all'
+    ? mk([id, glb, name, kind, 'base', price, size], { hyper3d: true })
+    : mk([id, glb, name, 'season', 'base', price, size], { season, kind, hyper3d: true, rotate: true })),
   ...PACK_RAW.map((x) => mk(x)),
   ...EVENT_RAW.map((x) => mk(x, { event: 'rival' })),
 ];
@@ -357,7 +362,15 @@ export function catalog(now = Date.now()) {
   const wk = weekNumber(now), se = seasonNow(now).id;
   const weekly = DECO.filter((d) => d.weekly);
   const w = weekly[wk % weekly.length];
-  return DECO.filter((d) => qaPass(d) && !d.pack && !d.event && !d.landmark && (d.weekly ? d === w : d.season ? d.season === se : true));
+  const rot = rotating(se, wk);
+  return DECO.filter((d) => qaPass(d) && !d.pack && !d.event && !d.landmark && (d.weekly ? d === w : d.rotate ? rot.includes(d) : d.season ? d.season === se : true));
+}
+/** 이번 주 시즌 한정 탭의 계절 Hyper3D(그 시즌 것 중 주마다 H3D_SEASON_PER_WEEK 종씩 차례로) */
+export function rotating(se, wk) {
+  const all = DECO.filter((d) => d.rotate && d.season === se && qaPass(d));
+  if (!all.length) return [];
+  const n = Math.min(H3D_SEASON_PER_WEEK, all.length);
+  return Array.from({ length: n }, (_, i) => all[(wk * n + i) % all.length]);
 }
 export const weeklyItem = (now = Date.now()) => catalog(now).find((d) => d.weekly) || null;
 /** 그 날 정오(한국)의 시각 */
@@ -414,8 +427,16 @@ export const invCount = (S, id) => D(S).inv[id] || 0;
 export const ownedCount = (S, id) => invCount(S, id) + D(S).placed.filter((p) => p.id === id).length;
 
 /** 막힌 자리(원): 설계 GLB · 나무 + 놓인 장식(skip 번째는 빼고) */
+// 마을 설계 물체(건물 · 나무 · GLB · 3D 소품 · 분수)의 실제 바닥 반지름(설계 r 의 85% — 이웃은 바짝 붙일 수 있게).
+//   12-16 전에는 0.9 × 크기만 막아 큰 장식(Hyper3D 집)이 풍차 · 다리 위에 겹쳐 놓였다. 2D 군집 · 조건부 빈터 소품(bb)은 막지 않는다
+//   (town_plots ↔ 이 파일이 서로 부르므로 처음 쓸 때 만든다)
+let LAYOUT_BLOCK = null;
+const layoutBlock = () => (LAYOUT_BLOCK ||= LAYOUT.filter((i) => i.kind !== 'bb' && i.r).map((i) => [i.x, i.z, 0.85 * i.r]));
+// 연못 · 밀밭: 그 위에는 못 놓는다(물 위 다리 · 오리배는 설계가 따로 놓는다)
+let WET = null;
+const wet = () => (WET ||= { ponds: PAINT.ponds.map(pondShape), fields: PAINT.wheat.map(fieldShape) });
 function blockers(S, skip = -1) {
-  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]));
+  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]), layoutBlock());
   D(S).placed.forEach((p, i) => { if (i !== skip) out.push([p.x, p.z, DECO_BY_ID[p.id]?.r || 0.8]); });
   return out;
 }
@@ -427,6 +448,9 @@ export function placeProblem(S, owned, id, x, z, skip = -1) {
   const plot = owned.map((o) => PLOTS[o]).find((r) => r && x >= r[0] + d.r && x <= r[2] - d.r && z >= r[1] + d.r && z <= r[3] - d.r);
   if (!plot) return owned.some((o) => { const r = PLOTS[o]; return r && x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]; }) ? '땅 끝이라 놓을 수 없어요' : '내 땅이 아니에요';
   if (onRoad(x, z, d.r * 0.6)) return '길 위에는 놓을 수 없어요';
+  const w = wet(), inside = (p) => inPoly(p, x, z) || lineDist(p, x, z, true) < d.r; // 바닥 전체가 물 · 밭 밖
+  if (w.ponds.some(inside)) return '연못 위에는 놓을 수 없어요';
+  if (w.fields.some(inside)) return '밭 위에는 놓을 수 없어요';
   if (blockers(S, skip).some(([bx, bz, br]) => Math.hypot(bx - x, bz - z) < br + d.r)) return '다른 것과 겹쳐요';
   return null;
 }

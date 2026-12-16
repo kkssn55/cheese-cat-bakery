@@ -10,7 +10,7 @@ import {
   sellDeco, sellPrice, decoSnapshot, decoRestore, savePreset, loadPreset, addPresetSlot, presetSlots, setItems, setBonus, townLevel, seasonNow,
   tokenWallet, addToken, qaPass, dayNumber, weekNumber, nextUnlocks, lineOpen, decoGLBList, decoDefault, GOAL_XP,
 } from '../www/js/data/town_deco.js';
-import { PLOTS } from '../www/js/data/town_plots.js';
+import { PLOTS, LAYOUT, PAINT, pondShape } from '../www/js/data/town_plots.js';
 import { LAND, landState, buyLand } from '../www/js/data/town_land.js';
 import { PRODUCTS, PRICE_KRW } from '../www/js/data/products.js';
 
@@ -36,6 +36,38 @@ test('카탈로그 비율: 골드 약 70% · 냥젤리 약 20% · 시즌 한정 
     assert.equal(cat.filter((d) => d.weekly).length, 1, '주간 한정 1종');
     assert.ok(season.every((d) => d.season === seasonNow(now).id), '이번 시즌 것만');
   }
+});
+
+test('Hyper3D 카탈로그 26종(12-16 2차): 계절 20종은 그 시즌에 주마다 2종씩 돌아가며 · 상시 6종은 늘 · 한 시즌 안에 모두 한 번은 나온다', () => {
+  const h = DECO.filter((d) => d.hyper3d);
+  assert.equal(h.length, 26);
+  assert.equal(h.filter((d) => d.rotate).length, 20, '계절 20종');
+  for (const d of h) assert.ok(qaPass(d), `${d.id}: 슬롯 있음`);
+  for (const month of [0, 3, 6, 9]) {
+    const se = seasonNow(Date.UTC(2026, month, 10, 3)).id, seen = new Set();
+    // 시즌 첫 달 ~ 셋째 달(약 13주) 동안 주마다
+    for (let day = 0; day < 13 * 7; day += 7) {
+      const now = Date.UTC(2026, month, 1 + day, 3), cat = catalog(now), rot = cat.filter((d) => d.rotate);
+      if (seasonNow(now).id !== se) continue;
+      assert.equal(rot.length, 2, `${se} ${day}일: 이번 주 계절 Hyper3D 2종`);
+      assert.ok(rot.every((d) => d.season === se), '이번 시즌 것만');
+      rot.forEach((d) => seen.add(d.id));
+      assert.equal(cat.filter((d) => d.hyper3d && !d.rotate).length, 6, '상시 6종은 늘');
+    }
+    const all = h.filter((d) => d.rotate && d.season === se).map((d) => d.id);
+    assert.deepEqual([...seen].sort(), all.sort(), `${se}: 시즌 동안 계절 Hyper3D ${all.length}종이 모두 한 번은 나온다`);
+  }
+});
+
+test('놓기 막기(12-16 2차): 큰 장식은 마을 설계 물체의 실제 바닥 · 연못 · 밀밭 위에 못 놓는다', () => {
+  const owned = Object.keys(PLOTS), S = { deco: decoDefault() };
+  const mill = LAYOUT.find((i) => i.id === 'hamlet_strawberry_windmill');
+  assert.equal(placeProblem(S, owned, 'c_lemon_cottage', mill.x + mill.r * 0.9, mill.z), '다른 것과 겹쳐요', '풍차 바닥 가장자리에 Hyper3D 집');
+  const [, cx, cz] = PAINT.ponds.find((p) => p[0] === 'park');
+  assert.equal(placeProblem(S, owned, 'c_blue_cat_statue', cx, cz), '연못 위에는 놓을 수 없어요');
+  const pond = pondShape(PAINT.ponds.find((p) => p[0] === 'park'));
+  assert.ok(pond.length > 8);
+  if (PAINT.wheat.length) { const [, fx, fz] = PAINT.wheat[0]; assert.equal(placeProblem(S, owned, 'c_blue_cat_statue', fx, fz), '밭 위에는 놓을 수 없어요'); }
 });
 
 test('가격 티어: 골드 100 ~ 2,000 · 냥젤리 일반 15 ~ 30 / 고급 · 랜드마크 60 ~ 120 · 시즌은 냥젤리/토큰 + 종료일 + 영구 소장', () => {
