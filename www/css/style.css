@@ -170,7 +170,8 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
   -webkit-text-stroke: 14px #fffaf0; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(150,100,74,.25); }
 .title-sub { margin: 0; font-size: 28px; }
 .title-start { margin-top: 44px; font-size: 30px; padding: 10px 30px; display: inline-block; background: var(--cream); border: 4px solid var(--line); border-radius: 30px; animation: blink 1.4s infinite; }
-@keyframes blink { 50% { opacity: .45; transform: scale(.97); } }
+@keyframes blink { 50% { opacity: .88; } }
+@media (prefers-reduced-motion: reduce) { .title-start { animation: none; } }
 
 /* ── 장면 중심 HUD: 작게, 반투명, 조작이 없으면 흐려짐 — '할 일' 바는 흐리지 않는다 ──
    (#hud 자체를 흐리면 자식의 opacity: 1 로 되돌릴 수 없어 '할 일' 글씨 뒤로 장면 깃발 · 전등 줄이 비쳤다 → 자식마다 흐린다) */
@@ -641,3 +642,13 @@ i.tok { display: inline-block; width: 20px; height: 20px; border-radius: 50%; ba
 .rival-bundle { display: grid; gap: 6px; justify-items: center; padding: 10px; border: 3px dashed var(--line); border-radius: 18px; }
 .rival-bundle small { font-size: 14px; color: #a47a60; }
 .share-preview { display: block; width: min(560px, 70vw); max-height: 46vh; object-fit: contain; margin: 0 auto; border: 4px solid var(--line); border-radius: 18px; background: #fff; }
+
+/* 가로 화면에서 기기 여백은 스테이지 좌표로 변환된 값을 쓴다. 제목 배경은 계속 화면 전체를 채운다. */
+#title:has(.title-art:not(.bare)) { padding: var(--st) var(--sr) var(--sb) var(--sl); }
+#title .title-art.intro-stage:not(.bare) { max-height: calc(100% - 40px); aspect-ratio: 3/4; width: auto; }
+#title .title-start, #name-input, #name-ok, .photo-result button { min-height: var(--min-tap, 88px); }
+#hud-menu { top: calc(max(var(--min-tap), 50px) + 12px); column-gap: 12px; }
+#hud .hud-btn, #hud .hud-round, #hud .pill { min-width: var(--min-tap); }
+#hud .hud-btn { padding-inline: 22px; }
+#hud .dot, .town-act .dot { top: 1px; right: 1px; }
+#town .town-tag:is(.zone, .shop) { min-height: var(--min-tap); min-width: var(--min-tap); justify-content: center; }
