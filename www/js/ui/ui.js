@@ -69,9 +69,9 @@ export function toast(msg) {
 export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length });
 
 // ───────── HUD ─────────
-// fit()이 적용한 배율을 되돌려 26 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
+// fit()이 적용한 배율을 되돌려 44 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
 function fitHud() {
-  const tap = Math.ceil(26 * VIEW.w / innerWidth);
+  const tap = Math.ceil(44 * VIEW.w / innerWidth);
   $('#stage').style.setProperty('--min-tap', tap + 'px');
   const hud = $('#hud'), menu = $('#hud-menu');
   if (hud.hidden) return;
@@ -131,6 +131,7 @@ export function initHud() {
   );
   // 같은 종횡비로 크기만 바뀌면 논리 높이는 그대로다. 반대로 HUD 복귀나 안전 영역만
   // 바뀌는 경우에는 window.resize 없이도 다시 맞춘다.
+  fitHud();
   addEventListener('resize', fitHud);
   new ResizeObserver(fitHud).observe($('#hud'));
   // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
