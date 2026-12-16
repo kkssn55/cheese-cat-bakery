@@ -212,7 +212,20 @@ try {
         c.release(); run('rest3', 2);
         c.cheer(); runE('cheer', 1.2);
         darkAt.min = Math.min(...eyes.map((e) => e[1])); darkAt.minAt = eyes.find((e) => e[1] === darkAt.min)[0];
-        return { log, darkAt, info: c.rigInfo.live, found: !!(headL && headR && body) };
+        // 정지·골골 뒤 서로 다른 시간에 뛰어도 꼬리 동작이 사라지지 않아야 한다.
+        // GPU에 제출하지 않고 같은 리그의 관절 각을 직접 읽는다.
+        const peaks = [];
+        for (const fps of [24, 30, 60]) for (const delay of [17, 39, 83, 156]) {
+          for (let i = 0; i < delay; i++) c.step(1 / fps, false);
+          c.cheer();
+          let high = 0;
+          for (let i = 0; i < fps; i++) {
+            c.step(1 / fps, false);
+            high = Math.max(high, c.liveState().tail[2]);
+          }
+          peaks.push(high);
+        }
+        return { log, darkAt, peaks, info: c.rigInfo.live, found: !!(headL && headR && body) };
       });
       assert.ok(r.found, `${coat}: 머리 왼쪽 · 오른쪽 · 몸 자리를 찾았다`);
       const { info, log, darkAt } = r;
@@ -235,12 +248,63 @@ try {
       }
       assert.ok(mx(log.body, (e) => e.tail[0]) >= 0.12 && mx(log.body, (e) => e.tail[0]) > mx(idle, (e) => e.tail[0]), `${coat}: 몸 쓰다듬기: 꼬리 뿌리가 들린다 (${mx(log.body, (e) => e.tail[0])})`);
       assert.ok(mx(log.cheer, (e) => e.tail[2]) >= Math.max(0.2, 2.5 * mx(idle, (e) => e.tail[2])), `${coat}: 폴짝: 꼬리 끝이 쉴 때보다 크게 (${mx(log.cheer, (e) => e.tail[2])} vs 쉴 때 ${mx(idle, (e) => e.tail[2])} — 흔드는 위상에 따라 0.26 ~ 0.45)`);
+      const minimum = Math.min(...r.peaks);
+      assert.ok(minimum >= Math.max(0.2, 2.5 * mx(idle, e => e.tail[2])),
+        `${coat}: 24·30·60fps, 12번 폴짝 중 최저 꼬리 반응 ${minimum}`);
       const f = (n) => n.toFixed(2);
       rows.push(`${{ cheese: '치즈', grey: '회색' }[coat]} — 쉬는 자세 원본 그대로(${info.restDelta}) · 숨 배 ${f(mn(idle, (e) => e.belly))}~${f(mx(idle, (e) => e.belly))} 머리 1 · 쓰다듬으면 손 쪽 귀 눕힘(${f(mx(log.petL, (e) => e.earL))}/${f(mx(log.petR, (e) => e.earR))}) · 눈 감기 없음(눈동자 픽셀 ${darkAt.open} → 가장 적을 때 ${darkAt.min}) · 몸 → 꼬리 들림 ${f(mx(log.body, (e) => e.tail[0]))} · 폴짝 꼬리 ${f(mx(log.cheer, (e) => e.tail[2]))}`);
     }
     assert.deepEqual(warns, []); assert.deepEqual(errors, []);
     await p.close();
     step(`살아 있는 치즈 · 회색 태비: ${rows.join(' / ')}`);
+  }
+
+  // 5b) 2.5D 교감 퍼펫(ui/cat25d.js) 부위별 모션(12-16 QA '교감 파츠별 모션'). 테스트가 step() 으로 시간을 직접 돌린다(60 fps):
+  //    · 눈: 쓰다듬는 동안 웃는 눈(⌒)으로 감고, 손을 떼도 0.3초는 감은 채, 0.8초 안에 뜬다. 반쯤 감긴 눈(0.15~0.85)은 감을 때 · 뜰 때 각각 8 프레임(0.13초) 이하
+  //      — 예전엔 손을 떼면 25 프레임(0.42초) 동안 반쯤 감긴 눈이 갈색 덩어리처럼 보였다
+  //    · 귀: 머리를 쓰다듬으면 눕고(≥ 0.9), 몸을 쓰다듬으면 서 있다(≤ 0.05) · 꼬리: 몸을 쓰다듬으면 쉴 때보다 크게
+  //    · 볼터치: 골골이 오르면 볼 자리에만 분홍이 진해진다(눈 아래 · 머리 안)
+  {
+    const { p, errors } = await open({ milk: null });
+    const r = await p.evaluate(async () => {
+      const { createCat25D } = await import('/js/ui/cat25d.js');
+      const cv = document.createElement('canvas'); cv.width = 440; cv.height = 560; cv.style.cssText = 'position:fixed;left:420px;top:60px;width:440px;height:560px;z-index:999';
+      document.body.append(cv);
+      const c = createCat25D(cv); c.dispose(); // requestAnimationFrame 을 멈추고 step() 으로만 돌린다
+      const st = c.state, R = cv.getBoundingClientRect(), at = (nx, ny) => [R.left + R.width * nx, R.top + R.height * ny];
+      const box = (() => { for (let ny = 0.05; ny < 0.95; ny += 0.01) if (c.pet(...at(0.5, ny))) return ny; })(); c.release(); st.zone = null;
+      const rec = [], run = (tag, sec, fn) => { for (let i = 0, n = Math.round(sec * 60); i < n; i++) { fn?.(); c.step(1 / 60); rec.push({ tag, i, closed: st.closed, head: st.head, press: st.press, purr: st.purr, blush: st.blush }); } };
+      run('rest', 1);
+      const px = () => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      run('head', 2, () => c.pet(...at(0.45, box + 0.12)));
+      const zoneHead = st.zone;
+      // 볼터치: 같은 자세에서 볼터치만 끈 그림과 비교 — 달라진 픽셀이 머리(눈 줄 ± 얼굴 반 높이) 안에만 있다
+      const withB = px(), keep = st.blush; st.blush = 0; c.redraw(); const noB = px(); st.blush = keep; c.redraw();
+      let n = 0, y0 = 1e9, y1 = -1, pink = 0;
+      for (let i = 0; i < withB.length; i += 4) { const d = Math.abs(withB[i] - noB[i]) + Math.abs(withB[i + 1] - noB[i + 1]) + Math.abs(withB[i + 2] - noB[i + 2]); if (d > 12) { n++; const y = (i / 4 / cv.width) | 0; y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (withB[i] - withB[i + 1] > noB[i] - noB[i + 1]) pink++; } }
+      c.release(); run('after', 1.2);
+      run('rest2', 1.5);
+      run('body', 1.5, () => c.pet(...at(0.5, 0.8)));
+      const zoneBody = st.zone;
+      c.release(); run('after2', 1.5);
+      const half = (tag, from = 0) => rec.filter((e) => e.tag === tag && e.i >= from && e.closed > 0.15 && e.closed < 0.85).length;
+      const after = rec.filter((e) => e.tag === 'after');
+      const mx = (tag, k) => Math.max(...rec.filter((e) => e.tag === tag).map((e) => e[k]));
+      return { zoneHead, zoneBody, closeHalf: half('head'), openHalf: half('after'), at03: after[17].closed, openAt: after.findIndex((e) => e.closed < 0.05),
+        headEar: mx('head', 'head'), bodyEar: mx('body', 'head'), bodyPress: mx('body', 'press'), blush: mx('head', 'blush'), restBlush: mx('rest', 'blush'),
+        cheek: { n, y0, y1, pink } };
+    });
+    assert.equal(r.zoneHead, 'head'); assert.equal(r.zoneBody, 'body');
+    assert.ok(r.closeHalf <= 8 && r.openHalf <= 8, `반쯤 감긴 눈 프레임: 감을 때 ${r.closeHalf} · 뜰 때 ${r.openHalf} (각 ≤ 8)`);
+    assert.ok(r.at03 >= 0.95, `손을 떼고 0.3초는 눈을 감은 채 (${r.at03})`);
+    assert.ok(r.openAt > 0 && r.openAt <= 48, `0.8초 안에 눈을 뜬다 (${r.openAt} 프레임)`);
+    assert.ok(r.headEar >= 0.9 && r.bodyEar <= 0.05 && r.bodyPress >= 0.9, `귀: 머리 ${r.headEar.toFixed(2)} · 몸 ${r.bodyEar.toFixed(2)} (몸 눌림 ${r.bodyPress.toFixed(2)})`);
+    assert.ok(r.restBlush < 0.01 && r.blush >= 0.6, `볼터치: 쉴 때 ${r.restBlush.toFixed(2)} → 쓰다듬기 2초 ${r.blush.toFixed(2)}`);
+    assert.ok(r.cheek.n >= 300 && r.cheek.pink >= r.cheek.n * 0.9, `볼터치가 그려진다 (${JSON.stringify(r.cheek)})`);
+    assert.ok(r.cheek.y1 - r.cheek.y0 <= 110, `볼터치는 볼 높이에만 (세로 ${r.cheek.y0}~${r.cheek.y1})`);
+    assert.deepEqual(errors, []);
+    await p.close();
+    step(`2.5D 교감 부위별 모션: 반쯤 감긴 눈 감을 때 ${r.closeHalf} · 뜰 때 ${r.openHalf} 프레임(예전 10 · 25) · 손 떼고 0.3초 감은 채 · ${(r.openAt / 60).toFixed(2)}초에 뜸 · 귀 머리 ${r.headEar.toFixed(2)} / 몸 ${r.bodyEar.toFixed(2)} · 볼터치 0 → ${r.blush.toFixed(2)}(볼 자리 ${r.cheek.n}px)`);
   }
 
   // 6) 안경 고정(사용자 피드백: 안경이 얼굴에서 따로 놀았다). 털색 5 에 안경을 씌우고 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안
