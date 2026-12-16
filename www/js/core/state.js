@@ -1,6 +1,7 @@
 // 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
 import { BREADS } from '../data/breads.js';
 import { landFromOldSave } from '../data/town_land.js';
+import { updateRival } from './rival_event.js';
 
 const KEY = 'cheesecat.save.v1';
 export const SAVE_VERSION = 2; // 2: 반자동 경영으로 전환 (주문 처리 코어 폐기)
@@ -70,8 +71,13 @@ export function loadState() {
     console.warn('세이브 로드 실패, 새 게임으로 시작', e);
     S = defaultState();
   }
+  // 타이틀에서 곧바로 종료해도 복구한 카드를 다시 지급하지 않는다.
+  // 오프라인 수입 계산 전이므로 이때는 lastSeen을 갱신하지 않는다.
+  const rivalSave = () => S.events && JSON.stringify([S.events, S.cards]);
+  const before = rivalSave();
   migrate(S);
   S.v = SAVE_VERSION;
+  if (before !== rivalSave()) writeLocal();
   return S;
 }
 
@@ -89,12 +95,18 @@ function migrate(s) {
     delete s.ingredients;
     if (s.stats.served > 0) { s.goal.i = 3; s.stats.baked ||= 1; s.stats.shelved ||= 1; }
   }
+  // 로컬 복구 · 클라우드 가져오기 모두 첫 화면 전에 밀린 정산과 누락된 엔딩 카드를 반영한다.
+  if (s.events) updateRival(s);
+}
+
+function writeLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
 }
 
 export function saveState() {
   if (!S) return;
   S.lastSeen = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
+  writeLocal();
 }
 
 /** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다 · 유입 기록 S.growth 는 기기 안에만 — data/growth.js) */

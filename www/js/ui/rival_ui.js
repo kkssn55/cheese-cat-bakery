@@ -7,7 +7,7 @@
 import { S, saveState } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
 import { RIVAL_EVENTS, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_FRIEND_END } from '../data/rival_event.js';
-import { updateRival, rivalShopBuy, rivalState, canBuyBundle, grantBundle, eventPhase, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
+import { updateRival, rivalShopBuy, canBuyBundle, grantBundle, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
 import { buildCardModel, renderCard, shareCard, CARD_SIZES } from '../core/share_card.js';
 import { parseInbound, recordInbound, claimWelcome } from '../data/growth.js';
 import { DECO_BY_ID, giveDeco } from '../data/town_deco.js';
@@ -18,22 +18,25 @@ import { h } from './dom.js';
 import { toast, modal, confirmDialog } from './ui.js';
 
 const DECO_IMG = 'assets/img/deco/';
-/** 이벤트가 열려 있는가(시작 전 · 닫힘이면 화면에 아무것도 없다) */
-export const rivalLive = (now = Date.now(), ev = currentRivalEvent(now)) => rivalOpen(now, ev);
+/** 마을 대결 진입은 진행 중에만 허용한다. 결과 조회와 이웃 마롱은 별개다. */
+export const rivalLive = (now = Date.now(), ev = currentRivalEvent(now)) => rivalOpen(now, ev, S);
 
 /** 메인 루프(main.js 저장 주기)에서 부른다: 새 날 기준값 · 과제 달성 · 지난 날 결과. 새로 끝낸 과제가 있으면 알려 준다 */
 export function tickRival(now = Date.now(), ev = currentRivalEvent(now)) {
-  if (!rivalLive(now, ev)) return null;
+  // 마을 진입이 닫힌 첫 틱에도 마지막 날을 정산해야 한다.
   const r = updateRival(S, now, ev);
+  if (r.phase !== 'active') return null;
   for (const id of r.newly || []) { const p = r.picks.find((x) => x.id === id); if (p) toast(`옆 가게 대결: '${p.name}' 완료! 도장 +1`); }
   return r;
 }
 
-/** '선물 › 이벤트' 탭 맨 위 카드. 이벤트가 닫혀 있으면 null */
+/** '선물 › 이벤트' 탭. 종료 후에는 참여자의 결과와 모은 도장 교환만 남긴다. */
 export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
-  if (!rivalLive(now, ev)) return null;
-  const r = updateRival(S, now, ev), R = rivalState(S, ev), rv = ev.rival;
+  const lastDay = S.events?.rival?.day;
+  const r = updateRival(S, now, ev), R = S.events?.rival, rv = ev.rival;
   const active = r.phase === 'active';
+  if (!active && (r.phase !== 'after' || R?.id !== ev.id)) return null;
+  if (!active && lastDay !== R.day) saveState();
   const line = active ? rv.lines[Math.min(rv.lines.length - 1, Math.max(0, r.day))] : (r.ending ? '……다음엔 같이 마카롱 구워 볼래?' : RIVAL_FRIEND_END.line);
   const rec = r.record;
   // 4승을 못 하고 끝남 → 짧은 우정 엔딩(포토카드 · 이웃 없음). 다음 개최(리턴 매치)가 이 개최를 이어 오면 남은 승리를 알려 준다
@@ -42,7 +45,7 @@ export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
   const friendEnd = r.phase === 'after' && !r.ending && h('div', { class: 'rival-bundle rival-friend-end', id: 'rival-friend-end' },
     h('b', {}, '우정 엔딩'), h('small', {}, next ? (wins > 0 ? RIVAL_FRIEND_END.carry(Math.min(ev.winsForEnding - 1, wins), left) : RIVAL_FRIEND_END.none) : '다음 대결 때 보자!'));
   const shopRow = (it) => {
-    const got = !!R.owned[it.id], d = DECO_BY_ID[it.id];
+    const got = !!R.owned?.[it.id], d = DECO_BY_ID[it.id];
     return h('div', { class: 'rival-item' + (got ? ' got' : '') },
       d && h('img', { src: DECO_IMG + it.id + '.webp', alt: '' }),
       h('b', {}, it.name),
@@ -54,14 +57,15 @@ export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
         } }, `도장 ${it.cost}`));
   };
   // 기념 세트: 스토어 등록(RIVAL_BUNDLE.registered) 전에는 보이지 않는다. 내용물은 미리 전부 보여 준다
-  const bundle = canBuyBundle(S, ev, RIVAL_BUNDLE) && h('div', { class: 'rival-bundle' },
+  const bundle = active && canBuyBundle(S, ev, RIVAL_BUNDLE) && h('div', { class: 'rival-bundle' },
     h('b', {}, RIVAL_BUNDLE.name), h('small', {}, '외형만 · 능력치 · 재화 없음 · 1회'),
     h('div', { class: 'rival-items' }, RIVAL_BUNDLE.items.map((it) => h('div', { class: 'rival-item' }, h('img', { src: DECO_IMG + it.id + '.webp', alt: '' }), h('b', {}, it.name)))),
     R.bundle || owns(RIVAL_BUNDLE.productId) ? h('div', { class: 'tag' }, '받음')
       : h('button', { class: 'btn pinkbtn', 'data-buy': RIVAL_BUNDLE.productId, onTap: async () => {
+        if (!rivalLive(Date.now(), ev)) return;
         if (await purchase(RIVAL_BUNDLE.productId, confirmDialog)) { grantBundle(S, ev, RIVAL_BUNDLE); saveState(); }
       } }, priceLabel(RIVAL_BUNDLE.productId)));
-  return h('div', { class: 'rival-card', id: 'rival-card' },
+  return h('div', { class: 'rival-card', id: active ? 'rival-card' : 'rival-result' },
     h('div', { class: 'rival-head' },
       h('div', {}, h('b', {}, ev.title), h('small', {}, active ? `${r.day + 1}일째 / ${ev.days}일` : '대결이 끝났어요')),
       h('div', { class: 'rival-record' }, `${rec.win}승 ${rec.draw}무 ${rec.lose}패`, r.carry ? h('small', { class: 'rival-carry' }, `지난 대결 ${r.carry}승 이어 옴`) : null)),
