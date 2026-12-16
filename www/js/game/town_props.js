@@ -962,20 +962,25 @@ export const TOWN_LOAD_PAR = 6, TOWN_LOAD_MS = 25000;
 /** 파일 하나 받기 제한(ms). 게임은 TOWN_LOAD_MS 그대로 — 시험(tools/town_props_test.mjs)만 CI 공유 CPU에서 디코딩이 느려 늘린다 */
 export const townLoadOpts = { ms: TOWN_LOAD_MS };
 
-export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0, url = null, slim = false } = {}) {
+export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null, maxTex = 0, url = null, slim = false, manifest = null } = {}) {
   // url(id) → 그 GLB 주소(Promise 가능) — 마을 화면은 에셋 팩(game/town_pack.js: 기기 캐시 또는 앱에 든 소형본)을 준다
   const out = { glbs: new Map(), ready: [], loaded: [], failed: [], skipped: [], lods: {}, graded: {}, matte: {}, shrunk: {} };
   let list, m;
   try {
-    const r = await fetch(base + TOWN_MANIFEST);
-    if (!r.ok) throw new Error(`${TOWN_MANIFEST} 없음 (${r.status})`);
-    m = await r.json();
+    m = manifest;
+    if (!m) {
+      const r = await fetch(base + TOWN_MANIFEST);
+      if (!r.ok) throw new Error(`${TOWN_MANIFEST} 없음 (${r.status})`);
+      m = await r.json();
+    }
     list = m?.ready;
     if (!Array.isArray(list)) throw new Error(`${TOWN_MANIFEST} 의 ready 가 목록이 아님`);
   } catch (e) {
     console.warn(`${TOWN_WARN} ${e.message || e} → 소품은 모두 코드 도형`);
     return out;
   }
+  // 같은 화면에서 추가로 읽을 때는 처음 검증한 목록을 재사용한다. 허용/보류 검사는 매번 적용한다.
+  out.manifest = m;
   out.ready = list.slice();
   // 탈락한 모델(rejected) · 검수 통과 기록 전 재생성본(recheck, 예: 꽃수레 rev 2)은 ready 에 들어가도 파일을 읽지 않는다 → 코드 도형
   for (const id of list) { const why = townIntakeBlock(m, id); if (why) out.failed.push([id, why]); }
