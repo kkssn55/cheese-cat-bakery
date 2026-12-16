@@ -127,6 +127,39 @@ test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 
   console.log(`  화면당 같은 에셋 최대 ${r.max}회 (화면 ${r.views}개)`);
 });
 
+test('⑥-2 잠긴 땅 미리보기(12-17 검수 \'잠긴 땅이 넓은 빈 잔디\'): 잠긴 땅마다 첫 단계 건물 · 나무가 안개 너머로 서고, 그것까지 세도 같은 에셋 화면당 3회 이하', async () => {
+  const A = await import('./town_audit.mjs');
+  const { plotPreview, lockedPlots, PLOTS } = await import('../www/js/data/town_plots.js');
+  const start = A.startState(), locked = lockedPlots(start.land.owned);
+  assert.deepEqual(locked.sort(), Object.keys(PLOTS).filter((id) => !['bakery', 'front'].includes(id)).sort(), '새 게임: 빵집 · 문 앞 마당 말고는 다 잠김');
+  const pv = plotPreview(locked, { shopLv: 1 });
+  for (const z of locked) {
+    const n = pv.glb.filter((e) => e[0] === z).length + pv.bb.filter((e) => e[0] === z).length;
+    assert.ok(n >= 4, `${z}: 미리보기 물체 ${n}개(빈 안개 판이 되지 않게 4개 이상)`);
+  }
+  assert.ok([...pv.glb, ...pv.bb].every((e) => locked.includes(e[0])), '미리보기는 잠긴 땅 것만');
+  assert.equal(plotPreview([], {}).glb.length, 0, '땅을 다 사면 미리보기 없음');
+  // 미리보기는 그 땅을 지금 샀을 때와 같은 것 — 사고 나서 땅 설계 건물 · 나무가 갑자기 바뀌지 않는다(새 게임 · 후반 진행 값 둘 다)
+  const key = (o) => `${o.asset}@${o.x},${o.z}`, all = Object.keys(PLOTS);
+  for (const [name, S] of [['새 게임', start], ['후반 진행 · 앞쪽 땅만', { ...A.lateState(), land: { owned: ['bakery', 'front', 'farm'] } }]]) {
+    const pvKeys = A.townObjects(S, A.READY, {}, { preview: true }).filter((o) => o.preview && o.kind !== 'prop').map(key).sort();
+    const bought = { ...S, land: { owned: all } }, lockedNow = lockedPlots(S.land.owned);
+    const zoneOf = (o) => Object.entries(PLOTS).find(([, [x0, z0, x1, z1]]) => o.x >= x0 && o.x < x1 && o.z >= z0 && o.z < z1)?.[0];
+    const boughtKeys = A.townObjects(bought).filter((o) => ['glb', 'tree', 'bb'].includes(o.kind) && lockedNow.includes(zoneOf(o))).map(key).sort();
+    // 바닥 교체 건물(마을 분수 · 우유 가게, TOWN_BASE)은 미리보기에 없다 → 그 자리는 대체 건물(정원 분수 · 우유 키오스크)이 지킨다(사면 더 큰 건물로 바뀔 뿐)
+    const standIn = (k) => /^hamlet_(garden_fountain|milk_kiosk)@/.test(k);
+    assert.deepEqual(pvKeys.filter((k) => !standIn(k)), boughtKeys.filter((k) => !standIn(k)), `${name}: 미리보기 = 그 땅을 지금 샀을 때 땅 설계 물체`);
+  }
+  // 같은 에셋 화면당: 새 게임 + 미리보기, 반쯤 연 마을(앞쪽 땅만 · 후반 단계) + 미리보기
+  const half = { ...A.lateState(), land: { owned: ['bakery', 'front', 'farm', 'lot', 'plaza'] } };
+  for (const [name, S] of [['새 게임 + 미리보기', start], ['앞쪽 땅만 후반 + 미리보기', half]]) {
+    const r = A.perScreenMax(S, { step: 2, preview: true });
+    const over = Object.entries(r.worst).filter(([, v]) => v.n > 3).map(([a, v]) => `${a} ${v.n}회 @ ${v.view}`);
+    assert.deepEqual(over, [], name);
+    console.log(`  ${name}: 화면당 같은 에셋 최대 ${r.max}회 (화면 ${r.views}개)`);
+  }
+});
+
 test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 바닥 · 새 게임 · 땅 전부 단계 0 · 후반)', async () => {
   const { bareByPlot, lateState, openedState, startState } = await import('./town_audit.mjs');
   for (const [name, S] of [['새 게임', startState()], ['단계 0', openedState()], ['후반', lateState()]]) {

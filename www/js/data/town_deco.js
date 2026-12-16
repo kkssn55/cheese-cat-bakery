@@ -213,8 +213,53 @@ export const decoDefault = () => ({ inv: {}, placed: [], sets: {}, zones: {}, pr
 const D = (S) => {
   const d = (S.deco ||= decoDefault());
   d.inv ||= {}; d.placed ||= []; d.sets ||= {}; d.zones ||= {}; d.presets ||= [null, null, null]; d.token ||= { season: '', n: 0 };
+  if ('seq' in d || 'sold' in d || d.placed.some((p) => p && 'uid' in p)) migrateFrom100(S, d);
   return d;
 };
+
+// ───────── 예전 꾸미기(#100, main 12-15) 세이브 옮기기 ─────────
+// 꾸미기는 이 파일(#104 · ui/town_edit.js) 하나다(12-16 결정). main 의 #100 꾸미기(core/deco.js)도 같은 S.deco 키를 썼다:
+//   { inv: { d_*: n }, placed: [{ uid, id, x, z, rot }], sets, seq, sold } — seq · sold · uid 가 있으면 #100 세이브다.
+// 한 번 옮긴다: 같은 GLB 의 '늘 파는' 장식(시즌 · 냥패스 · 패키지 · 이벤트 장식은 빼고)으로 바꾸고, 없으면 산 값을 그대로 돌려준다.
+// 놓여 있던 장식은 보관함으로 — 마을 배치(#101)가 바뀌어 예전 자리가 길 · 건물 위일 수 있다. 세트 기록은 비운다(같은 세트 이름 · 다른 구성).
+export const FROM_100 = {
+  d_shrubs: 'n_shrubs', d_rose_bush: 'n_rose_bush', d_tulip_bed: 'n_tulip_bed', d_sunflowers: 'n_sunflowers', d_flower_bed: 'n_flower_bed', d_topiary: 'n_topiary',
+  d_flower_cart: 'd_wheelbarrow', d_round_tree: 'n_round_tree', d_blossom_tree: 'n_blossom_tree', d_flower_arbor: 'p_flower_arbor', d_croissant_bench: 'd_croissant_bench',
+  d_gazebo: 'p_gazebo', d_street_lamp: 'd_street_lamp', d_pot_lamp: 'd_pot_lamp', d_baguette_lamp: 'p_baguette_lamp', d_mailbox: 'd_mailbox', d_birdhouse: 'd_birdhouse',
+  d_milk_crate: 'd_milk_crate', d_beehive: 'b_beehive', d_stone_oven: 'b_stone_oven', d_bread_stall: 'b_bread_stall', d_donut_fountain: 'p_donut_fountain',
+  d_cat_calico: 'p_cat_calico', d_cat_black: 'p_cat_black', d_cat_statue: 'p_cat_statue', d_cat_baker: 'p_cat_baker',
+};
+/** 이 카탈로그에 늘 파는 같은 장식이 없는 #100 장식: #100 에서 산 값(코인, 코인 값이 없으면 젤리) */
+export const REFUND_100 = {
+  d_teacup_planter: { gold: 700 }, d_veg_garden: { gold: 1800 }, d_crescent_bed: { gold: 2000 }, d_blossom_topiary: { gems: 40 }, d_cheese_bench: { gold: 1200 },
+  d_water_pump: { gold: 1400 }, d_wooden_swing: { gold: 2600 }, d_picnic: { gold: 3000 }, d_honey_well: { gold: 5000 }, d_plaza_fountain: { gold: 12000 },
+  d_lantern_rocks: { gold: 450 }, d_bakery_sign: { gold: 900 }, d_clay_oven: { gold: 2500 }, d_bread_bike: { gold: 3200 }, d_pastry_counter: { gold: 9000 },
+  d_tiny_cottage: { gold: 24000 }, d_pretzel_stand: { gems: 50 }, d_milk_kiosk: { gems: 110 }, d_carousel: { gems: 120 }, d_ceramic_cat: { gold: 1000 },
+  d_cat_signpost: { gold: 1600 }, d_cat_tower: { gold: 18000 }, d_cat_roof_well: { gems: 55 }, d_cat_arch: { gems: 70 }, d_rose_cat_arch: { gems: 75 },
+};
+/** #100 세이브 d 를 이 형식으로 옮긴다(D 가 한 번 부른다). 돌려준 값 · 옮긴 수는 d.moved100 에 적어 두고 마을 화면이 한 번 알린다 */
+export function migrateFrom100(S, d) {
+  const note = { items: 0, gold: 0, gems: 0 }, inv = {};
+  const take = (id, n) => {
+    const to = FROM_100[id] || (DECO_BY_ID[id] ? id : null), r = REFUND_100[id];
+    if (to) { inv[to] = (inv[to] || 0) + n; note.items += n; } else if (r) { note.gold += (r.gold || 0) * n; note.gems += (r.gems || 0) * n; }
+  };
+  for (const [id, n] of Object.entries(d.inv || {})) if (n > 0) take(id, n);
+  for (const p of d.placed || []) if (p?.id) take(p.id, 1);
+  d.inv = inv; d.placed = []; d.sets = {};
+  delete d.seq; delete d.sold;
+  S.gold = (S.gold || 0) + note.gold; S.gems = (S.gems || 0) + note.gems; // 코인은 번 돈(earned)이 아니라 돌려준 돈 — 이상 감지 gold_rate 와 무관
+  if (note.items || note.gold || note.gems) d.moved100 = note;
+  return note;
+}
+/** 마을 화면이 열릴 때 한 번: 옮긴 내용 알림 문구(없으면 null) */
+export function takeMoved100Note(S) {
+  const d = D(S), n = d.moved100;
+  if (!n) return null;
+  delete d.moved100;
+  const back = [n.gold && `코인 ${n.gold.toLocaleString()}`, n.gems && `젤리 ${n.gems}`].filter(Boolean).join(' · ');
+  return `꾸미기가 하나로 합쳐졌어요. 예전 장식${n.items ? ` ${n.items}개는 보관함에 넣어 뒀어요` : ''}${back ? `${n.items ? ', ' : '은 '}새 꾸미기에 없는 장식 값 ${back}을 돌려드렸어요` : ''}.`;
+}
 export const PRESET_MAX = 6, PRESET_SLOT_GEMS = 30;
 
 // ───────── 날짜 · 시즌 ─────────

@@ -135,6 +135,19 @@ export function viewSpan(w, h, zoom = 1, pitch = PITCH) {
 const CY = Math.cos(YAW), SY = Math.sin(YAW);
 /** 땅 위 변위(dx, dz) → 화면 가로 a · 화면 세로(땅 깊이) b 축 성분 */
 export const toView = (dx, dz) => ({ a: dx * CY - dz * SY, b: dx * SY + dz * CY });
+/** 땅 위 움직임(vx, vz) 의 화면 가로 성분(+ = 오른쪽) */
+export const screenDX = (vx, vz) => toView(vx, vz).a;
+/** 땅 위 진행 방향 dir(= atan2(ux, uz), ui/town.js 걷는 것) 의 화면 가로 성분(-1 ~ 1) */
+export const screenSide = (dir) => screenDX(Math.sin(dir), Math.cos(dir));
+/**
+ * 걷는 스티커의 좌우 배율: 화면에서 가는 쪽 × 그림이 원래 보는 쪽(stickers.json face, 1 = 오른쪽 · -1 = 왼쪽) → 얼굴이 늘 가는 쪽을 본다.
+ *  side = 화면 가로로 가는 빠르기(+ = 오른쪽 — ui/town.js 는 실제로 움직인 속도를 넣는다: 길 모퉁이에서 옆걸음 · 멈춰 자리 잡기까지 맞게)
+ *  |side| 가 min 이하(거의 서 있거나 화면 세로로 걸음)면 보던 쪽(prevRight) 그대로 — 깜빡깜빡 뒤집히지 않게.
+ */
+export function walkerFlip(side, face = 1, prevRight = true, min = 0.2) {
+  const right = Math.abs(side) > min ? side > 0 : prevRight;
+  return { right, sx: (right ? 1 : -1) * (face < 0 ? -1 : 1) };
+}
 /** 화면 축 성분(a, b) → 땅 위 변위 */
 export const fromView = (a, b) => ({ dx: a * CY + b * SY, dz: -a * SY + b * CY });
 

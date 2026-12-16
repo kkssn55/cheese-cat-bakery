@@ -118,10 +118,14 @@ test('교감: 방 테마 4(호감도 1 ~ 4) · 포즈 12(쓰다듬기 횟수 순
   for (let i = 1; i < POSES.length; i++) assert.ok(POSES[i].pets > POSES[i - 1].pets);
 });
 
-test('옆을 보는 손님은 보는 쪽(face)이 그림과 맞다 — 틀리면 가게에서 뒷걸음질한다', () => {
-  // 눈으로 확인한 값(12-15 사용자 영상): 왼쪽 = 머리가 왼쪽 · 꼬리가 오른쪽
-  const left = ['squirrel', 'persian_white', 'ragdoll_grey', 'longhair_tabby', 'ginger_cat_whisk', 'grey_cat_bowtie', 'bengal_cat_croissant', 'silver_tabby_cookie', 'chick'];
-  const right = ['chipmunk'];
+test('손님 그림이 보는 쪽(face)이 그림과 맞다 — 틀리면 가게 · 마을에서 뒷걸음질한다', () => {
+  // 30장 모두 눈으로 확인한 값(12-15 영상 · 12-16 '아직도 일부 동물이 반대를 보고 걸어온다'): 머리 · 코 · 부리 쪽, 정면이면 꼬리 반대쪽
+  const left = ['chef_cat_orange', 'chef_cat_white', 'chef_cat_black', 'chef_cat_calico', 'brown_cat_gingham', 'white_cat_bow', 'siamese_cat', 'odd_eye_white_cat',
+    'fluffy_cream_cat', 'ginger_cat_whisk', 'grey_cat_bowtie', 'bengal_cat_croissant', 'silver_tabby_cookie', 'persian_white', 'ragdoll_grey', 'longhair_tabby',
+    'puppy', 'chick', 'squirrel', 'duckling'];
+  const right = ['tabby_cat_grey', 'cream_cat_apron', 'tuxedo_cat', 'fold_cat_pretzel', 'blue_bicolor_cat', 'bunny', 'piglet', 'hamster', 'chipmunk', 'penguin'];
   for (const n of left) assert.equal(man[n].face, -1, `${n} 은 왼쪽을 본다`);
   for (const n of right) assert.equal(man[n].face, 1, `${n} 은 오른쪽을 본다`);
+  const guests = Object.keys(man).filter((n) => man[n].group === 'guest');
+  assert.deepEqual([...left, ...right].sort(), guests.sort(), '손님 그림은 모두 눈으로 본 값이 있다(새 그림은 tools/slice_stickers.py FACE 에 더한다)');
 });

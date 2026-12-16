@@ -19,7 +19,7 @@ export function sceneShadows(owned, propIds = [], extra = [], glbList = plotItem
 /**
  * @param map { owned, roads, cross, shadows } (town_paint paintPlateau 입력)
  * @param glbs 읽어 둔 GLB(town_props loadTownGLBs 의 glbs)
- * @returns { group, objects(GLB 복제 — LOD 예산에 넣는다), billboards, clouds, update(time), dispose() }
+ * @returns { group, objects(GLB 복제 — LOD 예산에 넣는다, 미리보기 포함), billboards, preview: { objects, billboards }, clouds, update(time), dispose() }
  */
 export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOWN_YAW } = {}) {
   const group = new THREE.Group(); group.name = 'townScene'; group.userData.dyn = true;
@@ -60,13 +60,40 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const billboards = typeof document !== 'undefined' ? buildTownBillboards(THREE, bbList, pitch, yaw) : null;
   if (billboards) group.add(billboards.group);
 
-  // 잠긴 땅은 땅 그림(town_paint lockedHedge: 풀숲 띠 + 옅은 안개)으로만 덮는다 — 같은 구름 판을 화면에 수십 번 되풀이하지 않게(12-15 합격 기준 f).
-  // (예전: 카메라를 보는 구름 판 InstancedMesh. puffs 는 비워 둔다)
+  // 잠긴 땅 미리보기(12-17 검수 '잠긴 땅이 넓은 빈 잔디'): 그 땅을 막 샀을 때 서는 건물 · 나무 · 소품(data/town_plots.js plotPreview)을
+  // 안개 빛으로 흐리게 세운다(game/town_haze.js). 땅 그림도 그 땅의 길 · 바닥 · 꽃밭을 그리고 그 위를 안개로 덮는다(town_paint lockedHaze).
+  // map.preview = { glb, bb, haze } — haze 는 마을 층(game/town_layer.js)의 안개 재질 묶음(LOD 굽기 판과 같이 쓴다)
+  //   GLB 는 마을을 먼저 보인 뒤 받는다(game/town_layer.js loadPreview) → fillPreview() 가 그때 받은 것만 마저 세운다(이미 선 자리는 건너뜀)
+  const pv = map.preview, previewObjs = [], pvDone = new Set();
+  let previewBB = null, pg = null;
+  const fillPreview = () => {
+    const fresh = [];
+    if (!pg) return fresh;
+    (pv.glb || []).forEach(([, id, x, z, rot, s], i) => {
+      if (pvDone.has(i)) return;
+      const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
+      if (!o) return;
+      pvDone.add(i);
+      Object.assign(o.userData, { glbId: id, preview: true });
+      pv.haze?.apply(o);
+      pg.add(o); previewObjs.push(o); fresh.push(o);
+    });
+    return fresh;
+  };
+  if (pv) {
+    pg = new THREE.Group(); pg.name = 'plotPreview'; group.add(pg);
+    objects.push(...fillPreview());
+    if (typeof document !== 'undefined' && pv.bb?.length) {
+      previewBB = buildTownBillboards(THREE, pv.bb.map(([, name, x, z, h]) => [name, x, z, h]), pitch, yaw, { haze: true });
+      pg.add(previewBB.group);
+    }
+  }
+  // (예전: 잠긴 땅 위 카메라를 보는 구름 판 InstancedMesh — 같은 구름 판이 화면에 수십 번 되풀이돼 뺐다. puffs 는 비워 둔다)
   const puffs = [], clouds = null;
   const update = () => {};
   return {
-    group, objects, billboards, clouds, puffs, paint, shadows: map.shadows || [],
+    group, objects, billboards, clouds, puffs, paint, shadows: map.shadows || [], preview: { objects: previewObjs, billboards: previewBB, fill: fillPreview, ids: [...new Set((pv?.glb || []).map((e) => e[1]))] },
     update,
-    dispose() { group.removeFromParent(); billboards?.dispose(); disp.forEach((d) => d.dispose()); },
+    dispose() { group.removeFromParent(); billboards?.dispose(); previewBB?.dispose(); disp.forEach((d) => d.dispose()); },
   };
 }

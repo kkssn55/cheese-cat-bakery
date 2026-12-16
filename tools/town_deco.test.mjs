@@ -160,8 +160,55 @@ test('진행: 마을 레벨 → 땅 넓히기 · 가게 해금(꽃집 → 잡화
 });
 
 test('BM 상품: 상품 ID 와 가격(원) 분리 · 초안 가격 · 확률 상자 없음', () => {
-  assert.deepEqual(PRICE_KRW, { starterPack: 1500, monthlyJelly: 4500, nyanPass: 9900, removeAds: 7900, costumeBerry: 3300, themePack: 4400, gems_s: 3900, gems_m: 5500, gems_l: 11000, rivalSet: 3300 });
+  // 정본: docs/DESIGN.md 170행 · docs/monetization-auth-integration-spec.md 1.1 표(12-16 결정, 이슈 #103). 월간 냥젤리 · 라이벌 세트는 문서에 아직 없다
+  assert.deepEqual(PRICE_KRW, { starterPack: 5500, monthlyJelly: 4500, nyanPass: 4400, removeAds: 3300, costumeBerry: 3300, themePack: 4400, gems_s: 1200, gems_m: 5900, gems_l: 12000, rivalSet: 3300 });
+  const spec = fs.readFileSync(path.join(ROOT, 'docs/monetization-auth-integration-spec.md'), 'utf8');
+  for (const p of PRODUCTS) {
+    const row = spec.split('\n').find((l) => l.startsWith(`| \`${p.id}\``));
+    if (!row) { assert.ok(['monthlyJelly', 'rivalSet'].includes(p.id), `${p.id}: 결제 스펙 표에 없다`); continue; }
+    assert.ok(row.includes(`\`${p.storeId}\``), `${p.id}: storeId = 문서 (${p.storeId})`);
+    assert.ok(row.includes(`₩${PRICE_KRW[p.id].toLocaleString('en-US')}`), `${p.id}: 가격 = 문서`);
+    if (p.id.startsWith('gems_')) assert.ok(row.includes(`젤리 ${p.grant.gems.toLocaleString('en-US')}`), `${p.id}: 젤리 수 = 문서`);
+  }
+  const gl = ['gems_s', 'gems_m', 'gems_l'].map((id) => PRODUCTS.find((p) => p.id === id).grant.gems / PRICE_KRW[id]);
+  assert.ok(gl[0] < gl[1] && gl[1] < gl[2], '젤리는 큰 묶음일수록 1원당 많다');
   for (const p of PRODUCTS) assert.ok(PRICE_KRW[p.id], `${p.id}: 가격은 PRICE_KRW 한곳`);
   assert.equal(PRODUCTS.find((p) => p.id === 'monthlyJelly').days, 30);
   assert.ok(!PRODUCTS.some((p) => /random|gacha|box/i.test(p.id + (p.type || ''))), '확률 상자 상품 없음');
+});
+
+test('예전 꾸미기(#100, main) 세이브를 한 번 옮긴다: 같은 GLB 의 늘 파는 장식으로 · 없으면 산 값을 돌려주고 · 놓인 것은 보관함으로 · 세트 기록은 비운다', async () => {
+  const { FROM_100, REFUND_100, migrateFrom100, takeMoved100Note } = await import('../www/js/data/town_deco.js');
+  // #100 카탈로그 51종(www/js/data/deco_shop.js, 12-16 에 지움)이 빠짐없이 한쪽에 있다
+  assert.equal(Object.keys(FROM_100).length + Object.keys(REFUND_100).length, 51);
+  assert.ok(!Object.keys(FROM_100).some((id) => REFUND_100[id]), '둘 다에 있지 않다');
+  for (const [from, to] of Object.entries(FROM_100)) {
+    const d = DECO_BY_ID[to];
+    assert.ok(d && qaPass(d), `${from} → ${to} 는 검수 합격 장식`);
+    assert.ok(!d.season && !d.landmark && !d.pack && !d.event && !d.token, `${from} → ${to} 는 늘 파는 장식(시즌 · 패스 · 패키지 · 이벤트 보상을 공짜로 주지 않는다)`);
+  }
+  for (const [id, r] of Object.entries(REFUND_100)) assert.ok((r.gold > 0) !== (r.gems > 0), `${id} 돌려줄 값 하나`);
+
+  const S = { gold: 100, gems: 5, deco: {
+    inv: { d_shrubs: 2, d_tiny_cottage: 1, d_cat_arch: 1 },
+    placed: [{ uid: 1, id: 'd_mailbox', x: 3, z: 4, rot: 0.8 }, { uid: 2, id: 'd_honey_well', x: 1, z: 1, rot: 0 }],
+    sets: { flower_road: true }, seq: 2, sold: 1,
+    zones: {}, presets: [null, null, null], token: { season: '', n: 0 }, // 새 기본값(state.js merge 가 채운 칸)은 그대로
+  } };
+  assert.equal(invCount(S, 'n_shrubs'), 2, '처음 읽을 때 옮긴다');
+  const d = S.deco;
+  assert.deepEqual(d.inv, { n_shrubs: 2, d_mailbox: 1 });
+  assert.deepEqual(d.placed, [], '놓여 있던 것은 보관함으로');
+  assert.deepEqual(d.sets, {}, '세트 기록은 비운다(같은 이름 다른 구성)');
+  assert.ok(!('seq' in d) && !('sold' in d));
+  assert.equal(S.gold, 100 + 24000 + 5000, '없는 코인 장식은 코인으로');
+  assert.equal(S.gems, 5 + 70, '없는 젤리 장식은 젤리로');
+  assert.match(takeMoved100Note(S), /보관함에 넣어 뒀어요.*코인 29,000 · 젤리 70/);
+  assert.equal(takeMoved100Note(S), null, '알림은 한 번');
+  invCount(S, 'n_shrubs'); ownedCount(S, 'd_mailbox');
+  assert.equal(S.gold, 29100, '두 번 옮기지 않는다');
+  assert.equal(migrateFrom100({ gold: 0, gems: 0 }, { inv: {}, placed: [], sets: {}, seq: 0, sold: 0 }).items, 0, '빈 #100 세이브');
+  const fresh = { gold: 0, gems: 0, deco: decoDefault() };
+  invCount(fresh, 'x');
+  assert.equal(fresh.deco.moved100, undefined, '새 세이브는 건드리지 않는다');
 });

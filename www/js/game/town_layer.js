@@ -8,12 +8,13 @@
 //   + 지면(12-15 아이소메트릭 섬 · 땅 넓히기): layer.ground(map) → game/town_scene.js — 섬 땅 그림 한 장(game/town_paint.js) + 절벽 +
 //     땅 설계 GLB(data/town_plots.js) · 2D 나무. 땅 설계 GLB 는 화면 예산(LOD)에 같이 든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
-import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage } from '../data/town_content.js';
-import { plotGLBState, plotBBState, PROP_AT } from '../data/town_plots.js';
+import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage, zoneStageIfOpen } from '../data/town_content.js';
+import { plotGLBState, plotBBState, plotPreview, lockedPlots, PROP_AT } from '../data/town_plots.js';
 import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
-import { buildTownScene } from './town_scene.js';
+import { buildTownScene, sceneShadows } from './town_scene.js';
+import { townHaze } from './town_haze.js';
 import { decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
 import { rivalOpen, rivalNeighbor } from '../core/rival_event.js';
 
@@ -50,6 +51,8 @@ export const plotState = (S, has = shownGLB) => {
 };
 /** 그릴 GLB: 땅 설계 + 내가 놓은 장식(data/town_deco.js) */
 export const plotGLBList = (S, has = shownGLB) => [...plotGLBState(ownedOf(S), plotState(S, has)), ...decoGLBList(S)];
+/** 잠긴 땅 미리보기(data/town_plots.js plotPreview): 잠긴 땅마다 막 샀을 때 서는 GLB · 2D 나무/소품 — 안개 너머로 흐리게 선다 */
+export const plotPreviewState = (S, has = shownGLB) => plotPreview(lockedPlots(ownedOf(S)), plotState(S, has), (z) => (TOWN_ZONE_IDS.includes(z) ? zoneStageIfOpen(S, z) : 0));
 /** 보관함 장식도 미리 읽어 둔다(꾸미기 모드에서 바로 놓아 볼 수 있게) */
 export const decoInvGLB = (S) => Object.keys(S.deco?.inv || {}).map((id) => DECO_BY_ID[id]?.glb).filter(Boolean);
 /** 걷는 것(수레)에 쓰는 GLB */
@@ -59,6 +62,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
   const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
     ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
+  // (잠긴 땅 미리보기 GLB 는 여기서 받지 않는다 — 새 게임은 마을 GLB 가 7 → 50 개 넘게 늘어 처음 열기가 두 배로 늦어졌다 → 마을을 보인 뒤 loadPreview)
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
   shownGLB = new Set(loaded.glbs.keys());
   const kit = townPropKit(THREE, mat ? { mat } : {});
@@ -77,6 +81,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   for (const id of Object.keys(TOWN_GROUND_GLB)) src[id] = loaded.glbs.has(id) ? 'glb' : 'none'; // 지면 장식은 코드 대체가 없다
   for (const id of Object.keys(TOWN_HAMLET_GLB)) src[id] = loaded.glbs.has(id) ? 'glb' : 'none'; // 마을 밖 이웃 동네도
   const lod = attachTownLOD(THREE, [...group.children, ...Object.values(baseObjs).filter(Boolean)]);
+  const haze = townHaze(); // 잠긴 땅 미리보기 안개 재질(받은 재질마다 하나 — 지면을 다시 지어도 같은 것을 쓴다)
   let gone = false, ground = null;
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
   const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
@@ -98,19 +103,35 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
       return ids.filter((id) => loaded.glbs.has(id));
     },
+    /** 잠긴 땅 미리보기 GLB 를 (마을을 보인 뒤) 마저 받아 지금 지면에 세운다. 새로 세운 수 */
+    loadPreview: async () => {
+      if (gone || !ground?.preview) return 0;
+      const g0 = ground, need = g0.preview.ids.filter((id) => !loaded.glbs.has(id));
+      if (need.length) {
+        const more = await loadTownGLBs(THREE, { base, only: new Set(need), maxTex, url, slim });
+        if (gone) { disposeTownGLBs(more.glbs); return 0; }
+        for (const [id, g] of more.glbs) if (!loaded.glbs.has(id)) loaded.glbs.set(id, g);
+      }
+      if (ground !== g0) return 0; // 그새 지면을 다시 지었다(그때 받은 GLB 로 이미 섰다)
+      const fresh = ground.preview.fill();
+      for (const o of fresh) { accents.push(o); lod.add(o, haze); }
+      return fresh.length;
+    },
     /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
     glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
     ground: (map) => {
       if (gone) return null;
       dropGround();
       // 12-15 아이소메트릭 · 땅 넓히기: 잔디 섬 + 땅마다 설계한 건물 · 나무 · 소품, 잠긴 땅은 구름(game/town_scene.js)
-      ground = buildTownScene(THREE, { ...map, owned: ownedOf(S), glbList: plotGLBList(S), bbList: plotBBState(ownedOf(S), plotState(S)) }, loaded.glbs);
-      for (const o of ground.objects) { accents.push(o); lod.add(o); }
+      const pv = plotPreviewState(S), locked = lockedPlots(ownedOf(S));
+      ground = buildTownScene(THREE, { ...map, owned: ownedOf(S), glbList: plotGLBList(S), bbList: plotBBState(ownedOf(S), plotState(S)),
+        preview: { ...pv, haze }, shadows: [...(map.shadows || []), ...sceneShadows(locked, [], [], pv.glb)] }, loaded.glbs);
+      for (const o of ground.objects) { accents.push(o); lod.add(o, o.userData.preview ? haze : null); }
       return ground;
     },
     lod,
     info: (z) => zoneInfo(S, z),
     open: (z) => zoneOpen(S, z),
-    dispose() { if (gone) return; gone = true; dropGround(); kit.dispose(); disposeTownGLBs(loaded.glbs); },
+    dispose() { if (gone) return; gone = true; dropGround(); haze.dispose(); kit.dispose(); disposeTownGLBs(loaded.glbs); },
   };
 }

@@ -10,16 +10,16 @@ import { S, saveState } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign } from '../data/town_content.js';
 import { createTownLayer, plotGLBList, WALKER_GLB } from '../game/town_layer.js';
-import { STICKER_DIR } from '../game/stickers.js';
+import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
-import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE } from '../data/town_deco.js';
+import { townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE, takeMoved100Note } from '../data/town_deco.js';
 import { emit } from '../core/bus.js';
 import * as M from '../data/meta.js';
 import { missionState, passClaimable } from '../game/meta.js';
 import { ownedBox, SHOP_TAG_AT, RIVAL_STALL_AT } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
-import { placeBubbles } from '../game/bubbles.js';
+import { rectsHit } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
 import { enterEdit, exitEdit, reattachEdit, editTap, editDragTo, editHit, editLongPress, placeTools, openDecoShop, checkLevelUp } from './town_edit.js';
 import { CUSTOMERS } from '../data/customers.js';
@@ -31,7 +31,7 @@ import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos,
+  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -53,14 +53,29 @@ export const townState = () => cur && {
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
-  openMs: cur.openMs, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
+  openMs: cur.openMs, preview: cur.previewGLB || 0, previewReady: cur.mode !== 'webgl' || !!cur.previewReady, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
   neighbor: ((w) => (w ? { x: +w.x.toFixed(2), z: +w.z.toFixed(2), vis: w.vis } : null))(cur.walkers.find((w) => w.kind === 'neighbor')), // 이웃 마롱(엔딩 뒤)
+  // 걷는 것마다: 화면 자리 · 그림 · 원래 보는 쪽 · 지금 좌우 배율 · 3D 몸이면 바라보는 각(검수: 가는 쪽과 보는 쪽이 같은가 — tools/town_walkers_e2e.mjs)
+  movers: cur.walkers.map((w, i) => [w, i]).filter(([w]) => w.vis && w.mesh).map(([w, i]) => ({ i, kind: w.kind, sticker: w.sticker || null, face: w.faceKnown ? w.face : null, state: w.state,
+    sx: w.sprite ? Math.sign(w.sprite.scale.x) : null, dir: +w.dir.toFixed(3), tdir: +w.tdir.toFixed(3), yaw3d: w.body3d ? +w.mesh.rotation.y.toFixed(3) : null,
+    wx: +w.x.toFixed(3), wz: +w.z.toFixed(3), vs: +screenDX(w.vx || 0, w.vz || 0).toFixed(3), right: w.right ?? null,
+    ...(cur.cam && project(w.x, 0, w.z, cur.cam, VIEW.w, VIEW.h)) })),
   decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
 
 /** 테스트 · 검수용: 꾸미기 모드 상태 — 놓을 자리 격자가 장면에 붙어 있나 · 고른 것(고스트)이 장면에 있나 */
 export const townEditInfo = () => cur?.edit && { grid: !!cur.edit.grid?.parent, gridShown: !!cur.edit.grid?.visible, sel: cur.edit.sel?.id || null, selInScene: !!cur.edit.sel?.obj?.parent, rebuilt: cur.rebuilt || 0, busy: !!cur.rebuilding };
+/** 테스트 · 검수용: 잠긴 땅 미리보기 — 선 GLB 수 · 그중 안개 재질 아닌 메시 수 · 미리보기 2D 판 수 · 미리보기 물체가 선 땅 */
+export const townPreviewInfo = () => {
+  const g = cur?.ground?.preview;
+  if (!g) return null;
+  let meshes = 0, plain = 0;
+  for (const o of g.objects) o.traverse((m) => { if (m.isMesh && m.visible !== false) { meshes++; if (![].concat(m.material).every((x) => x?.userData?.townHaze)) plain++; } });
+  const bb = g.billboards?.group.children.reduce((n, m) => n + (m.userData.count || 0), 0) || 0;
+  const bbPlain = g.billboards?.group.children.filter((m) => !m.material?.userData?.townHaze).length || 0;
+  return { ready: !!cur.previewReady, glb: g.objects.length, meshes, plain, bb, bbPlain, at: g.objects.map((o) => [+o.position.x.toFixed(2), +o.position.z.toFixed(2)]) };
+};
 /** 테스트 · 검수용: 지금 장면에 선 놓인 장식(decoIdx) — 번호 · 장식 id · 자리 */
 export const townDecoObjs = () => { const out = []; cur?.scene?.traverse((o) => { if (Number.isInteger(o.userData.decoIdx) && o.parent && o.visible) out.push({ i: o.userData.decoIdx, x: +o.position.x.toFixed(2), z: +o.position.z.toFixed(2) }); }); return out.sort((a, b) => a.i - b.i); };
 /** 테스트 · 검수용: 카메라를 (cx, cz, zoom) 으로 바로 옮긴다(범위 제한 없음) */
@@ -190,6 +205,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
   if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
   t.loading = false; root.classList.remove('loading'); t.openMs = Math.round(performance.now() - t.t0);
+  previewLater(t);
   hud(t);
   bindInput(t);
   t.onResize = () => resize(t);
@@ -197,6 +213,8 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   resize(t);
   root.classList.add('in');
   sfx.pop();
+  const moved = takeMoved100Note(S); // 예전 꾸미기(#100) 세이브를 옮겼으면 한 번 알린다
+  if (moved) { saveState(); toast(moved); }
   t.last = performance.now();
   t.raf = requestAnimationFrame((n) => loop(t, n));
   return t;
@@ -444,11 +462,21 @@ async function rebuild(t, z) {
       pack?.release?.();
       buildTown(t);
       t.walkers = []; makeWalkers(t); buildWalkerMeshes(t); buildGifts(t);
+      previewLater(t);
       if (t.edit) await reattachEdit(t); // 꾸미는 중이면 격자 · 고른 것을 다시 붙인다(레벨 업으로 다시 세울 때 사라지던 것)
     } else { t.walkers = []; makeWalkers(t); }
     t.rebuilt = (t.rebuilt || 0) + 1;
   } finally { t.rebuilding = false; t.root.classList.remove('loading'); }
   select(t, z);
+}
+
+/** 잠긴 땅 미리보기(안개 너머 건물 · 나무, game/town_layer.js loadPreview): 마을을 먼저 보이고 GLB 는 뒤에서 받아 세운다 */
+function previewLater(t) {
+  const layer = t.layer;
+  if (t.mode !== 'webgl' || !layer?.loadPreview) return;
+  t.previewReady = false;
+  layer.loadPreview().then((n) => { if (t.layer === layer) t.previewGLB = (t.previewGLB || 0) + n; }).catch((e) => console.warn('[town] 잠긴 땅 미리보기 못 받음', e?.message || e))
+    .finally(() => { if (t.layer === layer) t.previewReady = true; });
 }
 
 /** 구역의 상호작용 */
@@ -519,10 +547,27 @@ function spawn(w) {
   w.state = 'go'; w.bread = false; w.vis = true;
   setPath(w, route(pick(origins()), 'door'));
 }
-function setPath(w, names) {
+function setPath(w, names, from = null) {
   w.path = names.map((n) => NODES[n]); w.seg = 0; w.s = 0; w.walked = 0; w.to = names.at(-1);
+  if (from) { w.path[0] = from; w.ox = w.oz = w.tox = w.toz = 0; } // 쉬던 자리에서 바로 출발(길 가운데로 먼저 되돌아가며 뒷걸음질하지 않게)
   w.total = w.path.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - w.path[i][0], q[1] - w.path[i][1]), 0);
+  w.miter = laneMiters(w.path);
   [w.bx, w.bz] = w.path[0];
+}
+/**
+ * 꼭짓점마다 오른쪽 비켜 걷기 방향(마이터: 앞뒤 길의 오른쪽을 반씩, 모퉁이에서 같은 폭이 되게 늘림 · 최대 2배).
+ * 비켜 걷는 자리를 길 한 칸 동안 이 둘 사이로 천천히 옮긴다 — 예전처럼 모퉁이에서 반대편으로 건너뛰면 잠깐 뒷걸음질하며 돌아섰다(12-16).
+ */
+function laneMiters(path) {
+  const n = path.slice(1).map((b, i) => { const a = path[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; });
+  if (!n.length) return [[0, 0]];
+  return path.map((_, i) => {
+    const p = n[Math.max(0, i - 1)], q = n[Math.min(n.length - 1, i)];
+    const mx = p[0] + q[0], mz = p[1] + q[1], m = Math.hypot(mx, mz);
+    if (m < 1e-6) return q; // 되돌아가는 길(U턴): 새 길 쪽
+    const c = Math.max(0.5, (mx * p[0] + mz * p[1]) / m); // 꺾인 각의 절반 cos — 너무 뾰족하면 2배까지만
+    return [mx / m / c, mz / m / c];
+  });
 }
 /** 노드 L 근처에 멈춰 쉰다 (모두 한 점에 겹치지 않게 조금씩 흩어진다) */
 function rest(w, L, sec) {
@@ -545,9 +590,11 @@ function advance(w, d) {
     w.s += d;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
     w.bx = a[0] + ux * w.s; w.bz = a[1] + uz * w.s;
-    // 오른쪽 통행: 진행 방향 오른쪽으로 lane 만큼 비켜 걷는다. 출발 · 도착 지점(문 등) 가까이에서는 가운데로 모인다
+    // 오른쪽 통행: 진행 방향 오른쪽으로 lane 만큼 비켜 걷는다. 출발 · 도착 지점(문 등) 가까이에서는 가운데로 모인다.
+    // 비켜 가는 쪽은 이 길 양 끝 꼭짓점의 마이터 사이를 걸은 만큼 옮긴다 → 모퉁이에서도 끊기지 않고 늘 앞으로 간다
     const off = w.lane * Math.max(0, Math.min(1, w.walked / 1.5, (w.total - w.walked) / 1.5));
-    w.tox = -uz * off; w.toz = ux * off;
+    const m0 = w.miter[w.seg], m1 = w.miter[w.seg + 1], f = w.s / L;
+    w.tox = (m0[0] + (m1[0] - m0[0]) * f) * off; w.toz = (m0[1] + (m1[1] - m0[1]) * f) * off;
     w.tdir = Math.atan2(ux, uz);
     return false;
   }
@@ -562,8 +609,21 @@ function stepWalker(w, dt) {
   const k = 1 - Math.exp(-dt * 6);
   w.ox += (w.tox - w.ox) * k; w.oz += (w.toz - w.oz) * k;
   w.dir += (Math.atan2(Math.sin(w.tdir - w.dir), Math.cos(w.tdir - w.dir))) * (1 - Math.exp(-dt * 10));
+  const px = w.x, pz = w.z;
   w.x = w.bx + w.ox; w.z = w.bz + w.oz;
+  // 실제로 움직인 속도(땅 단위/초) — 보는 쪽은 길 방향이 아니라 이것으로 정한다(모퉁이 옆걸음 · 쉬는 자리로 미끄러질 때도 가는 쪽을 보게)
+  if (Math.hypot(w.x - px, w.z - pz) > 1) w.vx = w.vz = 0; // 새로 나타남(순간이동)은 걸음이 아니다
+  else if (dt > 0 && w.vis) {
+    const vx = (w.x - px) / dt, vz = (w.z - pz) / dt, e = 1 - Math.exp(-dt * 12);
+    w.vx = (w.vx || 0) + (vx - (w.vx || 0)) * e; w.vz = (w.vz || 0) + (vz - (w.vz || 0)) * e;
+  }
+  // 화면에서 보는 쪽(오른쪽?): 가로로 분명히(0.45 단위/초 넘게) 0.1초 이어 가야 돌아선다 — 모퉁이에서 깜빡 돌았다 되돌아오지 않게
+  const want = walkerFlip(screenDX(w.vx || 0, w.vz || 0), 1, w.right ?? screenDX(Math.sin(w.dir), Math.cos(w.dir)) > 0, TURN_MIN).right;
+  if (w.right == null) w.right = want;
+  else if (want === w.right) w.turnT = 0;
+  else if ((w.turnT = (w.turnT || 0) + dt) >= TURN_HOLD) { w.right = want; w.turnT = 0; }
 }
+const TURN_MIN = 0.45, TURN_HOLD = 0.1;
 
 function step(w, dt) {
   if (w.state === 'in' || w.state === 'rest') {
@@ -571,11 +631,11 @@ function step(w, dt) {
     w.vis = true;
     if (w.kind !== 'guest') { // 산책 고양이 · 수레: 정해진 곳을 돈다
       const next = w.loop[(w.loop.indexOf(w.at) + 1) % w.loop.length];
-      setPath(w, route(w.at, next)); w.state = 'walk';
+      setPath(w, route(w.at, next), [w.x, w.z]); w.state = 'walk';
       return;
     }
     if (w.state === 'in') { w.bread = true; w.state = 'out'; setPath(w, route('door', pick(leisure()))); }
-    else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at)))); }
+    else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at))), [w.x, w.z]); }
     return;
   }
   if (!advance(w, w.speed * dt)) return;
@@ -625,37 +685,48 @@ function loop(t, now) {
   t.raf = requestAnimationFrame((n) => loop(t, n));
 }
 
-const tagRect = (el, p, tail) => { if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; } return { l: p.x - el._w / 2, r: p.x + el._w / 2, t: p.y - el._h, b: p.y + tail }; };
+// 지도와 함께 움직이는 핀은 조작부와 겹치거나 노치에 걸리는 동안만 접는다.
+// 지도 자체의 탭/드래그는 그대로이며, 다시 화면에 들어오면 이름표도 돌아온다.
 function placeLabels(t) {
+  if (t.edit) return;
+  const top = parseFloat(t.root.parentElement.style.getPropertyValue('--st')) || 0;
   const fixed = [];
-  for (const { z, el } of t.tags) {
-    const p = project(z.at[0], LABEL_Y, z.at[1], t.cam, VIEW.w, VIEW.h);
+  for (const el of t.root.querySelectorAll('.town-top,.town-wallet,.town-actions,.town-card:not([hidden])')) {
+    if (!el.offsetWidth) continue;
+    fixed.push({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, t: el.offsetTop, b: el.offsetTop + el.offsetHeight });
+  }
+  const place = (el, at, y, lift = false) => {
+    const p = project(at[0], y, at[1], t.cam, VIEW.w, VIEW.h);
+    const width = el.offsetWidth, height = el.offsetHeight;
+    // 화면 밖의 월드 좌표를 고정 HUD로 바꾸지 않는다. 가장자리에 걸친 핀만 안전선 안쪽으로 당긴다.
+    const dx = Math.min(VIEW.w - VIEW.sr - width / 2 - 5, Math.max(VIEW.sl + width / 2 + 5, p.x));
+    const dy = Math.min(VIEW.h - VIEW.sb - 10, Math.max(top + height + 5, p.y));
+    if (Math.abs(p.x - dx) <= width / 2 && Math.abs(p.y - dy) <= height / 2) { p.x = dx; p.y = dy; }
+    const rect = { l: p.x - width / 2 - 4, r: p.x + width / 2 + 4, t: p.y - height - 3, b: p.y + 9 };
+    // 가판 앞을 걷는 이웃이 간판과 겹치면 이름표를 간판 위로 한 칸 올린다.
+    if (lift) {
+      const hit = fixed.find(r => rectsHit(rect, r));
+      if (hit && hit.t - height - 7 >= top) {
+        const dy = rect.b - hit.t + 1;
+        p.y -= dy; rect.t -= dy; rect.b -= dy;
+      }
+    }
+    const fits = rect.l >= VIEW.sl && rect.r <= VIEW.w - VIEW.sr && rect.t >= top && rect.b <= VIEW.h - VIEW.sb;
+    const visible = fits && !fixed.some(r => rectsHit(rect, r));
+    el.style.visibility = visible ? '' : 'hidden';
+    if (!visible) return;
+    fixed.push(rect);
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-    fixed.push(tagRect(el, p, 9));
+  };
+  if (t.rivalTag && !t.rivalTag.hidden) place(t.rivalTag, RIVAL_STALL_AT, 3);
+  for (const { z, el } of t.tags) place(el, z.at, LABEL_Y);
+  for (const [el, kind, y] of [[t.catTag, 'cat', 2], [t.marongTag, 'neighbor', 1.9]]) {
+    if (!el) continue;
+    const w = t.walkers.find(a => a.kind === kind);
+    el.hidden = !w?.vis;
+    if (!el.hidden) place(el, [w.x, w.z], y, kind === 'neighbor');
   }
-  const c = t.walkers.find((w) => w.kind === 'cat');
-  const p = project(c.x, 2.0, c.z, t.cam, VIEW.w, VIEW.h);
-  t.catTag.hidden = false;
-  // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
-  t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
-  t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-  const m = t.walkers.find((w) => w.kind === 'neighbor');
-  if (t.marongTag) {
-    const mp = m && project(m.x, 1.9, m.z, t.cam, VIEW.w, VIEW.h);
-    t.marongTag.hidden = !m || !m.vis || !placeBubbles([{ rect: tagRect(t.marongTag, mp, 8), p: 0 }], fixed).length;
-    if (mp) t.marongTag.style.transform = `translate(${mp.x.toFixed(1)}px, ${mp.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
-  if (t.rivalTag && !t.rivalTag.hidden) {
-    const q = project(RIVAL_STALL_AT[0], 3.0, RIVAL_STALL_AT[1], t.cam, VIEW.w, VIEW.h);
-    t.rivalTag.style.visibility = placeBubbles([{ rect: tagRect(t.rivalTag, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
-    t.rivalTag.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
-  for (const { sh, el } of t.shopTags || []) {
-    if (el.hidden) continue;
-    const at = SHOP_TAG_AT[sh.id], q = project(at[0], 4.6, at[1], t.cam, VIEW.w, VIEW.h);
-    el.style.visibility = placeBubbles([{ rect: tagRect(el, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
-    el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
+  for (const { sh, el } of t.shopTags || []) if (!el.hidden) place(el, SHOP_TAG_AT[sh.id], 4.6);
 }
 
 function resize(t) {
@@ -893,8 +964,7 @@ function buildTown(t) {
   // 큰길은 물결 곡선, 샛길은 길 노드 → 굽이 → 구역 노드로 한 번 굽는 곡선
   const roads = [{ pts: mainRoadLine(TOWN.x0 - 6, TOWN.x1 + 6), w: ROAD_W, kind: 'cobble' }, { pts: southRoadLine(ROAD_Z + 1, TOWN.z1 + 4), w: ROAD_W, kind: 'cobble' }];
   for (const [g, n] of SPURS) {
-    const zone = zoneAt(...NODES[n]);
-    if (zone && !own(zone.id)) continue;
+    const zone = zoneAt(...NODES[n]); // 잠긴 땅 샛길도 그린다 — 그 땅 위는 안개가 덮고(미리보기), 큰길에서 안개 속으로 이어지는 길이 보인다
     if (zone?.id === 'front' || zone?.id === 'bakery') continue; // 문 앞 마당은 나무 데크가 길
     const pts = [NODES[g], NODES[`${n}_bend`], NODES[n]].filter(Boolean);
     roads.push({ pts, w: ['plaza', 'shops', 'station'].includes(zone?.id) ? 1.8 : 1.6, kind: ['plaza', 'shops', 'station', 'lot'].includes(zone?.id) ? 'stone' : 'dirt' });
@@ -950,6 +1020,8 @@ function buildWalkerMeshes(t) {
   const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
   // 이웃 마롱(흰 페르시안)이 있으면 손님 중 흰 페르시안은 빼서 헷갈리지 않게
   const guestStickers = t.walkers.some((w) => w.kind === 'neighbor') ? WALKER_STICKERS.filter((s) => s !== MARONG_STICKER) : WALKER_STICKERS;
+  const walkers = t.walkers;
+  stickerManifest().then((m) => { for (const w of walkers) if (w.sticker) { w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true; } });
   t.walkers.forEach((w, i) => {
     const g = new THREE.Group();
     t.scene.add(g);
@@ -964,7 +1036,9 @@ function buildWalkerMeshes(t) {
       return;
     }
     const body = new THREE.Group(); g.add(body); w.body3 = body;
-    w.sprite = new THREE.Sprite(spriteMat(w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length]));
+    w.sticker = w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length];
+    w.face = 1; // 그림이 원래 보는 쪽 — 아래 stickers.json 을 읽으면 채운다
+    w.sprite = new THREE.Sprite(spriteMat(w.sticker));
     w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
     w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); // 산 빵 봉투
   });
@@ -1004,9 +1078,8 @@ function drawGL(t) {
     if (!wk.vis) continue;
     m.position.set(wk.x, 0, wk.z);
     if (wk.glbBody) m.rotation.y = wk.dir + Math.PI / 2; // 빵 자전거는 옆으로 길다
-    if (wk.sprite) { // 화면에서 왼쪽으로 가면 그림을 뒤집는다
-      const left = Math.sin(wk.dir) * Math.cos(YAW) - Math.cos(wk.dir) * Math.sin(YAW) < 0;
-      wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * (left ? 1 : -1);
+    if (wk.sprite) { // 얼굴이 화면에서 가는 쪽을 보게: 가는 쪽(stepWalker 가 정한 wk.right) × 그림이 원래 보는 쪽(stickers.json face — 스티커마다 다르다)
+      wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * walkerFlip(0, wk.face, wk.right ?? true).sx;
     }
     if (wk.body3) {
       wk.body3.position.y = Math.abs(Math.sin(wk.bob)) * (wk.state === 'rest' ? 0.02 : 0.12);
