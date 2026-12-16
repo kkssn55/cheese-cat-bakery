@@ -129,7 +129,7 @@ try {
       const art = box('.title-art');
       const withinSafe = (b) => b && b.l >= insets.l - 1 && b.r <= w - insets.r + 1 && b.t >= insets.t - 1 && b.b <= h - insets.b + 1;
       const logo = box('.title-logo');
-      return { start, art, logo, startSafe: withinSafe(start), artSafe: withinSafe(art), logoSafe: withinSafe(logo) };
+      return { start, art, logo, startSafe: withinSafe(start), artSafe: !art && !document.querySelector('#title .kv-sign, #title canvas, #title .intro-stage'), logoSafe: withinSafe(logo) && logo.w > 0 && logo.h > 0 };
     }, prof);
 
     // 게임 진입
