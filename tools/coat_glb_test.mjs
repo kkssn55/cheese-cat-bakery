@@ -333,6 +333,44 @@ try {
     step(`3D 눈 감기 0(털색 5 × 쉬기 8초 · 둘러보기 · 쓰다듬기 · 폴짝 · 오래 쓰다듬기) · 안경 고정: 둘러보기 · 머리 왼/오른쪽 쓰다듬기 · 폴짝 동안 렌즈 ↔ 얼굴 차이 ≤ 렌즈 반지름 5% (${rows.join(' · ')})`);
   }
 
+  // 4) 2.5D 교감 퍼펫(ui/cat25d.js → game/puppet.js): 귀에 꽂힌 리본 · 꽃핀은 귀와 한 몸으로 움직인다(12-16 QA '교감 파츠 모션').
+  //    예전엔 액세서리가 몸에 붙어 있어 귀가 쫑긋하거나 눕을 때 귀만 3~5 px 미끄러져 귀 끝이 리본 밖으로 삐져나왔다.
+  //    얼굴에 걸친 안경 · 별 안경과 머리 위 왕관 · 베레모 · 별은 몸에 남는다(귀를 따라가지 않는다)
+  {
+    const { p, errors } = await open({ milk: null });
+    const r = await p.evaluate(async () => {
+      const A = await import('/js/game/art.js'), P = await import('/js/game/puppet.js');
+      const W = 290, H = 350, poses = [{ ears: 0 }, { ears: 1 }, { ears: 1, sway: 0.9 }, { ears: 1, sway: -0.9 }];
+      const draw = (acc, ps) => {
+        A.composeMyCat(acc, 'cheese'); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        P.drawPuppet(x, A.img.mycat, 0, 0, W, H, { t: 0, idle: 0, closed: 0, smile: 1, tail: 0, breathe: 0, sway: 0, ...ps });
+        return x.getImageData(0, 0, W, H).data;
+      };
+      const base = poses.map((ps) => draw('none', ps));
+      // 귀가 실제로 옮겨 간 거리: 맨몸 그림의 귀 자리(x 45~125) 가로 띠를 쉬는 자세와 맞대어 가장 잘 겹치는 이동량
+      const shift = (b, y0, y1) => { let best = 0, bs = Infinity; for (let s = -12; s <= 12; s++) { let v = 0; for (let y = y0; y < y1; y++) for (let x = 45; x < 125; x++) { const i = (y * W + x) * 4, j = (y * W + x - s) * 4; for (let k = 0; k < 4; k++) v += Math.abs(base[0][j + k] - b[i + k]); } if (v < bs) { bs = v; best = s; } } return best; };
+      const cen = (d, b) => { let sx = 0, n = 0; for (let i = 0; i < W * H; i++) { const j = i * 4; if (Math.abs(d[j] - b[j]) + Math.abs(d[j + 1] - b[j + 1]) + Math.abs(d[j + 2] - b[j + 2]) > 60) { sx += i % W; n++; } } return n ? sx / n : NaN; };
+      const out = { ear: {}, body: {}, slip: {}, moved: {} };
+      for (const acc of ['ribbon', 'flower', 'ribbon_red', 'glasses', 'star_glasses', 'crown', 'beret', 'star']) {
+        A.composeMyCat(acc, 'cheese'); const rig = A.img.mycat.rig;
+        (rig.accL.length ? out.ear : out.body)[acc] = rig.accL.length;
+        if (!rig.accL.length) continue;
+        const ac = rig.accL[0], cy = Math.round(ac.y + ac.h / 2), ds = poses.map((ps) => draw(acc, ps)), c0 = cen(ds[0], base[0]);
+        out.slip[acc] = poses.map((_, i) => +Math.abs(cen(ds[i], base[i]) - c0 - shift(base[i], cy - 10, cy + 10)).toFixed(2));
+        out.moved[acc] = poses.map((_, i) => +(cen(ds[i], base[i]) - c0).toFixed(2));
+      }
+      return out;
+    });
+    assert.deepEqual(Object.keys(r.ear).sort(), ['flower', 'ribbon', 'ribbon_red'], `귀에 꽂힌 액세서리만 귀 조각으로 뗀다 (${JSON.stringify(r)})`);
+    for (const [acc, s] of Object.entries(r.slip)) {
+      assert.ok(Math.max(...s) <= 2, `${acc}: 귀와 액세서리가 같이 움직인다 — 자세별 어긋남 ${s.join(' / ')} px (≤ 2)`);
+      assert.ok(Math.abs(r.moved[acc][1]) >= 1.5, `${acc}: 귀 쫑긋 때 액세서리도 따라 옮겨 간다 (${r.moved[acc][1]} px)`);
+    }
+    assert.deepEqual(errors, []);
+    await p.close();
+    step(`2.5D 퍼펫 귀 액세서리: 리본 · 꽃핀 · 빨간 리본이 귀와 함께 움직임(쫑긋 · 좌우 기울기 어긋남 ≤ 2 px: ${Object.entries(r.slip).map(([a, s]) => `${a} ${Math.max(...s)}`).join(' · ')}), 안경 · 별 안경 · 왕관 · 베레모 · 별은 몸에 남음`);
+  }
+
   console.log('PASS');
 } catch (e) {
   console.error(e);
