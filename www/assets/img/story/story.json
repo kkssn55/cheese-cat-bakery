@@ -19,6 +19,11 @@
   "h": 560,
   "kb": 27
  },
+ "card_childrens_balloons": {
+  "w": 420,
+  "h": 560,
+  "kb": 26
+ },
  "card_childrens_day": {
   "w": 420,
   "h": 560,
@@ -48,6 +53,11 @@
   "w": 420,
   "h": 560,
   "kb": 35
+ },
+ "card_halloween_costume": {
+  "w": 420,
+  "h": 560,
+  "kb": 30
  },
  "card_interview": {
   "w": 420,
@@ -79,6 +89,11 @@
   "h": 560,
   "kb": 33
  },
+ "card_parents_bouquet": {
+  "w": 420,
+  "h": 560,
+  "kb": 20
+ },
  "card_parents_day": {
   "w": 420,
   "h": 560,
@@ -108,6 +123,11 @@
   "w": 420,
   "h": 560,
   "kb": 27
+ },
+ "card_teachers_letter": {
+  "w": 420,
+  "h": 560,
+  "kb": 20
  },
  "card_thanks": {
   "w": 420,
@@ -173,6 +193,11 @@
   "w": 640,
   "h": 361,
   "kb": 44
+ },
+ "scene_badminton": {
+  "w": 640,
+  "h": 360,
+  "kb": 31
  },
  "scene_bake_duel": {
   "w": 640,
@@ -244,10 +269,20 @@
   "h": 360,
   "kb": 21
  },
+ "scene_bus_trip": {
+  "w": 640,
+  "h": 360,
+  "kb": 32
+ },
  "scene_cafe": {
   "w": 640,
   "h": 361,
   "kb": 38
+ },
+ "scene_cafe_inside": {
+  "w": 640,
+  "h": 361,
+  "kb": 35
  },
  "scene_camping": {
   "w": 640,
@@ -379,6 +414,11 @@
   "h": 360,
   "kb": 38
  },
+ "scene_jump_rope": {
+  "w": 640,
+  "h": 360,
+  "kb": 25
+ },
  "scene_kickboard": {
   "w": 640,
   "h": 361,
@@ -393,6 +433,11 @@
   "w": 640,
   "h": 361,
   "kb": 28
+ },
+ "scene_library_inside": {
+  "w": 640,
+  "h": 360,
+  "kb": 25
  },
  "scene_magic_show": {
   "w": 640,
@@ -409,6 +454,11 @@
   "h": 361,
   "kb": 23
  },
+ "scene_nurse": {
+  "w": 640,
+  "h": 360,
+  "kb": 27
+ },
  "scene_orchestra": {
   "w": 640,
   "h": 361,
@@ -418,6 +468,11 @@
   "w": 640,
   "h": 361,
   "kb": 33
+ },
+ "scene_pancake": {
+  "w": 640,
+  "h": 360,
+  "kb": 29
  },
  "scene_pharmacy": {
   "w": 640,
@@ -499,6 +554,11 @@
   "h": 361,
   "kb": 41
  },
+ "scene_subway_trip": {
+  "w": 640,
+  "h": 361,
+  "kb": 26
+ },
  "scene_surfing": {
   "w": 640,
   "h": 361,
@@ -519,6 +579,11 @@
   "h": 360,
   "kb": 42
  },
+ "scene_teacher": {
+  "w": 640,
+  "h": 360,
+  "kb": 24
+ },
  "scene_theater": {
   "w": 640,
   "h": 361,
@@ -533,6 +598,11 @@
   "w": 640,
   "h": 361,
   "kb": 44
+ },
+ "scene_waffle": {
+  "w": 640,
+  "h": 361,
+  "kb": 36
  },
  "scene_wizard": {
   "w": 640,
@@ -583,6 +653,11 @@
   "w": 640,
   "h": 320,
   "kb": 29
+ },
+ "sheet_gloves": {
+  "w": 640,
+  "h": 320,
+  "kb": 34
  },
  "sheet_hair": {
   "w": 640,
@@ -643,6 +718,11 @@
   "w": 640,
   "h": 320,
   "kb": 36
+ },
+ "sheet_socks": {
+  "w": 640,
+  "h": 320,
+  "kb": 31
  },
  "sheet_staff_faces": {
   "w": 640,
