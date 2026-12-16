@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // 나만의 고양이 e2e: 만들기 화면 · 저장 · 젤리 · 친구 코드 · 자랑 카드 3가지 크기 · X/쓰레드 공유 · 앱 공유 시트
 //   node tools/mycat_e2e.mjs            검사만
-//   node tools/mycat_e2e.mjs --shots    docs/screenshots/mycat_*.png 도 다시 찍는다(실제 GPT 파츠로)
+//   node tools/mycat_e2e.mjs --shots    docs/screenshots/mycat_*.png 도 다시 찍는다(실제 GPT 파츠 · 전용 UI 그림으로)
+// 화면 검사: 누르는 칸 80 무대 px 안팎(≥ 78) · 안전 영역(노치 · 홈 막대) 안 · 코드로 그린 판(CSS 테두리 · 단색 배경 상자) 없음
 // 1. 임시 모드(파츠 반입 목록이 비었을 때 원화 치즈로 버티는지): mycat.json 을 빈 목록으로 바꿔 끼운다
 // 2. 앱 공유 시트 · 3. 파츠 모드: 저장소의 실제 파츠(assets/img/mycat/, tools/mycat_parts_import.py 결과) 그대로. 깨진 파츠 하나만 끼워 넣어 본다
 import http from 'node:http';
@@ -27,7 +28,7 @@ const REAL = JSON.parse(fs.readFileSync(path.join(www, 'assets/img/mycat/mycat.j
 const EMPTY = { ready: [], anchors: {}, parts: {} };
 const BROKEN = { ...REAL, ready: [...REAL.ready, 'neck/broken'], parts: { ...REAL.parts, 'neck/broken': { file: 'acc/nothing_here.webp', pivot: [0.5, 0.2], w: 300 } } };
 
-async function open({ man = null, native = false, viewport = { width: 1280, height: 720 }, scale = 1 } = {}) {
+async function open({ man = null, native = false, viewport = { width: 1280, height: 720 }, scale = 1, insets = null } = {}) {
   const p = await browser.newPage({ viewport, deviceScaleFactor: scale, acceptDownloads: true });
   const errors = [], warns = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -47,16 +48,52 @@ async function open({ man = null, native = false, viewport = { width: 1280, heig
     });
   }
   await p.goto(URL0);
+  if (insets) { // 아이폰 가로(노치 · 다이나믹 아일랜드 왼쪽 · 오른쪽, 홈 막대 아래)
+    await p.addStyleTag({ content: `:root{--sal:${insets.l}px!important;--sar:${insets.r}px!important;--sab:${insets.b}px!important}` });
+    await p.evaluate(() => dispatchEvent(new Event('resize')));
+  }
   await p.waitForSelector('#title:not([hidden])');
-  await p.mouse.click(900, 400);
+  await p.mouse.click(viewport.width * 0.7, viewport.height * 0.55); // 타이틀 아무 데나
   await p.fill('#name-input', '치즈'); await p.dispatchEvent('#name-ok', 'pointerdown');
   await p.waitForFunction(() => window.__game?.S?.cards?.open);
   await p.waitForTimeout(1300);
   while (await p.$('.card-get .btn')) { await p.dispatchEvent('.card-get .btn', 'pointerdown'); await p.waitForTimeout(150); }
   // 손님 도감 첫 등록 보상(젤리)이 시험 도중 끼어들지 않게 도감을 채워 둔다 — 젤리 값은 이 화면이 바꾼 것만 보이게
   await p.evaluate(() => import('./js/data/customers.js').then(({ CUSTOMERS }) => { for (const c of CUSTOMERS) __game.S.dex[c.id] ||= 1; }));
-  return { p, errors, warns, tap: (sel) => p.dispatchEvent(sel, 'pointerdown'), ui: () => p.evaluate(() => window.__mycatUI), S: () => p.evaluate(() => JSON.parse(JSON.stringify(__game.S))) };
+  return {
+    p, errors, warns, tap: (sel) => p.dispatchEvent(sel, 'pointerdown'),
+    pick: (sel) => p.dispatchEvent(sel, 'click'), // 트레이 칸은 click(옆으로 밀 때는 안 골라진다)
+    ui: () => p.evaluate(() => window.__mycatUI), S: () => p.evaluate(() => JSON.parse(JSON.stringify(__game.S))),
+  };
 }
+/** 화면 검사: 버튼 · 입력 칸(label)이 78 무대 px 이상 · 안전 영역 안 · 판을 코드로 그리지 않았다(테두리 · 단색 배경 없음) */
+const screenCheck = (p) => p.evaluate(() => {
+  const st = document.querySelector('#stage'), k = st.getBoundingClientRect().width / parseFloat(getComputedStyle(st).width);
+  const v = (n) => parseFloat(getComputedStyle(st).getPropertyValue(n)) || 0;
+  const safe = { l: v('--sl') * k, r: innerWidth - v('--sr') * k, t: v('--st') * k, b: innerHeight - v('--sb') * k };
+  const small = [], out = [], drawn = [];
+  for (const el0 of document.querySelectorAll('.mycat button, .mycat input')) {
+    const el = el0.closest('label') || el0, b = el.getBoundingClientRect();
+    if (!b.width) continue;
+    if (b.width / k < 78 || b.height / k < 78) small.push(`${el.id || el.className} ${Math.round(b.width / k)}×${Math.round(b.height / k)}`);
+    if (b.left < safe.l - 1 || b.right > safe.r + 1 || b.top < safe.t - 1 || b.bottom > safe.b + 1) out.push(el.id || el.className);
+  }
+  for (const el of document.querySelectorAll('.mycat *')) {
+    if (el.matches('i.gem')) continue; // 냥젤리 표시는 게임 전체(HUD · 상점)와 같은 기호를 쓴다(전용 그림은 docs/MY_CAT_UI.md 부족분 목록)
+    const cs = getComputedStyle(el);
+    if (parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0) drawn.push(`${el.tagName}.${el.className} border`);
+    const bg = cs.backgroundColor;
+    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !el.matches('.mc-dlg-wrap')) drawn.push(`${el.tagName}.${el.className} bg ${bg}`);
+  }
+  return { small, out, drawn, k };
+});
+const assertScreen = async (p, what) => {
+  await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 3000 }).catch(() => {}); // 여는 동작(pop)이 끝난 크기로
+  const r = await screenCheck(p);
+  assert.deepEqual(r.small, [], `${what}: 누르는 칸이 작다`);
+  assert.deepEqual(r.out, [], `${what}: 안전 영역 밖`);
+  assert.deepEqual(r.drawn, [], `${what}: 코드로 그린 판(테두리 · 단색 배경)`);
+};
 /** 알림(토스트)이 사라질 때까지 기다린다: 스크린샷에 지나가는 알림이 찍히지 않게 */
 // 알림이 다 사라질 때까지(뒤에 줄 선 알림까지) — 스크린샷에 잔상이 남지 않게
 const quiet = async (p) => {
@@ -84,7 +121,8 @@ try {
     assert.deepEqual(await p.$$eval('[data-mc-tab]', (b) => b.map((x) => x.dataset.mcTab)), ['body', 'acc']);
     step('메뉴 → 나만의 고양이: 임시 모드(털색 · 꾸미기), 치즈로 시작');
 
-    await tap('[data-mc-item="body:milk"]');
+    await assertScreen(p, '만들기(임시 모드)');
+    await t.pick('[data-mc-item="body:milk"]');
     u = await t.ui();
     assert.equal(u.draft.body, 'milk'); assert.equal(u.trying, 0);
     const code0 = u.code;
@@ -96,7 +134,7 @@ try {
 
     // 잠긴 꾸미기는 입어 보기만: 저장하면 무료로 바꾸는 창
     await tap('[data-mc-tab="acc"]');
-    await tap('[data-mc-item="acc:glasses"]');
+    await t.pick('[data-mc-item="acc:glasses"]');
     u = await t.ui();
     assert.equal(u.trying, 1, '동글 안경(Lv.4)은 입어 보는 중');
     assert.notEqual(u.code, code0);
@@ -111,13 +149,13 @@ try {
     step('잠긴 꾸미기: 입어 보기는 무료, 저장할 때 무료로 바꾸기');
 
     await p.evaluate(() => { __game.S.cat.level = 4; });
-    await tap('[data-mc-item="acc:glasses"]'); await tap('#mc-save');
+    await t.pick('[data-mc-item="acc:glasses"]'); await tap('#mc-save');
     assert.equal((await t.S()).cat.accessory, 'glasses');
-    await tap('[data-mc-item="acc:crown"]');
+    await t.pick('[data-mc-item="acc:crown"]');
     await tap('#mc-save');
     await p.waitForSelector('.mc-quote');
     assert.match(await p.textContent('.mc-quote'), /'스타터 팩'에 들어 있어요/);
-    await tap('.mc-quote-btns .btn.ghost');
+    await tap('[data-mc="keep"]');
     await tap('#mc-reset');
     assert.equal((await t.ui()).draft.acc, 'glasses', '되돌리기 = 저장한 모습');
     step('레벨이 오르면 저장 가능 · IAP 꾸미기는 상품 안내');
@@ -129,12 +167,18 @@ try {
 
     // 친구 코드: 입어 보기 + 우정 테마
     const friendCode = await p.evaluate(() => import('./js/data/mycat.js').then((M) => M.encodeLook({ body: 'calico', acc: 'flower' })));
+    await tap('#mc-friend-open');
+    await p.waitForSelector('.mc-friend-dlg #mc-friend');
     await p.fill('#mc-friend', friendCode.toLowerCase());
     await tap('#mc-friend-ok');
     u = await t.ui();
     assert.deepEqual(u.draft, { body: 'calico', acc: 'flower' });
+    assert.equal(await p.$('.mc-friend-dlg'), null, '입어 보면 창이 닫힌다');
     assert.equal((await t.S()).mycat.friend, friendCode);
+    await tap('#mc-friend-open');
     await p.fill('#mc-friend', 'nope'); await tap('#mc-friend-ok');
+    assert.ok(await p.$('.mc-friend-dlg'), '틀린 코드면 창이 남는다');
+    await tap('[data-mc="friend-close"]');
     assert.deepEqual((await t.ui()).draft, { body: 'calico', acc: 'flower' }, '틀린 코드는 모습을 안 바꾼다');
     step('친구 코드(소문자도 OK) → 친구 모습 입어 보기 · 우정 테마 열림');
 
@@ -153,7 +197,9 @@ try {
     }
     const ratio = (x) => Math.round((x.w / x.h) * 100) / 100;
     assert.deepEqual([ratio(sizes.feed), ratio(sizes.square), ratio(sizes.wide)], [0.8, 1, 1.78]);
-    step('자랑 카드 3가지 크기(4:5 · 1:1 · 16:9)');
+    assert.equal(await p.$$eval('.mc-fmt canvas', (c) => c.length), 3, '크기 칸은 작은 실제 카드');
+    await assertScreen(p, '자랑 카드');
+    step('자랑 카드 3가지 크기(4:5 · 1:1 · 16:9) · 크기 칸 = 작은 실제 카드');
 
     // 잠긴 테마: 젤리가 모자라면 상점, 있으면 산다
     await tap('[data-mc-fmt="feed"]');
@@ -173,6 +219,9 @@ try {
 
     await tap('[data-mc-theme="friend"]');
     await p.waitForSelector('#mc-share-x');
+    const frames = await p.evaluate(() => Promise.all(['cream', 'sakura'].map((th) => Promise.all([import('./js/game/mycat_card.js'), import('./js/data/mycat.js')])
+      .then(async ([C, M]) => C.drawCard({ S: __game.S, look: M.currentLook(__game.S), theme: th, fmt: 'feed', art: await C.loadCardArt([th]) }).cardInfo.frame))));
+    assert.deepEqual(frames, ['frame_cream', 'frame_sakura'], '카드 액자는 전용 그림(무료 = 차양 · 리본, 젤리 = 레시피 카드)');
     await tap('[data-mc-theme="cream"]');
 
     // X 공유(웹): 그림 저장 + 글쓰기 창
@@ -242,34 +291,43 @@ try {
     assert.deepEqual([u.saved.body, u.saved.ears, u.saved.head, u.saved.neck], ['cheese', 'point', 'chef', 'scarf'], '메인 캐릭터 치즈(셰프 모자 · 목도리)로 시작');
     assert.deepEqual(await p.$$eval('[data-mc-tab]', (b) => b.map((x) => x.dataset.mcTab)), ['body', 'ears', 'tail', 'face', 'head', 'glasses', 'neck']);
     assert.deepEqual(await p.$$eval('[data-mc-item]', (b) => b.map((x) => x.dataset.mcItem)), ['body:cheese', 'body:cream', 'body:grey', 'body:tuxedo', 'body:calico', 'body:milktea']);
+    assert.deepEqual(await p.$$eval('.mc-slot.jelly', (b) => b.length), 0, '털색은 모두 무료(젤리 칸 없음)');
+    await quiet(p);
+    if (SHOTS) await p.screenshot({ path: path.join(shotDir, 'mycat_make.png') });
+    await assertScreen(p, '만들기(파츠 모드)');
     step('메뉴 → 나만의 고양이: 실제 GPT 파츠 35종(몸 6 · 귀 6 · 꼬리 6 · 표정 9 · 꾸밈 8) · 치즈로 시작 · 깨진 파츠만 빠짐');
 
     // 몸을 바꾸면 귀 · 꼬리 칸 그림도 그 몸 색(몸마다 색을 맞춘 그림)
-    await tap('[data-mc-item="body:tuxedo"]');
+    await t.pick('[data-mc-item="body:tuxedo"]');
     await tap('[data-mc-tab="ears"]');
-    const earSrc = await p.$$eval('[data-mc-item^="ears:"] img', (xs) => xs.map((x) => x.getAttribute('src')));
+    const earSrc = await p.$$eval('[data-mc-item^="ears:"] .th img', (xs) => xs.map((x) => x.dataset.part)); // 칸 그림은 그려진 곳만 자른 것 · 원본 파일은 data-part
     assert.equal(earSrc.length, 6);
     assert.ok(earSrc.every((x) => /_tuxedo\.webp$/.test(x)), earSrc.join(' '));
     await tap('[data-mc-tab="face"]');
-    assert.ok((await p.$$eval('[data-mc-item^="face:"] img', (xs) => xs.map((x) => x.getAttribute('src')))).every((x) => x.startsWith('data:image/png')), '표정 칸은 그 몸 머리에 얹은 그림');
-    await tap('[data-mc-tab="body"]'); await tap('[data-mc-item="body:cheese"]');
+    assert.ok((await p.$$eval('[data-mc-item^="face:"] .th img', (xs) => xs.map((x) => x.getAttribute('src')))).every((x) => x.startsWith('data:image/png')), '표정 칸은 그 몸 머리에 얹은 그림');
+    await tap('[data-mc-tab="body"]'); await t.pick('[data-mc-item="body:cheese"]');
     step('몸을 바꾸면 귀 · 꼬리 칸 그림이 그 몸 색으로 · 표정 칸은 지금 머리에 얹어 보여 준다');
 
     // 젤리 아이템 입어 보기 → 견적 → 세트가 더 싸다
-    await tap('[data-mc-tab="ears"]'); await tap('[data-mc-item="ears:tuft"]');
-    await tap('[data-mc-tab="tail"]'); await tap('[data-mc-item="tail:fluffy"]');
-    await tap('[data-mc-tab="face"]'); await tap('[data-mc-item="face:smile"]');
+    await tap('[data-mc-tab="face"]'); await t.pick('[data-mc-item="face:smile"]');
+    assert.equal(await p.$('[data-mc-set]'), null, '무료 것만 고를 때는 지갑 안내가 없다');
+    await tap('[data-mc-tab="ears"]'); await t.pick('[data-mc-item="ears:tuft"]');
+    assert.ok(await p.$('[data-mc-set="fluffy"]'), '세트 아이템(털뭉치 귀)을 입어 보면 그 세트만 안내');
+    await tap('[data-mc-tab="tail"]'); await t.pick('[data-mc-item="tail:fluffy"]');
     u = await t.ui();
     assert.equal(u.trying, 2, '털뭉치 귀 · 복슬 꼬리(젤리 15 + 15) 입어 보는 중');
     assert.ok(await p.$('[data-mc-set="fluffy"]'), '복슬 세트(25) 안내');
+    assert.deepEqual(await p.$$eval('.mc-slot.jelly', (b) => b.map((x) => x.dataset.mcItem)), ['tail:fluffy'], '젤리 칸만 화려한 칸(흰 끝 꼬리는 무료)');
+    assert.ok(await p.$('[data-mc-item="tail:fluffy"].on.locked .mc-price'), '고른 젤리 칸: 값 표시');
     await quiet(p);
-    if (SHOTS) await p.screenshot({ path: path.join(shotDir, 'mycat_make.png') });
+    if (SHOTS) await p.screenshot({ path: path.join(shotDir, 'mycat_parts.png') });
+    await assertScreen(p, '파츠 선택');
     await tap('#mc-save');
     await p.waitForSelector('[data-mc="save-buy"]');
     assert.match(await p.textContent('.mc-quote'), /털뭉치 귀/);
     assert.match(await p.textContent('[data-mc="save-buy"]'), /30/);
     if (SHOTS) { await quiet(p); await p.screenshot({ path: path.join(shotDir, 'mycat_save_quote.png') }); }
-    await tap('.mc-quote-btns .btn.ghost');
+    await tap('[data-mc="keep"]');
     await p.evaluate(() => { __game.S.gems = 30; });
     await tap('[data-mc-set="fluffy"]');
     let S = await t.S();
@@ -307,7 +365,8 @@ try {
       assert.ok(sizes[f].ink > 400, `${f}: 카드에 그림 · 글자가 있다`);
     }
     await tap('[data-mc-fmt="feed"]');
-    await p.fill('#mc-line', '오늘도 빵 굽는 중'); await p.dispatchEvent('.mc-row .btn.small', 'pointerdown');
+    await p.fill('#mc-line', '오늘도 빵 굽는 중'); await p.press('#mc-line', 'Enter');
+    assert.equal(await p.$eval('.mc-say.on', (b) => b.textContent), '오늘도 빵 굽는 중', '한마디: Enter 로 카드에 반영');
     await quiet(p);
     if (SHOTS) await p.screenshot({ path: path.join(shotDir, 'mycat_card_view.png') });
     // 카드 그림 원본(공유되는 그 그림): 치즈(저장한 모습) · 삼색이 · 턱시도 — 각자 만든 고양이
@@ -317,7 +376,8 @@ try {
         square: { body: 'calico', ears: 'fold', tail: 'curl', face: 'heart', head: 'red_ribbon', glasses: 'none', neck: 'bell' },
         wide: { body: 'tuxedo', ears: 'round', tail: 'tip', face: 'wink', head: 'beret', glasses: 'round', neck: 'none' },
       };
-      for (const [f, th, line] of [['feed', 'cream', '오늘도 빵 굽는 중'], ['square', 'strawberry', '같이 빵 먹을래?'], ['wide', 'sky', '놀러 오세요!']]) {
+      // 무료 치즈 차양 액자 · 젤리 벚꽃 레시피 카드 액자(더 화려한 쪽) · 무료 하늘 리본 액자
+      for (const [f, th, line] of [['feed', 'cream', '오늘도 빵 굽는 중'], ['square', 'sakura', '같이 빵 먹을래?'], ['wide', 'sky', '놀러 오세요!']]) {
         const url = await p.evaluate(async ([fmt, theme, ln, lk0]) => {
           const [C, M, X] = await Promise.all([import('./js/game/mycat_card.js'), import('./js/data/mycat.js'), import('./js/game/mycat_compose.js')]);
           const art = await C.loadCardArt([theme]), look = lk0 ? M.cleanLook(lk0) : M.currentLook(__game.S);
@@ -328,6 +388,23 @@ try {
     }
     assert.deepEqual(t.errors, []);
     step('파츠 모습으로 자랑 카드 3가지 크기 · 콘솔 오류 0');
+    await p.close();
+  }
+
+  // ───────── 4. 기기 화면: 아이폰 가로(노치 · 홈 막대 안전 영역) · 아이패드(4:3) ─────────
+  for (const [name, viewport, insets] of [['iphone', { width: 844, height: 390 }, { l: 47, r: 47, b: 21 }], ['ipad', { width: 1024, height: 768 }, { l: 0, r: 0, b: 20 }]]) {
+    const t = await open({ viewport, insets, scale: SHOTS && name === 'iphone' ? 2 : 1 });
+    const { p, tap } = t;
+    await tap('#btn-menu'); await tap('#btn-mycat');
+    await p.waitForSelector('.mycat[data-mode="parts"]');
+    await tap('[data-mc-tab="face"]'); await quiet(p);
+    await assertScreen(p, `${name} 만들기`);
+    if (SHOTS && name === 'iphone') await p.screenshot({ path: path.join(shotDir, 'mycat_make_iphone.png') });
+    await tap('#mc-to-card'); await p.waitForSelector('#mc-card'); await quiet(p);
+    await assertScreen(p, `${name} 자랑 카드`);
+    if (SHOTS && name === 'iphone') await p.screenshot({ path: path.join(shotDir, 'mycat_card_iphone.png') });
+    assert.deepEqual(t.errors, []);
+    step(`${name === 'iphone' ? '아이폰 가로(노치 47 · 홈 막대 21)' : '아이패드 4:3'}: 버튼 78 무대 px 이상 · 안전 영역 안 · 코드로 그린 판 없음`);
     await p.close();
   }
   console.log('mycat e2e: 통과');

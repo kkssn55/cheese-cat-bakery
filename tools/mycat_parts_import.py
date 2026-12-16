@@ -203,7 +203,7 @@ def save(arr, rel):
 
 
 # ───────── 시트 → 조각 ─────────
-def load_sheet(name):
+def load_sheet(name, attach_gap=12):
     im = Image.open(SRC / name).convert("RGB")
     W, H = im.size
     fl = im.copy()
@@ -233,7 +233,7 @@ def load_sheet(name):
         return max(q[2] - p[4], p[2] - q[4], q[3] - p[5], p[3] - q[5], 0)
     for s in small:
         near = min(big, key=lambda b: gap(b, s))
-        if gap(near, s) <= 12:
+        if gap(near, s) <= attach_gap:
             groups[near[0]].append(s[0])
             near[2:] = [min(near[2], s[2]), min(near[3], s[3]), max(near[4], s[4]), max(near[5], s[5])]
     lines = []

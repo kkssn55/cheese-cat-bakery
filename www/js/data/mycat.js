@@ -30,7 +30,7 @@ export const PLAN = {
   ],
   tail: [
     { id: 'ring', name: '줄무늬 꼬리' }, { id: 'fluffy', name: '복슬 꼬리', price: 15, set: 'fluffy' }, { id: 'short', name: '짧은 꼬리' },
-    { id: 'long', name: '긴 꼬리' }, { id: 'tip', name: '흰 끝 꼬리', price: 15 }, { id: 'curl', name: '돌돌 꼬리' },
+    { id: 'long', name: '긴 꼬리' }, { id: 'tip', name: '흰 끝 꼬리' }, { id: 'curl', name: '돌돌 꼬리' },
   ],
   face: [
     { id: 'open', name: '방긋' }, { id: 'smile', name: '웃는 눈' }, { id: 'wink', name: '윙크' }, { id: 'surprised', name: '깜짝' },
@@ -47,14 +47,15 @@ export const PLAN = {
 };
 const NONE = { id: 'none', name: '없음' };
 
-// ───────── 자랑 카드 테마: 바탕색 · 무늬 + 게임에 있는 파스텔 스티커 그림(assets/img/stickers) 몇 장 ─────────
-// 무늬(pat: dot · bigdot · check · stripe · confetti)는 카드 레이아웃의 기하 무늬일 뿐 그림이 아니다. 장식 그림은 이미 게임에 있는 손그림 스티커만 쓴다.
-// c: [바탕, 무늬, 글자]. deco: [스티커 이름, x, y(카드 비율 0~1), 폭(카드 짧은 변 대비), 기울기(도)]
+// ───────── 자랑 카드 테마: 액자 그림(assets/img/mycat/ui/frame_<id>.webp) + 바탕색 · 무늬 + 스티커 ─────────
+// 액자: 무료 = 리본 액자 · 빵집 차양 판(색만 바꿈), 젤리 = 체크 띠 · 셰프 모자 · 빵 장식이 붙은 레시피 카드(더 화려하다). tools/mycat_ui_import.py 가 만든다.
+// 무늬(pat: dot · bigdot · check · stripe · confetti)는 액자 바깥 바탕의 기하 무늬. 스티커는 얻거나 산 테마에만 붙는다(액자 모서리).
+// c: [바탕, 무늬, 글자]. deco: [스티커 이름, x, y(0.5 보다 작으면 왼쪽 · 위 모서리), 폭(카드 짧은 변 대비), 기울기(도)]
 export const THEMES = [
-  { id: 'cream', name: '크림', c: ['#fff6e8', '#ffe6c8', '#8c5a3e'], pat: 'dot', deco: [['bread_basket', 0.1, 0.86, 0.2, -8], ['milk_bottle', 0.9, 0.16, 0.13, 10]] },
-  { id: 'strawberry', name: '딸기', c: ['#fff1f2', '#ffd5da', '#a8506a'], pat: 'check', deco: [['strawberry_cream_cake', 0.1, 0.85, 0.2, -6], ['cherry', 0.9, 0.15, 0.12, 12]] },
-  { id: 'mint', name: '민트', c: ['#effaf4', '#cfeee0', '#3f7a62'], pat: 'stripe', deco: [['melon_soda', 0.1, 0.84, 0.15, -6], ['leafy_cat_pot', 0.9, 0.17, 0.15, 8]] },
-  { id: 'sky', name: '하늘', c: ['#edf6ff', '#d3e8fb', '#4a6a9c'], pat: 'bigdot', deco: [['twin_stars', 0.1, 0.16, 0.15, -10], ['cat_moon', 0.9, 0.84, 0.17, 6]] },
+  { id: 'cream', name: '치즈', c: ['#fff6e8', '#ffe6c8', '#8c5a3e'], pat: 'dot', deco: [] },
+  { id: 'strawberry', name: '딸기', c: ['#fff1f2', '#ffd5da', '#a8506a'], pat: 'check', deco: [] },
+  { id: 'mint', name: '민트', c: ['#effaf4', '#cfeee0', '#3f7a62'], pat: 'stripe', deco: [] },
+  { id: 'sky', name: '하늘', c: ['#edf6ff', '#d3e8fb', '#4a6a9c'], pat: 'bigdot', deco: [] },
   { id: 'stamp', name: '자랑 도장', c: ['#fff8dc', '#ffe39a', '#8f6224'], pat: 'confetti', share: true, from: '첫 자랑', deco: [['star_smile_glow', 0.9, 0.15, 0.16, 10], ['balloon_arch', 0.1, 0.84, 0.22, -4]] },
   { id: 'friend', name: '우정', c: ['#f7f0ff', '#e6d8fb', '#6d4f9c'], pat: 'dot', friend: true, from: '친구 코드', deco: [['flower_bouquet', 0.1, 0.85, 0.18, -8], ['twin_trees', 0.9, 0.16, 0.16, 6]] },
   { id: 'sakura', name: '벚꽃', c: ['#fff0f5', '#ffcfdf', '#a24c70'], pat: 'confetti', price: 20, set: 'sakura',

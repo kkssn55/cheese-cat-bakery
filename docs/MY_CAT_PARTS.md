@@ -172,7 +172,7 @@ python3 tools/mycat_parts_import.py
 | --- | --- | --- | --- |
 | `body` 털색 | `cheese` 치즈 · `cream` 크림 · `grey` 회색 태비 · `tuxedo` 턱시도 · `calico` 삼색이 · `milktea` 밀크티 | — | — |
 | `ears` 귀 | `point` 쫑긋 · `fold` 접힌 · `round` 동글 · `half_fold` 반 접힌 · `small` 아기 | — | `tuft` 털뭉치 귀 15 |
-| `tail` 꼬리 | `ring` 줄무늬 · `short` 짧은 · `long` 긴 · `curl` 돌돌 | — | `fluffy` 복슬 꼬리 15 · `tip` 흰 끝 꼬리 15 |
+| `tail` 꼬리 | `ring` 줄무늬 · `short` 짧은 · `long` 긴 · `tip` 흰 끝 · `curl` 돌돌 | — | `fluffy` 복슬 꼬리 15 |
 | `face` 표정 | `open` 방긋 · `smile` 웃는 눈 · `wink` 윙크 · `surprised` 깜짝 · `sleepy` 졸린 눈 · `worried` 시무룩 · `tongue` 메롱 · `calm` 새침 | — | `heart` 하트 입 15 |
 | `head` 머리 | `chef` 셰프 모자 | `red_ribbon` 빨간 리본(호감도 Lv.3) · `ribbon` 분홍 리본(Lv.6) · `beret` 베레모(의상 상품) | — |
 | `glasses` 얼굴 | — | `round` 동글 안경(Lv.4) | `star` 별 안경 20 |

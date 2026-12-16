@@ -264,3 +264,52 @@ test('반입 목록 검사: 틀린 항목은 이유와 함께 빠지고, 몸이 
   assert.deepEqual(checkManifest({ ready: ['head/a'], parts: { 'head/a': { file: 'a.png' } } }).parts, []);
   assert.deepEqual(anchorOf('head', { anchors: { head: { w: 300 } } }, { anchors: { head: { at: [1, 2] } } }), { ...MC_SLOTS.head, w: 300, at: [1, 2] });
 });
+
+test('냥젤리 = 더 화려한 쪽: 젤리 아이템은 복슬 · 하트 · 별 + 레시피 카드 액자뿐, 흰 끝 꼬리 같은 기본 꾸밈은 무료', () => {
+  M.setPartsCatalog(allParts());
+  assert.deepEqual(M.paid().map(([f, p]) => `${f}:${p.id}`), ['ears:tuft', 'tail:fluffy', 'face:heart', 'glasses:star', 'theme:sakura', 'theme:starry', 'theme:bakery']);
+  assert.equal(M.item('tail', 'tip').price, undefined, '흰 끝 꼬리는 무료');
+  // 기본 테마(cream)는 메인 캐릭터 치즈의 이름 · 스티커는 얻거나 산 테마에만
+  assert.equal(M.THEME_BY_ID.cream.name, '치즈');
+  for (const t of M.THEMES) assert.equal((t.deco || []).length > 0, !!(t.price || t.share || t.friend), `${t.id}: 스티커는 얻거나 산 테마만`);
+  M.setPartsCatalog([]);
+});
+
+test('전용 UI 그림(ui.json): 화면 · 카드 · CSS 가 부르는 그림이 다 있고, 젤리 액자만 레시피 카드(더 화려한 판)', () => {
+  const dir = path.join(root, 'www/assets/img/mycat/ui');
+  const ui = JSON.parse(fs.readFileSync(path.join(dir, 'ui.json'), 'utf8')).parts;
+  let total = 0;
+  for (const [name, p] of Object.entries(ui)) {
+    assert.match(name, /^[a-z0-9]+(?:_[a-z0-9]+)*$/, `${name}: 소문자 snake_case`);
+    const st = fs.statSync(path.join(dir, `${name}.webp`));
+    assert.equal(p.file, `ui/${name}.webp`);
+    assert.ok(st.size < 200 * 1024, `${name}: ${st.size} B`);
+    total += st.size;
+  }
+  assert.ok(total < 1.5 * 1024 * 1024, `합계 ${total} B`);
+  for (const t of M.THEMES) {
+    const f = ui[`frame_${t.id}`];
+    assert.ok(f, `액자 frame_${t.id}`);
+    assert.equal(f.w, f.h, `frame_${t.id}: 정사각`);
+    assert.equal(f.inner.length, 4);
+    assert.equal(f.jelly, !!t.price, `frame_${t.id}: 젤리 테마만 레시피 카드 액자`);
+  }
+  // 코드가 부르는 그림 이름: ui('…') · pill_<색> · icon_<이름> · 발도장 · CSS url()
+  const js = fs.readFileSync(path.join(root, 'www/js/ui/mycat_ui.js'), 'utf8'), card = fs.readFileSync(path.join(root, 'www/js/game/mycat_card.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'www/css/mycat.css'), 'utf8');
+  const names = new Set([
+    ...[...js.matchAll(/ui\('([a-z_]+)'/g)].map((m) => m[1]),
+    ...[...js.matchAll(/pill\('([a-z]+)'/g)].map((m) => `pill_${m[1]}`),
+    ...[...js.matchAll(/iconBtn\('([a-z]+)'/g)].map((m) => `icon_${m[1]}`),
+    ...[...js.matchAll(/'(paw_[a-z]+)'/g)].map((m) => m[1]),
+    ...[...card.matchAll(/'((?:tag|pill|bubble)[a-z_]*)'/g)].map((m) => m[1]),
+    ...[...css.matchAll(/mycat\/ui\/([a-z_]+)\.webp/g)].map((m) => m[1]),
+  ]);
+  assert.ok(names.size >= 20, [...names].join(' '));
+  for (const n of names) assert.ok(ui[n], `그림 ${n} 이 ui.json 에 없다`);
+  // 화면 CSS 에 코드로 그린 판(테두리 · 둥근 상자)이 없다 — 진입 버튼 NEW 표시(교감 화면 쪽)만 빼고
+  // (냥젤리 기호 .gem 은 게임 전체 공용이라 크기만 맞춘다)
+  const screen = css.split('/* 교감 화면 · 메뉴 진입 버튼 */')[0].replace(/\.gem\s*\{[^}]*\}/g, '');
+  assert.doesNotMatch(screen, /border(?:-[a-z]+)?\s*:\s*\d*[1-9]/, '테두리 없음');
+  assert.doesNotMatch(screen, /border-radius/, '둥근 상자 없음');
+});
