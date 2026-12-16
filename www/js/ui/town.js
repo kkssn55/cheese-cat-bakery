@@ -168,7 +168,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
       h('button', { class: 'town-act', id: 'town-rival', hidden: !rivalLive(), onTap: () => { sfx.tap(); openEvents('event'); } }, h('span', { class: 'ico' }, '🥐'), h('b', {}, '라이벌')),
       h('button', { class: 'town-act', id: 'town-shop', onTap: () => { sfx.tap(); openDecoShop('today', (id) => startEdit(t, id)); } }, h('span', { class: 'ico' }, '🛍️'), h('b', {}, '상점')),
       h('button', { class: 'town-act main', id: 'town-deco', onTap: () => startEdit(t) }, h('span', { class: 'ico' }, '🛠️'), h('b', {}, '꾸미기'))),
-    card, h('div', { class: 'town-loading' },
+    card, h('div', { class: 'town-loading' + (dayState().isNight ? ' night' : '') },
       h('div', { class: 'town-loading-box' },
         h('img', { class: 'town-loading-cat', src: 'assets/img/cats/chef_cheese.webp', alt: '' }), // 마을 광장 그림(art.css) 위 치즈 셰프(12-16 GPT)
         h('b', {}, '마을로 나가는 중…'),

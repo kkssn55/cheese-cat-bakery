@@ -55,7 +55,7 @@ export function openShop(tab = 'pack') {
   };
   const live = panel('상점', () => h('div', {}, tabs(),
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
-      : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
+      : tab === 'gems' ? h('div', {}, h('img', { class: 'shop-banner', id: 'jelly-banner', src: 'assets/img/ui/jelly_shop.webp', alt: '' }), h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
         h('p', { class: 'fx-line center' }, '냥젤리는 무료로도 모여요: 출석 7일 · 일일 미션 · 냥패스 무료 트랙 · 꾸미기 세트 완성 · 보상형 광고(선택)'))
         : tab === 'deco' ? decoShopBody(decoTab, () => openShop('deco'))
         : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
@@ -131,6 +131,7 @@ export function openEvents(tab = 'daily') {
   const pass = () => {
     const lv = Meta.passLevel(), prem = S.pass.premium;
     return h('div', {},
+      h('img', { class: 'shop-banner', id: 'pass-banner', src: 'assets/img/ui/season_pass.webp', alt: '' }),
       h('div', { class: 'pass-head' },
         h('div', {}, h('b', {}, `시즌 ${S.pass.season} · Lv.${lv}/${M.PASS.length}`),
           h('div', { class: 'bar' }, h('i', { style: { width: (lv >= M.PASS.length ? 100 : S.pass.xp % M.PASS_XP) + '%' } })),
