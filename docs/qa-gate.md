@@ -201,3 +201,15 @@ CI는 앞뒤 9프레임의 이동이 같은 방향일 때 전방과 비교한다
 - 128종 × 구매·보유 2상태 × 5크기 = 1,280회. 이름·금액·재화·획득 경로·최소 터치 검사에서 오류가 없었다. 13조건 정류장 컨트롤 117개에서 최소 44 CSS px. 웹 수치를 실기기 pt로 대체하지 않는다.
 - #152에서 자동 갱신 직전 미션 버튼과 갱신 후 부모를 섞어 읽는 로컬 검사 오류 1건이 있었다. #153은 같은 시점에 위치를 읽고 갱신 뒤 다시 확인한다. 개별 그림 UI 검사에서 1,069회 버튼, 927회 인쇄 영역, 74줄 대비를 확인했다. 최저 대비 5.12 대 1.
 - 재미는 첫 화분의 위치를 찾는지, 미리보기와 실제 구매를 구분하는지, 정류장에서 다음 행동을 고르는지 처음 하는 사람의 플레이로 확인한다. 수치나 화면만으로 재미 합격을 선언하지 않는다.
+
+### #153 세 화면 확인
+
+정류장은 실제 마을 화면, 가구는 가게 꾸미기 화면, 긴 장식은 본점 상점의 마을 꾸미기 탭이다. 주마다 바뀌는 진열에서 실제 상품 ‘눈 덮인 민트 지붕 치즈 오두막’이 있는 2026년 12월 23일 오전 9시(한국)로 브라우저 시계만 고정했다. 실제 목록의 시즌 한정 탭에서 다음을 눌러 4/4면을 열었다. 판매 이름, 가격, 화면 배율과 레이아웃은 바꾸지 않았다.
+
+| 너비 | 정류장 제목 | 가구 카드 | 마을 장식 긴 이름 |
+|---|---|---|---|
+| 640 | [정류장](screenshots/m1_headings/start-640.webp) | [가구](screenshots/m1_headings/furniture-640.webp) | [긴 이름](screenshots/m1_headings/long-640.webp) |
+| 852 | [정류장](screenshots/m1_headings/start-852.webp) | [가구](screenshots/m1_headings/furniture-852.webp) | [긴 이름](screenshots/m1_headings/long-852.webp) |
+| 915 | [정류장](screenshots/m1_headings/start-915.webp) | [가구](screenshots/m1_headings/furniture-915.webp) | [긴 이름](screenshots/m1_headings/long-915.webp) |
+| 1024 | [정류장](screenshots/m1_headings/start-1024.webp) | [가구](screenshots/m1_headings/furniture-1024.webp) | [긴 이름](screenshots/m1_headings/long-1024.webp) |
+| 1280 | [정류장](screenshots/m1_headings/start-1280.webp) | [가구](screenshots/m1_headings/furniture-1280.webp) | [긴 이름](screenshots/m1_headings/long-1280.webp) |
