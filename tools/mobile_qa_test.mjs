@@ -302,7 +302,7 @@ try {
       const { level, room } = window.__game.S.cat;
       return { level, room };
     });
-    for (const [label, openFn, level] of [['shop', 'openShop'], ['catRoomFirst', 'openCatRoom', 1], ['catRoom', 'openCatRoom', 5]]) {
+    for (const [label, openFn, level] of [['shop', 'openShop'], ['decor', 'openDecor'], ['catRoomFirst', 'openCatRoom', 1], ['catRoom', 'openCatRoom', 5]]) {
       if (level) await page.evaluate(lv => {
         const c = window.__game.S.cat;
         c.level = lv;
@@ -329,6 +329,14 @@ try {
             const last = row?.lastElementChild?.getBoundingClientRect(), rr = row?.getBoundingClientRect();
             return { tipOk: (bg[3] ?? 1) >= 0.85 && t.left >= s.left && t.right <= s.right && t.bottom <= s.bottom && tip.scrollWidth <= tip.clientWidth + 1,
               coatOk: !row || last.right <= rr.right + 0.5 };
+          })(),
+          ...(() => { // 가게 꾸미기(12-17 QA '카드 잘림'): 첫 줄 카드가 목록 창 안에 통째로, 카드 안 글자·버튼은 카드 틀 안에
+            const body = document.querySelector('.panel-body'), cards = [...document.querySelectorAll('.decor-card')];
+            if (!body || !cards.length) return {};
+            const b = body.getBoundingClientRect(), top = cards[0].getBoundingClientRect().top;
+            const row = cards.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 2).map((c) => c.getBoundingClientRect());
+            const spill = cards.filter((c) => { const r = c.getBoundingClientRect(); return [...c.children].some((k) => { const q = k.getBoundingClientRect(); return q.left < r.left - 1 || q.right > r.right + 1 || q.bottom > r.bottom - 1; }); }).length;
+            return { decorRowOk: row.every((r) => r.top >= b.top - 1 && r.bottom <= b.bottom + 1), decorSpill: spill };
           })(),
         };
       }, prof);
@@ -399,6 +407,7 @@ try {
     const first = panelAudit.catRoomFirst;
     check(prof.name, first.safe && first.tipOk && first.coatOk, `첫 방문 교감 창 영역 · 이름표 · 털색 줄: ${JSON.stringify(first)}`);
     check(prof.name, panelAudit.catRoom.safe, `교감 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.catRoom)}`);
+    check(prof.name, panelAudit.decor.safe && panelAudit.decor.decorRowOk && panelAudit.decor.decorSpill === 0, `가게 꾸미기 첫 줄 카드 잘림 · 카드 밖 글자: ${JSON.stringify(panelAudit.decor)}`);
     check(prof.name, panelAudit.catRoom.tipOk && panelAudit.catRoom.coatOk, `교감 창 '쓰다듬어 주세요' 이름표 · 털색 줄: ${JSON.stringify(panelAudit.catRoom)}`);
     check(prof.name, !sceneAudit.dupSpot && sceneAudit.catInZone, `씬 겹침/존 이탈: ${JSON.stringify(sceneAudit)}`);
     check(prof.name, hudAudit.targets.every((t) => !t.overflow), `HUD 텍스트 넘침: ${JSON.stringify(hudAudit.targets)}`);

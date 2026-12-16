@@ -769,6 +769,14 @@
 #stage .decor-card .decor-icon { width: 98px; height: 85px; object-fit: contain; }
 #stage .decor-card :is(small, .bonus, em) { font-size: 17px; color: #76462f; }
 #stage .decor-card b { white-space: normal; text-align: center; word-break: keep-all; }
+/* 12-17 QA '카드 잘림': 가구 37칸을 4열로 늘이면 틀 그림이 376px 까지 커져 첫 줄의 '놓기' 버튼조차 창 아래에 걸렸다.
+   틀 그림 비율(286 × 372) 그대로 5열로 줄여 첫 줄이 통째로 보이고 다음 줄 머리가 살짝 보여 내려 볼 수 있음을 알린다. */
+#stage .decor-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 12px; }
+#stage .decor-card { aspect-ratio: 286 / 372; min-width: 0; padding: 33% 8% 11%; gap: 0; justify-content: center; }
+#stage .decor-card .decor-icon { width: 64px; height: 50px; flex: none; }
+#stage .decor-card b { font-size: 18px; line-height: 1.15; }
+#stage .decor-card :is(small, .bonus, em) { font-size: 15px; line-height: 1.2; }
+#stage .decor-card :is(.btn, .tag) { margin-top: 3px; font-size: 16px; padding: 17px 12px 3px; min-width: 0; min-height: 48px; white-space: nowrap; } /* 버튼 그림 리본 아래에 글자 */
 /* 모집 카드는 직원과 아르바이트생 모두 두 명씩. 그림의 리본과 하단 가격표를 별도 행으로 분리한다. */
 #stage .panel:has(.hire-list, .helpers) {
   width: min(1150px, 98%); height: min(694px, 99%); padding: 110px 73px 57px;
