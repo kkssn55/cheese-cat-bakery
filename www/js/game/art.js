@@ -2,12 +2,15 @@
 import { HELPERS } from '../data/meta.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
-import { RIGS, rigSprite, openBakedWink } from './puppet.js';
+import { RIGS, rigSprite, openBakedWink, CREAM_FACE_EYES } from './puppet.js';
 const CRITTER_EYES = RIGS.critter.eyes; // 동물 손님 눈 자리(3/4 얼굴) — 퍼펫 눈꺼풀과 같은 곳
 import { loadGuestArt } from './guest_art.js';
 import { loadStickers } from './stickers.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
+// 12-16 GPT 손그림(tools/gpt_art_import.py): 크림 표정 9종 · 액세서리 그림 8종
+export const CREAM_FACES = ['happy', 'joy', 'wink', 'surprised', 'sleepy', 'worried', 'love', 'tongue', 'calm'];
+export const ACC_ART = ['ribbon_pink', 'ribbon_red', 'glasses', 'star_glasses', 'chef_hat', 'beret', 'bell'];
 export const img = {};         // 이름 → Image/Canvas
 
 function load(name, src) {
@@ -27,7 +30,9 @@ function canvas(w, h) {
 
 export async function loadArt() {
   await Promise.all([
-    ...['cheese', 'choco', 'milk', 'calico'].map((n) => load(n, `assets/img/cats/${n}.png`)),
+    ...['cheese', 'choco', 'milk', 'calico', 'cream'].map((n) => load(n, `assets/img/cats/${n}.png`)),
+    ...CREAM_FACES.map((f) => load('cream_' + f, `assets/img/cats/cream_${f}.webp`)),
+    ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
   // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
@@ -45,8 +50,34 @@ export async function loadArt() {
   HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint, d.base !== 'choco'), RIGS[d.base]); });
   CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint, c.base !== 'choco'), RIGS[c.base]); }); // 비밀 고양이
   // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
-  for (const n of ['milk', 'choco', 'calico']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n]); }
+  img.cream = dressCream(img.cream); // 셰프 모자 · 방울 목걸이(액세서리 시트 그림)를 씌운 크림
+  for (const n of ['milk', 'choco', 'calico', 'cream']) { img[n + '_src'] = img[n]; img[n + '_pup'] = rigSprite(img[n], RIGS[n], n === 'cream' ? CREAM_PAD : 0); }
+  // 크림 표정: 뜬 눈 표정은 그 표정 그림의 눈 자리로 깜빡이고, 감은 눈 표정(^^ · 윙크 · 졸음)은 깜빡이지 않고 숨쉬기만(rig.shut)
+  for (const f of CREAM_FACES) {
+    const eyes = CREAM_FACE_EYES[f];
+    img[`cream_${f}_pup`] = rigSprite(dressCream(img['cream_' + f]), eyes ? { ...RIGS.cream, eyes } : { ...RIGS.cream, eyes: [], glint: false, shut: true, look: RIGS.cream.eyes }, CREAM_PAD);
+  }
   composeMyCat('none');
+}
+
+// 크림(310 × 320)에 셰프 모자 · 방울 목걸이를 씌운다. 모자가 머리 위로 올라가는 만큼 위에 CREAM_PAD 를 둔다(퍼펫 눈 자리도 그만큼 내린다)
+const CREAM_PAD = 44;
+function dressCream(src) {
+  const [c, x] = canvas(src.width, src.height + CREAM_PAD);
+  x.drawImage(src, 0, CREAM_PAD);
+  stick('bell', 166, 206 + CREAM_PAD, 118)(x);
+  stick('chef_hat', 166, 4 + CREAM_PAD, 124, 0.04)(x);
+  return c;
+}
+
+// 손그림 액세서리 그림(acc_<이름>)을 (cx, cy) 가운데 · 폭 w · 기울기 rot 로 붙이는 그리기 함수
+function stick(name, cx, cy, w, rot = 0) {
+  return (x) => {
+    const im = img['acc_' + name];
+    if (!im) return;
+    const h = w * im.height / im.width;
+    x.save(); x.translate(cx, cy); x.rotate(rot); x.drawImage(im, -w / 2, -h / 2, w, h); x.restore();
+  };
 }
 
 // 캔버스 → <img> (src 가 있어야 하는 화면: 포토카드 · 직원 카드)
@@ -222,20 +253,11 @@ const drawAccessory = {
     }
     x.fillStyle = '#ffd45e'; ell(x, 78, 92, 9, 9);
   },
-  glasses(x) {
-    x.lineWidth = 5; x.fillStyle = 'rgba(255,255,255,0.3)';
-    ell(x, 101, 134, 25, 25); ell(x, 169, 147, 25, 25); // 두 눈(RIGS.cheese.eyes) 위에 얹는다
-    x.beginPath(); x.moveTo(126, 138); x.lineTo(144, 143); x.stroke();
-  },
-  ribbon(x) {
-    x.fillStyle = '#f79aa8'; x.lineWidth = 4;
-    x.save(); x.translate(76, 94); x.rotate(-0.5);
-    for (const s of [-1, 1]) {
-      x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 34, -20); x.quadraticCurveTo(s * 40, 0, s * 34, 20); x.closePath(); x.fill(); x.stroke();
-    }
-    ell(x, 0, 0, 9, 9);
-    x.restore();
-  },
+  // 12-16 손그림 시트 그림(코드로 그리던 선 · 도형 대신): 치즈 원화 좌표 — 리본은 왼쪽 귀 뿌리, 안경은 두 눈(RIGS.cheese.eyes) 위, 베레모는 모자 위
+  glasses: stick('glasses', 135, 140, 150, 0.19),
+  star_glasses: stick('star_glasses', 135, 138, 156, 0.19),
+  ribbon: stick('ribbon_pink', 74, 90, 86, -0.5),
+  ribbon_red: stick('ribbon_red', 74, 90, 86, -0.5),
   star(x) {
     x.fillStyle = '#ffd45e'; x.lineWidth = 4;
     x.beginPath();
@@ -245,14 +267,7 @@ const drawAccessory = {
     }
     x.closePath(); x.fill(); x.stroke();
   },
-  beret(x) { // 딸기 베레모 (의상)
-    x.lineWidth = 4;
-    x.save(); x.translate(150, 22); x.rotate(-0.1);
-    x.fillStyle = '#f2707f'; ell(x, 0, 0, 62, 26);
-    x.fillStyle = '#fff'; for (const [sx, sy] of [[-30, -4], [-8, 6], [14, -6], [34, 4], [2, -12]]) { x.beginPath(); x.ellipse(sx, sy, 2.5, 4, 0.3, 0, 7); x.fill(); }
-    x.fillStyle = '#8fc97a'; ell(x, 4, -24, 12, 7);
-    x.restore();
-  },
+  beret: stick('beret', 150, 24, 134, -0.1), // 딸기 베레모 (의상)
   crown(x) {
     x.fillStyle = '#ffd45e'; x.lineWidth = 4;
     x.save(); x.translate(168, 8); x.rotate(0.12);

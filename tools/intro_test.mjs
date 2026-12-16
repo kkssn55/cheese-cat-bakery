@@ -55,7 +55,7 @@ const stage = (p) => p.evaluate(() => {
     const x = t.getContext('2d'); x.drawImage(cv, 0, 0, 72, 96);
     const d = x.getImageData(0, 0, 72, 96).data; let k = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) k++;
-    return k > 72 * 96 * 0.5;
+    return k > 72 * 96 * (s.classList.contains('bare') ? 0.005 : 0.5); // 투명 무대(bare, 타이틀 키비주얼 앞 고양이만): 아래에서 올라오는 고양이 · 그림자가 칠해지기 시작했으면 그려진 것
   };
   return s && { mode: s.dataset.mode, reason: s.dataset.reason, has3d: !!c3, on3d: !!c3?.classList.contains('on'), lit25: lit(s.querySelector('.intro-25d')), lit3: lit(c3), dead: !!window.__intro?.dead };
 });

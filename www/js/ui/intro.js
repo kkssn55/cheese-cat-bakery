@@ -26,8 +26,11 @@ export async function introModel() {
 /** 타이틀의 그림 자리에 인트로 무대를 올린다. { stop(), mode, ready } 를 돌려준다.
  *  mode: '2.5d' → (모델이 오면) '3d'. ready: 3D 시도가 끝나면 풀리는 Promise ('3d' | '2.5d' 와 이유) */
 export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS } = {}) {
+  // data-bare: 무대 배경 없이 고양이만(투명) — 타이틀 키비주얼(css/art.css) 앞 왼쪽 아래 울타리 자리에 내 고양이가 서서 인사한다
+  const bare = host.dataset?.bare === '1';
+  if (bare) keyartSrc = null;
   const stageEl = document.createElement('div');
-  stageEl.className = 'title-art intro-stage';
+  stageEl.className = 'title-art intro-stage' + (bare ? ' bare' : '');
   const c2 = document.createElement('canvas');
   c2.className = 'intro-25d'; c2.width = W; c2.height = H;
   stageEl.append(c2);
@@ -46,7 +49,7 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
     let timer;
     try {
       const three = await Promise.race([
-        intro3D(c3, cfg, gone),
+        intro3D(c3, cfg, gone, bare),
         new Promise((_, no) => { timer = setTimeout(() => { ctl.late = true; no(new Error('timeout')); }, timeoutMs); }),
       ]);
       if (ctl.dead) { three?.stop(); return ctl.mode; } // 타이틀을 먼저 닫았다
@@ -70,7 +73,7 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
 async function intro25D(canvas, keyartSrc) {
   // 3D 용으로 만든 캔버스가 아니므로 2D 컨텍스트를 새로 얻는다
   const x = canvas.getContext('2d');
-  const bg = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = keyartSrc; });
+  const bg = keyartSrc ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = keyartSrc; }) : null; // 투명 무대(bare)는 배경 그림을 읽지 않는다
   const st = { t: 0, sway: 0, target: 0, dead: false };
   const onMove = (e) => { const r = canvas.getBoundingClientRect(); st.target = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2)); };
   addEventListener('pointermove', onMove);
@@ -82,7 +85,7 @@ async function intro25D(canvas, keyartSrc) {
     const cam = ease(st.t / INTRO_CAM.dur);              // 0 → 1: 카메라가 다가온다
     const zoom = 1.28 - 0.2 * cam + Math.sin(st.t * 0.5) * 0.008;
     x.clearRect(0, 0, W, H);
-    x.fillStyle = '#ffe9cf'; x.fillRect(0, 0, W, H);
+    if (keyartSrc) { x.fillStyle = '#ffe9cf'; x.fillRect(0, 0, W, H); } // 투명 무대(bare)는 배경 없이
     if (bg) { // 키아트의 가게 안쪽(창문 · 조명 · 진열대)을 배경으로: 고양이가 그려진 가운데는 화면 밖으로 밀어낸다
       const sw = bg.width * 0.62, sh = sw * (H / W), sx = bg.width * 0.36, sy = 0;
       x.save();
@@ -110,7 +113,7 @@ async function intro25D(canvas, keyartSrc) {
 
 // ── 3D 슬롯: 같은 카메라 경로로 GLB 를 보여 준다 ──
 // gone(): 타이틀이 이미 닫혔는지. 읽는 도중 닫히거나 시간이 넘으면 만든 것을 모두 버린다.
-async function intro3D(canvas, cfg, gone) {
+async function intro3D(canvas, cfg, gone, bare = false) {
   const THREE = await import('../../vendor/three/three.module.js');
   const { GLTFLoader } = await import('../../vendor/three/addons/loaders/GLTFLoader.js');
   const { MeshoptDecoder } = await import('../../vendor/three/addons/libs/meshopt_decoder.module.js');
@@ -121,7 +124,7 @@ async function intro3D(canvas, cfg, gone) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); // WebGL 이 안 되면 여기서 throw → 2.5D (사진 · 테스트가 화면을 읽을 수 있게 버퍼 유지)
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
-  renderer.setClearColor(0xffe9cf, 1);
+  renderer.setClearColor(0xffe9cf, bare ? 0 : 1); // 투명 무대(bare)는 키비주얼이 비쳐 보이게
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xfff4e6, 0xf2c4b0, 1.5));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2.5, 4, 3); scene.add(sun);

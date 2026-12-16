@@ -1,0 +1,54 @@
+/* 12-16 GPT 손그림(파스텔 크레용) 화면: 로딩 · 타이틀 키비주얼 · 빈 상태 · 이벤트 배너 · 털색 썸네일.
+   그림은 tools/gpt_art_import.py 가 art/gpt/ 원본에서 만든다(www/assets/img/ui · coats).
+   style.css(핫스팟) 뒤에 읽혀 같은 선택자를 덮는다. 좌표 %는 16:9 그림 = 1280×720 스테이지 기준. */
+
+/* 배경 흐림(스테이지 바깥 여백): 키비주얼 */
+#backdrop { background-image: url('../assets/img/ui/title_kv.webp'); }
+
+/* ── 로딩: 부엌 그림 + 오른쪽 위 빈 간판에 이름 + 아래 크림색 띠에 진행 막대 ── */
+#loading { display: block; background: var(--peach) url('../assets/img/ui/loading.webp') center / cover; font-size: 30px; }
+#loading .ld-sign { position: absolute; left: 67.4%; top: 8.4%; width: 18.2%; text-align: center; font-size: 27px; color: #c8743f; white-space: nowrap; }
+#loading .ld-foot { position: absolute; left: 0; right: 0; top: 79%; display: grid; justify-items: center; gap: 14px; }
+#loading .ld-foot b { font-weight: normal; color: #96644a; }
+#loading .ld-bar { width: 420px; height: 22px; border: 4px solid var(--line); border-radius: 14px; background: #fffaf0; overflow: hidden; }
+#loading .ld-bar i { display: block; height: 100%; width: 8%; background: linear-gradient(90deg, #ffc57e, #f2a25a); border-radius: 10px; animation: ld-fill 4s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes ld-fill { to { width: 92%; } }
+
+/* ── 타이틀: 키비주얼 전체 + 가운데 빈 간판에 제목 + 아래 시작 단추 + 왼쪽 아래 울타리 앞에 내 고양이(인트로 퍼펫, 투명 무대) ── */
+#title { display: block; }
+#title .title-bg { inset: 0; background: url('../assets/img/ui/title_kv.webp') center / cover; filter: none; opacity: 1; }
+#title .title-bg::after { display: none; }
+#title .title-text { position: static; }
+#title .title-icon, #title .title-sub { display: none; }
+#title h1 { position: absolute; left: 41.8%; width: 23.4%; top: 27%; margin: 0; text-align: center; white-space: nowrap;
+  font-size: 37px; line-height: 1; color: #f08a4c; -webkit-text-stroke: 7px #fffaf0; text-shadow: 0 3px 0 rgba(150,100,74,.25); }
+#title h1 br { display: none; }
+#title .title-start { position: absolute; left: 0; right: 0; bottom: 18px; width: max-content; margin: 0 auto; font-size: 28px; box-shadow: 0 5px 0 rgba(150,100,74,.25); }
+#title .title-art.intro-stage.bare { position: absolute; left: 4px; bottom: 0; width: 228px; height: 304px; border: 0; border-radius: 0; box-shadow: none; transform: none; background: transparent; overflow: visible; }
+
+/* ── 빈 상태: 빈 접시 든 치즈 ── */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 14px auto; text-align: center; }
+.empty-state .empty-cat { width: 150px; height: auto; }
+.empty-state p { margin: 0; white-space: pre-line; font-size: 19px; color: #a47a60; }
+.empty-state .empty-body { display: grid; justify-items: center; gap: 10px; }
+.empty-state.tdeco-empty { margin: 10px auto; }
+.empty-state.small { flex-direction: row; gap: 12px; margin: 4px 12px; text-align: left; }
+.empty-state.small .empty-cat { width: 64px; }
+.empty-state.small p { font-size: 17px; }
+
+/* ── 라이벌 이벤트 카드 머리: 이벤트 배너(위쪽 하늘 자리에 제목) ── */
+.rival-card .rival-head { min-height: 178px; padding: 14px 16px; align-items: flex-start; border-radius: 18px; border: 3px solid var(--line);
+  background: #cfe6ff url('../assets/img/ui/event_banner.webp') center 70% / cover; }
+.rival-card .rival-head b { color: #f08a4c; -webkit-text-stroke: 5px #fffaf0; paint-order: stroke fill; font-size: 25px; }
+.rival-card .rival-head small { display: table; margin-top: 6px; padding: 2px 10px; border-radius: 12px; background: rgba(255,250,240,.9); }
+.rival-card .rival-record { background: rgba(255,233,168,.95); border: 3px solid var(--line); }
+
+/* ── 털색 고르기: 몸통 색 손그림 ── */
+.coat .coat-pic { width: 34px; height: 34px; object-fit: contain; flex: none; }
+
+/* ── 직원 모집: 크림이 들어와 넷 — 좁은 창(820)에 네 장이 한 줄로 들어가게 ── */
+.hire-list { gap: 10px; }
+.hire-card { min-width: 0; padding: 12px 8px; }
+.hire-card b { font-size: 24px; }
+.hire-card p { font-size: 15px; min-height: 36px; }
+.hire-card .btn { font-size: 18px; padding: 8px 12px; white-space: nowrap; }

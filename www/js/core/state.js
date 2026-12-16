@@ -38,8 +38,8 @@ export function defaultState() {
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
-    staff: { milk: false, calico: false, choco: false },
-    staffLv: { milk: 1, calico: 1, choco: 1 },
+    staff: { milk: false, calico: false, choco: false, cream: false },
+    staffLv: { milk: 1, calico: 1, choco: 1, cream: 1 },
     tower: false,       // 캣타워 보유
     cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', coat: 'cheese', mood: 60, moodAt: now }, // coat: 털색 (data/coats.js)
     cards: {}, // { cardId: 획득 시각 }

@@ -142,7 +142,7 @@ try {
   await dismissCards();
   let s = await S();
   assert.equal(s.stations.counter, 2); assert.ok(s.breads.croissant.unlocked);
-  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true }); assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
+  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true, cream: false }); // 크림(2000)은 이 흐름에서 고용하지 않는다 assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
   step('관리 업그레이드 · 메뉴 · 직원 고용/레벨업 · 캣타워');
 
   // 얼굴 방향 · 깜빡임 · 표정: 걷는 쪽을 보고, 두 눈이 함께 깜빡이고(윙크는 가끔만), 직원 모집 카드도 살아 있다
@@ -155,10 +155,12 @@ try {
       const src = im.rig.src, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
       const x = c.getContext('2d'); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
       let sx = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { sx += ((i - 3) / 4) % c.width; n++; }
-      const diff = im.rig.eyeL.reduce((a, e) => a + e.x, 0) / im.rig.eyeL.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+      const ex = im.rig.shut ? im.rig.look.map(([x0, y0]) => ({ x: x0 })) : im.rig.eyeL; // 눈 감은 표정(rig.shut)은 같은 고양이의 뜬 눈 자리(look)로 방향을 잰다
+      const diff = ex.reduce((a, e) => a + e.x, 0) / ex.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
       if (art && im.rig.face !== art) bad.push(`${k}: 그림은 ${art > 0 ? '오른쪽' : '왼쪽'}을 보는데 face=${im.rig.face}`);
       for (const dir of [-1, 1]) if (art && Rd.actorScaleX({ dir }, im) * art !== dir) bad.push(`${k}: ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`);
-      if (im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (한쪽만 감기면 윙크처럼 보인다)`);
+      // 두 눈이 함께 깜빡여야 한다. 눈을 감고 그린 표정(크림 ^^ · 윙크 · 졸음, rig.shut)은 깜빡이지 않아야 한다(감은 눈 위에 눈꺼풀을 또 덮지 않게)
+      if (im.rig.shut ? im.rig.eyeL.length !== 0 : im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (${im.rig.shut ? '감은 눈 표정은 0개' : '한쪽만 감기면 윙크처럼 보인다'})`);
       seen.push(k);
     }
     // 걷기: 왼쪽 · 오른쪽 · 대각선 네 방향 → a.dir = 가로로 가는 쪽
@@ -228,7 +230,7 @@ try {
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
   assert.equal(face.joy, face.JOY, '톡 하면 기쁜 눈');
   await p.evaluate(() => __game.UI.openHire('staff')); await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 3, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 4, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫(밀크 · 삼색이 · 초코 · 크림)');
   await p.evaluate(() => __game.UI.openHire('helpers')); await p.waitForTimeout(150);
   assert.equal(await p.evaluate(() => document.querySelectorAll('.shop-card canvas.pup').length), 5, '알바생 카드도 퍼펫');
   await tap('.x');

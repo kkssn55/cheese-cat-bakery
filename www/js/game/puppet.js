@@ -21,7 +21,16 @@ export const RIGS = {
   calico: { face: -1, glint: true, eyes: [[112, 98, 9], [180, 97, 9]],   neck: 138, ears: [[52, 8, 66, 62, 95, 68, -1], [172, 6, 66, 62, 200, 66, 1]], tail: { x: 264, y: 182, w: 56, h: 72, px: 270, py: 240 } },
   // 코드로 그린 동물 손님(art.js makeCritter, 140x160): 얼굴을 오른쪽으로 돌린 3/4 그림(CRITTER_TURN 11px — 가까운 눈 49→60, 먼 눈 91→99).
   // 예전 정면 대칭 그림은 어느 쪽으로 걸어도 앞만 봤다. 눈 없는 밑그림(base)으로 눈꺼풀을 뜬다. 눈 자리는 그림(art.js)도 여기 값을 쓴다
+  // 크림(12-16 GPT 몸통 시트 · 정면, 꼬리 왼쪽 → 오른쪽을 본다): 눈 자리는 tools/gpt_art_import.py 가 잰 값(gpt_art.json cream.eyes)
+  //  귀 · 꼬리는 몸과 붙어 그려져 떼지 않는다(숨쉬기 · 깜빡임 · 표정만). 표정 9종은 같은 크기 전신 그림을 통째로 바꾼다(art.js CREAM_FACES)
+  cream: { face: 1, glint: true, eyes: [[126.6, 117.5, 8], [212.3, 116.6, 8]], neck: 172 },
   critter: { face: 1, eyes: [[60, 92, 6], [99, 92, 5.5]], neck: 118 },
+};
+// 크림 표정 그림(cats/cream_<표정>.webp)의 뜬 점눈 자리(tools/gpt_art_import.py 가 잰 값 · gpt_art.json cream.faces.*.eyes).
+//  여기 없는 표정(joy · wink · sleepy)은 눈을 감고 그려져 깜빡이지 않는다 → 퍼펫 rig.shut(눈 조각 0개, 방향은 rig.look 로 잰다)
+export const CREAM_FACE_EYES = {
+  happy: [[120.3, 130.0, 8], [208.9, 129.9, 8.5]], surprised: [[134.4, 120.7, 8], [215.9, 120.6, 7.5]], worried: [[119.2, 127.0, 8], [208.0, 127.0, 8]],
+  love: [[120.3, 129.0, 8], [208.9, 129.1, 8]], tongue: [[118.7, 127.6, 8.5], [209.0, 127.6, 8.5]], calm: [[118.4, 127.1, 8], [207.6, 127.9, 8]],
 };
 const STRIPS = 24;
 const LID_LW = 3.4; // 감은 눈 선 굵기(원본 px): 크레용 외곽선과 비슷하게
