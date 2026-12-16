@@ -554,6 +554,8 @@ try {
   assert.ok(Math.abs((await town()).cam.zoom - zr[1]) < 1e-6, '휠로 끝까지 확대하면 ZOOM_MAX 에서 멈춤');
   // 닫히는 중(280 ms 안)에 문을 다시 눌러도 열린다(느린 기기에서 닫기 타이머가 밀리던 경쟁)
   await p.evaluate(() => { __game.Town.closeTown(); __game.UI.closeLive(); });
+  // 마을은 닫을 때 구도를 기억한다(ui/town.js lastView — tools/town_return_e2e.mjs 가 따로 본다). 아래 이름표 시험은 첫 구도 기준이라 기억을 지운다
+  await p.evaluate(async () => (await import('./js/ui/town.js')).forgetTownView());
   await p.mouse.click(1215, 380);
   await townWait('&& !document.querySelector("#town.out")');
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
