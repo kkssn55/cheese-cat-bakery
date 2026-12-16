@@ -462,6 +462,8 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 #town { position: absolute; inset: 0; overflow: hidden; background: #bfe09a; touch-action: none; cursor: grab;
   opacity: 0; transition: opacity .28s ease; }
 #town.in { opacity: 1; }
+#town { z-index: 1; } /* 마을 HUD · 이름표가 창(#layer-pop) · 알림 위로 새지 않게 한 겹으로 묶는다 */
+#layer-pop { z-index: 10; }
 #town.out { opacity: 0; pointer-events: none; }
 #town.dragging { cursor: grabbing; }
 .town-gl { position: absolute; left: 0; top: 0; display: block; }
@@ -489,14 +491,15 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 .town-card .move { opacity: .85; }
 .town-card .move b { font-weight: normal; color: #e0603c; }
 .town-card .lock { color: #b07a52; }
-.town-card .btn { width: 100%; margin-top: 4px; }
-.town-card .x { position: absolute; right: 10px; top: 6px; }
+.town-card .btn { width: 100%; margin-top: 4px; min-height: 88px; }
+.town-card .x { position: absolute; right: 0; top: 0; width: 88px; height: 88px; padding: 18px; background-clip: content-box; } /* 보이는 원은 52px, 누르는 자리는 88px(44pt) */
 
 /* 마을 화면 통합(12-15): 이름표가 제목 칩 위 · 첫 드래그/탭 뒤 안내 줄 접기 · 폰에서도 44pt 넘는 '◀ 가게로' · 알림은 마을 아래쪽에(이름표를 덮지 않게) */
 #town.seen .town-title small { display: none; }
 .town-labels { z-index: 2; }
 .town-back { position: relative; z-index: 3; height: 84px; padding: 0 30px; font-size: 30px; border-radius: 42px; }
 #town ~ #toasts { justify-content: flex-end; padding-top: 0; padding-bottom: calc(var(--sb, 0px) + 28px); }
+#town.editing ~ #toasts { justify-content: flex-start; padding-top: 6px; padding-bottom: 0; } /* 꾸미기 중엔 아래 트레이 · 도구 줄을 덮지 않게 위로 */
 /* 가게 화면 오른쪽 위 '확장' 버튼: 문(OPEN)은 마을로 나가고, 가게 확장은 이 버튼 · 메뉴 · 마을 '확장 예정지' 에서 */
 .hud-round.label.expand { width: auto; min-width: 74px; padding: 0 14px; border-radius: 25px; font-size: 18px; }
 .town-loading { position: absolute; inset: 0; display: none; place-items: center; background: #bfe09a; z-index: 4; }
@@ -512,3 +515,129 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 /* 마을 산책 선물 칩 */
 .walk-chip { padding: 3px 14px; font-size: 15px; background: #fff3c4; border: 3px solid var(--line); border-radius: 14px; pointer-events: none; }
 .walk-chip.done { background: #e4f4d8; }
+/* ───────── 마을 HUD · 꾸미기(12-15 브리프) ─────────
+   터치 영역: 휴대폰에서 스테이지 배율이 0.5 남짓이라 44pt = 88px(스테이지 단위) 이상. 버튼은 모두 세이프 에어리어(--sl/--sr/--st/--sb) 안쪽 */
+#town .town-back { width: 88px; height: 88px; padding: 0; font-size: 34px; border-radius: 50%; }
+.town-lv { position: relative; z-index: 3; min-height: 88px; min-width: 250px; padding: 8px 20px 8px; display: grid; gap: 4px; justify-items: start; text-align: left;
+  background: var(--cream); border: 4px solid var(--line); border-radius: 26px; box-shadow: 0 3px 0 var(--line); font: inherit; color: inherit; }
+.town-lv .lv { font-weight: normal; font-size: 24px; }
+.town-lv .xp { width: 210px; height: 14px; border-radius: 7px; background: #efe2cf; border: 2px solid var(--line); overflow: hidden; }
+.town-lv .xp i { display: block; height: 100%; width: 0; background: linear-gradient(#ffd36a, #f3b54a); }
+.town-lv .next { font-size: 14px; opacity: .85; }
+.town-wallet { position: absolute; right: calc(var(--sr, 0px) + 18px); top: calc(var(--st, 0px) + 14px); z-index: 3; display: flex; gap: 10px; pointer-events: none; }
+.town-wallet .cost { display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 18px 0 10px; font-size: 22px;
+  background: rgba(255,250,240,.94); border: 3px solid var(--line); border-radius: 26px; }
+.town-wallet b { font-weight: normal; }
+.town-actions { position: absolute; right: calc(var(--sr, 0px) + 18px); bottom: calc(var(--sb, 0px) + 16px); z-index: 3; display: flex; gap: 12px; align-items: flex-end; }
+.town-act { position: relative; width: 104px; height: 104px; display: grid; place-items: center; align-content: center; gap: 0; padding: 0;
+  background: var(--cream); border: 4px solid var(--line); border-radius: 28px; box-shadow: 0 4px 0 var(--line); font: inherit; color: inherit; }
+.town-act .ico { font-size: 36px; line-height: 1.05; }
+.town-act b { font-weight: normal; font-size: 19px; }
+.town-act.main { width: 120px; height: 120px; background: #ffe7a8; }
+.town-act.main .ico { font-size: 44px; }
+.town-act .dot { position: absolute; right: -4px; top: -4px; width: 22px; height: 22px; border-radius: 50%; background: #f06a5a; border: 3px solid #fff; }
+.town-act .dot[hidden] { display: none; }
+#town .walk-chip { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); padding: 0 8px; font-size: 13px; border-width: 2px; border-radius: 10px; white-space: nowrap; }
+#town .town-card { right: auto; left: calc(var(--sl, 0px) + 18px); z-index: 6; width: 400px; }
+#town .town-card h3, #town .town-card .use { padding-right: 64px; } /* 88px 닫기 자리와 글이 겹치지 않게 */
+#town .town-card #town-buy { font-size: 20px; }
+.town-tag.shop { font-size: 16px; background: #fff3fb; }
+.town-tag.shop.soon { background: #f2ece4; opacity: .9; }
+.town-tag.shop.soon::before { content: '🔒 '; font-size: 13px; }
+.unlock-how { font-size: 16px; margin: 4px 0 10px; opacity: .85; }
+.unlock-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 18px; text-align: left; }
+.unlock-list li { padding: 6px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--line); }
+.unlock-list li.shop { background: #fff3fb; }
+.unlock-list b { font-weight: normal; color: #c9772b; }
+/* 꾸미기 모드: 평상시 HUD · 이름표를 숨기고 아래 트레이 */
+#town.editing .town-labels, #town.editing .town-card, #town.editing .town-actions, #town.editing .town-top { display: none; }
+#town.picking .town-edit { display: none; }
+#town.photo .town-edit, #town.photo .tdeco-tools, #town.photo .town-wallet, #town.photo .tdeco-presets, #town.photo .town-labels { display: none; }
+.town-edit { position: absolute; left: calc(var(--sl, 0px) + 10px); right: calc(var(--sr, 0px) + 10px); bottom: calc(var(--sb, 0px) + 8px); z-index: 5;
+  padding: 8px 10px 8px; background: rgba(255,250,240,.97); border: 4px solid var(--line); border-radius: 24px; box-shadow: 0 5px 0 rgba(150,100,74,.3); cursor: default; animation: pop .16s both; }
+.tdeco-head { display: flex; align-items: center; gap: 10px; }
+.tdeco-tabs { display: flex; gap: 6px; flex: 1; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.tdeco-tabs::-webkit-scrollbar { display: none; }
+.tdeco-tabs .tab { flex: 0 0 auto; min-height: 88px; min-width: 88px; padding: 0 16px; font-size: 20px; border: 3px solid var(--line); border-radius: 22px; background: #fff; font-family: inherit; color: inherit; }
+.tdeco-tabs .tab.on { background: var(--butter); }
+.tdeco-side { display: flex; gap: 8px; align-items: center; }
+.round { width: 88px; height: 88px; border-radius: 50%; border: 3px solid var(--line); background: #fff; font-size: 34px; font-family: inherit; color: inherit; display: grid; place-items: center; padding: 0; }
+.round[disabled] { opacity: .4; }
+.round.no { background: #ffd9d3; }
+.tdeco-done { min-height: 88px; font-size: 24px; padding: 0 26px; background: var(--mint); }
+.tdeco-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 12px 2px 2px; scrollbar-width: none; touch-action: pan-x; }
+.tdeco-row::-webkit-scrollbar { display: none; }
+.tdeco-card { position: relative; flex: 0 0 auto; width: 148px; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 6px 6px 8px;
+  background: #fff; border: 3px solid var(--line); border-radius: 18px; font: inherit; color: inherit; text-align: center; }
+.tdeco-card img { width: 92px; height: 92px; object-fit: contain; pointer-events: none; }
+.tdeco-card b { font-weight: normal; font-size: 16px; line-height: 1.15; }
+.tdeco-card .meta, .tdeco-card .until { font-size: 12px; opacity: .8; }
+.tdeco-card .until { color: #8a5bb8; opacity: 1; }
+.tdeco-card .price { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; }
+.tdeco-card .price i, .tdeco-buy i { width: 16px; height: 16px; border-width: 2px; }
+.tdeco-card.mine { background: #f4fbe9; }
+.tdeco-card.deal { background: #fff6dc; }
+.tdeco-card.locked img { filter: grayscale(.8) opacity(.6); }
+.tdeco-card .lock { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); padding: 2px 8px; font-size: 12px; white-space: nowrap; background: rgba(255,255,255,.95); border: 2px solid var(--line); border-radius: 10px; }
+.tdeco-card .ribbon { font-size: 12px; padding: 1px 8px; left: -4px; top: -9px; }
+.tdeco-card .ribbon.season { background: #b59be8; }
+.tdeco-card .count { position: absolute; right: 6px; top: 4px; font-size: 14px; color: #6b9b3a; }
+.tdeco-card.tray { min-height: 172px; }
+.tdeco-buy { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 2px; }
+.tdeco-buy .btn { min-height: 88px; min-width: 88px; font-size: 19px; padding: 0 10px; justify-content: center; display: inline-flex; align-items: center; gap: 3px; }
+.tdeco-buy .btn.gems { background: #ffd5e0; }
+.tdeco-buy .btn.token { background: #e5dcfb; }
+.tdeco-buy .try { flex-direction: column; gap: 0; padding: 0 6px; line-height: 1.1; } .tdeco-buy .try span { font-size: 24px; } .tdeco-buy .try small { font-size: 13px; }
+i.tok { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0 25%, #cdb8f4 28%); border: 3px solid #8a6cc8; vertical-align: -4px; }
+.tdeco-empty { margin: 30px 12px; font-size: 18px; }
+.tdeco-tools { position: absolute; left: 50%; bottom: calc(var(--sb, 0px) + 12px); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: rgba(255,250,240,.97); border: 4px solid var(--line); border-radius: 50px; box-shadow: 0 4px 0 rgba(150,100,74,.3); white-space: nowrap; max-width: calc(100% - var(--sl, 0px) - var(--sr, 0px) - 24px); }
+.tdeco-tools[hidden] { display: none; }
+.tdeco-tools .btn.ok { min-height: 88px; min-width: 120px; font-size: 22px; background: var(--mint); display: inline-flex; align-items: center; gap: 6px; }
+.tdeco-tools .btn.ok.alt { min-width: 100px; background: #ffd5e0; }
+.tdeco-tools .btn.ok[disabled] { opacity: .45; }
+.tdeco-tip { font-size: 18px; padding: 0 6px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.tdeco-tip.bad { color: #d0503c; }
+.tdeco-presets { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; width: 640px; padding: 16px 20px 20px;
+  background: var(--cream); border: 5px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 rgba(150,100,74,.25); animation: pop .16s both; }
+.preset-head { display: flex; align-items: center; justify-content: space-between; font-size: 24px; margin-bottom: 8px; }
+.preset-head b { font-weight: normal; }
+.preset-list { display: grid; gap: 8px; margin-bottom: 10px; }
+.preset-slot { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 6px 12px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
+.preset-slot b { font-weight: normal; font-size: 20px; } .preset-slot small { grid-row: 2; font-size: 14px; opacity: .75; }
+.preset-slot .btn { grid-row: 1 / 3; min-height: 88px; min-width: 100px; font-size: 20px; }
+.tdeco-presets #preset-add { min-height: 88px; display: inline-flex; align-items: center; gap: 6px; }
+.town-photo-bar { position: absolute; right: calc(var(--sr, 0px) + 24px); top: 50%; transform: translateY(-50%); z-index: 7; display: grid; gap: 16px; }
+.town-photo-bar .shot { width: 110px; height: 110px; font-size: 44px; background: #fff3c4; }
+.photo-img { max-width: 640px; max-height: 360px; border: 4px solid var(--line); border-radius: 12px; }
+/* 꾸미기 상점(마을 '상점' · 가게 상점 '마을 꾸미기' 탭) */
+.tdeco-shop-tabs { flex-wrap: wrap; } .tdeco-shop-tabs .chip { min-height: 88px; min-width: 88px; font-size: 19px; }
+.tdeco-note { margin: 0 0 6px; font-size: 15px; text-align: center; opacity: .85; }
+.tdeco-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; justify-content: center; font-size: 14px; margin-bottom: 8px; }
+.tdeco-sets b { font-weight: normal; font-size: 17px; color: #c9772b; }
+.tdeco-set { padding: 1px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.tdeco-set.done { background: #e4f4d8; }
+.shop-deco { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.shop-deco .tdeco-card { width: 204px; }
+.tdeco-shop-top { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.tdeco-wallet { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 6px 12px; font-size: 17px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
+.tdeco-wallet i { width: 18px; height: 18px; border-width: 2px; margin-left: 6px; }
+.tdeco-shop-panel .x { width: 88px; height: 88px; padding: 18px; background-clip: content-box; right: 4px; top: 2px; }
+/* 큰 닫기(누르는 자리 88px = 44pt, 보이는 원 52px): 테두리는 원에만 그린다 */
+.town-card .x, .tdeco-shop-panel .x { border: 0; background: radial-gradient(circle closest-side, var(--pink) 0 22px, var(--line) 22.5px 26px, transparent 26.5px); }
+
+/* 옆 가게 라이벌 오픈 이벤트 카드(선물 › 이벤트 탭 맨 위) · 고양이 공유 카드 창 — ui/rival_ui.js */
+.rival-card { display: grid; gap: 10px; margin-bottom: 14px; padding: 14px 18px; background: #fff4e4; border: 4px solid var(--line); border-radius: 24px; }
+.rival-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+.rival-head b { font-weight: normal; font-size: 22px; } .rival-head small { display: block; font-size: 15px; color: #a47a60; }
+.rival-record { padding: 6px 14px; border-radius: 16px; background: var(--butter); font-size: 18px; }
+.rival-line { margin: 0; font-size: 17px; text-align: left; }
+.rival-card .list-row .bar { height: 14px; margin: 4px 0 0; border-width: 3px; }
+.rival-shop-head { display: flex; justify-content: space-between; align-items: center; } .rival-shop-head b { font-weight: normal; font-size: 19px; }
+.rival-items { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.rival-item { width: 116px; display: grid; justify-items: center; gap: 4px; padding: 8px; background: #fff; border: 3px solid var(--line); border-radius: 18px; }
+.rival-item img { width: 72px; height: 72px; object-fit: contain; } .rival-item b { font-weight: normal; font-size: 14px; line-height: 1.2; }
+.rival-item .btn, .rival-item .tag { padding: 6px 12px; font-size: 15px; } .rival-item.got { opacity: .7; }
+.rival-bundle { display: grid; gap: 6px; justify-items: center; padding: 10px; border: 3px dashed var(--line); border-radius: 18px; }
+.rival-bundle small { font-size: 14px; color: #a47a60; }
+.share-preview { display: block; width: min(560px, 70vw); max-height: 46vh; object-fit: contain; margin: 0 auto; border: 4px solid var(--line); border-radius: 18px; background: #fff; }

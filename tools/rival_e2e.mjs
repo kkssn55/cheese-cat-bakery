@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+// 옆 가게 라이벌 오픈 · 공유 카드 · 유입 화면 e2e(헤드리스 브라우저, 실제 앱). 규칙 단위 시험은 tools/rival_share_growth.test.mjs.
+//  ① 이벤트 시작일이 없으면(기본, needs:human) 마을 '라이벌' 버튼 · 이벤트 탭 카드가 없다
+//  ② 시작일을 오늘로 두면: 마을 버튼 → 선물 › 이벤트 탭 맨 위 라이벌 카드(과제 3개 · 도장 상점 4종 · 기념 세트는 스토어 등록 전이라 숨김)
+//  ③ 도장 상점: 도장 부족이면 버튼 잠김 → 도장 채우고 교환 → 마을 꾸미기 보관함(S.deco) +1 · 다시 열면 '받음'
+//  ④ 내 고양이 카드: 미리보기 이미지 1200×675 · 이름 보이기 기본 끔 · 세로 전환 1080×1350 · 공유 버튼 3개
+//  ⑥ HUD 메뉴 '마을 꾸미기' → 마을이 열리고 마을 꾸미기 상점(#104 town_edit, 산 장식을 마을에 바로 놓는 상점)이 뜬다
+//  ⑤ 유입: ?c=profile&coat=calico&utm_source=x 로 새로 시작 → S.growth 기록 · 환영 장식(삼색 → p_cat_calico) 1개 · 클라우드 세이브(exportSave)에는 growth 없음
+//   node tools/rival_e2e.mjs            (RIVAL_SHOTS=폴더 → 이벤트 카드 · 공유 카드 창 스크린샷)
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { serve, newGame } from './deco_harness.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { server, url } = serve();
+const browser = await chromium.launch();
+const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
+let checks = 0;
+const SHOTS = process.env.RIVAL_SHOTS;
+const shot = (name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` });
+const step = (name, n = 1) => { checks += n; console.log('  ✓', name); };
+const closeAll = () => p.evaluate(() => { document.querySelectorAll('.modal-wrap, .panel-wrap').forEach((e) => e.remove()); });
+const openTownUI = () => p.evaluate(async () => { const m = await import('./js/ui/town.js'); if (!m.townOpen()) m.openTown(); });
+
+try {
+  await newGame(p, url);
+  // ① 기본: 열리지 않음
+  await openTownUI();
+  await p.waitForSelector('#town-rival', { state: 'attached' });
+  assert.equal(await p.$eval('#town-rival', (e) => e.hidden), true, '시작일 없으면 라이벌 버튼 숨김');
+  await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
+  await p.waitForTimeout(200);
+  assert.equal(await p.$('#rival-card'), null, '시작일 없으면 이벤트 카드 없음');
+  await closeAll();
+  step('시작일 없음(기본) → 라이벌 버튼 · 이벤트 카드 없음', 2);
+
+  // ①-2 D0 가판: 확장 예정지(lot)를 가진 마을에서 이벤트 기간에만 마롱의 마카롱 살롱 가판 + 이름표
+  const stallOf = () => p.evaluate(async () => {
+    const [{ plotGLBList }, { S }] = await Promise.all([import('./js/game/town_layer.js'), import('./js/core/state.js')]);
+    const tag = document.querySelector('#town-rival-tag');
+    return { glb: plotGLBList(S).some((e) => e[1] === 'hamlet_bread_stall' && e[6] === 'rival'), tag: !!tag && !tag.hidden && tag.style.visibility !== 'hidden' };
+  });
+  await p.evaluate(async () => {
+    const { S } = await import('./js/core/state.js');
+    S.land = { owned: [...new Set([...(S.land?.owned || ['bakery', 'front']), 'farm', 'shops', 'plaza', 'lot'])] };
+    const m = await import('./js/ui/town.js'); m.closeTown?.(); m.openTown();
+  });
+  await p.waitForFunction(async () => { const m = await import('./js/ui/town.js'); return !m.townState()?.loading; }, null, { timeout: 15000 });
+  await p.waitForTimeout(400);
+  assert.deepEqual(await stallOf(), { glb: false, tag: false }, '시작일 없으면 가판 · 이름표 없음');
+
+  // ② 오늘 시작
+  await p.evaluate(async () => {
+    const d = await import('./js/data/rival_event.js');
+    d.RIVAL_EVENT.start = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  });
+  await p.evaluate(() => import('./js/ui/town.js').then((m) => { m.closeTown?.(); m.openTown(); }));
+  await p.waitForFunction(() => document.querySelector('#town-rival') && !document.querySelector('#town-rival').hidden, null, { timeout: 8000 });
+  await tap('#town-rival');
+  await p.waitForSelector('#rival-card');
+  const card = await p.evaluate(() => {
+    const c = document.querySelector('#rival-card');
+    const list = c.parentElement;
+    return { first: list.firstElementChild === c, rows: c.querySelectorAll('.list .list-row').length, items: c.querySelectorAll('[data-rival-buy]').length,
+      bundle: !!c.querySelector('.rival-bundle'), imgs: [...c.querySelectorAll('.rival-item img')].map((i) => i.getAttribute('src')), share: !!c.querySelector('#cat-card-share') };
+  });
+  assert.ok(card.first, '이벤트 탭 맨 위');
+  assert.equal(card.rows, 3, '오늘 과제 3개');
+  assert.equal(card.items, 4, '도장 상점 4종');
+  assert.equal(card.bundle, false, '기념 세트는 스토어 등록 전 숨김');
+  assert.ok(card.imgs.every((s) => /^assets\/img\/deco\/rv_.+\.webp$/.test(s)), card.imgs.join());
+  assert.ok(card.share);
+  const imgOk = await p.evaluate(async () => { const ims = [...document.querySelectorAll('#rival-card img')]; await Promise.all(ims.map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))); return ims.every((i) => i.naturalWidth > 0); });
+  assert.ok(imgOk, '도장 상점 아이콘 로드');
+  step('시작일 = 오늘 → 마을 라이벌 버튼 → 이벤트 탭 맨 위 카드(과제 3 · 도장 상점 4 · 세트 숨김 · 아이콘 로드)', 6);
+
+  // ②-2 D0 가판이 마을에 섰다 → 이름표를 누르면 이벤트 탭
+  await closeAll();
+  await p.waitForFunction(async () => { const m = await import('./js/ui/town.js'); return !m.townState()?.loading && !document.querySelector('#town.loading, .town.loading'); }, null, { timeout: 15000 });
+  const [sx, sz] = await p.evaluate(async () => (await import('./js/data/town_plots.js')).RIVAL_STALL_AT);
+  await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x, z, 1.6), [sx, sz]);
+  await p.waitForFunction(() => { const t = document.querySelector('#town-rival-tag'); return t && !t.hidden && t.style.visibility !== 'hidden'; }, null, { timeout: 8000 });
+  assert.deepEqual(await stallOf(), { glb: true, tag: true }, '이벤트 기간 → 가판 · 이름표');
+  await p.waitForTimeout(600);
+  await shot('rival_town_stall');
+  await tap('#town-rival-tag');
+  await p.waitForSelector('#rival-card'); // 카드는 열어 둔다(③ 도장 상점이 이어서 쓴다)
+  step('D0 가판: 시작일 없으면 없음 · 이벤트 기간 확장 예정지에 가판 + 이름표 → 누르면 이벤트 카드', 3);
+
+  // ③ 도장 상점
+  assert.equal(await p.$eval('[data-rival-buy="rv_water_bowl"]', (b) => b.disabled), true, '도장 0 → 잠김');
+  await p.evaluate(async () => {
+    const c = await import('./js/core/rival_event.js');
+    c.rivalState(__game.S).stamps += 6;
+  });
+  await closeAll();
+  await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
+  await p.waitForSelector('[data-rival-buy="rv_water_bowl"]:not([disabled])');
+  const before = await p.evaluate(() => (__game.S.deco?.inv?.rv_water_bowl) || 0);
+  await tap('[data-rival-buy="rv_water_bowl"]');
+  const after = await p.evaluate(async () => {
+    const c = await import('./js/core/rival_event.js');
+    const R = c.rivalState(__game.S);
+    return { inv: __game.S.deco?.inv?.rv_water_bowl || 0, owned: !!R.owned.rv_water_bowl, left: R.stamps - R.spent };
+  });
+  assert.equal(after.inv, before + 1, `보관함 ${before} → ${after.inv}`);
+  assert.ok(after.owned); assert.equal(after.left, 0);
+  await closeAll();
+  await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
+  await p.waitForSelector('#rival-card');
+  assert.equal(await p.$('[data-rival-buy="rv_water_bowl"]'), null, '받은 장식은 버튼 없음');
+  if (SHOTS) {
+    await p.waitForFunction(() => !__game.Town.townState()?.loading, null, { timeout: 240000 });
+    await p.waitForTimeout(2500); // 토스트 · 열림 효과가 지나가게
+    await p.evaluate(() => document.querySelector('#rival-card .rival-shop-head')?.scrollIntoView({ block: 'center' }));
+    await shot('rival_event_card');
+  }
+  step('도장 상점: 부족이면 잠김 · 교환 → 보관함 +1 · 도장 차감 · 다시 열면 받음', 4);
+
+  // ④ 공유 카드
+  await tap('#cat-card-share');
+  await p.waitForSelector('.share-card-modal .share-preview');
+  const dim = () => p.evaluate(async () => { const i = document.querySelector('.share-preview'); await (i.complete && i.naturalWidth ? 0 : new Promise((r) => { i.onload = r; })); return [i.naturalWidth, i.naturalHeight]; });
+  await p.waitForFunction(() => document.querySelector('.share-preview')?.naturalWidth > 0, null, { timeout: 8000 });
+  assert.deepEqual(await dim(), [1200, 675]);
+  assert.equal(await p.$eval('#share-name', (b) => b.classList.contains('on')), false, '이름 보이기 기본 끔');
+  assert.equal(await p.$$eval('[data-share]', (bs) => bs.map((b) => b.dataset.share).join()), 'share_sheet,x,threads');
+  const src0 = await p.$eval('.share-preview', (i) => i.src);
+  await tap('#share-size');
+  await p.waitForFunction((s) => document.querySelector('.share-preview').src !== s && document.querySelector('.share-preview').naturalWidth > 0, src0, { timeout: 8000 });
+  assert.deepEqual(await dim(), [1080, 1350]);
+  await shot('rival_share_modal');
+  step('내 고양이 카드: 1200×675 미리보기 · 이름 기본 끔 · 세로 1080×1350 · 공유 버튼 3개', 4);
+  await closeAll();
+
+  // ⑥ HUD 메뉴 '마을 꾸미기'
+  await p.evaluate(() => import('./js/ui/town.js').then((m) => m.closeTown?.()));
+  await p.waitForFunction(() => !__game.Town.townState(), null, { timeout: 10000 });
+  await p.evaluate(() => { __game.S.goal.i = 99; }); await p.waitForTimeout(400); // 메뉴 '상점' 묶음이 열린 상태(tools/deco_smoke.mjs 와 같다)
+  await tap('#btn-menu');
+  await p.waitForSelector('#btn-deco-shop:not([hidden])');
+  await tap('#btn-deco-shop');
+  await p.waitForSelector('.tdeco-shop-panel');
+  const menuShop = await p.evaluate(() => ({ town: !!__game.Town.townState(), old: !!document.querySelector('.deco-panel') }));
+  assert.ok(menuShop.town, '마을이 열린다'); assert.equal(menuShop.old, false, '#100 상점 창은 안 뜬다');
+  step(`메뉴 '마을 꾸미기' → 마을 + 마을 꾸미기 상점(#104) · #100 상점 창 없음`, 2);
+  await closeAll();
+
+  // ⑤ 유입(새 기기에서 공유 링크로 시작)
+  // 새 기기 = 새 브라우저 문맥(빈 저장소)
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), q = await ctx.newPage();
+  q.on('pageerror', (e) => errors.push(e.message));
+  await q.goto(url + '?c=profile&coat=calico&utm_source=x&utm_campaign=cat_card');
+  await q.waitForSelector('#title:not([hidden])');
+  await q.mouse.click(900, 400);
+  await q.fill('#name-input', '모찌'); await q.dispatchEvent('#name-ok', 'pointerdown');
+  await q.waitForFunction(() => __game.S.cards?.open);
+  const inb = await q.evaluate(async () => {
+    const st = await import('./js/core/state.js');
+    const g = __game.S.growth;
+    return { g, inv: __game.S.deco?.inv || {}, cloud: JSON.parse(st.exportSave()).growth };
+  });
+  assert.ok(inb.g?.first, JSON.stringify(inb.g));
+  assert.deepEqual([inb.g.first.kind, inb.g.first.coat, inb.g.first.source], ['profile', 'calico', 'x']);
+  assert.equal(inb.g.welcome, true); assert.equal(inb.inv.p_cat_calico, 1, '환영 장식 1개');
+  assert.equal(inb.cloud, undefined, '클라우드 세이브에 유입 기록 없음');
+  step('유입 링크: S.growth 첫 경로 기록 · 환영 장식 1개 · 클라우드 세이브에서 빠짐', 5);
+  assert.deepEqual(errors, [], errors.join('\n'));
+  step('페이지 오류 0');
+  console.log(`rival_e2e: ${checks} checks OK`);
+} finally {
+  await browser.close();
+  server.close();
+}

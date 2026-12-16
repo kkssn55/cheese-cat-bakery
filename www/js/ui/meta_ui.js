@@ -4,7 +4,7 @@ import { sfx } from '../core/sfx.js';
 import * as R from '../core/rules.js';
 import * as M from '../data/meta.js';
 import * as Meta from '../game/meta.js';
-import { PRODUCTS } from '../data/products.js';
+import { PRODUCTS, priceLabel } from '../data/products.js';
 import { img } from '../game/art.js';
 import { livePuppet } from '../game/puppet.js';
 import { fmt } from '../game/render.js';
@@ -13,6 +13,9 @@ import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, shopLadder } from './ui.js';
 import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
+import { decoShopBody } from './town_edit.js';
+import { tokenWallet } from '../data/town_deco.js';
+import { rivalSection } from './rival_ui.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
@@ -23,14 +26,15 @@ const rewardEl = (r) => h('span', { class: 'reward' },
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 // ───────── 상점 ─────────
+const decoTab = { tab: 'today' }; // 상점 '마을 꾸미기' 탭 안의 분류(창을 다시 그려도 유지)
 export function openShop(tab = 'pack') {
-  const tabs = () => tabsEl([['pack', '추천'], ['gems', '젤리'], ['theme', '테마'], ['free', '무료']], tab, openShop);
+  const tabs = () => tabsEl([['pack', '추천'], ['gems', '냥젤리'], ['deco', '마을 꾸미기'], ['theme', '테마'], ['free', '무료']], tab, openShop);
   const product = (p) => h('div', { class: 'shop-card' + (owns(p.id) ? ' owned' : '') },
     p.badge && h('span', { class: 'ribbon' }, p.badge),
     h('img', { src: p.tab === 'gems' ? img.gem.toDataURL() : p.id === 'starterPack' ? 'assets/img/icon.png' : p.id === 'nyanPass' ? img.cheese.src : p.id === 'themePack' ? img.calico.src : img.coin.toDataURL() }),
     h('b', {}, p.name), h('p', {}, p.desc),
     owns(p.id) ? h('div', { class: 'tag' }, p.type === 'season' ? '이용 중' : '보유 중')
-      : h('button', { class: 'btn', 'data-buy': p.id, onTap: () => purchase(p.id, confirmDialog) }, p.priceLabel));
+      : h('button', { class: 'btn', 'data-buy': p.id, onTap: () => purchase(p.id, confirmDialog) }, priceLabel(p.id)));
   const themeCard = (t) => {
     const own = Meta.themeOwned(t.id), on = S.theme === t.id;
     return h('div', { class: 'shop-card' + (on ? ' owned' : '') },
@@ -49,10 +53,11 @@ export function openShop(tab = 'pack') {
       h('button', { class: 'btn', disabled: left <= 0, 'data-ad': kind, onTap: () => Meta.adReward(kind) },
         owns('removeAds') ? '바로 받기' : '광고 보기', h('small', {}, ` ${left}/${M.AD_LIMIT[kind]}`)));
   };
-  panel('상점', () => h('div', {}, tabs(),
+  const live = panel('상점', () => h('div', {}, tabs(),
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
       : tab === 'gems' ? h('div', {}, h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
-        h('p', { class: 'fx-line center' }, '젤리는 출석 · 미션 · 냥패스 · 미니게임으로도 모을 수 있어요'))
+        h('p', { class: 'fx-line center' }, '냥젤리는 무료로도 모여요: 출석 7일 · 일일 미션 · 냥패스 무료 트랙 · 꾸미기 세트 완성 · 보상형 광고(선택)'))
+        : tab === 'deco' ? decoShopBody(decoTab, () => openShop('deco'))
         : tab === 'theme' ? h('div', { class: 'shop-grid' }, M.THEMES.map(themeCard))
           : h('div', { class: 'list' },
             adRow('gems', `젤리 ${M.AD_GEMS}개`, '하루 세 번 무료 젤리'),
@@ -62,6 +67,11 @@ export function openShop(tab = 'pack') {
       h('button', { class: 'mini', onTap: async () => toast(`복원된 구매 ${await restore()}건`) }, '구매 복원'),
       h('span', {}, '뽑기 없음 · 전면 광고 없음')),
   ));
+  if (tab === 'deco') { // 장식 카드는 지갑이 바뀔 때만 다시 그린다(0.3초마다 갈아엎으면 가로 스크롤 · 버튼이 튄다)
+    const redraw = live.update, key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
+    let last = key();
+    live.update = () => { const k = key(); if (k !== last) { last = k; redraw(); } };
+  }
 }
 
 // ───────── 가게 확장 ─────────
@@ -125,7 +135,7 @@ export function openEvents(tab = 'daily') {
         h('div', {}, h('b', {}, `시즌 ${S.pass.season} · Lv.${lv}/${M.PASS.length}`),
           h('div', { class: 'bar' }, h('i', { style: { width: (lv >= M.PASS.length ? 100 : S.pass.xp % M.PASS_XP) + '%' } })),
           h('small', {}, `빵 판매 · 미션 · 미니게임으로 경험치가 쌓여요 · ${Meta.seasonDaysLeft()}일 남음`)),
-        prem ? h('div', { class: 'tag' }, '냥패스 이용 중') : h('button', { class: 'btn pinkbtn', 'data-buy': 'nyanPass', onTap: () => purchase('nyanPass', confirmDialog) }, '냥패스 열기 ₩9,900')),
+        prem ? h('div', { class: 'tag' }, '냥패스 이용 중') : h('button', { class: 'btn pinkbtn', 'data-buy': 'nyanPass', onTap: () => purchase('nyanPass', confirmDialog) }, `냥패스 열기 ${priceLabel('nyanPass')}`)),
       h('div', { class: 'pass-track' }, M.PASS.map((row, i) => {
         const open = i < lv;
         const cell = (track) => {
@@ -136,12 +146,12 @@ export function openEvents(tab = 'daily') {
         return h('div', { class: 'pass-col' + (open ? ' open' : '') }, h('small', {}, `Lv.${i + 1}`), cell('free'), cell('paid'));
       })));
   };
-  const event = () => h('div', { class: 'list' }, M.EVENTS.map((e) => {
+  const event = () => h('div', {}, rivalSection(), h('div', { class: 'list' }, M.EVENTS.map((e) => {
     const onNow = e.active(new Date());
     return h('div', { class: 'list-row' + (onNow ? ' live' : '') },
       h('div', {}, h('b', {}, e.name), h('p', {}, e.desc)),
       h('div', { class: onNow ? 'tag' : 'tag off' }, onNow ? '진행 중' : '예정'));
-  }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요'));
+  }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요')));
   panel('선물', () => h('div', {}, tabs(), tab === 'daily' ? daily() : tab === 'pass' ? pass() : event()));
 }
 

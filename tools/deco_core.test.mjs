@@ -1,5 +1,7 @@
 // 마을 꾸미기 코어(www/js/core/deco.js) · 상점 카탈로그(www/js/data/deco_shop.js)
 import { test } from 'node:test';
+// 라이벌 오픈 이벤트 · 공유 카드 · 유입 검사도 npm test 에 함께 돈다(package.json 은 #104 와 겹치는 핫스팟이라 목록을 늘리지 않음)
+import './rival_share_growth.test.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';

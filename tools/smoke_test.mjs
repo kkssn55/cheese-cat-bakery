@@ -509,16 +509,32 @@ try {
     assert.equal(after.t.gifts.length, 2); assert.equal(after.t.selected, null, '선물 탭은 구역 선택이 아니다');
     assert.ok(after.chip.includes('1/3'), after.chip);
   }
+  // 새 게임은 작은 땅(빵집 · 문 앞 마당)만 — 카메라는 내 땅 안에서만 움직인다. 끌기 방향은 땅을 다 넓힌 셈 치고 본다
+  const land0 = await p.evaluate(() => { const l = __game.S.land ||= { owned: ['bakery', 'front'] }; const o = [...l.owned]; l.owned = ['bakery', 'front', 'farm', 'shops', 'plaza', 'lot', 'park', 'station', 'homes']; return o; });
   const cam0 = tw.cam;
-  await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
+  // 카메라 YAW 45°(data/town.js): +X(동) = 화면 오른쪽 아래, +Z(남) = 왼쪽 아래 → 동남(+X +Z)은 화면 바로 아래. 땅을 위로 끌면 동남쪽이 보인다
+  await p.mouse.move(680, 500); await p.mouse.down(); await p.mouse.move(680, 260, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
-  assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
+  assert.ok(tw.cam.cx > cam0.cx + 2 && Math.hypot(tw.cam.cx - cam0.cx, tw.cam.cz - cam0.cz) > 2.5, '왼쪽 위로 끌면 화면 오른쪽 아래(동쪽)가 보인다(아이소 카메라): ' + JSON.stringify([cam0, tw.cam]));
+  await p.evaluate((o) => { __game.S.land.owned = o; }, land0);
   assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
-  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); } // 동서 패닝 여유 28(셋째 띠)이라 한 번으론 끝까지 안 간다
+  // 남서(-X +Z)는 YAW 45° 화면에서 바로 왼쪽 → 땅을 오른쪽으로 끌어 남서 끝까지(한 번에 약 50 단위, 세 번이면 어느 땅 상자든 끝)
+  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 360); await p.mouse.down(); await p.mouse.move(1250, 400, { steps: 8 }); await p.mouse.move(1260, 402, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); }
   assert.ok(await p.evaluate(() => window.__sameLoad === 1 && !!document.querySelector('#town')), '마을에서 끌어 다녀도 페이지가 다시 읽히지 않고(매장으로 안 튕김) 마을 화면 그대로');
   tw = await town();
-  const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
-  assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
+  // 아이소 카메라라 화면 대각선 끌기는 땅의 한 축으로 거의 다 간다 → 카메라는 내 땅(+여유) 상자 안, 그 축 끝에 멈춘다
+  const lim = await p.evaluate(async () => {
+    const T = await import('./js/data/town.js'); const P = await import('./js/data/town_plots.js'); const L = await import('./js/data/town_land.js');
+    const b = P.ownedBox(T.ZONES.map((z) => z.id).filter((id) => L.landOwned(__game.S, id))), m = T.PAN_MARGIN;
+    return { x0: b.x0 - m, x1: b.x1 + m, z0: b.z0 - m, z1: b.z1 + m };
+  });
+  const on = (v, a, b) => Math.abs(v - a) < 1e-6 || Math.abs(v - b) < 1e-6, inside = (v, a, b) => v >= a - 1e-6 && v <= b + 1e-6;
+  assert.ok(inside(tw.cam.cx, lim.x0, lim.x1) && inside(tw.cam.cz, lim.z0, lim.z1) && (on(tw.cam.cx, lim.x0, lim.x1) || on(tw.cam.cz, lim.z0, lim.z1)), `경계에서 멈춤 ${JSON.stringify(tw.cam)} ∈ ${JSON.stringify(lim)}`);
+  const camEdge = tw.cam;
+  await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(600);
+  tw = await town();
+  const pinX = on(camEdge.cx, lim.x0, lim.x1), pinZ = on(camEdge.cz, lim.z0, lim.z1); // 닿은 축은 더 끌어도 그대로(다른 축은 벽을 따라 미끄러질 수 있다)
+  assert.ok((!pinX || Math.abs(tw.cam.cx - camEdge.cx) < 1e-6) && (!pinZ || Math.abs(tw.cam.cz - camEdge.cz) < 1e-6) && inside(tw.cam.cx, lim.x0, lim.x1), '끝에서 더 끌어도 경계 밖으로 안 나간다: ' + JSON.stringify([camEdge, tw.cam, lim]));
   // 핀치 줌(두 손가락) · 휠 줌: 손가락 가운데 아래 땅이 그대로 남고, 줌은 ZOOM_MIN ~ ZOOM_MAX
   const ptr = (type, id, x, y) => p.evaluate(([type, id, x, y]) => { const r = document.querySelector('#town').getBoundingClientRect(); const k = r.width / 1280;
     document.querySelector('#town').dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: r.left + x * k, clientY: r.top + y * k, bubbles: true, pointerType: 'touch', isPrimary: id === 11 })); }, [type, id, x, y]);

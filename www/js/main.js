@@ -15,7 +15,8 @@ import * as Meta from './game/meta.js';
 const { tickMeta } = Meta;
 import * as Online from './game/online.js';
 import { mountIntro } from './ui/intro.js';
-import { openTown, closeTown, townOpen, townState, texList } from './ui/town.js';
+import { openTown, closeTown, townOpen, townState, townSizes, townLook, townBare, texList } from './ui/town.js';
+import { tickRival, initInbound } from './ui/rival_ui.js';
 
 const stage = $('#stage'), canvas = $('#scene'), ctx = canvas.getContext('2d');
 let scale = 1, ratio = 1, running = false;
@@ -58,7 +59,7 @@ function frame(now) {
   if (!G.world.paused) { G.update(dt); updateProps3D(dt); }
   G.world.hintHidden = UI.isOpen();
   if (!townOpen()) { render(ctx, ratio); UI.updateHud(); } // 마을이 화면을 덮는 동안 베이커리는 그리지 않는다
-  if ((saveT += dt) > 5) { saveT = 0; saveState(); Online.syncNow(); if (++nudgeT % 12 === 0) UI.maybeNudgeLogin(UI.isOpen); }
+  if ((saveT += dt) > 5) { saveT = 0; tickRival(); saveState(); Online.syncNow(); if (++nudgeT % 12 === 0) UI.maybeNudgeLogin(UI.isOpen); }
   requestAnimationFrame(frame);
 }
 
@@ -98,6 +99,7 @@ async function boot() {
   initNative();
   fit();
   loadState();
+  initInbound(); // 공유 카드 링크 · 딥링크로 들어온 첫 경로(기기 안에만) · 새로 시작한 사람 환영 장식
   await Promise.all([loadArt(), document.fonts.load('20px Jua').catch(() => {})]);
   await initProps3D(); // 3D 소품(GLB). 실패해도 2D 로 진행
   Online.initOnline(); // Firebase(게스트 계정 · 원격 설정). 기다리지 않는다: 오프라인이어도 게임은 시작
@@ -120,4 +122,4 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('#loading').textContent = '불러오기에 실패했어요 :( 새로고침 해주세요'; });
 
 // 디버그/자동 테스트용 핸들 (Safari/Chrome 원격 인스펙터에서 __game.S.gold += 1000 등)
-window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState, texList } };
+window.__game = { get S() { return S; }, G, UI, Meta, Online, Town: { openTown, closeTown, townState, townSizes, townLook, townBare, texList } };

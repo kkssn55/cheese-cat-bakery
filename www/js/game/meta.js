@@ -8,14 +8,18 @@ import * as M from '../data/meta.js';
 import { currentGoal } from '../data/goals.js';
 import { world, addHelperActor, fxSparkle, say } from './world.js';
 import { showRewarded } from '../platform/ads.js';
+import { addToken, giveDeco, passLandmark } from '../data/town_deco.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const seasonKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 export const seasonDaysLeft = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
 
-/** 보상 지급 (골드/젤리/행동력/테마). source 는 운영 로그용. */
+/** 보상 지급 (골드/냥젤리/행동력/테마/시즌 토큰/장식). source 는 운영 로그용. */
 export function grant(r, source = '') {
+  if (r.token) addToken(S, r.token);
+  if (r.deco) r.deco.forEach((id) => giveDeco(S, id));
+  if (r.landmark) { const id = passLandmark(); if (id) giveDeco(S, id); }
   if (r.gold) { S.gold += r.gold; S.stats.earned += r.gold; }
   if (r.gems) S.gems += r.gems;
   if (r.energy) S.energy = S.energy + r.energy; // 보상으로는 최대치를 넘겨 쌓을 수 있다
@@ -41,6 +45,9 @@ export function tickMeta() {
     S.daily = { day: today, streak: kept ? S.daily.streak : 0, attended: false, prog: {}, claimed: {}, ads: {} };
   }
   if (S.pass.season !== seasonKey()) S.pass = { season: seasonKey(), xp: 0, premium: false, free: {}, paid: {} };
+  // 월간 냥젤리: 기간 안이면 하루에 한 번 그날 몫
+  const mo = S.monthly;
+  if (mo && mo.until > Date.now() && mo.last !== today) { mo.last = today; grant({ gems: mo.daily }, 'monthly'); emit('toast', `월간 냥젤리 오늘 몫 ${mo.daily}개를 받았어요`); }
   if (S.energy >= M.ENERGY_MAX) { S.energyAt = Date.now(); return; }
   const n = Math.floor((Date.now() - S.energyAt) / (M.ENERGY_REGEN_SEC * 1000));
   if (n > 0) { S.energy = Math.min(M.ENERGY_MAX, S.energy + n); S.energyAt += n * M.ENERGY_REGEN_SEC * 1000; }
@@ -81,7 +88,7 @@ export function claimMission(id) {
   const m = M.MISSIONS.find((x) => x.id === id), st = missionState(m);
   if (!st.done || st.claimed) return false;
   S.daily.claimed[id] = true;
-  grant({ gems: m.gems }, 'mission:' + id);
+  grant({ gems: m.gems, token: m.token ?? M.MISSION_TOKEN }, 'mission:' + id);
   addPassXp(m.xp);
   sfx.ding();
   return true;

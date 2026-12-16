@@ -10,7 +10,7 @@
 //
 // 좌표는 마을 땅(XZ, 1 단위 ≈ 고양이 한 마리 폭). 구역 사각형은 data/town.js 의 ZONES.rect 와 같아야 한다
 // (통합 뒤에는 그쪽을 import 하고 여기 사본을 지운다 — tools/town_content.test.mjs 가 사본끼리 대조).
-import { UNLOCK_AT } from './goals.js';
+import { ZONE_UNLOCK, landOwned, landState } from './town_land.js';
 
 export const TOWN_ZONE_IDS = ['bakery', 'front', 'lot', 'plaza', 'shops', 'farm', 'station', 'park', 'homes'];
 
@@ -20,9 +20,9 @@ export const ZONE_RECT = {
   shops: [20, -13, 31, -1], farm: [-31, -14, -17, -2], station: [-31, 6, -21, 14], park: [-19, 7, 0, 20], homes: [7, 7, 31, 20],
 };
 
-/** 구역이 열리는 조건: data/goals.js 의 UNLOCK_AT 키(목표 진행). 없는 구역은 처음부터 열림 */
-export const ZONE_UNLOCK = { lot: 'expand', plaza: 'events', shops: 'shop', station: 'helpers', park: 'mini', homes: 'social' };
-export const zoneOpen = (S, id) => !ZONE_UNLOCK[id] || (S.goal?.i || 0) >= UNLOCK_AT[ZONE_UNLOCK[id]];
+/** 구역이 열리는 조건(12-15 땅 넓히기): 그 구역 땅이 내 땅이어야 한다(data/town_land.js — 할 일 조건 ZONE_UNLOCK + 맞닿음 + 코인으로 산다) */
+export { ZONE_UNLOCK };
+export const zoneOpen = (S, id) => landOwned(S, id);
 
 const count = (o, f = Boolean) => Object.values(o || {}).filter(f).length;
 /** 단계를 정하는 진행 값. 모두 줄지 않는 값이다 */
@@ -574,8 +574,13 @@ export function townChanges(prev, S) {
  */
 export function zoneSign(S, id) {
   if (!zoneOpen(S, id)) {
-    const at = UNLOCK_AT[ZONE_UNLOCK[id]], now = S.goal?.i || 0, left = Math.max(1, at - now);
-    return { id, state: 'locked', tag: `할 일 ${left}개 더`, lock: `'지금 할 일'을 ${left}개 더 끝내면 열려요`, progress: Math.min(1, now / at), stage: '', next: '', need: '' };
+    const L = landState(S, id), cost = L.cost.toLocaleString();
+    const by = {
+      level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 이 땅을 넓힐 수 있어요 (지금 Lv.${L.lvNow}) — 할 일을 끝내고 세트 · 구역 꾸미기를 완성하면 레벨이 올라요`, progress: 0 },
+      gold: { tag: `땅 넓히기 🪙${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
+      buy: { tag: `땅 넓히기 🪙${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
+    }[L.state];
+    return { id, state: 'locked', land: L.state, cost: L.cost, stage: '', next: '', need: '', ...by };
   }
   const i = zoneInfo(S, id), stage = `${i.stage + 1}/${i.max + 1}단계`;
   if (!i.next) return { id, state: 'done', tag: '다 자랐어요', stage, next: '', need: '', progress: 1, lock: '' };

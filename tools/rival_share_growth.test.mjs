@@ -1,0 +1,236 @@
+// 라이벌 오픈 이벤트 · 공유 카드 · 유입 (docs/rival-share-growth/README.md)
+//   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tools/rival_share_growth.test.mjs
+// npm test 에는 tools/deco_core.test.mjs 가 이 파일을 불러와서 들어간다(package.json 은 #104 와 겹치는 핫스팟이라 고치지 않음)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_SHOP, RIVAL_BUNDLE, STAMPS, CHALLENGES_PER_DAY,
+} from '../www/js/data/rival_event.js';
+import {
+  kstDayNo, dayNoOf, eventDay, eventPhase, dayPicks, targetOf, rivalState, updateRival, rivalShopBuy, canBuyBundle, grantBundle, record, todayOutlook,
+} from '../www/js/core/rival_event.js';
+import {
+  buildCardModel, MODEL_KEYS, cleanCatName, shareText, shareUrl, intentUrl, drawCard, catImagePath, breadImagePath, CARD_KINDS, CARD_SIZES, SHARE_LINK_BASE, renderCard,
+} from '../www/js/core/share_card.js';
+import { parseInbound, recordInbound, claimWelcome, suggestedCoat, WELCOME_WINDOW_MS, WELCOME_DECO } from '../www/js/data/growth.js';
+import { DECO_BY_ID } from '../www/js/data/town_deco.js';
+import { COATS } from '../www/js/data/coats.js';
+import { defaultState } from '../www/js/core/state.js';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const EV = { ...RIVAL_EVENT, start: '2026-12-21' };
+const at = (ymd, hh = 12) => Date.UTC(...ymd.split('-').map((v, i) => (i === 1 ? v - 1 : +v)), hh - 9); // KST hh시
+const dayT = (d, hh = 12) => at('2026-12-21', hh) + d * 86400000;
+const fresh = (o = {}) => Object.assign(defaultState(), { shopLv: 1 }, o);
+/** 그날 과제를 n 개 끝낸다(목표만큼 누적값을 올린다) */
+function play(S, d, n) {
+  const picks = dayPicks(d, EV);
+  for (const id of picks.slice(0, n)) {
+    const need = targetOf(id, S.shopLv);
+    if (id === 'play') S.mini.plays += need; else S.stats[{ sell: 'sold', serve: 'served', bake: 'baked', pet: 'pets', clean: 'cleans' }[id]] += need;
+  }
+}
+
+test('라이벌 이벤트: 일정 · KST 날짜 · 열리지 않은 이벤트는 상태를 만들지 않는다', () => {
+  assert.equal(kstDayNo(at('2026-12-21', 0)), dayNoOf('2026-12-21'), 'KST 자정 = 그날');
+  assert.equal(kstDayNo(at('2026-12-21', 0) - 1), dayNoOf('2026-12-20'), 'KST 자정 1ms 전 = 전날');
+  assert.equal(eventPhase(Date.now()), 'closed', '개최일은 사람이 정한다(start null)');
+  const S = fresh();
+  assert.equal(updateRival(S).phase, 'closed'); assert.equal(S.events, undefined, '닫힌 이벤트는 세이브를 건드리지 않는다');
+  assert.equal(eventPhase(dayT(-1), EV), 'before'); assert.equal(eventPhase(dayT(0), EV), 'active');
+  assert.equal(eventPhase(dayT(6, 23), EV), 'active'); assert.equal(eventPhase(dayT(7), EV), 'after');
+  assert.equal(eventDay(dayT(3), EV), 3);
+});
+
+test('라이벌 이벤트: 날짜 씨앗 과제 — 같은 날은 같은 3개(서로 다름), 날마다 바뀐다 · 목표는 가게 단계로 커지고 상한이 있다', () => {
+  const ids = RIVAL_CHALLENGES.map((c) => c.id), seen = new Set();
+  for (let d = 0; d < EV.days; d++) {
+    const p = dayPicks(d, EV);
+    assert.deepEqual(p, dayPicks(d, EV), '결정적');
+    assert.equal(p.length, CHALLENGES_PER_DAY); assert.equal(new Set(p).size, CHALLENGES_PER_DAY, '겹치지 않음');
+    assert.ok(p.every((id) => ids.includes(id)));
+    seen.add(p.join());
+  }
+  assert.ok(seen.size >= 5, `7일 동안 과제 조합이 바뀐다(${seen.size})`);
+  assert.equal(targetOf('sell', 1), 30); assert.equal(targetOf('sell', 5), 90);
+  assert.equal(targetOf('pet', 5), 8, '쓰다듬기는 하트 상한 안');
+  for (const c of RIVAL_CHALLENGES) for (let lv = 1; lv <= 5; lv++) assert.ok(targetOf(c.id, lv) <= c.cap && targetOf(c.id, lv) >= c.target);
+});
+
+test('라이벌 이벤트: 그날 시작값 대비 진행 · 과제 2개 = 승, 1개 = 무, 0 = 마롱 승 · 도장 · 져도 골드 · 젤리 · 재료가 줄지 않는다', () => {
+  const S = fresh({ gold: 1234, gems: 56 });
+  S.stats.sold = 500; S.stats.served = 400; // 이벤트 전 누적은 세지 않는다
+  let v = updateRival(S, dayT(0), EV);
+  assert.equal(v.phase, 'active'); assert.equal(v.day, 0); assert.ok(v.picks.every((p) => p.have === 0 && !p.done), '시작값에서 0');
+  play(S, 0, 2); v = updateRival(S, dayT(0, 20), EV);
+  assert.equal(v.picks.filter((p) => p.done).length, 2); assert.equal(v.stamps, 2 * STAMPS.challenge); assert.equal(todayOutlook(v), 'win');
+  assert.equal(v.newly.length, 2, '새로 끝낸 과제를 알려 준다');
+  assert.equal(updateRival(S, dayT(0, 21), EV).newly.length, 0, '같은 과제 도장은 한 번');
+  play(S, 1, 1); updateRival(S, dayT(1), EV); play(S, 1, 1); // 1일: 다음 날 시작값 뒤 1개
+  v = updateRival(S, dayT(1, 22), EV);
+  // 2일은 안 들어옴 → 3일에 들어오면 1일 무 · 2일 마롱 승
+  v = updateRival(S, dayT(3), EV);
+  assert.deepEqual(v.record, { win: 1, draw: 1, lose: 1 });
+  assert.equal(v.stamps, 2 + STAMPS.win + 1 + STAMPS.draw + STAMPS.lose);
+  assert.equal(S.gold, 1234); assert.equal(S.gems, 56, '이벤트는 재화를 빼앗지도 주지도 않는다');
+  assert.equal(S.stats.sold >= 500, true);
+});
+
+test('라이벌 이벤트: 시계를 뒤로 돌려도 되돌아가지 않는다 · 끝난 뒤 4승이면 엔딩 도장 5(한 번)', () => {
+  const S = fresh();
+  for (let d = 0; d < 4; d++) { updateRival(S, dayT(d), EV); play(S, d, 2); updateRival(S, dayT(d, 23), EV); }
+  const before = JSON.stringify(S.events.rival);
+  updateRival(S, dayT(1), EV);
+  assert.equal(JSON.stringify(S.events.rival), before, '과거 시각은 무시');
+  for (let d = 4; d < 7; d++) { updateRival(S, dayT(d), EV); play(S, d, 1); updateRival(S, dayT(d, 23), EV); }
+  const v = updateRival(S, dayT(7), EV);
+  assert.equal(v.phase, 'after'); assert.deepEqual(v.record, { win: 4, draw: 3, lose: 0 }); assert.ok(v.ending);
+  assert.ok(v.newly.includes('rival_friend'));
+  const s1 = v.stamps;
+  assert.equal(s1, 4 * (2 + STAMPS.win) + 3 * (1 + STAMPS.draw) + STAMPS.ending, '4승(2개씩) + 3무 + 엔딩 = 31');
+  assert.equal(updateRival(S, dayT(9), EV).stamps, s1, '엔딩 도장은 한 번');
+  // 기획 약속: 이 도장으로 무료 상점 전부
+  const total = RIVAL_SHOP.reduce((n, i) => n + i.cost, 0);
+  assert.equal(total, 30); assert.ok(s1 >= total, `무료 상점 ${total} ≤ 도장 ${s1}`);
+  for (const it of RIVAL_SHOP) assert.equal(rivalShopBuy(S, it.id, EV), null, it.id);
+  assert.equal(rivalShopBuy(S, RIVAL_SHOP[0].id, EV), '이미 받았어요');
+  assert.equal(rivalShopBuy(S, 'nope', EV), '없는 상품');
+  const T = fresh(); updateRival(T, dayT(0), EV);
+  assert.equal(rivalShopBuy(T, RIVAL_SHOP[0].id, EV), '도장이 모자라요');
+  assert.deepEqual(record(rivalState(T, EV)), { win: 0, draw: 0, lose: 0 });
+});
+
+test('라이벌 BM: 유료 세트는 외형만 · 도장 · 재화 · 진행 0 · 스토어 등록 전에는 살 수 없다 · 보상에 능력치가 없다', () => {
+  const S = fresh({ gold: 10, gems: 20 });
+  assert.equal(RIVAL_BUNDLE.registered, false); assert.equal(canBuyBundle(S, EV), false, '상품 등록 전');
+  assert.deepEqual(RIVAL_BUNDLE.grants, {}, '세트는 재화를 주지 않는다');
+  assert.equal(canBuyBundle(S, EV, { ...RIVAL_BUNDLE, registered: true }), true);
+  updateRival(S, dayT(0), EV);
+  const stamps = S.events.rival.stamps;
+  assert.equal(grantBundle(S, EV), true); assert.equal(grantBundle(S, EV), false, '한 번만');
+  assert.equal(S.events.rival.stamps, stamps, '도장 변화 없음'); assert.equal(S.gold, 10); assert.equal(S.gems, 20);
+  for (const it of RIVAL_BUNDLE.items) assert.ok(S.events.rival.owned[it.id]);
+  for (const it of [...RIVAL_SHOP, ...RIVAL_BUNDLE.items]) {
+    assert.ok(['accessory', 'deco', 'frame'].includes(it.kind), `${it.id}: 외형만`);
+    assert.deepEqual(Object.keys(it).filter((k) => !['id', 'kind', 'name', 'cost'].includes(k)), [], `${it.id}: 능력치 · 재화 필드 없음`);
+  }
+  assert.equal(RIVAL_EVENT.rival.lines.length, RIVAL_EVENT.days, '날마다 마롱 한마디');
+});
+
+test('공유 카드: 허용 목록 모델 — 계정 · 결제 · 재화 · 판매량 · 시각이 새지 않는다 · 이름은 켤 때만, 연락처 모양이면 뺀다', () => {
+  const S = fresh({ gold: 987654, gems: 4321 });
+  Object.assign(S.cat, { name: '치즈', level: 7, coat: 'milk', accessory: 'ribbon' });
+  Object.assign(S.account, { provider: 'google', linkedAt: 1700000000000 });
+  S.iap.starterPack = true; S.stats.sold = 55555; S.cards = { open: 1, first: 2, bogus: 3 };
+  const m = buildCardModel(S);
+  assert.deepEqual(Object.keys(m).sort(), [...MODEL_KEYS].sort());
+  assert.equal(m.name, null, '이름은 기본으로 숨김'); assert.equal(m.coatName, '흰냥이'); assert.equal(m.accessory, '분홍 리본');
+  assert.equal(m.cards, 2, '알려진 포토카드만'); assert.equal(m.title, '단짝 집사');
+  const flat = JSON.stringify(m);
+  for (const bad of ['987654', '4321', '55555', 'google', '1700000000000', 'starterPack', 'createdAt']) assert.ok(!flat.includes(bad), `${bad} 가 카드에 없다`);
+  assert.equal(buildCardModel(S, { showName: true }).name, '치즈');
+  for (const [n, want] of [['치즈', '치즈'], ['  모 찌  ', '모 찌'], ['Mochi', 'Mochi'], ['아주아주긴고양이이름', '아주아주긴고양이'],
+    ['치즈010', null], ['kakao치즈', null], ['@cheese', null], ['치즈#1', null], ['cheese.com', null], ['http냥', null], ['😺', null], ['', null], [null, null]]) {
+    assert.equal(cleanCatName(n), want, `이름 ${JSON.stringify(n)}`);
+  }
+  const r = buildCardModel(S, { kind: 'rival_win', record: { win: 5, draw: 1, lose: 1, extra: 9 }, ending: true });
+  assert.deepEqual(r.record, { win: 5, draw: 1, lose: 1 }); assert.equal(r.title, '라이벌의 친구'); assert.ok(r.ending);
+  assert.equal(buildCardModel(S, { kind: 'evil' }).kind, 'profile', '모르는 종류는 기본 카드');
+  assert.equal(buildCardModel(fresh({ cat: { ...S.cat, coat: 'zebra' } })).coat, 'cheese', '모르는 털색은 치즈');
+});
+
+test('공유 문구 · 링크: 템플릿 문구 + 해시태그 · 랜딩이 없으면 링크 없음 · 링크에는 캠페인 값만(사용자 · 기기 식별자 없음)', () => {
+  const S = fresh(); S.cat.coat = 'calico'; S.cat.level = 3;
+  const m = buildCardModel(S, { kind: 'rival_win', record: { win: 4, draw: 2, lose: 1 }, ending: true });
+  const t = shareText(m);
+  assert.match(t, /우리 삼색이랑 옆 가게 라이벌을 이겼어요/); assert.match(t, /4승 2무 1패/); assert.match(t, /#치즈냥베이커리 #고양이게임/);
+  assert.equal(SHARE_LINK_BASE, null, '랜딩 주소는 사람이 정한다'); assert.equal(shareUrl(m, 'x'), null);
+  const u = new URL(shareUrl(m, 'threads', 'https://example.org/cheesecat'));
+  assert.deepEqual([...u.searchParams.keys()].sort(), ['utm_campaign', 'utm_content', 'utm_medium', 'utm_source']);
+  assert.equal(u.searchParams.get('utm_source'), 'threads'); assert.equal(u.searchParams.get('utm_content'), 'rival_win-calico');
+  assert.equal(new URL(shareUrl(m, 'evil', 'https://example.org/')).searchParams.get('utm_source'), 'share_sheet');
+  const x = new URL(intentUrl('x', t, 'https://example.org/'));
+  assert.equal(x.host, 'twitter.com'); assert.equal(x.searchParams.get('text'), t); assert.equal(x.searchParams.get('url'), 'https://example.org/');
+  const th = new URL(intentUrl('threads', t));
+  assert.equal(th.host, 'www.threads.net'); assert.equal(th.searchParams.get('text'), t);
+  assert.equal(intentUrl('mail', t), null, '허용한 채널만');
+  for (const kind of CARD_KINDS) assert.ok(shareText(buildCardModel(S, { kind, record: { win: 1, draw: 0, lose: 0 } })).length <= 200, `${kind}: 짧은 문구`);
+});
+
+test('공유 카드 그리기: 두 크기 모두 판 안에 글자 · 그림 · 모든 글자는 모델에서만(이름은 켤 때만) · 그림 파일이 있다', async () => {
+  for (const c of COATS) assert.ok(fs.existsSync(path.join(ROOT, 'www', catImagePath(c.id))), `${c.id} 고양이 그림`);
+  for (const k of CARD_KINDS) assert.ok(fs.existsSync(path.join(ROOT, 'www', breadImagePath(k))), `${k} 빵 그림`);
+  const S = fresh(); Object.assign(S.cat, { name: '모찌', level: 9, coat: 'grey', accessory: 'crown' }); S.cards = { open: 1 };
+  for (const [size, [w, h]] of Object.entries(CARD_SIZES)) for (const kind of CARD_KINDS) for (const showName of [false, true]) {
+    const m = buildCardModel(S, { kind, showName, record: { win: 4, draw: 2, lose: 1 }, ending: true });
+    const texts = [], images = [];
+    const ctx = new Proxy({}, { get: (o, k) => {
+      if (k === 'fillText') return (s, x, y) => texts.push([String(s), x, y]);
+      if (k === 'drawImage') return (img, x, y, iw, ih) => images.push([x, y, iw, ih]);
+      if (k === 'measureText') return (s) => ({ width: String(s).length * 20 });
+      if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
+      return o[k] ?? (() => {});
+    }, set: (o, k, v) => { o[k] = v; return true; } });
+    drawCard(ctx, m, w, h, { cat: { width: 300, height: 300 }, bread: { width: 100, height: 100 } });
+    const tag = `${size}/${kind}/${showName}`;
+    assert.equal(images.length, 2, `${tag}: 고양이 · 빵`);
+    for (const [x, y, iw, ih] of images) assert.ok(x >= 0 && y >= 0 && x + iw <= w && y + ih <= h, `${tag}: 그림이 판 안`);
+    for (const [s, x, y] of texts) assert.ok(x >= 0 && x < w && y >= 0 && y < h, `${tag}: '${s}' 판 안`);
+    const all = texts.map(([s]) => s).join('|');
+    assert.ok(showName ? all.includes('모찌') : !all.includes('모찌') && all.includes('우리 회색 태비'), `${tag}: 이름`);
+    assert.ok(all.includes('호감도 Lv.9') && all.includes('포토카드 1/') && all.includes('왕관'), `${tag}: 칩`);
+    if (kind === 'rival_win') assert.ok(all.includes('4승 2무 1패'), `${tag}: 전적`);
+    assert.ok(!/https?:|@|www\./.test(all), `${tag}: 링크 · 계정 글자 없음`);
+  }
+  // renderCard: 주입한 캔버스 · 그림으로 PNG 를 만든다(그림을 못 읽으면 그림 없이)
+  const calls = [];
+  const env = { createCanvas: (w, h) => ({ width: w, height: h, getContext: () => new Proxy({}, { get: (o, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } }), toDataURL: (t) => `data:${t};base64,AAAA` }),
+    loadImage: (p) => { calls.push(p); return Promise.reject(new Error('없음')); } };
+  assert.equal(await renderCard(buildCardModel(S), 'threads', env), 'data:image/png;base64,AAAA');
+  assert.deepEqual(calls, [catImagePath('grey'), breadImagePath('profile')]);
+});
+
+test('유입: 딥링크 · 랜딩 쿼리는 허용 목록만 · 첫 유입만 기기 안에 · 환영 선물은 새로 시작한 사람에게 한 번', () => {
+  assert.deepEqual(parseInbound('cheesecat://card?c=rival_win&coat=milk'), { kind: 'rival_win', coat: 'milk', source: null, campaign: null });
+  assert.deepEqual(parseInbound('https://example.org/?utm_source=x&utm_campaign=rival_win&utm_content=rival_win-choco&uid=123&email=a@b.c'),
+    { kind: 'rival_win', coat: 'choco', source: 'x', campaign: 'rival_win' }, '모르는 키(uid · email)는 버린다');
+  assert.deepEqual(parseInbound('cheesecat://card?c=<script>&coat=zebra&utm_source=evil'), null, '허용 값이 하나도 없으면 null');
+  assert.equal(parseInbound('not a url'), null);
+  const S = fresh(); const t0 = S.createdAt;
+  assert.equal(suggestedCoat(S), null);
+  assert.equal(recordInbound(S, parseInbound('cheesecat://card?coat=calico'), t0 + 60000), true);
+  assert.equal(recordInbound(S, parseInbound('cheesecat://card?coat=milk'), t0 + 120000), false, '첫 유입만');
+  assert.equal(suggestedCoat(S), 'calico');
+  assert.deepEqual(Object.keys(S.growth.first).sort(), ['at', 'campaign', 'coat', 'kind', 'source']);
+  assert.deepEqual(claimWelcome(S, t0 + 180000), { deco: 'p_cat_calico', coat: 'calico' });
+  assert.equal(claimWelcome(S, t0 + 240000), null, '한 번만');
+  const old = fresh(); recordInbound(old, { kind: 'profile', coat: 'milk', source: 'x', campaign: 'cat_card' }, old.createdAt + WELCOME_WINDOW_MS + 1);
+  assert.equal(claimWelcome(old), null, '오래 한 사람이 링크를 눌러도 선물은 없다(보상 노린 공유 방지)');
+  assert.equal(recordInbound(fresh(), null), false);
+});
+
+test('화면 연결: 이벤트 보상 · 기념 세트 · 환영 선물은 모두 마을 꾸미기 장식(보관함) — 상점에서 팔지 않고 되팔 수 없다', async () => {
+  const { catalog, sellPrice, invCount } = await import('../www/js/data/town_deco.js');
+  const { PRODUCT_BY_ID, PRICE_KRW } = await import('../www/js/data/products.js');
+  const cat = new Set(catalog().map((d) => d.id));
+  for (const it of [...RIVAL_SHOP, ...RIVAL_BUNDLE.items]) {
+    const d = DECO_BY_ID[it.id];
+    assert.ok(d && d.event === 'rival', `${it.id}: 이벤트 장식`);
+    assert.equal(d.name, it.name, `${it.id}: 이름이 같다`);
+    assert.ok(!cat.has(it.id) && sellPrice(it.id) === 0, `${it.id}: 상점에 없고 되팔 수 없다(도장 · 결제로만)`);
+  }
+  for (const id of Object.values(WELCOME_DECO)) assert.ok(DECO_BY_ID[id] && !DECO_BY_ID[id].event, `환영 장식 ${id}: 상시 장식`);
+  assert.deepEqual(Object.keys(WELCOME_DECO).sort(), COATS.map((c) => c.id).sort(), '털색마다 환영 장식');
+  // 도장 상점에서 바꾸면 보관함에 들어간다
+  const S = fresh(), EV = { ...RIVAL_EVENT, start: Date.UTC(2026, 11, 1) - 9 * 3600000 };
+  rivalState(S, EV).stamps = 30;
+  assert.equal(rivalShopBuy(S, 'rv_water_bowl', EV), null);
+  assert.equal(invCount(S, 'rv_water_bowl'), 1, '보관함으로');
+  // 기념 세트 = 스토어 상품 rivalSet(이벤트 화면 전용 탭), 지급 내용 = 세트 장식 셋, 가격은 PRICE_KRW 한곳
+  const P = PRODUCT_BY_ID[RIVAL_BUNDLE.productId];
+  assert.equal(P.tab, 'event'); assert.equal(P.type, 'non_consumable');
+  assert.deepEqual(P.grant, { deco: RIVAL_BUNDLE.items.map((i) => i.id) }, '세트는 장식만(재화 · 도장 없음)');
+  assert.equal(PRICE_KRW.rivalSet, 3300); assert.equal(RIVAL_BUNDLE.priceLabel, undefined, '가격 문자열을 따로 두지 않는다');
+});
