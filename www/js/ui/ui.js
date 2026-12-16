@@ -35,6 +35,8 @@ import { ROOM_THEMES, POSES } from '../data/stickers.js';
 import { STICKER_DIR } from '../game/stickers.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
+import { openMyCat } from './mycat_ui.js';
+import { usesParts } from '../data/mycat.js';
 export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
@@ -70,6 +72,28 @@ export function toast(msg) {
 export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length });
 
 // ───────── HUD ─────────
+// fit()이 적용한 배율을 되돌려 44 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
+function fitHud() {
+  const tap = Math.ceil(44 * VIEW.w / innerWidth);
+  $('#stage').style.setProperty('--min-tap', tap + 'px');
+  const hud = $('#hud'), menu = $('#hud-menu');
+  if (hud.hidden) return;
+
+  // 한 행에 버튼이 여러 개일 수 있다. 해금된 행이 아래로 넘칠 때만
+  // 열을 늘린다. #hud의 높이에는 이미 노치와 홈 인디케이터 여백이 빠져 있다.
+  const rows = [...menu.children].filter((el) => !el.hidden).length;
+  const css = getComputedStyle(menu);
+  const top = menu.parentElement.offsetTop + parseFloat(css.top);
+  const gap = parseFloat(css.rowGap);
+  const height = Math.max(tap, parseFloat(getComputedStyle(menu.querySelector('.hud-btn')).height));
+  const limit = Math.max(1, Math.floor((hud.clientHeight - top) / (height + gap)));
+  const columns = Math.ceil(rows / limit);
+  menu.style.display = columns > 1 ? 'grid' : '';
+  menu.style.gridTemplateRows = columns > 1 ? `repeat(${Math.ceil(rows / columns)}, max-content)` : '';
+  for (const btn of hud.querySelectorAll('button')) btn.style.minHeight = 'var(--min-tap)';
+  $('#btn-menu').style.minWidth = 'var(--min-tap)';
+}
+
 export function initHud() {
   // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
   // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
@@ -84,10 +108,11 @@ export function initHud() {
       // 가게 확장은 따로 버튼(문 OPEN 은 마을로 나간다)
       h('button', { class: 'hud-round label expand', id: 'btn-expand-quick', 'aria-label': '가게 확장', onTap: () => { sfx.tap(); openExpand(); } }, '확장'),
       h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
-      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
+      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true, style: { gridAutoFlow: 'column', justifyItems: 'end' } },
         item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
         item('btn-photo', '사진', startPhoto),
+        item('btn-mycat', '내 고양이 자랑', () => openMyCat()), // 나만의 고양이 만들기 · 자랑 카드(ui/mycat_ui.js)
         item('btn-cards', '앨범', () => openCards()),
         item('btn-shop', '상점', () => openShop(), 'shop'),
         item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'), // 마을 꾸미기 상점(#104) — 산 장식을 바로 마을에 놓는다
@@ -108,6 +133,11 @@ export function initHud() {
       lastHud = '';
     } }, h('span', { class: 'goal-tag' }, '할 일'), h('b', { id: 'goal-text' }), h('div', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }), h('span', { class: 'reward', id: 'goal-reward' })),
   );
+  // 같은 종횡비로 크기만 바뀌면 논리 높이는 그대로다. 반대로 HUD 복귀나 안전 영역만
+  // 바뀌는 경우에는 window.resize 없이도 다시 맞춘다.
+  fitHud();
+  addEventListener('resize', fitHud);
+  new ResizeObserver(fitHud).observe($('#hud'));
   // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
   let idle;
   const wake = () => { $('#hud').classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => $('#hud').classList.add('idle'), 6000); };
@@ -130,7 +160,7 @@ export function initHud() {
   setInterval(() => live?.update?.(), 300);
 }
 
-let lastHud = '', hudTick = -1;
+let lastHud = '', hudTick = -1, menuGoal = -1;
 export function updateHud() {
   Meta.tickMeta();
   // '할 일' 바는 위쪽 가운데에 있어 장면(고양이 · 이름표)을 가리지 않는다 (VIEW.goal = null)
@@ -149,7 +179,14 @@ export function updateHud() {
   $('#dot-events').hidden = !claim;
   $('#dot-menu').hidden = !claim;
   $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
-  document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => { const k = el.dataset.unlock; el.hidden = !!k && S.goal.i < UNLOCK_AT[k]; });
+  if (menuGoal !== S.goal.i) {
+    menuGoal = S.goal.i;
+    document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => {
+      const key = el.dataset.unlock;
+      el.hidden = !!key && menuGoal < UNLOCK_AT[key];
+    });
+    fitHud();
+  }
   // 지금 할 일
   const el = $('#goal');
   el.classList.toggle('done', g.done);
@@ -441,9 +478,12 @@ export function openCatRoom() {
     const nextAcc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
     side.replaceChildren(...[
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
-        h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경')),
+        h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경'),
+        h('button', { class: 'mini mc-entry', id: 'btn-mycat-room', onTap: () => openMyCat({ onDone: (saved) => { if (saved) { composeMyCat(c.accessory, coatOf(S).id); mount(); } update(); } }) },
+          '나만의 고양이', !S.mycat?.seen && h('i', { class: 'mc-new' }, 'NEW'))),
       // 털색: 언제든 무료로 바꿀 수 있다 (내 고양이의 모습이라 잠그지 않는다)
-      h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
+      // 파츠로 만든 고양이를 쓰는 중이면 털색 · 꾸미기는 '나만의 고양이'에서 고른다
+      !usesParts(S) && h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
         h('button', {
           class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
           onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
@@ -480,8 +520,8 @@ export function openCatRoom() {
       c.level >= 2 && h('div', { class: 'row' }, TREATS.map((t) =>
         h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
           h('b', {}, t.name), h('span', {}, `♥+${t.love}`), coin(fmt(t.cost))))),
-      c.level >= 2 && h('h3', {}, '꾸미기'),
-      c.level >= 2 && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
+      c.level >= 2 && !usesParts(S) && h('h3', {}, '꾸미기'),
+      c.level >= 2 && !usesParts(S) && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
         const ok = G.accessoryUnlocked(a);
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
