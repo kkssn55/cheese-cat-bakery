@@ -176,7 +176,9 @@
    "name_ko": "레몬 지붕 고양이 오두막",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_lemon_cottage",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_0435a799.zip",
@@ -190,7 +192,9 @@
    "name_ko": "치즈 든 파란 고양이 조각",
    "season": "all",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_blue_cat_statue",
+   "role": "catalog:decor"
   },
   {
    "source": "hyper3d_variant_0ab3f6a7.zip",
@@ -198,7 +202,9 @@
    "name_ko": "무지개 지붕 장난감 가게",
    "season": "all",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_rainbow_toy_shop",
+   "role": "catalog:building"
   },
   {
    "source": "hyper3d_variant_0c605b13.zip",
@@ -218,7 +224,9 @@
    "name_ko": "라일락 꽃지붕 오두막",
    "season": "spring",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_lilac_cottage",
+   "role": "catalog:season:spring"
   },
   {
    "source": "hyper3d_variant_178ae57d.zip",
@@ -226,7 +234,9 @@
    "name_ko": "산호색 고양이 버섯집·파라솔",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_coral_mushroom_house",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_185359ef.zip",
@@ -234,7 +244,9 @@
    "name_ko": "보라 고양이 시계 가로등",
    "season": "all",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_purple_clock_lamp",
+   "role": "catalog:decor"
   },
   {
    "source": "hyper3d_variant_1aed5ab3.zip",
@@ -242,7 +254,9 @@
    "name_ko": "딸기 고양이 아이스크림 집",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_strawberry_ice_cream_house",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_22f85a1a.zip",
@@ -250,7 +264,9 @@
    "name_ko": "귀마개 눈고양이",
    "season": "winter",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_earmuff_snow_cat",
+   "role": "catalog:season:winter"
   },
   {
    "source": "hyper3d_variant_2374403f.zip",
@@ -258,7 +274,9 @@
    "name_ko": "딸기 케이크 고양이 집",
    "season": "all",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_strawberry_cake_house",
+   "role": "catalog:building"
   },
   {
    "source": "hyper3d_variant_2514e87f.zip",
@@ -266,7 +284,9 @@
    "name_ko": "눈 덮인 민트 지붕 치즈 오두막",
    "season": "winter",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_mint_snow_cottage",
+   "role": "catalog:season:winter"
   },
   {
    "source": "hyper3d_variant_2bc0b075.zip",
@@ -274,7 +294,9 @@
    "name_ko": "해바라기 고양이 미용실",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_sunflower_salon",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_2e5a3fd7.zip",
@@ -282,7 +304,9 @@
    "name_ko": "분홍 목도리 눈고양이",
    "season": "winter",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_scarf_snow_cat",
+   "role": "catalog:season:winter"
   },
   {
    "source": "hyper3d_variant_36299513.zip",
@@ -306,7 +330,8 @@
    "name_ko": "눈 지붕 치즈 오두막",
    "season": "winter",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "excluded",
+   "reason": "문 옆 간판에 글자(12-16 2차 확대 검수)"
   },
   {
    "source": "hyper3d_variant_49867da1.zip",
@@ -344,7 +369,8 @@
    "name_ko": "해바라기 지붕 수국 오두막",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "excluded",
+   "reason": "지붕 해바라기 현판에 필기체 글자(12-16 2차 확대 검수)"
   },
   {
    "source": "hyper3d_variant_81e051ad.zip",
@@ -352,7 +378,9 @@
    "name_ko": "라벤더 지붕 튤립 오두막",
    "season": "spring",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_lavender_tulip_cottage",
+   "role": "catalog:season:spring"
   },
   {
    "source": "hyper3d_variant_89665cac.zip",
@@ -370,7 +398,9 @@
    "name_ko": "단풍잎 지붕 고양이 오두막",
    "season": "autumn",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_maple_leaf_cottage",
+   "role": "catalog:season:autumn"
   },
   {
    "source": "hyper3d_variant_94c13bda.zip",
@@ -384,7 +414,9 @@
    "name_ko": "고양이 허수아비",
    "season": "autumn",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_cat_scarecrow",
+   "role": "catalog:season:autumn"
   },
   {
    "source": "hyper3d_variant_a8cc06df.zip",
@@ -398,7 +430,9 @@
    "name_ko": "보라 호박 고양이 집",
    "season": "autumn",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_purple_pumpkin_house",
+   "role": "catalog:season:autumn"
   },
   {
    "source": "hyper3d_variant_aec88ec3.zip",
@@ -406,7 +440,9 @@
    "name_ko": "파란 트리 고양이 오두막",
    "season": "winter",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_blue_tree_cottage",
+   "role": "catalog:season:winter"
   },
   {
    "source": "hyper3d_variant_b17567ee.zip",
@@ -420,7 +456,9 @@
    "name_ko": "청록 지붕 해바라기 치즈 오두막",
    "season": "summer",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_teal_sunflower_cottage",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_c1ff5575.zip",
@@ -428,7 +466,9 @@
    "name_ko": "고양이 귀 비치 파라솔·의자",
    "season": "summer",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_cat_beach_parasol",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_variant_c3581a41.zip",
@@ -446,7 +486,9 @@
    "name_ko": "호박 안은 흰 고양이 조각",
    "season": "autumn",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_pumpkin_cat_statue",
+   "role": "catalog:season:autumn"
   },
   {
    "source": "hyper3d_variant_c8bb5b0c.zip",
@@ -460,7 +502,9 @@
    "name_ko": "벚꽃 지붕 튤립 오두막",
    "season": "spring",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_blossom_tulip_cottage",
+   "role": "catalog:season:spring"
   },
   {
    "source": "hyper3d_variant_d18c89de.zip",
@@ -468,7 +512,9 @@
    "name_ko": "노란 지붕 잼 창고",
    "season": "all",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_jam_shed",
+   "role": "catalog:building"
   },
   {
    "source": "hyper3d_variant_d3594da6.zip",
@@ -492,7 +538,8 @@
    "name_ko": "빨간 지붕 호박 오두막",
    "season": "autumn",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "excluded",
+   "reason": "옆벽 포스터 2장에 글자(12-16 2차 확대 검수)"
   },
   {
    "source": "hyper3d_variant_f06fee5b.zip",
@@ -500,7 +547,9 @@
    "name_ko": "분홍 꽃지붕 정원 오두막",
    "season": "spring",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_pink_garden_cottage",
+   "role": "catalog:season:spring"
   },
   {
    "source": "hyper3d_variant_f1c217f4.zip",
@@ -508,7 +557,9 @@
    "name_ko": "허브 화분 약국",
    "season": "all",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_herb_pharmacy",
+   "role": "catalog:building"
   },
   {
    "source": "hyper3d_variant_f2936a8a.zip",
@@ -516,7 +567,9 @@
    "name_ko": "눈 지붕 우체국",
    "season": "winter",
    "kind": "building",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_snow_post_office",
+   "role": "catalog:season:winter"
   },
   {
    "source": "hyper3d_watermelon_parasol.zip",
@@ -529,7 +582,9 @@
    "name_ko": "오렌지 수박 파라솔",
    "season": "summer",
    "kind": "decor",
-   "status": "catalog_candidate"
+   "status": "used",
+   "game_id": "h3d_orange_watermelon_parasol",
+   "role": "catalog:season:summer"
   },
   {
    "source": "hyper3d_winter_cheese_cake_house.zip",
