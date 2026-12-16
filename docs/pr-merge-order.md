@@ -73,7 +73,9 @@
 | [#156](https://github.com/kkssn55/cheese-cat-bakery/pull/156) | 건물 탭 글자와 분류 전환 시 창 유지 | main | `630e385` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49890666064/job/153773998386) | [79fe4f4](https://github.com/kkssn55/cheese-cat-bakery/commit/79fe4f4ced7faab4a274deac2065e7f47047a266) |
 | [#157](https://github.com/kkssn55/cheese-cat-bakery/pull/157) | 세트 혜택 끝줄과 보행 전환 방향 | main | `62a6bf8` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49902024673/job/153791405344) | [966fe57](https://github.com/kkssn55/cheese-cat-bakery/commit/966fe57994a5507cc4bb71a6f42a08e796d2b96a) |
 | [#159](https://github.com/kkssn55/cheese-cat-bakery/pull/159) | 꾸미기 탭·상품 유지, 화분과 분류 탭의 배경 및 병합 후 확인 규칙 | main | `7dca9e0` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49914107974/job/153835016926) | [32749c1](https://github.com/kkssn55/cheese-cat-bakery/commit/32749c1a3d5e6c50a70adf3112ad94d8b457f0f7) |
+| [#154](https://github.com/kkssn55/cheese-cat-bakery/pull/154) | 첫 3분 동선·재방문·공유와 화면 검수 | main | `b66891a` | [취소 작업 재검 22/22](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49917800255/job/153859730225) | [95f09f0](https://github.com/kkssn55/cheese-cat-bakery/commit/95f09f06604f5f8804386be544f918319d47f7bb) |
 
+[#154 병합 직후 main](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49923645819/job/153868608675)은 저장소·문서 성공, 테스트·웹 번들은 취소 전에 21/22로 실패했다. [보행 124°·112° 오류](qa-gate.md#154-병합-후-재발과-보행-보정)를 먼저 복구하고 새 main 검사 후 #161 → #160 순서로 진행한다.
 
 ## 대상 PR에 먼저 합치는 보완 PR
 

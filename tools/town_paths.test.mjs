@@ -63,6 +63,27 @@ test('반대편에서 오는 손님과 비켜 지나가고, 다시 나타날 때
   assert.equal(a.x,20); assert.equal(a.z,0);
 });
 
+test('나란히 부딪친 뒤 복귀하는 첫 걸음은 옆으로 튀지 않고 다음 걸음부터 제 길로 모인다', () => {
+  const grid = walkGrid([]);
+  for (const hz of [20, 30, 60]) {
+    const a = { ...guest(0, 0), speed: 1.8 }, b = { ...guest(.02, 0), speed: 1.8 };
+    resolveWalkers([a, b], grid, 0);
+    const before = Math.hypot(a.x, a.z);
+    assert.ok(before > .4, '처음에 서로 비켜섬');
+    b.vis = false;
+    const step = a.speed / hz;
+    go(a, 0, step);
+    resolveWalkers([a, b], grid, 1 / hz);
+    const first = dist(a, 0, step);
+    assert.ok(first < before && before - first <= step / 2, hz + 'fps 첫 걸음이 복귀량보다 커야 함');
+    for (let i = 2; i <= hz; i++) {
+      go(a, 0, i * step);
+      resolveWalkers([a, b], grid, 1 / hz);
+    }
+    assert.ok(dist(a, 0, a.speed) < .01, '옆으로 밀린 채 남지 않는다');
+  }
+});
+
 test('서로 비킬 때만 잠깐 뒤로 밀려도 역주행하지 않는다. 진짜 모퉁이는 돌아본다', () => {
   for (const hz of [20,24,30,45,60]) {
     const a = guest(0,0);
