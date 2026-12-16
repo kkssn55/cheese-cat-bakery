@@ -1,3 +1,6 @@
+/* OFL Jua 원본에서 실제 시작 문구만 담은 7 KB 글꼴. */
+@font-face { font-family: 'JuaTitle'; src: url('../assets/fonts/Jua-Title.woff') format('woff'); font-display: swap; }
+#title .title-start, #loading { font-family: 'JuaTitle', sans-serif; }
 @font-face { font-family: 'Jua'; src: url('../assets/fonts/Jua-Regular.ttf') format('truetype'); font-display: block; }
 
 :root {
@@ -21,7 +24,7 @@ body, button, input { font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic'
 #loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; background: var(--peach); }
 
 /* 16:9 보다 넓은 화면(폰)의 좌우 여백을 채우는 배경 */
-#backdrop { position: fixed; inset: -30px; background: url('../assets/img/keyart.jpg') center 60% / cover; filter: blur(22px) saturate(1.05); opacity: .55; }
+
 
 /* ── 공통 버튼 ── */
 button { border: 0; background: none; font-size: 20px; cursor: pointer; }
@@ -36,7 +39,7 @@ button { border: 0; background: none; font-size: 20px; cursor: pointer; }
 .row { display: flex; gap: 12px; justify-content: center; align-items: stretch; }
 .row.wrap { flex-wrap: wrap; justify-content: flex-start; }
 .center { text-align: center; }
-.coin { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--butter); border: 3px solid #c98a2b; vertical-align: -4px; }
+.coin { display: inline-block; flex: none; width: 28px; height: 28px; background: url('../assets/img/icons/coin.webp') center / contain no-repeat; vertical-align: -7px; }
 .sack { display: inline-block; width: 20px; height: 22px; border-radius: 7px 7px 9px 9px; background: #fff4dc; border: 3px solid var(--line); vertical-align: -4px; }
 .cost { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -97,12 +100,12 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
   background: radial-gradient(circle at 50% 110%, #ffe6e0 0 45%, transparent 46%), linear-gradient(#fffaf2, #ffefe4); }
 /* 교감 화면 뒤: 갈색 그늘 대신 밝은 우유빛 막 — 화면 전체가 탁하게 어두워지지 않게 */
 .panel-wrap:has(> .panel.cat-room) { background: rgba(255, 242, 230, .48); }
-.cat-canvas { position: absolute; left: 30px; top: 46px; width: 380px; height: 458px; touch-action: none; cursor: grab; }
+.cat-canvas { position: absolute; left: 8%; bottom: 11%; width: 84%; height: 80%; object-fit: contain; touch-action: none; cursor: grab; }
 .cat-canvas3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 /* 교감 방 테마(파스텔 스티커 가구): 3D 캔버스 뒤 무대. 좌표는 아랫변 가운데 */
-.room-back { position: absolute; inset: 0; pointer-events: none; }
+.room-back { position: absolute; inset: 0 0 60px; pointer-events: none; }
 .room-back::after { content: ''; position: absolute; left: 0; right: 0; top: 58%; height: 3px; background: rgba(150, 100, 74, .18); } /* 벽 · 바닥 경계 */
-.room-item { position: absolute; transform: translate(-50%, -100%); width: auto; filter: drop-shadow(0 4px 3px rgba(150, 100, 74, .18)); user-select: none; }
+.room-item { position: absolute; max-width: 24%; object-fit: contain; object-position: bottom; transform: translate(-50%, -100%); width: auto; filter: drop-shadow(0 4px 3px rgba(150, 100, 74, .18)); user-select: none; }
 .pose-pop { position: absolute; right: 14px; top: 14px; height: 30%; animation: pose-pop .35s ease-out; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(150, 100, 74, .25)); }
 @keyframes pose-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .room-row, .pose-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -112,19 +115,20 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
 .pose img { width: 100%; height: 100%; object-fit: contain; }
 .pose.locked img { filter: grayscale(1) brightness(1.4); opacity: .35; }
 .cat-canvas[hidden], .cat-canvas3d[hidden] { display: none; }
-.cat-tip.purr { color: #ff8fa0; }
+.cat-tip.purr { color: #962a46; }
 @keyframes breathe { 50% { transform: scale(1.03, .975); } }
-/* 12-16 QA: 글자가 방 바닥 소품(침대 · 러그 · 의자) 위에 그대로 겹쳐 읽히지 않았다 → 크림색 이름표 위에 얹는다 */
-.cat-tip { position: absolute; left: 50%; bottom: 10px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 4px 16px; white-space: nowrap; text-align: center; font-size: 18px; color: #a47a60;
-  background: rgba(255, 250, 242, .95); border: 3px solid var(--line); border-radius: 18px; pointer-events: none; box-shadow: 0 2px 0 rgba(150, 100, 74, .18); }
-.pet-heart { position: absolute; font-size: 38px; color: #ff8fa0; pointer-events: none; animation: heart .8s both; text-shadow: 0 0 0 #fff; }
+/* 원본 시트의 가격표에 문구를 얹는다. 밑색은 태그 안 글자 영역에만 둔다. */
+.cat-tip { position: absolute; left: 50%; bottom: 3px; z-index: 2; transform: translateX(-50%);
+  margin: 0; padding: 8px 34px 8px 53px; white-space: nowrap; text-align: center; font-size: 23px;
+  line-height: 34px; color: #603a2e; pointer-events: none;
+  background: url('../assets/img/interface/ticket.webp') center / 100% 100% no-repeat, rgba(255, 250, 242, .96) content-box; }
+.pet-heart { position: absolute; width: 54px; height: 48px; object-fit: contain; pointer-events: none; animation: heart .8s both; }
 @keyframes heart { from { transform: translate(-50%, -50%) scale(.5); opacity: 1; } to { transform: translate(-50%, -190%) scale(1.3); opacity: 0; } }
 .cat-side { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 50px; }
 .cat-side h3 { margin: 8px 0 0; }
 .cat-name { display: flex; align-items: center; gap: 12px; } .cat-name h2 { margin: 0; font-size: 36px; }
 .coat-row { display: flex; align-items: center; gap: 3px; margin: 2px 0 4px; white-space: nowrap; } .coat-row > b { flex: none; font-weight: normal; color: #a47a60; font-size: 18px; margin-right: 2px; }
 .coat { flex: none; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px 0 3px; white-space: nowrap; border: 3px solid var(--line); border-radius: 22px; background: var(--cream); font-size: 17px; }
-.coat i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
 .coat.on { background: var(--pink); color: #fff; }
 .love { display: flex; align-items: center; gap: 10px; font-size: 20px; } .love b { font-weight: normal; color: var(--rose); }
 .bar { flex: 1; height: 22px; border: 4px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }

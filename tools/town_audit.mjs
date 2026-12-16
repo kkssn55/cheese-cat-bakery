@@ -162,7 +162,7 @@ export const VISUAL_CLASS = (a) => /cherry|blossom|sakura/.test(a) ? 'pink_tree'
   : /gazebo/.test(a) ? 'gazebo' : /carousel/.test(a) ? 'carousel' : /bamboo/.test(a) ? 'bamboo' : /gift/.test(a) ? 'gift' : null;
 
 /** by: 물체 → 센 이름(기본 에셋 id). 종류로 세려면 by = (o) => VISUAL_CLASS(o.asset) */
-export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1, preview = false, by = (o) => o.asset } = {}) {
+export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 0.5, preview = false, by = (o) => o.asset } = {}) {
   const objs = townObjects(S, READY, {}, { preview }), box = ownedBox(S.land.owned), h = 720;
   let views = 0; const worst = {};
   for (const ar of ratios) for (const zoom of zooms) {

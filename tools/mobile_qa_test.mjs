@@ -31,7 +31,7 @@ const PROFILES = [
   { name: 'Desktop (mouse)',                 w: 1280, h: 720, insets: { l: 0,  r: 0,  t: 0,  b: 0  }, desktop: true },
 ];
 
-const MENU_IDS = ['town', 'decor', 'photo', 'cards', 'shop', 'deco-shop',
+const MENU_IDS = ['town', 'decor', 'recipes', 'mycat', 'photo', 'cards', 'shop', 'deco-shop',
   'events', 'mini', 'social', 'expand', 'helpers', 'settings'].map((id) => 'btn-' + id);
 
 const server = http.createServer((req, res) => {
@@ -126,10 +126,13 @@ try {
         return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height };
       };
       const start = box('.title-start');
-      const art = box('.title-art');
+      const extras = document.querySelectorAll('#title .title-art, #title .kv-sign, #title canvas, #title .intro-stage, #title .title-icon').length;
       const withinSafe = (b) => b && b.l >= insets.l - 1 && b.r <= w - insets.r + 1 && b.t >= insets.t - 1 && b.b <= h - insets.b + 1;
       const logo = box('.title-logo');
-      return { start, art, logo, startSafe: withinSafe(start), artSafe: !art && !document.querySelector('#title .kv-sign, #title canvas, #title .intro-stage'), logoSafe: withinSafe(logo) && logo.w > 0 && logo.h > 0 };
+      return { start, extras, logo, startSafe: withinSafe(start), logoSafe: withinSafe(logo) && logo.w > 0 &&
+        logo.h > 0 && logo.b < start.t && (document.querySelector('#title .kv-fit h1')
+          ? Math.abs((logo.l + logo.r) / 2 - (w / 2 + .032 * Math.max(w, h * 1672 / 941))) < 2
+          : logo.t <= insets.t + h * .05 && logo.l <= insets.l + w * .05) };
     }, prof);
 
     // 게임 진입
@@ -294,9 +297,18 @@ try {
 
     // 4) 패널 (상점 · 내 고양이 교감 창) 세이프에어리어 넘침 확인
     const panelAudit = {};
-    // 교감 창은 호감도 Lv.5(방 5개 · 간식 줄)로 연다: 내용이 길어도 창이 화면 안에 있어야 한다(12-16 QA: 아래가 잘렸다)
-    const keepLv = await page.evaluate(() => { const c = window.__game.S.cat, k = [c.level, c.room]; c.level = 5; c.room = 'cafe'; return k; });
-    for (const [label, openFn] of [['shop', 'openShop'], ['catRoom', 'openCatRoom']]) {
+    // 첫 방문과 호감도 Lv.5를 모두 검사한다. 간식·방 목록이 길어질 때도 무대와 털색 줄이 보인다.
+    const keepLv = await page.evaluate(() => {
+      const { level, room } = window.__game.S.cat;
+      return { level, room };
+    });
+    for (const [label, openFn, level] of [['shop', 'openShop'], ['catRoomFirst', 'openCatRoom', 1], ['catRoom', 'openCatRoom', 5]]) {
+      if (level) await page.evaluate(lv => {
+        const c = window.__game.S.cat;
+        c.level = lv;
+        if (lv === 5) c.room = 'cafe';
+        else delete c.room;
+      }, level);
       await page.evaluate((fn) => window.__game.UI[fn](), openFn);
       await page.waitForTimeout(80);
       panelAudit[label] = await page.evaluate(({ w, h, insets }) => {
@@ -323,7 +335,12 @@ try {
       await page.evaluate(() => window.__game.UI.closeLive());
       await page.waitForTimeout(40);
     }
-    await page.evaluate(([lv, room]) => { const c = window.__game.S.cat; c.level = lv; c.room = room; }, keepLv);
+    await page.evaluate(({ level, room }) => {
+      const c = window.__game.S.cat;
+      c.level = level;
+      if (room === undefined) delete c.room;
+      else c.room = room;
+    }, keepLv);
 
     // 5) 씬 말풍선/고양이 이름표 겹침 확인 (CAT_ZONE + 0-overlap; PR #16 배열 · PR #14 {l,r} 양쪽 호환)
     const sceneAudit = await page.evaluate(async () => {
@@ -346,7 +363,7 @@ try {
       viewport: `${prof.w}x${prof.h}`,
       scale: hudAudit.scale,
       sceneFull: hudAudit.sceneFull,
-      titleSafe: titleAudit.startSafe && titleAudit.artSafe && titleAudit.logoSafe,
+      titleSafe: titleAudit.startSafe && titleAudit.extras === 0 && titleAudit.logoSafe,
       hudSafe: hudAudit.hudSafe,
       hudNoOverlap: hudAudit.hudNoOverlap,
       hudAreaPct: hudAudit.hudAreaPct,
@@ -369,7 +386,7 @@ try {
     report.push(row);
 
     check(prof.name, hudAudit.sceneFull, '풀스크린 캔버스 여백/잘림 발생');
-    check(prof.name, titleAudit.startSafe && titleAudit.artSafe, `타이틀 요소 세이프에어리어 침범: ${JSON.stringify(titleAudit)}`);
+    check(prof.name, titleAudit.startSafe && titleAudit.extras === 0, `타이틀 시작 영역 또는 추가 그림 오류: ${JSON.stringify(titleAudit)}`);
     check(prof.name, titleAudit.logoSafe, `타이틀 로고 세이프에어리어 침범: ${JSON.stringify(titleAudit.logo)}`);
     check(prof.name, hudAudit.hudSafe, `HUD 세이프에어리어 침범: ${JSON.stringify(hudAudit.hudDetails)}`);
     check(prof.name, hudAudit.hudNoOverlap, 'HUD 요소 간 겹침 발생');
@@ -379,6 +396,8 @@ try {
     check(prof.name, photoAudit.allSafe, `사진 모드 UI 세이프에어리어 침범: ${JSON.stringify(photoAudit)}`);
     check(prof.name, photoAudit.noOverlap, '사진 모드 UI 요소 겹침');
     check(prof.name, panelAudit.shop.safe, `상점 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.shop)}`);
+    const first = panelAudit.catRoomFirst;
+    check(prof.name, first.safe && first.tipOk && first.coatOk, `첫 방문 교감 창 영역 · 이름표 · 털색 줄: ${JSON.stringify(first)}`);
     check(prof.name, panelAudit.catRoom.safe, `교감 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.catRoom)}`);
     check(prof.name, panelAudit.catRoom.tipOk && panelAudit.catRoom.coatOk, `교감 창 '쓰다듬어 주세요' 이름표 · 털색 줄: ${JSON.stringify(panelAudit.catRoom)}`);
     check(prof.name, !sceneAudit.dupSpot && sceneAudit.catInZone, `씬 겹침/존 이탈: ${JSON.stringify(sceneAudit)}`);

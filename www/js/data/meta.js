@@ -1,15 +1,15 @@
 // 수집/성장 · 방치 · BM 데이터: 아르바이트생, 가게 확장, 테마, 냥패스, 출석, 미션, 이벤트.
-// 숫자 조정은 여기서만 한다. 뽑기(가챠)와 전면 광고는 두지 않는다.
+// 숫자 조정은 여기서만 한다. 상품은 구성품을 명시해 판매한다.
 
 // 아르바이트생: 처음엔 모두 잠겨 있고, 골드 또는 젤리로 데려온다. needShop = 필요한 가게 단계.
 // tint = 기본 고양이 그림의 색을 돌려 만든 임시 스프라이트 (정식 아트가 오면 img 로 교체).
 // art: GPT 직원 고양이 시트(12-16) 손그림 — 있으면 그 그림을 납작한 스티커처럼 쓰고(face = 그림이 보는 쪽), 못 읽으면 base 를 tint 로 물들인 퍼펫
 export const HELPERS = [
-  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '수익 +15% · 손님이 자주 와요', base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  art: 'helper_latte', face: -1, gold: 1500,   gems: 120, needShop: 2, pos: [960, 520] },
-  { id: 'mocha', name: '모카', role: '포장 알바', desc: '수익 +20%',                 base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   art: 'helper_mocha', face: 1, gold: 4000,   gems: 200, needShop: 2, pos: [1150, 505] },
-  { id: 'berry', name: '베리', role: '청소 알바', desc: '수익 +10% · 먼지가 덜 쌓여요', base: 'milk', tint: { h: -35, s: 0.7, l: -0.04 }, art: 'helper_berry', face: -1, gold: 9000,   gems: 300, needShop: 3, pos: [50, 705] },
-  { id: 'mint',  name: '민트', role: '야간 알바', desc: '수익 +25%',                 base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 20000,  gems: 450, needShop: 4, pos: [150, 705] },
-  { id: 'star',  name: '별이', role: '인기 알바', desc: '수익 +35%',                 base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [1170, 552] },
+  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '수익 +15% · 손님이 자주 와요', base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  art: 'helper_latte', face: -1, gold: 1500,   gems: 350, needShop: 2, pos: [960, 520] },
+  { id: 'mocha', name: '모카', role: '포장 알바', desc: '수익 +20%',                 base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   art: 'helper_mocha', face: 1, gold: 4000,   gems: 400, needShop: 2, pos: [1150, 505] },
+  { id: 'berry', name: '베리', role: '청소 알바', desc: '수익 +10% · 먼지가 덜 쌓여요', base: 'milk', tint: { h: -35, s: 0.7, l: -0.04 }, art: 'helper_berry', face: -1, gold: 9000,   gems: 450, needShop: 3, pos: [50, 705] },
+  { id: 'mint',  name: '민트', role: '야간 알바', desc: '수익 +25%',                 base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 20000,  gems: 500, needShop: 4, pos: [150, 705] },
+  { id: 'star',  name: '별이', role: '인기 알바', desc: '수익 +35%',                 base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 600, needShop: 3, pos: [1170, 552] },
 ];
 export const HELPER_BY_ID = Object.fromEntries(HELPERS.map((h) => [h.id, h]));
 

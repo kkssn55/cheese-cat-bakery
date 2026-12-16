@@ -13,7 +13,7 @@
 | 2 | 8초/1코인 + 중복 지급 방지 | ticks=floor(sec/8), 수령 후 `lastSeen` 갱신으로 재수령 0 | PR #14 `idle.js`(TICK_SEC=8, TICK_BASE=1), `saveState()`가 `lastSeen` 갱신 | 구현(main은 구 수식, PR #14 병합 후 적용) / UI 이중 탭 방지 **확인 필요** | 모델 |
 | 3 | 시간 역행 / 기기 시계 변경 | 역행 시 지급 0, 정방향 조작은 8시간 상한으로 제한 | `Math.max(0, …)` 클램프, `online.js checkClock()`의 `clock_back` 로그 | 역행 구현. 정방향 클라이언트 차단 **미구현**(서버 감지는 PR #17 스펙 단계) | 모델 |
 | 4 | 저장 손상 폴백 | 손상 JSON이면 새 게임 상태로 시작 | `state.js loadState()` try/catch + `defaultState()` | 구현. 단 백업 슬롯·체크섬 **미구현**, `importSave()`의 `JSON.parse`는 try/catch 없음 → **확인 필요** | 정적 검사 |
-| 5 | 재실행 / 백그라운드 복귀 | pause 시 저장, resume 시 60초 이상일 때만 정산 모달 | `main.js onPause`/`onResume`, `OFFLINE_MIN_SEC=60` | 구현 | 정적 검사 |
+| 5 | 재실행 / 백그라운드 복귀 | pause 시 저장, 복귀 시 8초 단위로 정산. 30분 미만은 자동 지급하고 30분 이상일 때만 정산 모달 | `main.js onPause`/`onResume`, `OFFLINE_MIN_SEC=60` | 구현 | 정적 검사 |
 | 6 | 선택형 보상광고 vs 오프라인 보상 | 기본 수령(×1)은 무료·광고 없음, 광고는 별도 선택 버튼(×2) | `ui.js showOffline()`의 `#offline-claim` / `#offline-double` (`showRewarded('offline_double')`) | 구현 | 정적 검사 |
 | 7 | 가로형 최소 HUD 겹침 금지 | 오프라인 모달이 HUD 위에 독립적으로 표시 | `docs/mobile-landscape-qa-checklist.md`, `tools/mobile_qa_test.mjs`(PR #16) 참고 | 브라우저 실측은 해당 도구 소관, 여기서는 중복하지 않음 | — |
 

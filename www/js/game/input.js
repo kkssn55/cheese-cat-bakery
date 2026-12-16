@@ -2,7 +2,7 @@
 // 메인 화면에는 '빨리 눌러야 하는 것'이 없다: 먼지 치우기 · 꾸미기 · 관리(업그레이드) · 교감 · 오븐 러시(선택)만 있다.
 import { S } from '../core/state.js';
 import { BREADS } from '../data/breads.js';
-import { ST, BADGE, FLYER, DECOR_POS } from './layout.js';
+import { ST, BADGE, FLYER, DECOR_POS, townSignX, towerSignX, COUNTER_SIGN, TOWER_SIGN_Y, townSignY } from './layout.js';
 import * as R from '../core/rules.js';
 import * as G from './world.js';
 import { sfx } from '../core/sfx.js';
@@ -12,7 +12,7 @@ const inRect = (px, py, st, pad = 0) =>
   px > st.x - st.w / 2 - pad && px < st.x + st.w / 2 + pad && py > st.y - st.h - pad && py < st.y + pad;
 const onActor = (px, py, a, hgt, half) => Math.abs(px - a.x) < half && py > a.y - hgt && py < a.y + 8;
 // 꾸미기 자리의 탭 영역 (가구 크기에 맞춘 대략적인 상자)
-const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [60, 45, 45], menu: [60, 45, 45], cushion: [60, 34, 12], vase: [20, 60, 6], garland: [140, 10, 60], lamp: [105, 0, 50],
+const DECOR_HIT = { plant: [40, 120, 10], rug: [250, 50, 50], frame: [58, 40, 40], menu: [74, 62, 58], cushion: [58, 68, 6], vase: [20, 60, 6], garland: [140, 0, 26], lamp: [105, 0, 34],
   register: [32, 66, 6], jar: [30, 60, 6], donut: [28, 72, 6], dome: [24, 40, 6], cake: [30, 46, 6], pin: [26, 50, 6], chalk: [40, 112, 8], jam: [52, 104, 8], tray: [32, 24, 6], bowl: [28, 50, 6], stand: [28, 60, 6], eggs: [30, 50, 6] }; // 3D 꾸미기(decor glb): 반폭 · 위 · 아래 px
 
 /** ui: { upgrade(st), rush(), unlock(bread), hire(), catRoom(), staff(id), tower(), decor(slot), town(), flyer(), play() } */
@@ -26,6 +26,14 @@ export function handleTap(px, py, ui) {
   // 희귀 손님 초대 전단지
   if (world.flyer > 0 && Math.abs(px - FLYER.x) < 60 && py > FLYER.y - 66 && py < FLYER.y + 14) { sfx.tap(); return ui.flyer(); }
 
+  // 안전 여백에 맞춰 위치가 바뀌는 팻말은 그리는 곳에서 탭한다.
+  if (Math.abs(px - townSignX()) <= 55 && Math.abs(py - townSignY(S.tower)) <= 32) { sfx.tap(); return ui.town(); }
+  if (!S.tower && G.towerSpot() && Math.abs(px - towerSignX()) <= 72 && Math.abs(py - TOWER_SIGN_Y) <= 60) {
+    sfx.tap(); return ui.tower();
+  }
+  if (Math.abs(px - COUNTER_SIGN.x) <= 63 && Math.abs(py - COUNTER_SIGN.y) <= 30) {
+    world.pulse.counter = .25; sfx.tap(); return ui.upgrade('counter');
+  }
   // 2) 먼지 (치우기)
   const dust = world.dust.find((d) => Math.hypot(px - d.x, py - (d.y - 6)) < 36);
   if (dust) return void G.cleanDust(dust);
@@ -64,7 +72,8 @@ export function handleTap(px, py, ui) {
 
   // 6) 설비
   if (inRect(px, py, ST.tower) && G.towerSpot()) return S.tower ? G.tapTower() : (sfx.tap(), ui.tower());
-  if (inRect(px, py, ST.oven) || (Math.abs(px - ST.oven.x) < 62 && Math.abs(py - (ST.oven.y - ST.oven.h - 66)) < 22)) { world.pulse.oven = 0.2; sfx.tap(); return ui.rush(); }
+  // 실내 그림의 벽돌 오븐은 팻말 위까지 이어진다. 진열대·직원 모집 버튼은 침범하지 않는다.
+  if (inRect(px, py, ST.oven) || (Math.abs(px - ST.oven.x) < 100 && py > 198 && py <= ST.oven.y - ST.oven.h)) { world.pulse.oven = 0.2; sfx.tap(); return ui.rush(); }
   if (inRect(px, py, ST.shelf)) {
     const row = py < 345 ? 0 : 1;
     const col = Math.max(0, Math.min(2, Math.round((px - ST.shelf.x) / 122) + 1));
@@ -74,7 +83,7 @@ export function handleTap(px, py, ui) {
     world.pulse.shelf = 0.2;
     return ui.upgrade('shelf');
   }
-  if (inRect(px, py, ST.counter, 10)) { world.pulse.counter = 0.25; sfx.tap(); return ui.upgrade('counter'); }
+  if (inRect(px, py, ST.counter, 10) || (Math.abs(px - ST.counter.x) < 95 && py > 335 && py <= ST.counter.y - ST.counter.h)) { world.pulse.counter = 0.25; sfx.tap(); return ui.upgrade('counter'); }
   if (inRect(px, py, ST.pantry)) { world.pulse.pantry = 0.25; sfx.tap(); return ui.upgrade('pantry'); }
   if (inRect(px, py, ST.door)) { sfx.tap(); return ui.town(); } // 문(OPEN)을 열고 마을로 — 가게 확장은 오른쪽 위 '확장' 버튼 · 메뉴 · 마을 '확장 예정지' 에서
   const b = ST.board;

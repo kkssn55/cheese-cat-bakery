@@ -11,6 +11,17 @@ export const BREADS = [
 ];
 export const BREAD_BY_ID = Object.fromEntries(BREADS.map((b) => [b.id, b]));
 
+// 진열대, 미니게임, 레시피북, 앨범과 공유 카드 모두 같은 얼굴 없는 그림을 사용한다.
+// 치즈빵과 멜론빵은 기존 recipe_cards, 나머지는 기존 디저트 시트에서 왔다.
+export const BREAD_ART = {
+  cheese_bread: 'assets/img/interface/cheese_bread.webp',
+  croissant: 'assets/img/desserts/croissant.webp',
+  melon_pan: 'assets/img/interface/melon_pan.webp',
+  baguette: 'assets/img/desserts/baguette.webp',
+  choco_donut: 'assets/img/desserts/choco_donut.webp',
+  strawberry_cake: 'assets/img/desserts/shortcake.webp',
+};
+
 // 재료 3종. 재료 창고의 칸 순서 = 배열 순서.
 export const INGREDIENTS = [
   { id: 'flour', name: '밀가루' },

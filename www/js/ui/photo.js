@@ -1,5 +1,6 @@
 // 사진 모드: HUD 를 숨기고 씬을 자유롭게 확대/이동해서 찍는다. 필터·프레임은 캔버스에 직접 그려져
 // 미리보기와 저장 결과가 같다. 찍은 사진은 썸네일로 앨범(S.photos)에 남는다.
+import { stageScale, clientPoint } from '../platform/viewport.js';
 import { S, saveState } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
 import { PHOTO_MAX } from '../core/rules.js';
@@ -29,7 +30,10 @@ function zoomAt(factor, sx = VIEW.w / 2, sy = VIEW.h / 2) {
   clampCam();
 }
 
-const toStage = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * VIEW.w, y: ((e.clientY - r.top) / r.height) * VIEW.h, k: VIEW.w / r.width }; };
+const toStage = (e) => {
+  const p = clientPoint(canvas, e.clientX, e.clientY);
+  return { x: p.x * VIEW.w, y: p.y * VIEW.h, k: 1 / stageScale() };
+};
 
 const onDown = (e) => { pointers.set(e.pointerId, toStage(e)); pinch = 0; };
 const onUp = (e) => { pointers.delete(e.pointerId); pinch = 0; };
@@ -75,7 +79,7 @@ export function enterPhoto() {
 function drawUi() {
   const p = world.photo;
   const chips = (list, key) => list.map(([id, label]) =>
-    h('button', { class: 'chip' + (p[key] === id ? ' on' : ''), [`data-${key}`]: id, onTap: () => { p[key] = id; sfx.tap(); drawUi(); } }, label));
+    h('button', { class: 'chip' + (p[key] === id ? ' on' : ''), 'aria-pressed': String(p[key] === id), [`data-${key}`]: id, onTap: () => { p[key] = id; sfx.tap(); drawUi(); } }, label));
   ui.replaceChildren(
     h('button', { class: 'hud-btn photo-exit', id: 'photo-exit', onTap: exitPhoto }, '나가기'),
     h('p', { class: 'photo-tip' }, '드래그로 이동 · 핀치/휠로 확대'),
@@ -86,7 +90,7 @@ function drawUi() {
         h('button', { class: 'chip', onTap: () => zoomAt(1 / 1.25) }, '−'),
         h('button', { class: 'chip', id: 'photo-zoom-in', onTap: () => zoomAt(1.25) }, '+')),
     ),
-    h('button', { class: 'shutter', id: 'photo-shutter', onTap: shoot }, h('i')),
+    h('button', { class: 'shutter', id: 'photo-shutter', 'aria-label': '사진 찍기', onTap: shoot }, h('i')),
   );
   for (const btn of ui.querySelectorAll('button')) {
     btn.style.minWidth = btn.style.minHeight = 'var(--min-tap)';

@@ -465,6 +465,8 @@ try {
       // 12-15 재설계: layer.ground = 섬 + 땅마다 설계한 GLB(town_scene.js). 예전 지면 장식 · 이웃 동네는 더 깔지 않는다
       const gr = layer.ground({ roads: [], cross: [3, 3, 4.2], shadows: [] });
       const glbGroup = gr.group.getObjectByName('plotGLB'); scene.add(glbGroup); // 땅 설계 GLB 묶음만(섬 그림 · 2D 나무 · 구름은 이 층 계획 밖)
+      const borders = gr.objects.filter(o => o.userData.outskirts).length;
+      const converted = gr.objects.filter(o => o.userData.fromSticker).length;
       const accents = gr.objects.length, props = layer.props.children.length, bases = Object.values(layer.base).filter(Boolean).length;
       const T = await import('/js/data/town.js'), Pl = await import('/js/data/town_plots.js'), OB = Pl.ownedBox(C.TOWN_ZONE_IDS), MX = T.PAN_MARGIN;
       scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); scene.add(sun);
@@ -499,7 +501,7 @@ try {
       }
       const lods = layer.lods, items = layer.lod.items.length;
       layer.dispose(); renderer.dispose();
-      return { rows, lods, items, accents, props, bases, budget: L.TOWN_LAYER_BUDGET, reserve: L.TOWN_CODE_RESERVE, screen: L.TOWN_SCREEN_BUDGET, shots };
+      return { rows, lods, items, accents, borders, converted, props, bases, budget: L.TOWN_LAYER_BUDGET, reserve: L.TOWN_CODE_RESERVE, screen: L.TOWN_SCREEN_BUDGET, shots };
     }, { wantShot: !!LOD_SHOT, nodes: NODES, roads: ROADS });
     assert.deepEqual(real.errors, []); await real.p.close();
     assert.equal(r.budget, 95000); assert.equal(r.screen - r.reserve, r.budget, '이 층 예산 = 화면 12만 − 마을 코드 도형 몫');
@@ -509,7 +511,9 @@ try {
     const ready = new Set(JSON.parse(fs.readFileSync(new URL('../www/assets/models/town.json', import.meta.url), 'utf8')).ready);
     // 'before:N' 자리 지킴이는 구역 단계가 N 이 되면 물러난다 — 후반 상태는 모든 구역이 마지막 단계(N ≤ 마지막 단계는 tools/town_layout.test.mjs 가 본다)
     const gone = (c) => c === 'emptyLot' || c === 'rival' || (c === 'noFountain' && ready.has('plaza_fountain')) || (c === 'noMilkShop' && ready.has('shops_milk_shop')) || !!c?.startsWith('before:');
-    assert.equal(r.accents, Pl.PLOT_GLB.filter((e) => !gone(e[6])).length, '후반 상태: 땅 설계 GLB 가 다 선다(빈 확장지 · GLB 로 선 분수 · 우유 가게 대신 놓는 것 · 라이벌 이벤트 가판(기간 밖)만 빠짐)');
+    assert.equal(r.borders, 13, '외곽 언덕 셋과 그 위의 숲 열 군데');
+    assert.equal(r.converted, 24, '기존 스티커를 대신하는 실제 나무·소품 GLB');
+    assert.equal(r.accents - r.borders - r.converted, Pl.PLOT_GLB.filter((e) => !gone(e[6])).length, '후반 상태: 땅 설계 GLB 가 다 선다(빈 확장지 · GLB 로 선 분수 · 우유 가게 대신 놓는 것 · 라이벌 이벤트 가판(기간 밖)만 빠짐)');
     assert.equal(r.items, r.props + r.bases + r.accents, '예산 계획 대상 = GLB 소품 + 바닥 교체 + 땅 설계 GLB (예전 지면 장식 · 이웃 동네는 재설계로 빠짐)');
     for (const [id, t] of Object.entries(r.lods)) assert.ok(t.length === 4 && t[1] <= t[0] * 0.5 && t[2] <= t[1] && t[3] <= t[2], `${id}: 단계 0 > 1 > 2 ≥ 3(비상) (${t.join(' / ')})`);
     for (const x of r.rows) {
@@ -638,7 +642,13 @@ try {
       const first = layer.ground(map); scene.add(first.group);
       const items1 = layer.lod.items.length;
       const g = layer.ground(map); scene.add(g.group);
-      const life = { firstGone: first.group.parent === null, inScene: g.group.parent === scene, items: [items0, items1, layer.lod.items.length], all: g.objects.length, objects: g.objects.filter((o) => !o.userData.preview).length,
+      const { TREE_REPLACEMENTS, PROP_REPLACEMENTS, OUTSKIRTS } = await import('/js/data/town_scenery.js');
+      const wanted = s => [...Pl.plotItems(Pl.PLOT_TREES, s.land.owned), ...Pl.plotBBState(s.land.owned, plotState(s))]
+        .map(([, key, x, z]) => [TREE_REPLACEMENTS[key] || PROP_REPLACEMENTS[key], x, z]).filter(a => a[0]).sort();
+      const converted = scene => scene.objects.filter(o => o.userData.fromSticker).map(o => [o.userData.townGround, o.position.x, o.position.z]).sort();
+      const border = scene => scene.objects.filter(o => o.userData.outskirts);
+      const life = { firstGone: first.group.parent === null, inScene: g.group.parent === scene, items: [items0, items1, layer.lod.items.length], all: g.objects.length, objects: g.objects.filter(o => !o.userData.preview && !o.userData.outskirts && !o.userData.fromSticker).length,
+        expectedModels: wanted(S0), models: converted(g), expectedBorder: OUTSKIRTS.length, border: border(g).length,
         preview: g.objects.filter((o) => o.userData.preview).length, previewOnLocked: g.objects.filter((o) => o.userData.preview).every((o) => { const z = T.zoneAt(o.position.x, o.position.z)?.id; return !['bakery', 'front'].includes(z); }), previewHaze: g.objects.filter((o) => o.userData.preview).every((o) => g.group.getObjectByName('plotPreview')?.getObjectById(o.id)),
         want: Pl.plotGLBState(['bakery', 'front'], plotState(S0)).length, clouds: g.clouds ? g.clouds.count : 0, puffs: g.puffs.length,
         locked: Object.keys(Pl.PLOTS).filter((id) => !['bakery', 'front'].includes(id)).length, name: g.group.name, dyn: g.group.userData.dyn };
@@ -651,7 +661,19 @@ try {
       const g5 = L5.ground(map), sc = new THREE.Scene(); sc.add(g5.group); sc.add(L5.props); for (const o of Object.values(L5.base)) if (o) sc.add(o);
       sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); sc.add(sun);
       const lodOf = (o) => L5.lod.items.find((it) => it.obj === o);
-      const glb = g5.objects.map((o) => { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o, true), it = lodOf(o); return { id: o.userData.townGround, y0: b.min.y, key: it?.key, fixed: !!it?.fixed, tris: it?.tris[0] }; });
+      const hills = border(g5).filter(o => o.userData.townGround === 'ground_hill_mound');
+      sc.updateMatrixWorld(true);
+      const glb = g5.objects.map(o => {
+        const b = new THREE.Box3().setFromObject(o, true), it = lodOf(o);
+        let floor = 0;
+        if (o.userData.outskirts) {
+          const { x, z } = o.position;
+          const row = OUTSKIRTS.find(([id, px, pz]) => id === o.userData.townGround && x === px && z === pz);
+          const down = new THREE.Raycaster(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0));
+          floor = row?.[5] ?? down.intersectObjects(hills, true)[0]?.point.y;
+        }
+        return { id: o.userData.townGround, y0: b.min.y, floor, y: o.position.y, key: it?.key, fixed: !!it?.fixed, tris: it?.tris[0] };
+      });
       const plateau = []; g5.group.traverse((o) => { if (o.isMesh && (o.name === 'plateauTop' || o.name === 'plateauSide')) plateau.push(o.material.isMeshLambertMaterial); });
       const canvas = document.getElementById('c'), W = 1280, H = 720;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xe6f4fb); renderer.setSize(W, H, false);
@@ -684,7 +706,7 @@ try {
       const flat = new THREE.Mesh(new THREE.PlaneGeometry(124, 94).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xbfe09a })); flatS.add(flat);
       const before = { grass: draw(flatS, 22, 12, 3) }; flat.material.color.set(0xd8c4a2); before.road = draw(flatS, -28, T.roadZAt(-28), 7);
       L5.dispose(); renderer.dispose();
-      return { life, glb, plateau, after, before, lods: L5.lods, want5: Pl.plotGLBState(C.TOWN_ZONE_IDS, plotState(S5)).length };
+      return { life, glb, expectedModels: wanted(S5), models: converted(g5), border: border(g5).length, plateau, after, before, lods: L5.lods, want5: Pl.plotGLBState(C.TOWN_ZONE_IDS, plotState(S5)).length };
     });
     assert.deepEqual(real.errors, []); await real.p.close();
     const l = r.life;
@@ -697,11 +719,17 @@ try {
     assert.equal(l.itemsAfterDispose, l.items[0], 'layer.dispose 뒤 지면 lod 항목은 빠진다'); assert.equal(l.afterDispose, null, 'layer.dispose 뒤 ground() 는 null');
     assert.ok(l.clouds === 0 && l.puffs === 0, `잠긴 땅 ${l.locked}곳은 땅 그림(덤불숲 + 안개, #104 town_paint lockedHedge)으로만 덮는다 — 같은 구름 판을 되풀이하지 않는다`);
     assert.ok(r.plateau.length === 5 && r.plateau.every(Boolean), '섬 윗면 · 옆면 넷은 마을과 같은 램버트 재질');
-    assert.equal(r.glb.length, r.want5, `후반 상태: 땅 설계 GLB(plotGLBState) ${r.want5}개가 모두 선다`);
+    assert.deepEqual(l.models, l.expectedModels, '새 게임 그림을 대체한 GLB 종류와 자리');
+    assert.deepEqual(r.models, r.expectedModels, '후반 그림을 대체한 GLB 종류와 자리');
+    assert.equal(l.border, l.expectedBorder);
+    assert.equal(r.border, l.expectedBorder);
+    assert.equal(l.all, l.objects + l.preview + l.border + l.models.length);
+    assert.equal(r.glb.length - r.models.length - r.border, r.want5, `후반 상태: 땅 설계 GLB(plotGLBState) ${r.want5}개가 모두 선다`);
     for (const b of r.glb) {
       assert.ok(/^ground:[a-z0-9_]+:\d+$/.test(b.key) && !b.fixed, `${b.key}: 거리별 LOD 대상`);
       assert.equal(b.tris, r.lods[b.id][1], `${b.id}: 가까워도 1 단계(${r.lods[b.id][1]})부터 — 원본 ${r.lods[b.id][0]} 은 안 씀`);
-      assert.ok(b.y0 <= 0.02 && b.y0 > -1, `${b.id}: 바닥이 땅에 붙는다(떠 보이지 않게, y ${b.y0.toFixed(3)})`);
+      assert.ok(Math.abs(b.y - b.floor) < 1e-4, `${b.key}: 배치한 땅 또는 언덕 높이 ${b.floor}에 고정`);
+      assert.ok(b.y0 - b.floor <= 0.02 && b.y0 - b.floor > -1, `${b.id}: 바닥이 땅에 붙는다(떠 보이지 않게, y ${b.y0.toFixed(3)})`);
     }
     assert.ok(r.after.codeOnly.calls <= 30, `땅 그림(섬 · 구름) draw call ${r.after.codeOnly.calls} ≤ 30`);
     for (const [k, v] of Object.entries({ grass: r.after.grass, road: r.after.road, ...r.after.zones })) assert.equal(v.sky, 0, `${k} 확대 화면은 땅 조각 안쪽만(하늘 ${(v.sky * 100).toFixed(1)}%)`);

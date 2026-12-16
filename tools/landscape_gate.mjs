@@ -10,6 +10,8 @@ const profiles = [
   [640, 360], [667, 375], [800, 450, 44, 0, 0, 20], [800, 450, 0, 44, 0, 20],
   [852, 393, 59, 59, 0, 21], [915, 412, 48, 0, 0, 24], [956, 440, 62, 62, 0, 21],
   [1024, 768, 0, 0, 24, 20], [1280, 720],
+  [375, 667, 0, 0, 20, 0], [393, 852, 0, 0, 59, 34], [412, 915, 0, 0, 48, 24],
+  [768, 1024, 0, 0, 24, 20],
 ];
 const required = [
   'btn-menu', 'btn-expand-quick', 'hud-gems-pill', 'hud-gold-pill', 'goal',
@@ -66,7 +68,7 @@ const audit = async key => {
       }
     }
     results.push({ count: boxes.length, min: Math.min(...boxes.filter(a => a.touch).map(a => Math.min(a.width, a.height))) });
-    if (out && [640, 852, 1280].includes(width)) await page.screenshot({ path: out + '/' + key + '-' + width + '.png' });
+    if (out && [640, 852, 1280, 393].includes(width)) await page.screenshot({ path: out + '/' + key + '-' + width + '.png' });
   }
   console.log(key, results.length, 'profiles', results.reduce((s, r) => s + r.count, 0), 'rects', Math.min(...results.map(r => r.min)).toFixed(2), 'px');
 };

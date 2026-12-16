@@ -30,31 +30,41 @@ export const GUEST_H = 138;
 export const GUEST_SPOTS = [{ x: 590, y: 548 }, { x: 715, y: 548 }, { x: 840, y: 548 }]; // 간격 125: 가장 큰 비밀 고양이(몸 폭 약 124)도 겹치지 않게
 export const LANE_Y = 692;
 // 내 고양이가 돌아다니는 구역(재료 창고 · 오븐 앞). 손님 자리 · 통로와 겹치지 않는다.
-export const CAT_ZONE = { l: 220, r: 340 };
+// 실내 그림의 왼쪽 유리장·화분 밖, 첫 손님(x=590)의 왼쪽. 치즈와 도움말이 겹치지 않는다.
+export const CAT_ZONE = { l: 350, r: 420 };
+export const shopRight = () => W + Math.min(0, VIEW.ox - VIEW.sr) - 6;
+export const townSignX = () => Math.min(ST.door.x, shopRight() - 55);
+export const towerSignX = () => Math.min(ST.tower.x, shopRight() - 76);
+// 오른쪽 빵장. 안내판과 가격은 서 있는 직원 머리, 입구의 손님 통로 위에 둔다.
+export const TOWER_SIGN_Y = 176;
+// 캣타워를 산 뒤에는 고양이가 앉는 높이를 비우고 원래 가격표 자리에 마을 입구를 둔다.
+export const townSignY = hasTower => hasTower ? TOWER_SIGN_Y : 365;
+export const COUNTER_SIGN = { x: 1000, y: 269 };
 
 // 꾸미기 가구 자리 (data/decor.js 의 slot). 바닥 가구의 y 는 바닥에 닿는 아랫변.
 export const DECOR_POS = {
-  plant:   { x: 255, y: 532 },
+  plant:   { x: 210, y: 613 },
   rug:     { x: 560, y: 626 },  // 바닥의 큰 러그 자리를 덮는다
-  frame:   { x: 690, y: 92 },
-  menu:    { x: 1200, y: 102 },
-  cushion: { x: 252, y: 600 },
-  vase:    { x: 1085, y: 432 },
-  garland: { x: 190, y: 26 },
-  lamp:    { x: 1030, y: 104 }, // 창문 위쪽에 별 조명
-  // 3D 소품(decor_<slot>.glb) — 바닥 중앙 자리. on: 그 설비와 같이 앞뒤 정렬(설비 위에 얹힘), 없으면 바닥(y 로 정렬)
-  register: { x: 960,  y: 444, on: 'counter' }, // 계산대 왼쪽 2D 금전등록기 자리
-  jar:      { x: 1106, y: 444, on: 'counter' }, // 계산대 오른쪽 2D 쿠키 병 자리
-  donut:    { x: 1012, y: 444, on: 'counter' },
-  dome:     { x: 948,  y: 338, on: 'counter' }, // 창턱 왼쪽 끝
-  cake:     { x: 204,  y: 257, on: 'pantry' },  // 재료 창고 지붕 위
-  pin:      { x: 322,  y: 292, on: 'oven' },    // 오븐 위
-  chalk:    { x: 58,   y: 598 },                // 재료 창고 앞 바닥 왼쪽 끝
-  jam:      { x: 150,  y: 640 },
-  tray:     { x: 112,  y: 257, on: 'pantry' },  // 재료 창고 지붕 위 왼쪽(케이크 옆)
-  bowl:     { x: 412,  y: 292, on: 'oven' },    // 오븐 위 오른쪽(밀대 옆)
-  stand:    { x: 1118, y: 338, on: 'counter' }, // 창턱 오른쪽 끝(유리 돔 반대편)
-  eggs:     { x: 488,  y: 520 },                // 오븐 오른쪽 아래 바닥
+  // 상단 지갑·목표·메뉴의 가장 낮은 리본과 오븐 팻말 사이의 벽.
+  frame:   { x: 449, y: 154 },
+  menu:    { x: 960, y: 174 },
+  cushion: { x: 872, y: 614 },
+  vase:    { x: 1054, y: 226 },
+  garland: { x: 682, y: 112 },
+  lamp:    { x: 702, y: 205 },
+  // 그림 속 선반에는 실제 가구 윗면이 없다. 소품은 자신의 밑변으로 정렬한다.
+  register: { x: 925,  y: 380 },
+  jar:      { x: 1086, y: 371 },
+  donut:    { x: 361,  y: 189 },
+  dome:     { x: 919,  y: 438 },
+  cake:     { x: 168,  y: 257 },
+  pin:      { x: 268,  y: 308 },
+  chalk:    { x: 83,   y: 606 },
+  jam:      { x: 146,  y: 673 },
+  tray:     { x: 94,   y: 257 },
+  bowl:     { x: 486,  y: 304 },
+  stand:    { x: 237,  y: 257 },
+  eggs:     { x: 488,  y: 520 },
   // 파스텔 스티커 꾸미기(data/stickers.js SHOP_STICKERS) — x · y · h · layer 는 거기서
   ...Object.fromEntries(SHOP_STICKERS.map((t) => [`stk_${t.name}`, { x: t.x, y: t.y, h: t.h, layer: t.layer, sticker: t.name }])),
 };
@@ -67,7 +77,7 @@ export const BADGE = {
   pantry:  { x: 228,  y: 268 },
   oven:    { x: 458,  y: 302 },
   shelf:   { x: 880,  y: 205 },
-  counter: { x: 1126, y: 452 },
+  counter: { x: 900, y: COUNTER_SIGN.y },
 };
 
 // 진열대 슬롯: 3열 x 2단. y 는 빵이 놓이는 선반 윗면.
@@ -81,7 +91,7 @@ export function ovenSlotPos(i, n) {
 }
 
 export const doorX = () => Math.max(1330, W + VIEW.ox + 60); // 손님이 드나드는 화면 밖 지점
-export const FLYER = { x: 1215, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
+export const FLYER = { get x() { return Math.min(1215, shopRight() - 60); }, y: 318 }; // 문에 붙는 '희귀 손님 초대' 전단지 말풍선 끝
 export const HUD_GOLD = { x: 60, y: 38 }; // 코인이 날아가는 목적지
 
 // 재료 창고의 칸(위에서부터 밀가루 · 우유 · 달걀). y 는 칸 바닥.

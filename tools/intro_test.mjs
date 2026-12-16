@@ -24,8 +24,8 @@ const withIntro = JSON.stringify({ ...props, props: { ...props.props, intro: { f
 const browser = await chromium.launch();
 const step = (s) => console.log(`  ✓ ${s}`);
 
-/** model: 'none' | 'ok' | 'broken' | 'missing' | { delay, then } */
-async function open(model, viewport = { width: 1280, height: 720 }) {
+/** 'static'은 실제 게임. 나머지는 선택형 연출 슬롯의 테스트용 호스트를 붙인다. */
+async function open(model, viewport = { width: 1280, height: 720 }, original = false) {
   const p = await browser.newPage({ viewport });
   const errors = [], warns = [];
   p.on('pageerror', (e) => errors.push(e.message));
@@ -33,7 +33,15 @@ async function open(model, viewport = { width: 1280, height: 720 }) {
     if (m.type() === 'error' && !(model === 'missing' && /404/.test(m.text()))) errors.push(m.text());
     if (m.type() === 'warning' && /\[intro\]/.test(m.text())) warns.push(m.text());
   });
-  if (model !== 'none') {
+  if (original) await p.route('**/assets/img/mycat/mycat.json', r => r.fulfill({
+    contentType: 'application/json', body: JSON.stringify({ ready: [], anchors: {}, parts: {} }),
+  }));
+  if (model !== 'static') {
+    const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
+    await p.route(URL0, (r) => r.fulfill({ contentType: 'text/html; charset=utf-8',
+      body: html.replace('<div class="title-text">', '<span class="title-art" data-bare="1"></span><div class="title-text">') }));
+  }
+  if (model !== 'none' && model !== 'static') {
     await p.route('**/assets/models/props.json', (r) => r.fulfill({ contentType: 'application/json', body: withIntro }));
     await p.route('**/assets/models/intro_cat.glb', async (r) => {
       const m = typeof model === 'object' ? model : { then: model };
@@ -44,9 +52,7 @@ async function open(model, viewport = { width: 1280, height: 720 }) {
     });
   }
   await p.goto(URL0);
-  await p.waitForSelector('#title:not([hidden])');
-  if (model === 'none') await p.waitForSelector('#title .title-art', { state: 'detached' });
-  else await p.waitForSelector('#title .intro-stage');
+  await p.waitForSelector(model === 'static' ? '#title:not([hidden])' : '#title:not([hidden]) .intro-stage');
   return { p, errors, warns };
 }
 const stage = (p) => p.evaluate(() => {
@@ -68,7 +74,7 @@ try {
 
   // 1) 타이틀 간판의 발바닥 아래에만 한글 CI를 놓는다. 가로·세로 중 더 큰 배율로 배경이 확대된다.
   for (const vp of [{ width: 667, height: 375 }, { width: 932, height: 430 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }]) {
-    const { p, errors } = await open('none', vp);
+    const { p, errors } = await open('static', vp);
     const lay = await p.evaluate(async () => {
       const logo = document.querySelector('#title .title-logo');
       await logo.decode();
@@ -109,9 +115,40 @@ try {
   }
   step('간판 발바닥 아래 한글 CI만 표시 (667×375 · 932×430 · 1024×768 · 1280×720, 배경 · 시작 버튼 유지)');
 
-  // 1-1) 타이틀(2.5D) 치즈 귀 · 귀가 있는 퍼펫 전부: 귀는 머리에 붙어 살짝만 움직이고, 두 겹(원래 귀 + 움직이는 귀)으로 보이지 않고, 효과선(!)과 섞이지 않는다
+  // 정식 파츠는 원화를 잘라 붙이는 귀 마스크와 별개다. 실제로 두 귀가 따로 회전하고
+  // 쓰다듬었을 때 원래 눈과 볼터치가 달라지는지 그려진 픽셀로 비교한다.
   {
     const { p, errors } = await open('none');
+    const frames = await p.evaluate(async () => {
+      const { img } = await import('./js/game/art.js');
+      const cat = img.mycat;
+      const c = document.createElement('canvas');
+      c.width = cat.width; c.height = cat.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      const frame = pose => {
+        ctx.clearRect(0, 0, c.width, c.height);
+        cat.drawParts(ctx, 0, 0, c.width, c.height, { t: 0, breathe: 0, ...pose });
+        return ctx.getImageData(0, 0, c.width, c.height).data;
+      };
+      const base = frame({}), ears = frame({ ears: 1 }), smile = frame({ smile: 1, closed: 1 });
+      const diff = [0, 0, 0];
+      for (let i = 0; i < base.length; i += 4) {
+        if (Math.abs(base[i + 3] - ears[i + 3]) > 32) diff[i / 4 % c.width < c.width / 2 ? 0 : 1]++;
+        if (Math.abs(base[i] - smile[i]) > 32) diff[2]++;
+      }
+      return { parts: cat.rig.parts, diff };
+    });
+    assert.ok(frames.parts.ears && frames.parts.tail && frames.parts.body);
+    assert.ok(frames.diff.every(n => n > 10), JSON.stringify(frames));
+    assert.deepEqual(errors, []);
+    await p.close();
+    step('분리한 왼쪽 귀 · 오른쪽 귀 · 교감 표정의 실제 픽셀 변화');
+  }
+
+  // 1-1) 타이틀(2.5D) 치즈 귀 · 귀가 있는 퍼펫 전부: 귀는 머리에 붙어 살짝만 움직이고, 두 겹(원래 귀 + 움직이는 귀)으로 보이지 않고, 효과선(!)과 섞이지 않는다
+  {
+    // 원화의 귀 마스크와 대체 액세서리도 파츠가 모두 설치된 빌드에서 계속 검증한다.
+    const { p, errors } = await open('none', undefined, true);
     const ear = await p.evaluate(async () => {
       const A = await import('./js/game/art.js'), { img } = A, P = await import('./js/game/puppet.js');
       // 쫑긋 세기: 늘 -1~1, 5~7초에 0.3초만. (예전엔 나머지 연산이 음수를 돌려줘 타이틀 첫 2.7초 동안 왼쪽 귀가 10배로 튀어 77° 넘게 꺾였다)

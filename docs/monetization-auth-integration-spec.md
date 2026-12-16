@@ -18,14 +18,18 @@
 
 | 코드 ID (`id`) | 스토어 상품 ID (`storeId`) | 유형 (`type`) | 표시 이름 | 코드 가격 (`priceLabel`) | 지급 내용 (`grant`) · 신코어 연계 |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| `starterPack` | `cheesecat_starter_pack` | `non_consumable` | 스타터 팩 | `₩5,500` | 골드 5,000 + 젤리 300 + 왕관 + 한정 포토카드 |
-| `nyanPass` | `cheesecat_nyan_pass` | `season` *(소모성/비갱신)* | 냥패스 | `₩4,400` *(⚠️ §1.3 #1 참고)* | 시즌 프리미엄 보상 + 오프라인(8시간 상한) 수익 +20% |
+| `starterPack` | `cheesecat_starter_pack` | `non_consumable` | 스타터 팩 | `₩2,200` | 골드 5,000 + 젤리 300 + 왕관 + 한정 포토카드 |
+| `monthlyJelly` | `cheesecat_monthly_jelly` | `monthly` | 월간 패스 | `₩4,900` | 즉시 300개, 30일간 일 30개 자동 수거, 기간 한정 프로필 프레임 |
+| `nyanPass` | `cheesecat_nyan_pass` | `season` | 시즌 패스 | `₩10,900` | 해당 시즌 프리미엄 트랙 |
 | `costumeBerry` | `cheesecat_costume_berry` | `non_consumable` | 딸기 베레모 의상 | `₩3,300` | 내 고양이 의상 (2.5D · 3D 교감 모두) |
 | `removeAds` | `cheesecat_remove_ads` | `non_consumable` | 광고 제거 | `₩3,300` | 선택형 보상광고 시청 없이 즉시 보상 수령 (`ads.js` 우회) |
 | `themePack` | `cheesecat_theme_pack` | `non_consumable` | 테마 팩 | `₩4,400` | 매장 꾸미기 테마 3종 (`strawberry`, `mintchoco`, `sakura`) — 꾸미기/배율·자랑과 자연 연계 |
-| `gems_s` | `cheesecat_gems_100` | `consumable` | 젤리 한 줌 | `₩1,200` | 젤리 100 (캐릭터·꾸미기 해금 재화) |
-| `gems_m` | `cheesecat_gems_550` | `consumable` | 젤리 한 병 | `₩5,900` | 젤리 550 (500+50) |
-| `gems_l` | `cheesecat_gems_1200` | `consumable` | 젤리 한 상자 | `₩12,000` | 젤리 1,200 (1,000+200) |
+| `gems_60` | `cheesecat_gems_60` | `consumable` | 냥젤리 60개 | `₩1,100` | 젤리 60 |
+| `gems_165` | `cheesecat_gems_165` | `consumable` | 냥젤리 165개 | `₩2,900` | 젤리 165 |
+| `gems_420` | `cheesecat_gems_420` | `consumable` | 냥젤리 420개 | `₩6,900` | 젤리 420 |
+| `gems_780` | `cheesecat_gems_780` | `consumable` | 냥젤리 780개 | `₩12,000` | 젤리 780 |
+| `gems_2800` | `cheesecat_gems_2800` | `consumable` | 냥젤리 2,800개 | `₩39,000` | 젤리 2,800 |
+| `gems_6000` | `cheesecat_gems_6000` | `consumable` | 냥젤리 6,000개 | `₩79,000` | 젤리 6,000 |
 
 > **신코어 밸런스 주의**: 매장 꾸미기/관리가 반자동 수익 배율과 연결되므로, 유료 테마/꾸미기 상품이 무과금 진행을 막는 P2W 벽이 되지 않도록 인게임 골드·젤리 해금 경로와 균형을 유지합니다.
 
@@ -44,8 +48,8 @@ interface BillingAdapter {
 - **취소/실패/중복 방지**: 사용자 취소(`USER_CANCELLED`)는 조용히 닫고, 동일 `txId`는 1회만 지급(Idempotency). 영수증 서버 검증(RevenueCat Webhook 또는 Cloud Function `verifyPurchase`) 권장.
 
 ### 1.3 실제 코드 감사 선결 수정 3건 (Claude 전달용)
-1. **가격 표기 불일치 (`www/js/ui/meta_ui.js:126` vs `products.js:9`)**: `meta_ui.js:126`의 `'냥패스 열기 ₩9,900'` 하드코딩 → `PRODUCTS` / 스토어 현지화 가격 단일 출처로 통일 ([release-remediation-specs.md §3](./release-remediation-specs.md)).
-2. **소모성 젤리 구매 시 이상 감지 오탐 (`www/js/game/online.js:76` vs `detect.js:18,22`)**: `summary().paid`가 소모성(`gems_s/m/l`) 구매를 미집계 → `gems_m`/`gems_l` 구매 시 `gems_free`(high) 오탐 위험. 소모성 구매 카운터 반영 필수.
+1. 추천과 시즌 화면은 공통 가격표를 읽는다. 새 소모성 ID의 스토어 등록과 영수증 검증은 별도 작업이다.
+2. **소모성 젤리 구매 시 이상 감지 오탐 (`www/js/game/online.js:76` vs `detect.js:18,22`)**: `summary().paid`가 소모성(`gems_수량`) 구매를 미집계 → 대용량 묶음 구매 시 `gems_free`(high) 오탐 위험. 소모성 구매 카운터 반영 필수.
 3. **시즌 상품 복원 (`billing.js:55`)**: `restore()`의 활성 시즌 `nyanPass` 복원 정책 명확화.
 
 ### 1.4 사람이 제공해야 할 값 (이슈 #4 블로커 — 가짜 값 금지)
@@ -107,7 +111,7 @@ interface AdsAdapter {
 | **반자동 수익 속도 (`gold_rate`)** | `기준 틱(1코인 / 8초) × 최대 레벨·꾸미기·알바 배율 × 부스트(2배)` 상한 산출 → `config/live.limits.goldPerSec` 갱신 | 정상 꾸미기 풀세팅 유저 오탐 방지 + 메모리/속도핵 차단 |
 | **일시 수익 버스트 (`gold_burst`)** | `max(오프라인 8시간 상한 × 2배 광고, 1분 주문 미니게임 최고 스테이지 클리어 수익)` 기준으로 `goldBurst` 보정 | 8시간 오프라인 복귀 2배 · 3분 미니게임 대성공 오탐 방지 |
 | **오프라인 시계 조작 (`clock_back` / 미래 점프)** | `online.js:51` `checkClock()` + 서버 저장 시각(`event.data.after.updateTime`)과 `dt` 대조로 기기 시계 앞으로 돌리기(8시간 오프라인 반복 악용) 탐지 강화 | `flags/{uid}` 기록 + 운영 알림 |
-| **소모성 젤리 구매 (`gems_free`)** | `online.js:76` `summary().paid`에 소모성 `gems_s/m/l` 구매 반영 + 영수증 검증 교차 확인 | 정상 유료 구매자 오탐 방지 |
+| **소모성 젤리 구매 (`gems_free`)** | `online.js:76` `summary().paid`에 소모성 `gems_수량` 구매 반영 + 영수증 검증 교차 확인 | 정상 유료 구매자 오탐 방지 |
 | **매장 꾸미기 · 소셜 자랑 (`shops/{uid}`)** | `shops/{uid}` 공개 프로필에 꾸미기 배치/테마 요약만 최소 저장(PII 금지), 방문·자랑 시 `hidden` 플래그 존중 | 서버 최소 데이터 원칙 유지 |
 
 ### 3.3 인앱 계정 삭제(Apple 5.1.1(v) · Google Play) & 운영자 가시성 체크리스트

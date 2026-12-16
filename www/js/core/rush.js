@@ -14,7 +14,7 @@ export const RUSH_MAX = 500;           // 한 판에 나올 수 있는 점수의
 export const RUSH_CELLS = 6;
 export const RUSH_ING = ['flour', 'milk', 'egg'];
 
-/** 스테이지별 난이도: 등장 간격 · 머무는 시간 · 탄 빵 확률. 1분 안에 기승전결이 나오도록 3분 때보다 조금 빠르게 시작한다 */
+/** 스테이지별 난이도: 등장 간격 · 머무는 시간 · 탄 빵 등장 비율. 1분 안에 기승전결이 나오도록 3분 때보다 조금 빠르게 시작한다 */
 export const stageDef = (n) => ({ every: Math.max(0.32, 0.72 - 0.09 * (n - 1)), life: Math.max(0.9, 2.0 - 0.18 * (n - 1)), burnt: Math.min(0.22, 0.06 + 0.03 * (n - 1)) });
 export const rushGems = (points) => (RUSH_GEMS.find(([p]) => points >= p) || [0, 0])[1];
 

@@ -328,6 +328,7 @@ try {
     return page;
   };
   const receiver = await withBridge(null);
+  assert.equal(await receiver.evaluate(() => typeof window.openLink), 'function', '타이틀 표시 때 수신기가 준비됨');
   await receiver.mouse.click(900, 400);
   await receiver.evaluate(async () => {
     const { cardCode, WELCOME_WINDOW_MS } = await import('./js/data/growth.js');
@@ -337,6 +338,7 @@ try {
     try { Date.now = () => nextHour; window.openLink('cheesecat://card?code=' + last); }
     finally { Date.now = now; }
   });
+  await receiver.waitForFunction(() => window.__game?.S);
   assert.equal(await receiver.evaluate(() => __game.S.growth), undefined);
   await receiver.fill('#card-code', 'bad');
   await receiver.dispatchEvent('#card-apply', 'pointerdown');
@@ -360,6 +362,7 @@ try {
   const link = 'cheesecat://card?code=' + caption.match(/C1-[A-Z]{3}-[A-Z0-9]{5}/)[0];
   const cold = await withBridge(link);
   const snapshot = () => cold.evaluate(() => ({ growth: __game.S.growth, inv: __game.S.deco.inv, coat: __game.S.cat.coat }));
+  await cold.waitForFunction(() => window.__game?.S?.growth?.first);
   const first = await snapshot();
   assert.equal(first.growth.first.source, 'share_sheet');
   assert.equal(first.coat, 'calico');

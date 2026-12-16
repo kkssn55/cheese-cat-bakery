@@ -22,6 +22,9 @@ const TESTS = [
   ['smoke_test', ['tools/smoke_test.mjs'], 93],
   ['mobile_qa_test', ['tools/mobile_qa_test.mjs'], 48],
   ['landscape_gate', ['tools/landscape_gate.mjs'], 45],
+  ['startup_test', ['tools/startup_test.mjs'], 6],
+  ['card_print_test', [W, 'tools/card_print_test.mjs'], 10],
+  ['interface_test', ['tools/interface_test.mjs'], 45],
   ['online_test', ['tools/online_test.mjs'], 5],
   ['intro_test', ['tools/intro_test.mjs'], 38],
   ['guest_test', ['tools/guest_test.mjs'], 11],
@@ -37,10 +40,10 @@ const TESTS = [
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
     'tools/town_chunks.test.mjs',
     'tools/town_content.test.mjs', 'tools/stickers.test.mjs', 'tools/town_walk.test.mjs',
-    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs',
+    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/town_paths.test.mjs',
     'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
     'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs',
-    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs'], 45],
+    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);

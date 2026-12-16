@@ -1,0 +1,604 @@
+#!/usr/bin/env node
+// 실제 브라우저로 그림의 빈칸, 손가락으로 누르는 자리, 선택 상태, 스크롤을 확인한다.
+// UI_SHOTS=<폴더> node tools/interface_test.mjs 로 동일한 앱 화면을 PNG로 남길 수 있다.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import sharp from 'sharp';
+import { createRequire } from 'node:module';
+import { ROOT, serve } from './deco_harness.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const shots = process.env.UI_SHOTS;
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const src = path.join(ROOT, 'art/gpt/interface');
+const atlas = path.join(ROOT, 'www/assets/img/interface');
+const png = dir => fs.readdirSync(dir).filter(x => x.endsWith('.png'));
+assert.equal(png(src).length, 24, '원본 시트 3묶음');
+assert.equal(png(path.join(src, 'backgrounds')).length, 4, '원본 배경');
+const files = fs.readdirSync(atlas).filter(x => x.endsWith('.webp'));
+const profiles = [
+  // w, h, 좌, 우, 위, 아래. 게임이 쓰는 safeInsets()를 통해 적용한다.
+  [640, 360, 0, 0, 0, 0], [667, 375, 0, 0, 0, 0],
+  [800, 450, 44, 0, 0, 20], [800, 450, 0, 44, 0, 20],
+  [852, 393, 59, 59, 0, 21], [915, 412, 48, 0, 0, 24],
+  [956, 440, 62, 62, 0, 21], [1024, 768, 0, 0, 24, 20], [1280, 720, 0, 0, 0, 0],
+];
+const { server, url } = serve();
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
+page.setDefaultTimeout(30000);
+const errors = [], issues = new Set();
+let controls = 0, texts = 0, minTap = Infinity, minSlot = Infinity;
+page.on('pageerror', e => errors.push(e.message));
+page.on('response', res => { if (res.status() >= 400 && res.url().includes('/assets/img/')) errors.push(res.url()); });
+
+async function shot(key) {
+  if (!shots) return;
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(420);
+  await page.waitForFunction(() => !document.querySelector('#toasts .toast'));
+  await page.screenshot({ path: path.join(shots, 'ui_' + key + '.png') });
+}
+
+// 텍스트가 있던 자리에 인쇄된 바탕색을 읽는다. 따로 저장하는 스크린샷은 원래 화면이다.
+// 글줄별 하위 10% 지점의 sRGB 대비를 사용한다. 연필 무늬의 고립된 한 픽셀에 의존하지 않는다.
+let contrastSamples = 0, minContrast = Infinity;
+async function verifyInk(selector, readPixels = false) {
+  const samples = await page.evaluate(selector => {
+    const parts = [];
+    const range = new Range();
+    for (const el of document.querySelectorAll(selector)) {
+      for (const node of el.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        for (const { left, right, top, bottom } of range.getClientRects()) {
+          if (right <= left || bottom <= top || top < 0 || bottom > innerHeight || left < 0 || right > innerWidth) continue;
+          const rgb = getComputedStyle(el).color.match(/\d+/g).map(Number);
+          parts.push({ left, right, top, bottom, rgb, text: node.textContent.slice(0, 24) });
+        }
+      }
+    }
+    return parts;
+  }, selector);
+  assert.ok(samples.length, selector + ' 비교할 글자 없음');
+  // 대기 HUD는 반투명 잉크와 종이를 합성한다. 글자를 지우기 전후의 실제 픽셀로도 확인한다.
+  const visible = readPixels && await sharp(await page.screenshot()).removeAlpha().raw().toBuffer();
+  const clear = await page.addStyleTag({ content: selector + ' { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }' });
+  let frame;
+  try {
+    frame = await page.screenshot();
+  } finally { await clear.evaluate(el => el.remove()); }
+  const { data, info } = await sharp(frame).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const linear = c => { const v = c / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const luma = (r, g, b) => .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+  for (const s of samples) {
+    const ink = luma(...s.rgb);
+    const ratios = [];
+    for (let y = Math.ceil(s.top); y < s.bottom; y++) for (let x = Math.ceil(s.left); x < s.right; x++) {
+      const i = (y * info.width + x) * 3;
+      const paper = luma(data[i], data[i + 1], data[i + 2]);
+      const fg = visible ? luma(visible[i], visible[i + 1], visible[i + 2]) : ink;
+      if (visible && Math.abs(paper - fg) < .08) continue; // 종이와 글리프 바깥
+      ratios.push((Math.max(paper, fg) + .05) / (Math.min(paper, fg) + .05));
+    }
+    // 실제 글자의 획 안쪽(가장자리의 안티앨리어싱 제외)과 바탕의 어두운 쪽을 각각 잰다.
+    assert.ok(ratios.length, s.text + ' 획과 바탕이 구분되지 않음');
+    const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * (visible ? .9 : .1))];
+    contrastSamples++;
+    minContrast = Math.min(minContrast, ratio);
+    if (!(ratio >= 4.5)) issues.add('글자 대비 ' + ratio.toFixed(2) + ' ' + s.text);
+  }
+}
+
+async function resize(profile) {
+  const [width, height] = profile;
+  await page.setViewportSize({ width, height });
+  await page.evaluate(async ([,, l, r, t, b]) => {
+    for (const [k, v] of Object.entries({ l, r, t, b })) document.documentElement.style.setProperty('--sa' + k, v + 'px');
+    window.dispatchEvent(new Event('resize'));
+    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  }, profile);
+}
+
+// 인쇄한 글자 자리에 글리프가 들어가는지 Range로 확인. 비율은 tools/ui_sheets의 재단본 기준.
+// 목록은 스크롤 가능한 본문 안쪽에서만 검사하고, 마지막 행도 스크롤해 누를 수 있는지 검증한다.
+async function inspect({ mode, profile }) {
+  const [w, h, l, r, t, b] = profile, bad = [], active = [];
+  let min = Infinity, minTray = Infinity, labels = 0;
+  const rect = e => e.getBoundingClientRect();
+  const visible = el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
+  const name = el => el.id || el.className || el.tagName;
+  const all = sel => [...document.querySelectorAll(sel)].filter(visible);
+  const check = (test, what) => { if (!test) bad.push(what); };
+  const safe = p => p.left >= l - .6 && p.right <= w - r + .6 && p.top >= t - .6 && p.bottom <= h - b + .6;
+  const intersects = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > .6 &&
+    Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > .6;
+  function textIn(selector, owner, [x0, y0, x1, y1]) {
+    for (const label of all(selector)) {
+      const box = rect(label.closest(owner)), range = new Range();
+      // Range의 이미지·배지 경계는 글자 경계가 아니므로 텍스트 노드별로 잰다.
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      const glyphs = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        glyphs.push(...range.getClientRects());
+      }
+      for (const q of glyphs) {
+        if (q.width < 1 || q.height < 1) continue;
+        const x = (q.left - box.x) / box.width, y = (q.top - box.y) / box.height;
+        const right = (q.right - box.x) / box.width, bottom = (q.bottom - box.y) / box.height;
+        check(x >= x0 - .006 && y >= y0 - .006 && right <= x1 + .006 && bottom <= y1 + .006,
+          name(label) + ' 인쇄 여백 ' + [x, y, right, bottom].map(n => n.toFixed(2)).join(','));
+        labels++;
+      }
+    }
+  }
+  const selectors = {
+    loading: '#loading .ld-cat, #loading .ld-sign, #loading .ld-foot b, #loading .ld-bar',
+    plaza: '.town-loading-box, .town-dl',
+    title: '#title h1, #title .title-start',
+    name: '.name-dialog .modal',
+    hud: '#hud .hud-paper, #goal', furnished: '#hud .hud-paper, #goal', tasks: '.task-board',
+    shop: '.shop-panel', deco: '.shop-panel', album: '.album-panel', daily: '.event-panel', settings: '.settings-panel',
+    share: '.share-card-modal .modal', cat: '.cat-room', hire: '.panel', helpers: '.panel',
+    town: '.town-top, .town-actions, .town-wallet, .town-tag',
+    tray: '.tdeco-head, .tray-art, .town-wallet', ghost: '.tdeco-tools, .tdeco-pointer, .town-wallet',
+  };
+  if (mode === 'hire' || mode === 'helpers') {
+    const cards = all('.hire-card, .helpers .shop-card');
+    check(cards.length === (mode === 'hire' ? 4 : 5), '모집 카드 수');
+    for (const [index, card] of cards.entries()) {
+      const bounds = rect(card), header = parseFloat(getComputedStyle(card).borderTopWidth) * bounds.width / card.offsetWidth;
+      const hero = rect(card.querySelector('.pup,img'));
+      check(hero.top >= bounds.top + header - 1, '직원 그림이 리본에 닿음');
+      for (const part of card.querySelectorAll('b, p, .role, button')) {
+        const r = rect(part);
+        check(!intersects(hero, r), '직원과 겹침 ' + name(part));
+        check(r.left >= bounds.left && r.right <= bounds.right && r.bottom < bounds.bottom, '직원 카드 넘침 ' + name(part));
+        if (index < 2 && part.matches('button')) check(r.bottom <= rect(card.closest('.panel-body')).bottom + 1, '첫 두 명의 선택 버튼 잘림');
+      }
+    }
+  }
+  const roots = all(selectors[mode]);
+  check(roots.length > 0, mode + ' 화면 없음');
+  for (const el of roots) {
+    check(safe(rect(el)), name(el) + ' 안전 영역 이탈');
+    for (const body of el.querySelectorAll('.panel-body, .cat-side')) {
+      check(body.scrollWidth <= body.clientWidth + 1, name(el) + ' 수평 넘침 ' + (body.scrollWidth - body.clientWidth));
+    }
+    for (const btn of [el, ...el.querySelectorAll('button, input')]) {
+      if (!visible(btn) || !btn.matches('button, input, .town-tag:not(.cat), .town-tag.marong') || active.includes(btn)) continue;
+      const p = rect(btn), scroller = btn.closest('.panel-body, .cat-side, .tdeco-row, .tdeco-tabs');
+      const target = Math.min(p.width, p.height);
+      if (btn.classList.contains('tray')) minTray = Math.min(minTray, target);
+      if (!btn.disabled) min = Math.min(min, target);
+      check(target >= 43.999, name(btn) + ' 터치 ' + target.toFixed(2));
+      if (!btn.disabled) check(target >= 43.999, name(btn) + ' 활성 버튼 44px 미만 ' + target.toFixed(2));
+      if (btn.classList.contains('tray')) check(target >= 48, '트레이 슬롯 48px 미만');
+      if (scroller && getComputedStyle(scroller).overflowY !== 'visible') {
+        const c = rect(scroller);
+        check(safe(c), name(scroller) + ' 스크롤 영역 이탈');
+        check(c.width >= p.width - .6 && c.height >= p.height - .6, name(btn) + ' 스크롤해도 잘림');
+        if (p.left < c.left - .6 || p.right > c.right + .6 || p.top < c.top - .6 || p.bottom > c.bottom + .6) continue;
+      }
+      check(safe(p), name(btn) + ' 버튼 이탈');
+      if (!btn.disabled && getComputedStyle(btn).pointerEvents !== 'none') {
+        const at = document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2);
+        check(btn.contains(at), name(btn) + ' 터치 가림 ' + (at && name(at)));
+      }
+      for (const prev of active) check(!intersects(p, rect(prev)), name(btn) + ' 겹침 ' + name(prev));
+      active.push(btn);
+    }
+  }
+  if (mode === 'loading') {
+    check(roots.length === 4, '로딩 CI·고양이·문구·진행바');
+    for (let i = 0; i < roots.length; i++) for (const el of roots.slice(i + 1)) {
+      check(!intersects(rect(roots[i]), rect(el)), '로딩 겹침 ' + name(roots[i]) + ' ' + name(el));
+    }
+  }
+  if (mode === 'plaza') {
+    check(roots.length === 2, '다운로드 안내와 진행바');
+    textIn('.town-dl-msg, .town-dl-num', '.town-dl', [.085, .21, .915, .81]);
+    for (const toast of all('#toasts .toast')) check(!intersects(rect(toast), rect(roots[0])), '알림이 진행창을 가림');
+  }
+  if (mode === 'furnished') {
+    // 캔버스 속 글자가 DOM 지갑·리본 뒤로 숨거나 노치에 잘리지 않는지 같은 좌표계에서 검사한다.
+    const { DECOR_POS: d, ST, VIEW, COUNTER_SIGN, townSignX, townSignY } = await import('./js/game/layout.js');
+    const scale = w / VIEW.w;
+    const signs = [];
+    function sign(key, { x, y }, width, height) {
+      const p = { left: (VIEW.ox + x - width / 2) * scale, top: (VIEW.oy + y - height / 2) * scale,
+        right: (VIEW.ox + x + width / 2) * scale, bottom: (VIEW.oy + y + height / 2) * scale };
+      check(safe(p), key + ' 화면 밖');
+      for (const root of roots) check(!intersects(p, rect(root)), key + ' HUD 뒤에 가려짐');
+      for (const prev of signs) check(!intersects(p, prev.p), key + ' 겹침 ' + prev.key);
+      signs.push({ p, key });
+    }
+    sign('직원 모집', ST.board, 147, 59);
+    sign('재료', { x: ST.pantry.x, y: 370 }, 112, 54);
+    sign('오븐 러시', { x: ST.oven.x, y: ST.oven.y - ST.oven.h - 66 }, 148, 59);
+    sign('계산대', COUNTER_SIGN, 126, 56);
+    sign('마을', { x: townSignX(), y: townSignY(__game.S.tower) }, 110, 56);
+    sign('가족사진', d.frame, 116, 76);
+    sign('칠판', { x: d.menu.x + 19, y: d.menu.y + 1 }, 180, 118);
+  }
+  if (mode === 'hud' || mode === 'furnished') {
+    textIn('#hud-gold, #hud-rate, #hud-gems, #hud-heart', '.pill', [.35, .13, .776, .846]);
+    textIn('#goal-text', '#goal', [.06, .16, .82, .63]);
+    textIn('.hud-round', '.hud-round', [.08, .1, .92, .935]);
+    check(all('#hud .hud-paper').length >= 3, 'HUD 지갑 또는 메뉴 누락');
+    for (const badge of all('#hud .hud-round .dot')) {
+      const button = badge.closest('button');
+      check(safe(rect(badge)), '배지 안전 여백');
+      const icon = button.querySelector('img');
+      if (icon) check(!intersects(rect(badge), rect(icon)), '메뉴 배지가 아이콘을 가림');
+      const word = [...button.childNodes].find(node => node.nodeType === 3);
+      const range = new Range();
+      range.selectNodeContents(word);
+      check(!intersects(rect(badge), range.getBoundingClientRect()), '메뉴 배지가 글자를 가림');
+    }
+  }
+  if (mode === 'tasks') {
+    textIn('.tasks li > span:first-of-type, .tasks li small', 'li', [.195, .12, .726, .88]);
+    textIn('.task-prize', 'li', [.747, .04, .855, .96]);
+    check(all('.tasks li').length === 4 && all('.tasks .current').length === 1, '인쇄된 체크 칸과 현재 단계');
+  }
+  if (mode === 'album') textIn('.album-panel h2', '.album-panel', [.2, .18, .8, .27]);
+  if (mode === 'deco') {
+    const promos = all('.tdeco-card.shop .ribbon');
+    check(promos.length > 0, '오늘의 추천 카드');
+    for (const label of promos) {
+      const card = label.closest('.tdeco-card');
+      const scale = rect(card).width / card.offsetWidth; // getBoundingClientRect는 무대 확대·축소가 적용된 값
+      const y = (rect(label).top - rect(card).top) / scale;
+      check(y >= parseFloat(getComputedStyle(card).borderTopWidth) + 10, '할인 문구가 리본에 닿음');
+      labels++;
+    }
+    textIn('.tdeco-buy button', '.btn', [.12, .38, .91, .89]);
+  }
+  if (mode === 'shop') {
+    textIn('.shop-card b, .shop-card p', '.shop-card', [.142, .268, .875, .712]);
+    textIn('.shop-card button', '.shop-card', [.27, .744, .81, .919]);
+    check(all('.shop-card [data-buy]').length >= 3, '상품 가격표');
+  }
+  if (mode === 'daily') {
+    const area = rect(document.querySelector('.event-panel .panel-body'));
+    check(rect(document.querySelector('#daily-more')).bottom <= area.bottom, '미션 보기 버튼 잘림');
+    check(rect(document.querySelector('.missions')).top >= area.bottom, '미션 첫 줄이 출석 끝에 걸림');
+    check(all('.day').length === 7 && all('.day.today').length === 1, '출석 7일');
+    textIn('.day small', '.day', [.04, 0, .96, .135]);
+    textIn('.day .reward', '.day', [.03, .858, .97, 1.01]);
+  }
+  if (mode === 'tray') {
+    const slots = active.filter(el => el.classList.contains('tray'));
+    check(slots.length === 6, '6칸 중 ' + slots.length + '칸만 노출');
+    for (let i = 1; i < slots.length; i++) {
+      check(rect(slots[i]).left - rect(slots[i - 1]).right >= 4.9, '슬롯 간격이 손가락 오차 범위보다 좁음');
+    }
+    check(rect(document.querySelector('.tdeco-head')).top > h * .52, '가운데 장면 가림');
+    textIn('.tdeco-card.tray .price', '.tdeco-card', [.085, .55, .915, .90]);
+    check(all('.tdeco-tabs .on[aria-pressed="true"]').length === 1, '선택 분류 구분');
+  }
+  if (mode === 'ghost') check(!all('.tray-art').length && all('#tdeco-ok').length === 1, '고스트 배치 전환');
+  return { bad, n: active.length, min, minTray, labels };
+}
+
+async function audit(mode, list = profiles) {
+  for (const profile of list) {
+    await resize(profile);
+    const result = await page.evaluate(inspect, { mode, profile });
+    if (shots && profile[0] === 852 && ['title', 'shop', 'tasks', 'tray', 'ghost', 'settings', 'share', 'town', 'furnished', 'name', 'deco', 'hire', 'helpers', 'cat'].includes(mode)) await shot(mode + '_852');
+    for (const fail of result.bad) issues.add(mode + ' ' + profile.join('/') + ' ' + fail);
+    if (result.bad.length) console.log('FAIL', mode, profile[0], [...new Set(result.bad)].join(' | '));
+    controls += result.n;
+    texts += result.labels;
+    minTap = Math.min(minTap, result.min);
+    minSlot = Math.min(minSlot, result.minTray);
+  }
+}
+
+async function scrollEdges(selector) {
+  const result = await page.evaluate(selector => {
+    const el = document.querySelector(selector);
+    const last = [...el.querySelectorAll('button')].at(-1);
+    if (!last) return false;
+    el.scrollTop = el.scrollHeight;
+    const b = last.getBoundingClientRect(), v = el.getBoundingClientRect();
+    const ok = b.bottom <= v.bottom + 1 && b.top >= v.top - 1 && b.right <= v.right + 1 && b.left >= v.left - 1;
+    el.scrollTop = 0;
+    return ok;
+  }, selector);
+  assert.ok(result, selector + ' 마지막 버튼이 본문 안까지 스크롤되어야 함');
+}
+const close = () => page.evaluate(() => __game.UI.closeLive());
+async function panel(mode, open, arg) {
+  await page.evaluate(([open, arg]) => __game.UI[open](arg), [open, arg]);
+  await page.waitForTimeout(290);
+  await audit(mode);
+  await shot(mode);
+  await close();
+}
+
+try {
+  // 처음 열린 앱에서 실제 배경 원본을 그렸는지 확인한다.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.usedBackground = null;
+    CanvasRenderingContext2D.prototype.drawImage = function (im, ...args) {
+      if (im?.src?.endsWith('/interface/bakery.webp')) {
+        window.usedBackground = { w: im.width, h: im.height };
+        CanvasRenderingContext2D.prototype.drawImage = draw;
+      }
+      return draw.call(this, im, ...args);
+    };
+  });
+  // 진입 화면을 건너뛰지 않도록 실제 요청 한 개만 지연한다.
+  let resume;
+  const hold = new Promise(ok => { resume = ok; });
+  await page.route('**/interface/button_honey.webp', async route => { await hold; await route.continue(); }, { times: 1 });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.getElementById('stage').style.transform);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.querySelectorAll('#loading img')].map(img => img.decode()));
+  });
+  try {
+    await audit('loading');
+    await shot('loading');
+  } finally { resume(); }
+  await page.waitForSelector('#title:not([hidden])');
+  await page.evaluate(async files => {
+    await document.fonts.ready;
+    await Promise.all(files.map(async name => {
+      const im = new Image();
+      im.src = 'assets/img/interface/' + name;
+      await im.decode();
+    }));
+  }, files);
+  assert.equal(await page.locator('#title .kv-sign, #title .title-art, #title canvas').count(), 0);
+  assert.match(fs.readFileSync(path.join(ROOT, 'www/index.html'), 'utf8'), /class="ld-sign" src="assets\/img\/logo\/logo_horizontal\.webp"/);
+  await audit('title');
+  await shot('title');
+  await page.tap('#title');
+  await page.fill('#name-input', '달콤보드라운냥이');
+  await page.waitForTimeout(280);
+  await audit('name');
+  await page.fill('#name-input', '치즈');
+  await shot('name');
+  await page.tap('#name-ok');
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.waitForFunction(() => __game.S.cards?.open);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('#hud-shop:visible').count(), 0, '첫 목표 전 상점이 노출되지 않음');
+  await shot('first');
+  assert.deepEqual(await page.evaluate(() => window.usedBackground), { w: 1672, h: 941 });
+  await page.evaluate(() => {
+    const { S, UI } = __game;
+    S.stats.ticks = 3;
+    UI.updateHud();
+  });
+  await page.tap('#goal');
+  await page.tap('#goal');
+  await page.waitForSelector('.task-board');
+  await page.waitForTimeout(250);
+  await audit('tasks');
+  await shot('tasks');
+  await verifyInk('.tasks li > span, .tasks li small, .task-prize, #quest-action');
+  await page.tap('#quest-action');
+  await page.waitForSelector('[data-decor="plant1"]');
+  await page.evaluate(() => { __game.S.gold = 150; });
+  await page.tap('[data-decor="plant1"]:enabled');
+  assert.ok(await page.evaluate(() => __game.S.decor.plant1), '첫 목표에서 화분 배치로 연결');
+  await close();
+
+  // 아주 긴 숫자와 긴 퀘스트에서도 글자가 코인·젤리·오른쪽 + 및 발바닥 아래로 들어가지 않는다.
+  await page.evaluate(() => {
+    const { S, UI } = __game;
+    Object.assign(S, { gold: 9_876_543_210_123, gems: 99_999_999_999_999 });
+    S.goal.i = 10;
+    UI.updateHud();
+  });
+  await audit('hud');
+  assert.match(await page.locator('#hud-gems-pill').getAttribute('aria-label'), /99,999,999,999,999/);
+  await page.evaluate(() => { __game.S.goal.i = 3; __game.UI.updateHud(); });
+  await audit('hud');
+  await page.evaluate(() => {
+    const { S, UI } = __game;
+    S.goal.i = 10;
+    Object.assign(S, { gold: 12570, gems: 120 });
+    UI.updateHud();
+  });
+  await page.waitForFunction(() => !__game.UI.toastState().shown);
+  await page.tap('#btn-menu');
+  await page.tap('#btn-menu');
+  if (shots) {
+    await resize(profiles.find(p => p[0] === 852));
+    await shot('main_852');
+    await resize(profiles.at(-1));
+    await page.tap('#btn-menu');
+    await page.tap('#btn-menu');
+  }
+  await shot('main');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('btn-menu')).opacity === '1');
+  await verifyInk('#hud-gold, #hud-rate, #hud-gems, #goal-text, #goal-num, .goal-tag, .hud-round');
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('btn-menu')).opacity === '0.5');
+  await verifyInk('#hud-gold, #hud-rate, #hud-gems, .hud-round', true);
+  await shot('idle');
+  await page.tap('#hud-shop');
+  await page.waitForTimeout(250);
+  await audit('shop');
+  await shot('shop');
+  await verifyInk('.shop-panel h2, .shop-panel .chip, .product-head b, .shop-card p, .shop-card [data-buy]');
+  await scrollEdges('.shop-panel .panel-body');
+  await page.tap('.shop-panel [data-tab="deco"]');
+  await page.waitForSelector('.shop-deco .tdeco-card');
+  await page.locator('.shop-deco').evaluate(el => el.scrollIntoView());
+  await page.waitForTimeout(280);
+  await audit('deco');
+  await shot('deco');
+  await scrollEdges('.shop-panel .panel-body');
+  await close();
+  await panel('album', 'openCards');
+  await page.evaluate(() => __game.UI.openEvents('daily'));
+  await page.waitForTimeout(290);
+  await audit('daily');
+  await shot('daily');
+  await page.tap('#daily-more');
+  assert.ok(await page.locator('.missions').evaluate(m => {
+    const p = m.querySelector('button').getBoundingClientRect(), area = m.closest('.panel-body').getBoundingClientRect();
+    return p.bottom <= area.bottom && p.top >= area.top;
+  }), '미션 보기에서 첫 미션까지 이동한다');
+  await close();
+  for (const [mode, tab] of [['hire', 'staff'], ['helpers', 'helpers']]) {
+    await page.evaluate(tab => __game.UI.openHire(tab), tab);
+    await page.waitForTimeout(290);
+    await audit(mode);
+    await shot(mode);
+    await scrollEdges('.panel-body');
+    await close();
+  }
+  await page.evaluate(() => __game.UI.openSettings());
+  await page.waitForTimeout(260);
+  await audit('settings');
+  const state = await page.locator('#set-sound').getAttribute('aria-checked');
+  await page.tap('#set-sound');
+  assert.notEqual(state, await page.locator('#set-sound').getAttribute('aria-checked'));
+  await page.tap('#set-sound');
+  await shot('settings');
+  await close();
+  await page.evaluate(() => __game.UI.openCatRoom());
+  await page.waitForTimeout(460);
+  await audit('cat');
+  await scrollEdges('.cat-side');
+  await close();
+
+  await page.evaluate(async () => {
+    // PNG 바이트는 같은 내용이라도 브라우저 인코더·글꼴 래스터화에 따라 바뀐다.
+    // 전송에 쓰는 바로 그 PNG가 어떤 글자를 그렸는지 기록한다.
+    const labels = new WeakMap();
+    window.cardTexts = new Map();
+    const ctx = CanvasRenderingContext2D.prototype, canvas = HTMLCanvasElement.prototype;
+    const write = ctx.fillText, encode = canvas.toDataURL;
+    ctx.fillText = function (...args) {
+      const dest = this.canvas;
+      if (dest.width === 1200 && dest.height === 675 || dest.width === 1080 && dest.height === 1350) {
+        if (!labels.has(dest)) labels.set(dest, []);
+        labels.get(dest).push(args[0]);
+      }
+      return write.apply(this, args);
+    };
+    canvas.toDataURL = function (...args) {
+      const data = encode.apply(this, args);
+      if (labels.has(this)) window.cardTexts.set(data, labels.get(this));
+      return data;
+    };
+    window.endCardTest = () => { ctx.fillText = write; canvas.toDataURL = encode; window.cardTexts.clear(); };
+    __game.S.cat.name = '달콤보드라운냥이';
+    (await import('./js/ui/rival_ui.js')).openShareCard();
+  });
+  await page.waitForSelector('.share-preview[src]');
+  await page.waitForTimeout(280);
+  await audit('share');
+  await shot('share');
+  const preview = () => page.locator('.share-preview').evaluate(el => window.cardTexts.get(el.src));
+  assert.ok((await preview()).some(line => line.startsWith('우리 ')), '초기 공개 안 함');
+  await page.evaluate(() => {
+    const btn = document.querySelector('#share-name');
+    btn.dispatchEvent(new PointerEvent('pointerdown'));
+    btn.dispatchEvent(new PointerEvent('pointerdown'));
+    if (document.querySelector('[data-share]:enabled')) throw Error('미리보기 갱신 중 공유 가능');
+  });
+  await page.waitForSelector('.share-preview[src]');
+  const after = await preview();
+  assert.ok(after.some(line => line.startsWith('우리 ')) && !after.includes('달콤보드라운냥이'), '이전 이름 노출 방지');
+  await page.tap('#share-name');
+  await page.waitForSelector('.share-preview[src]');
+  assert.ok((await preview()).includes('달콤보드라운냥이'), '공개 동의한 경우에만 표시');
+  await page.tap('#share-size');
+  await page.waitForFunction(() => document.querySelector('.share-preview')?.naturalHeight === 1350);
+  await page.tap('.share-card-modal .btn.ghost');
+  await page.evaluate(() => window.endCardTest());
+
+  // 진행창과 안내 문구는 실제로 마을 꾸러미를 처음 받을 때만 표시된다.
+  let release;
+  const pack = new Promise(ok => { release = ok; });
+  await page.route('**/models/pack/*.glb', async route => { await pack; await route.continue(); }, { times: 4 });
+  await page.evaluate(() => { __game.Town.openTown('menu'); });
+  try {
+    await page.waitForSelector('#town-dl-skip');
+    await page.locator('.town-loading-cat').evaluate(im => im.decode());
+    await page.waitForTimeout(350);
+    await audit('plaza');
+    await shot('plaza');
+  } finally { release(); }
+  await page.waitForFunction(() => __game.Town.townState()?.mode === 'webgl' && !__game.Town.townState().loading, null, { timeout: 90000 });
+  await page.waitForSelector('#town-deco');
+  await audit('town');
+  await shot('town');
+  await page.tap('#town-deco');
+  await page.tap('[data-deco-tab="decor"]');
+  await page.waitForSelector('.tdeco-row');
+  await audit('tray');
+  await shot('tray');
+  await verifyInk('.tdeco-tabs .tab, .tdeco-card.tray:nth-child(-n+6) .price, #tdeco-done');
+  const mailbox = '[data-card="d_mailbox"]';
+  await page.tap('.tray-arrow.next');
+  await page.waitForFunction(() => document.querySelector('.tdeco-row').scrollLeft > 0);
+  await page.tap('.tray-arrow.prev');
+  await page.waitForFunction(() => document.querySelector('.tdeco-row').scrollLeft === 0);
+  // 스와이프를 시작한 슬롯을 실수로 구매하거나 고르지 않는다.
+  const finger = { pointerId: 11, pointerType: 'touch', isPrimary: true, clientX: 440, clientY: 602 };
+  await page.dispatchEvent(mailbox, 'pointerdown', finger);
+  await page.dispatchEvent(mailbox, 'pointerup', { ...finger, clientX: 275 });
+  assert.equal(await page.locator('#town.picking').count(), 0);
+  await page.tap(mailbox);
+  await page.waitForSelector('#tdeco-ok');
+  await audit('ghost');
+  await shot('ghost');
+  await page.tap('#tdeco-cancel');
+  await page.tap('#tdeco-done');
+  await page.evaluate(() => __game.Town.closeTown());
+  await page.waitForSelector('#town', { state: 'detached' });
+  // 후반 저장 상태. 가구가 가득해도 직원과 팻말이 보여야 하며 구매한 자리를 눌러야 한다.
+  await page.evaluate(async () => {
+    const { S, G, UI } = __game;
+    const { DECOR } = await import('./js/data/decor.js');
+    Object.assign(S.staff, { milk: true, calico: true, choco: true, cream: true });
+    Object.assign(S, { gold: 98_865_110_111, gems: 9_999_999, tower: true });
+    S.cat.name = '달콤보드라운냥이';
+    S.goal.i = 10;
+    for (const d of DECOR) S.decor[d.id] = true;
+    for (const bread of Object.values(S.breads)) bread.unlocked = true;
+    for (const key of Object.keys(S.stations)) S.stations[key] = 7;
+    G.initWorld();
+    UI.updateHud();
+  });
+  await page.waitForSelector('#hud:not([hidden])');
+  await page.waitForFunction(() => !__game.UI.toastState().shown);
+  await page.tap('#btn-menu');
+  await page.tap('#btn-menu');
+  await audit('furnished');
+  await shot('furnished');
+  const pos = await page.evaluate(async () => (await import('./js/game/layout.js')).DECOR_POS.menu);
+  await page.touchscreen.tap(pos.x, pos.y);
+  const card = page.locator('.decor-card.owned.focus[data-slot="menu"]');
+  await card.waitFor();
+  await page.waitForTimeout(280);
+  // 수입 틱에서 카드 노드가 교체될 수 있다. 현재 패널과 그 안의 카드를 같은 프레임에 읽는다.
+  assert.ok(await page.evaluate(() => {
+    const e = document.querySelector('.decor-card.owned.focus[data-slot="menu"]');
+    const b = e.getBoundingClientRect(), area = e.closest('.panel-body').getBoundingClientRect();
+    return b.top >= area.top - 1 && b.bottom <= area.bottom + 1;
+  }), '누른 칠판이 목록의 보이는 영역에 있어야 한다');
+  console.log(`그림 ${files.length}장 / 가로 화면·방향 ${profiles.length}개 / 버튼 ${controls}회 / 인쇄 여백 ${texts}회 / 최소 터치 ${minTap.toFixed(1)}px · 트레이 ${minSlot.toFixed(1)}px`);
+  console.log('실제 바탕 대비 ' + contrastSamples + '줄 · 최저 ' + minContrast.toFixed(2) + ' 대 1');
+  assert.deepEqual(errors, []);
+  assert.equal(issues.size, 0, [...issues].join('\n'));
+  console.log('illustrated interface PASS');
+} finally {
+  await page.close();
+  await browser.close();
+  server.close();
+}

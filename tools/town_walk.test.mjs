@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { TOWN_WALK, walkSpots, walkSpotsFor, walkPilesFor, walkReward, WALK_TOWN_SPOTS, WALK_PILE_GAP } from '../www/js/data/town_walk.js';
+import { TOWN_WALK, remainingGifts, walkSpots, walkSpotsFor, walkPilesFor, walkReward, WALK_TOWN_SPOTS, WALK_PILE_GAP } from '../www/js/data/town_walk.js';
 import { PLOTS, PLOT_TREES, PLOT_BB, plotGLBState, ownedBox } from '../www/js/data/town_plots.js';
 import { LAND_START, LAND_ORDER } from '../www/js/data/town_land.js';
 import { defaultState } from '../www/js/core/state.js';
@@ -76,4 +76,18 @@ test('마을을 걷는 스티커는 얼굴이 화면에서 가는 쪽을 본다 
   assert.equal(walkerFlip(screenSide(up), 1, true).right, true);
   assert.equal(walkerFlip(screenSide(up), 1, false).right, false);
   assert.equal(walkerFlip(0.05, -1, false).right, false, '거의 서 있으면 보던 쪽 그대로');
+});
+
+test('한 곳에서 한 상자씩 열고 땅이 바뀌어도 이미 받은 수만큼 제외', () => {
+  const walk = {day: '2026-12-16', got: []};
+  const gifts = remainingGifts(walk, LAND_START);
+  assert.equal(gifts.length, 3);
+  assert.equal(new Set(gifts.map(o => o.id)).size, 3);
+  assert.equal(new Set(gifts.map(o => o.x+','+o.z)).size, 1);
+  walk.got.push(gifts[0].id);
+  assert.equal(remainingGifts(walk, LAND_START).length, 2);
+  const after = remainingGifts(walk, ALL);
+  assert.equal(after.length, 2);
+  walk.got.push(...after.map(o => o.id));
+  assert.deepEqual(remainingGifts(walk, LAND_START), []);
 });

@@ -9,7 +9,9 @@ import { on } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import { RIVAL_EVENTS, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_FRIEND_END } from '../data/rival_event.js';
 import { updateRival, rivalShopBuy, canBuyBundle, grantBundle, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
-import { buildCardModel, renderCard, shareCard, sharePayload, catImagePath, CARD_SIZES } from '../core/share_card.js';
+import { CARD_GUIDE } from '../data/card_print.js';
+import { img as art } from '../game/art.js';
+import { buildCardModel, renderCard, browserEnv, shareCard, sharePayload, catImagePath, CARD_SIZES } from '../core/share_card.js';
 import { advanceOnboarding, onboardingStep, receiveCard } from '../core/onboarding.js';
 import { pastedCardCode } from '../data/growth.js';
 import { DECO_BY_ID } from '../data/town_deco.js';
@@ -17,7 +19,7 @@ import { DECOR_BY_ID } from '../data/decor.js';
 import { coatOf } from '../data/coats.js';
 import { priceLabel } from '../data/products.js';
 import { purchase, owns } from '../platform/billing.js';
-import { plugin } from '../platform/native.js';
+import { plugin, onLaunchLink } from '../platform/native.js';
 import { h, $ } from './dom.js';
 import { toast, modal, confirmDialog } from './ui.js';
 
@@ -97,19 +99,25 @@ export function openShareCard(kind = 'profile', { record = null, ending = false 
   let showName = false, size = 'x', preview = null, revision = 0, busy = false, channel = 'share_sheet';
   const img = h('img', { class: 'share-preview', alt: '공유 카드 미리보기' });
   const model = () => buildCardModel(S, { kind, showName, record, ending });
-  const hint = h('div', { class: 'fx-line' }, '이름은 켠 경우에만 그림에 표시돼요. 문구에 카드 코드가 들어가요.');
+  const hint = h('div', { class: 'fx-line' }, '이름 공개는 선택이에요. ' + CARD_GUIDE);
+  const refresh = () => {
+    el.querySelectorAll('[data-share]').forEach(b => { b.disabled = busy || !preview; });
+  };
   const draw = async () => {
     const id = ++revision, card = model();
     // 이름 공개를 끈 뒤 이전 그림이 늦게 도착해도 그 이미지로 공유할 수 없다.
     preview = null;
+    refresh();
     img.removeAttribute('src');
     try {
-      const png = await renderCard(card, size);
+      // 교감에 표시 중인 합성 원화 한 장만 사용한다. 저장 데이터는 공유 모델로 넘기지 않는다.
+      const png = await renderCard(card, size, { ...browserEnv(), hero: art.mycat });
       if (id !== revision || !el.isConnected) return;
       img.src = png;
       await img.decode();
       if (id !== revision || !el.isConnected) return;
       preview = { card, png };
+      refresh();
       if (kind === 'profile' && S.onboarding && S.onboarding.card == null) {
         advanceOnboarding(S, Date.now(), true);
         saveState();
@@ -120,11 +128,12 @@ export function openShareCard(kind = 'profile', { record = null, ending = false 
     if (busy || !preview) return;
     channel = target;
     busy = true;
+    refresh();
     try {
       const result = await shareCard(preview.card, preview.png, channel, { plugin });
       if (result === 'download') toast('그림 저장을 요청했어요. 문구 복사로 카드 코드도 보낼 수 있어요.');
     } catch { toast('공유하지 못했어요. 문구 복사를 이용해 주세요.'); }
-    finally { busy = false; }
+    finally { busy = false; refresh(); }
   };
   const copy = async () => {
     const { text, url } = sharePayload(preview?.card || model(), channel);
@@ -136,7 +145,7 @@ export function openShareCard(kind = 'profile', { record = null, ending = false 
       input.focus(); input.select();
     }
   };
-  const nameBtn = h('button', { class: 'chip', id: 'share-name', onTap: () => { showName = !showName; nameBtn.classList.toggle('on', showName); nameBtn.textContent = showName ? '이름 보이기 켬' : '이름 보이기 끔'; draw(); } }, '이름 보이기 끔');
+  const nameBtn = h('button', { class: 'chip', id: 'share-name', 'aria-pressed': 'false', onTap: () => { showName = !showName; nameBtn.setAttribute('aria-pressed', String(showName)); nameBtn.classList.toggle('on', showName); nameBtn.textContent = showName ? '이름 보이기 켬' : '이름 보이기 끔'; draw(); } }, '이름 보이기 끔');
   const sizeBtn = h('button', { class: 'chip', id: 'share-size', onTap: () => { size = size === 'x' ? 'threads' : 'x'; sizeBtn.textContent = size === 'x' ? `가로 ${CARD_SIZES.x.join('×')}` : `세로 ${CARD_SIZES.threads.join('×')}`; draw(); } }, `가로 ${CARD_SIZES.x.join('×')}`);
   const el = modal(
     h('p', { class: 'modal-msg' }, '내 고양이 카드'),
@@ -229,8 +238,5 @@ export function initInbound(href = globalThis.location?.href, now = Date.now()) 
   if (connected) return;
   connected = true;
   connectFirstShop();
-  const App = plugin('App');
-  const open = (event) => takeCard(event?.url); // 부팅 시각 대신 실제 수신 시각
-  App?.addListener?.('appUrlOpen', open)?.catch?.(() => {});
-  if (App?.getLaunchUrl) Promise.resolve().then(() => App.getLaunchUrl()).then(open).catch(() => {});
+  onLaunchLink(takeCard);
 }

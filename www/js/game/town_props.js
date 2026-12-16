@@ -1009,11 +1009,11 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
   async function loadOne(id) {
     if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id] && !TOWN_HAMLET_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
-      let timer;
+      let timer, source;
       const gltf = await Promise.race([
-        Promise.resolve(url ? url(id) : base + townPropFile(id)).then((u) => loader.loadAsync(u)),
+        Promise.resolve(url ? url(id) : base + townPropFile(id)).then((u) => { source = u; return loader.loadAsync(u); }),
         new Promise((_, no) => { const ms = townLoadOpts.ms; timer = setTimeout(() => no(new Error(`${ms / 1000}초 안에 못 받음`)), ms); }),
-      ]).finally(() => clearTimeout(timer));
+      ]).finally(() => { clearTimeout(timer); url?.release?.(source); });
       let meshes = 0;
       gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
       if (!meshes) throw new Error('메시가 없음');
