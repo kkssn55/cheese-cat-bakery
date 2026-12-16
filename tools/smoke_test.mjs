@@ -227,7 +227,7 @@ try {
     for (const d of HELPERS) { const k = 'h_' + d.id, im = img[k]; if (!d.art || im?.puppet) continue; helperArt++; for (const dir of [-1, 1]) if ((gaze[k + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${k}: 손그림 알바생이 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
     return { bad, seen: seen.length, stickers, helperArt, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
   });
-  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 36, '스티커 손님 36종(기존 4 교체 + 새 26 + GPT 3차 손그림 6)');
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 37, '스티커 손님 37종(기존 4 교체 + 새 26 + GPT 3차 손그림 6 + 이웃 마롱)');
   assert.equal(face.helperArt, 3, '손그림 알바생 3(라떼 · 베리 · 모카)');
   assert.equal(face.walkers, face.kinds - face.stickers + 3 + (5 - face.helperArt) + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 ${5 - face.helperArt}(손그림 ${face.helperArt} 빼고) + 내 고양이`);
   assert.deepEqual(face.moves, Array(8).fill(true), '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽, 거의 세로인 마지막 걸음은 가로로 안 미끄러짐');
