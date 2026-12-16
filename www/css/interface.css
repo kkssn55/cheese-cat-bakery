@@ -24,6 +24,9 @@
   --peach-down: url('../assets/img/interface/button_peach_press.webp');
   --gold-star: url('../assets/img/interface/levelup.webp');
   --ink: #613928;
+  /* 작은 탭은 프레임과 트레이의 색을 낮춰도 글자 농도를 유지한다. */
+  --tab-ink: #452116;
+  --tab-active: #722317;
   --tap: max(64px, var(--min-tap, 88px));
   color: var(--ink);
 }
@@ -453,6 +456,7 @@
 #town .town-edit, #town .tdeco-tools { border: 0; padding: 0; border-radius: 0; box-shadow: none; background: none; }
 #town .tdeco-head { justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto -5px; gap: 17px; }
 #town .tdeco-tabs { gap: 7px; flex: 0 1 auto; }
+#town .tdeco-tabs .tab { color: var(--tab-ink); }
 #town .tdeco-tabs .tab, #town .round {
   isolation: isolate; position: relative; font-size: 21px; padding: 12px 15px 3px; white-space: nowrap;
   min-height: 88px; min-width: 88px; border: 0; border-radius: 0; background: none; box-shadow: none;
@@ -461,7 +465,7 @@
   content: ''; position: absolute; inset: 4px 0; z-index: -1; pointer-events: none;
   background: var(--skin, var(--tab)) center / 100% 100% no-repeat; filter: var(--quiet);
 }
-#town .tdeco-tabs .tab.on, #town .round:active { --skin: var(--selected); transform: none; color: #852d1d; }
+#town .tdeco-tabs .tab.on, #town .round:active { --skin: var(--selected); transform: none; color: var(--tab-active); }
 #town .tdeco-tabs .tab.on::before { filter: none; top: 0; }
 #town .tdeco-tabs .tab.on { text-decoration: underline 2px; text-underline-offset: 4px; }
 #town .round { padding: 13px 0 5px; }
@@ -735,8 +739,8 @@
   display: inline-flex; justify-content: center; align-items: center; line-height: 1.14; box-shadow: none;
   border: 0; background: var(--tab) center / 100% 100% no-repeat; white-space: nowrap;
 }
-#stage .tdeco-shop .tdeco-shop-tabs .chip { padding-inline: 9px; }
-#stage .tdeco-shop .tdeco-shop-tabs .chip.on { transform: none; background-image: var(--selected); color: #913722; text-decoration: underline 2px; text-underline-offset: 4px; }
+#stage .tdeco-shop .tdeco-shop-tabs .chip { padding-inline: 9px; color: var(--tab-ink); }
+#stage .tdeco-shop .tdeco-shop-tabs .chip.on { transform: none; background-image: var(--selected); color: var(--tab-active); text-decoration: underline 2px; text-underline-offset: 4px; }
 #stage .tdeco-shop-top { display: flex; justify-content: center; align-items: center; gap: 14px; }
 #stage .tdeco-shop-top .chip { min-width: 103px; padding-inline: 20px; }
 #stage .tdeco-shop-top .chip:disabled { filter: grayscale(.8); color: #705248; opacity: .67; }

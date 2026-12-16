@@ -87,7 +87,9 @@ async function verifyInk(selector, readPixels = false) {
     const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * (visible ? .9 : .1))];
     contrastSamples++;
     minContrast = Math.min(minContrast, ratio);
-    if (!(ratio >= 4.5)) issues.add('글자 대비 ' + ratio.toFixed(2) + ' ' + s.text);
+    const location = selector.split(',')[0] + ' ' + info.width + '×' + info.height;
+    if (s.text === '건물') console.log('건물 탭 대비', location, ratio.toFixed(2));
+    if (!(ratio >= 4.5)) issues.add('글자 대비 ' + ratio.toFixed(2) + ' ' + s.text + ' · ' + location);
   }
 }
 
@@ -357,6 +359,25 @@ async function inspectShopCards() {
   return { count, previews, offers, bad };
 }
 
+// 같은 이름의 탭을 본점과 마을에서 각각 선택 전후로 측정한다. 기존 탭으로 복귀해 다음 검사를 이어 간다.
+async function checkDecorTabs(strip, attribute) {
+  const tabs = strip + ' [' + attribute + ']';
+  const current = await page.locator(tabs + '[aria-pressed="true"]').getAttribute(attribute);
+  const choose = async value => {
+    const target = page.locator(tabs + '[' + attribute + '="' + value + '"]');
+    await target.tap();
+    assert.equal(await target.getAttribute('aria-pressed'), 'true');
+  };
+  for (const name of [current, 'building']) {
+    if (name !== current) await choose(name);
+    for (const profile of profiles.filter(([w]) => [640, 852, 1280].includes(w))) {
+      await resize(profile);
+      await verifyInk(tabs);
+    }
+  }
+  await choose(current);
+}
+
 async function auditShopCards() {
   for (const profile of profiles.filter(([w]) => [640, 852, 1280].includes(w))) {
     await resize(profile);
@@ -531,6 +552,7 @@ try {
   await audit('deco');
   await shot('deco');
   await verifyInk('.tdeco-shop-tabs .chip, .deco-name, .deco-caption .meta, .deco-caption .ribbon, .tdeco-buy button');
+  await checkDecorTabs('.tdeco-shop-tabs', 'data-shop-tab');
   await auditShopCards();
   await scrollEdges('.shop-panel .panel-body');
   await close();
@@ -650,6 +672,7 @@ try {
   await audit('tray');
   await shot('tray');
   await verifyInk('.tdeco-tabs .tab, .tdeco-card.tray:nth-child(-n+6) .price, #tdeco-done');
+  await checkDecorTabs('.tdeco-tabs', 'data-deco-tab');
   const mailbox = '[data-card="d_mailbox"]';
   await page.tap('.tray-arrow.next');
   await page.waitForFunction(() => document.querySelector('.tdeco-row').scrollLeft > 0);
