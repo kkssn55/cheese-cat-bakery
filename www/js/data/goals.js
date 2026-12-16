@@ -7,7 +7,8 @@ import { DECOR } from './decor.js';
 const decorN = (S) => DECOR.filter((d) => S.decor[d.id]).length;
 
 export const GOALS = [
-  { id: 'watch',   text: '계산대에 코인이 들어와요 (3번)', goal: 3,  now: (S) => S.stats.ticks, reward: { gold: 30 } },
+  // 보상 40: 첫 수입 3번(약 3골드) + 40 ≥ 다음 목표의 화분 40골드. 30이면 화분 앞에서 8초당 1골드를 55초 기다렸다(12-17 QA 첫 실행 페이싱).
+  { id: 'watch',   text: '계산대에 코인이 들어와요 (3번)', goal: 3,  now: (S) => S.stats.ticks, reward: { gold: 40 } },
   { id: 'decor1',  text: '가게를 꾸며요: 화분 놓기',        goal: 1,  now: (S) => decorN(S), reward: { gold: 30 } },
   { id: 'clean',   text: '바닥 먼지를 치워요',             goal: 1,  now: (S) => S.stats.cleans, reward: { gold: 20 } },
   { id: 'pet',     text: '손님이 준 하트로 고양이를 쓰다듬어요', goal: 3, now: (S) => S.stats.pets, reward: { gold: 40 } },
