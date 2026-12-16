@@ -427,7 +427,7 @@ function hud(t) {
   for (const { sh, el } of t.shopTags || []) {
     const open = shopOpen(S, sh.id);
     el.className = 'town-tag shop' + (open ? '' : ' locked soon');
-    el.textContent = open ? `${{ flower: '🌷', general: '🧺', cafe: '☕' }[sh.id]} ${sh.name}` : `Lv.${sh.lv} ${sh.name} 오픈 예정`;
+    el.textContent = open ? `${{ flower: '🌷', general: '🧺', cafe: '☕', bookstore: '📚', post: '💌', pharmacy: '💊' }[sh.id]} ${sh.name}` : `Lv.${sh.lv} ${sh.name} 오픈 예정`;
     el.hidden = !landOwned(S, 'shops');
   }
   if (checkLevelUp().length) rebuild(t, null); // 가게가 열렸다: 상점가 건물을 다시 세운다

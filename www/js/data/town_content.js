@@ -11,6 +11,7 @@
 // 좌표는 마을 땅(XZ, 1 단위 ≈ 고양이 한 마리 폭). 구역 사각형은 data/town.js 의 ZONES.rect 와 같아야 한다
 // (통합 뒤에는 그쪽을 import 하고 여기 사본을 지운다 — tools/town_content.test.mjs 가 사본끼리 대조).
 import { ZONE_UNLOCK, landOwned, landState } from './town_land.js';
+import { HYPER3D_GLB } from './town_hyper3d.js';
 
 export const TOWN_ZONE_IDS = ['bakery', 'front', 'lot', 'plaza', 'shops', 'farm', 'station', 'park', 'homes'];
 
@@ -517,6 +518,8 @@ export const TOWN_HAMLET_GLB = {
   hamlet_kitten_black:           { name: '꼬리 긴 검은 고양이', foot: [0.42, 0.39], h: 0.6, minLevel: 1 }, // Drive 147 HD → 5000 삼각형 0.70 : 1 : 0.65
   hamlet_kitten_white:           { name: '꼬리 긴 흰 고양이', foot: [0.45, 0.35], h: 0.6, minLevel: 1 }, // Drive 150 HD → 5000 삼각형 0.75 : 1 : 0.58
   hamlet_cat_calico_plump:       { name: '통통 삼색 고양이', foot: [0.59, 0.48], h: 0.9, minLevel: 1 }, // Drive 152 HD → 5000 삼각형 0.65 : 1 : 0.53
+  // Hyper3D 건물(12-16 반입): 가게 해금 건물 6 · 시즌 랜드마크 · 상점 건물 — data/town_hyper3d.js
+  ...HYPER3D_GLB,
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);

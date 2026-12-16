@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "p78e5ccb1",
- "bytes": 33192440,
+ "version": "p77bb7d2e",
+ "bytes": 36377108,
  "files": {
   "town_bakery_building.glb": {
    "sha256": "79a6fab476049daa344ec8e6206aa992f894be30d3af0ccc78817774235a6c38",
@@ -852,6 +852,206 @@
     "tris": 2494
    },
    "src": "orig:df93702c62a5d1da"
+  },
+  "town_h3d_beach_kiosk.glb": {
+   "sha256": "2233786f199559eb6eb9f0e0224d0489b96279f45cd6d1d4a9191bbd09d031d8",
+   "bytes": 138296,
+   "tris": 8000,
+   "lite": {
+    "bytes": 55996,
+    "tris": 2498
+   },
+   "src": "orig:56eaa5826984a1c8"
+  },
+  "town_h3d_blossom_kiosk.glb": {
+   "sha256": "d0de17e0fa7adb4a7eb0b65088c9abca010e9c837fe92960b6b791ae164ed087",
+   "bytes": 160408,
+   "tris": 7990,
+   "lite": {
+    "bytes": 65324,
+    "tris": 2486
+   },
+   "src": "orig:8f5a099046b845b9"
+  },
+  "town_h3d_bookstore.glb": {
+   "sha256": "36dff3340046138aaf1563a38d19c29bea91e53636b116d891175bce19e43ef9",
+   "bytes": 159784,
+   "tris": 8000,
+   "lite": {
+    "bytes": 68064,
+    "tris": 2494
+   },
+   "src": "orig:c3629e3984252e68"
+  },
+  "town_h3d_cafe.glb": {
+   "sha256": "5951b197003712ff1314f3e683875ff748967e4b5337f55e4c7e778f0ebb38e3",
+   "bytes": 125452,
+   "tris": 7996,
+   "lite": {
+    "bytes": 52316,
+    "tris": 2498
+   },
+   "src": "orig:c341af9cb8fd3fa9"
+  },
+  "town_h3d_cherry_blossom_bakery.glb": {
+   "sha256": "d3be77f5252c3c88f2fbb17a07b84a9856fee82698e0404e9b012e915513a31e",
+   "bytes": 140400,
+   "tris": 8000,
+   "lite": {
+    "bytes": 55116,
+    "tris": 2496
+   },
+   "src": "orig:b72f01d1fadf3764"
+  },
+  "town_h3d_christmas_kiosk.glb": {
+   "sha256": "fd875424882ecb2d950d2c130a164e48114f8c155159d4c4e00c6b18e40cf0c8",
+   "bytes": 152964,
+   "tris": 7992,
+   "lite": {
+    "bytes": 58360,
+    "tris": 2496
+   },
+   "src": "orig:5f0783fcfadf4060"
+  },
+  "town_h3d_flower_shop.glb": {
+   "sha256": "58e1540da972df4377a824cacddb6e573c624f17fd540c7ddada2dd23850d231",
+   "bytes": 223296,
+   "tris": 7954,
+   "lite": {
+    "bytes": 79888,
+    "tris": 2462
+   },
+   "src": "orig:8c642d55303ee9e1"
+  },
+  "town_h3d_general_store.glb": {
+   "sha256": "af5cff93f74d1a26dd2cd7c37b3cd85785558ae3c3ae4340616b3150c994150e",
+   "bytes": 175828,
+   "tris": 7986,
+   "lite": {
+    "bytes": 72404,
+    "tris": 2488
+   },
+   "src": "orig:099df4af8ba77993"
+  },
+  "town_h3d_hair_salon.glb": {
+   "sha256": "72dd358cb3ed86539141d3cb0ba87326fc888b0ab729863c3e9926a9fc8a06f3",
+   "bytes": 137228,
+   "tris": 8000,
+   "lite": {
+    "bytes": 55892,
+    "tris": 2498
+   },
+   "src": "orig:1eed16c24c23a04b"
+  },
+  "town_h3d_halloween_pumpkin_bakery.glb": {
+   "sha256": "9628b7fbf0b28eaa9e0dbbb5e23c334d2d8a011a86efad711e2bcedb7832b6ab",
+   "bytes": 179228,
+   "tris": 7913,
+   "lite": {
+    "bytes": 59352,
+    "tris": 2486
+   },
+   "src": "orig:ff26ae99e1640ff1"
+  },
+  "town_h3d_lavender_blossom_bakery.glb": {
+   "sha256": "b1d692d3f92c879181c9ae5afc8d780384edba52bf4f6708aaac8594aab584d7",
+   "bytes": 164392,
+   "tris": 7984,
+   "lite": {
+    "bytes": 62260,
+    "tris": 2486
+   },
+   "src": "orig:b2d9f458020abe64"
+  },
+  "town_h3d_maple_book_cottage.glb": {
+   "sha256": "ee18c637d61bf70c2d55f6dda0b9d1d16fca9a7f6eb5a139571b350311897ae1",
+   "bytes": 157848,
+   "tris": 7990,
+   "lite": {
+    "bytes": 64420,
+    "tris": 2496
+   },
+   "src": "orig:5ce1833be068c8c8"
+  },
+  "town_h3d_maple_pumpkin_bakery.glb": {
+   "sha256": "17ade9c153642c9c7b00ce51baa0eeb11b58ffefe1c10a42770c7f2f953a714b",
+   "bytes": 184640,
+   "tris": 7984,
+   "lite": {
+    "bytes": 66808,
+    "tris": 2476
+   },
+   "src": "orig:5724e8d19108a640"
+  },
+  "town_h3d_matcha_ice_cream.glb": {
+   "sha256": "c85fc70b7429d347ab72bd6a9fd4f181bf7fcf0554dde81eb8a09a746c74f3d2",
+   "bytes": 144760,
+   "tris": 7996,
+   "lite": {
+    "bytes": 59024,
+    "tris": 2496
+   },
+   "src": "orig:7ce400f398421000"
+  },
+  "town_h3d_orange_mint_cafe.glb": {
+   "sha256": "9db18c0f1b2ff30107072a35da685aa349c7f4eb4a28fe680f3e175fe0ba2dcc",
+   "bytes": 188452,
+   "tris": 7990,
+   "lite": {
+    "bytes": 69728,
+    "tris": 2468
+   },
+   "src": "orig:7c64265a2941e61e"
+  },
+  "town_h3d_pharmacy.glb": {
+   "sha256": "908f7217acbe1366b3fb309715e3ebc486adf34ac24905d7541eee8e7598ca4e",
+   "bytes": 123788,
+   "tris": 8000,
+   "lite": {
+    "bytes": 51000,
+    "tris": 2500
+   },
+   "src": "orig:d5db070da36240d2"
+  },
+  "town_h3d_poinsettia_cottage.glb": {
+   "sha256": "fe73e55fbb6debc097f780ae50aadf5d0a9e8d616eae9460a5ff23661fb3215c",
+   "bytes": 195088,
+   "tris": 7974,
+   "lite": {
+    "bytes": 76692,
+    "tris": 2484
+   },
+   "src": "orig:ba0f7c36f80cb8ee"
+  },
+  "town_h3d_post_office.glb": {
+   "sha256": "85a1fed860c083ed696de75576c787e2ab3f3f1812def50c4e18cd201fcf370b",
+   "bytes": 125604,
+   "tris": 8000,
+   "lite": {
+    "bytes": 55664,
+    "tris": 2500
+   },
+   "src": "orig:1be4971b441ae0d9"
+  },
+  "town_h3d_toy_shop.glb": {
+   "sha256": "1d21db788bd906114a4ec1970ed2395e3d69a675d51114ff61d50108946a78f3",
+   "bytes": 165968,
+   "tris": 7998,
+   "lite": {
+    "bytes": 65640,
+    "tris": 2498
+   },
+   "src": "orig:7c14b4d15bc3e3aa"
+  },
+  "town_h3d_winter_hair_salon.glb": {
+   "sha256": "0e296e42ebbe7e2ac309688037e7b9c9ad2b2fe3b4900adfb31b9c894a902c73",
+   "bytes": 141244,
+   "tris": 8000,
+   "lite": {
+    "bytes": 54932,
+    "tris": 2498
+   },
+   "src": "orig:f74b1e91c27f2f17"
   },
   "town_hamlet_baguette_lamp.glb": {
    "sha256": "af056ec74b1a57434fdc82798b55289e283d57aa3bc15e4e0926a8d2b61a3e10",

@@ -50,13 +50,16 @@ export const DESIGN = {
     center: { base: 'shops_milk_shop', alt: [g('hamlet_milk_kiosk', 1.8, 0, 'noMilkShop')] },
     fixed: [['p:shops_lights', [25.6, -4.9]]],
     clusters: [
-      { at: [21.3, -9.0], m: [g('hamlet_bakery_market', 1.85), g('hamlet_pretzel_stand', 1.2, 0, 'before:1'), 'p:shops_baguette_sign', 'p:shops_milk_planter'] },
-      { at: [29.9, -9.0], m: [g('hamlet_waffle_bookshop', 1.68), g('hamlet_teacup_planter', 1.3, 0, 'before:2'), 'p:shops_jam_planter'] },
-      { at: [22.0, -3.0], m: [g('hamlet_fruit_stall', 1.0), g('hamlet_mailbox', 1.2, 0, 'before:1'), 'p:shops_fruit_stall', 'p:shops_milk_mailbox', 'p:shops_jam_lamp'] },
-      { at: [29.6, -3.0], m: [g('hamlet_flower_cart', 1.2), g('hamlet_pie_sign', 1.2, 0, 'before:3'), 'p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
-      { at: [25.6, -4.0], m: [g('hamlet_jam_stall', 1.0), g('hamlet_pot_lamp', 1.0, 0, 'before:1'), 'p:shops_milk_lamp', 'p:shops_jam_stand'] },
+      { at: [21.3, -9.0], m: [g('h3d_general_store', 2.05), g('hamlet_pretzel_stand', 1.2, 0, 'before:1'), 'p:shops_baguette_sign', 'p:shops_milk_planter'] },
+      { at: [29.9, -9.0], m: [g('h3d_cafe', 1.55), g('hamlet_teacup_planter', 1.3, 0, 'before:2'), 'p:shops_jam_planter'] },
+      { at: [21.8, -3.0], m: [g('h3d_flower_shop', 1.55), g('hamlet_mailbox', 1.2, 0, 'before:1'), 'p:shops_fruit_stall', 'p:shops_milk_mailbox', 'p:shops_jam_lamp'] },
+      { at: [30.2, -3.0], m: [g('h3d_post_office', 1.5), g('hamlet_pie_sign', 1.2, 0, 'before:3'), 'p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
+      { at: [33.4, -5.2], m: [g('h3d_bookstore', 1.45), g('hamlet_pot_lamp', 1.0, 0, 'before:1'), 'p:shops_milk_lamp', 'p:shops_jam_stand'] },
       { at: [21.2, -15.3], m: [t('ground_maple_tree', 3.6), t('ground_cherry_tree', 4.3)] },
       { at: [31.4, -15.0], m: [t('ground_bamboo_grove', 3.6), g('hamlet_clover_plant', 1.0)] },
+      // 12-16 가게 해금 건물 6(Hyper3D): 가게 건물이 군집 앞머리. 앞줄 노점 자리(꽃집 · 서점 · 우체국)는 열리기 전 예전 노점 · 수레가 서고(data/town_hyper3d.js SHOP_BUILDINGS),
+      // 여섯째 약국(Lv.13)은 동쪽 빈 꽃밭 띠에 새 군집 — 열리기 전엔 '공사 예정' 팻말
+      { at: [32.8, -11.4], m: [g('h3d_pharmacy', 1.85), b('cat_street_lamp', 1.6)] },
     ],
   },
   station: {
