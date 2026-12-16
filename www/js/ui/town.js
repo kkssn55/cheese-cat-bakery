@@ -502,7 +502,7 @@ const rivalKey = () => `${rivalLive()}|${rivalNeighbor(S)}`;
 function marongSays() { const L = currentRivalEvent().rival.lines; toast(`마롱: ${L[(Math.random() * L.length) | 0]}`); }
 /** 이웃 마롱: 엔딩 뒤 · 가판이 서는 땅(확장 예정지)을 가졌을 때 */
 const marongHere = () => rivalNeighbor(S) && !!RIVAL_STALL_AT && landOwned(S, 'lot');
-const MARONG_STICKER = 'persian_white';
+const MARONG_STICKER = 'cats/marong_4'; // 가게 손님 마롱(data/customers.js)과 같은 그림
 
 // ───────── 손님 · 내 고양이 · 수레 ─────────
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1011,14 +1011,13 @@ function buildWalkerMeshes(t) {
   const spriteMat = (name) => {
     if (!mats.has(name)) {
       const m = new THREE.SpriteMaterial({ alphaTest: 0.35 });
-      loader.load(STICKER_DIR + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
+      loader.load((name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
       mats.set(name, m); t.kit.texs.push({ dispose: () => m.dispose() });
     }
     return mats.get(name);
   };
   const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
-  // 이웃 마롱(흰 페르시안)이 있으면 손님 중 흰 페르시안은 빼서 헷갈리지 않게
-  const guestStickers = t.walkers.some((w) => w.kind === 'neighbor') ? WALKER_STICKERS.filter((s) => s !== MARONG_STICKER) : WALKER_STICKERS;
+  const guestStickers = WALKER_STICKERS; // 이웃 마롱은 자기 그림(cats/marong_4) — 손님 스티커와 겹치지 않는다
   const walkers = t.walkers;
   stickerManifest().then((m) => { for (const w of walkers) if (w.sticker) { w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true; } });
   t.walkers.forEach((w, i) => {

@@ -1,6 +1,7 @@
 // 손님 도감. 조건(cond)을 채우면 그 손님이 가게에 찾아오기 시작하고, 처음 다녀가면 도감에 등록된다.
 // 동물 손님은 캔버스로 그리는 임시 아트(game/art.js makeCritter), 비밀 고양이는 고양이 그림에 색을 입힌다.
 // secret: 도감에 '???' 로 보이고 귀띔(hint)만 준다. 다녀갈 때 지금 수익의 pay×15틱어치를 선물하고, 처음 만나면 젤리를 더 준다.
+import { rivalNeighbor } from '../core/rival_event.js';
 const has = (S, id) => !!S.breads[id]?.unlocked;
 const menuCount = (S) => Object.values(S.breads).filter((b) => b.unlocked).length;
 
@@ -45,6 +46,8 @@ export const CUSTOMERS = [
   { id: 'cat_gentleman', name: '신사 고양이',   body: '#fff4e8', accent: '#8a5a40', hint: '손님 600마리를 맞이하면', cond: (S) => S.stats.visits >= 600, sticker: 'guest_cats/gentleman_cat' },
   { id: 'cat_lady',      name: '숙녀 고양이',   body: '#5a4440', accent: '#f9b8c8', hint: '손님 700마리를 맞이하면', cond: (S) => S.stats.visits >= 700, sticker: 'guest_cats/lady_cat' },
   { id: 'cat_sporty',    name: '운동 고양이',   body: '#e8e4e0', accent: '#7c8ad4', hint: '손님 800마리를 맞이하면', cond: (S) => S.stats.visits >= 800, sticker: 'guest_cats/sporty_cat' },
+  // 라이벌 이벤트 엔딩 뒤 이웃이 된 마롱(GPT 4차 그림). 한 번에 한 마리(solo) — 하루 첫 방문엔 알림(game/world.js)
+  { id: 'marong',        name: '마롱',         body: '#f6ecfa', accent: '#c8a0e0', hint: '라이벌 마롱이 이웃이 되면', cond: (S) => rivalNeighbor(S), sticker: 'cats/marong_4', solo: true },
   // ── 비밀 고양이 ──
   { id: 'moon',    name: '달냥',   secret: true, base: 'milk',   tint: { h: 215, s: 0.5, l: -0.04 }, pay: 3, hint: '달이 뜨는 시간에…',
     cond: (S, env) => env.night && S.stats.visits >= 10 },
