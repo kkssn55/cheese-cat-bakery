@@ -74,7 +74,7 @@ let checked = null; // 앱을 켠 동안 원격 목록 확인은 한 번(마을�
  * 마을에 쓸 GLB 주소를 정한다. want = 받을 파일 이름(앱이 아는 것만). onProgress({ done, total, files, of }) — 받을 게 있을 때만.
  * skip: 누르면 받기를 멈추고 소형본(받아 둔 파일은 그대로 씀). 반환 { mode, url(id) → Promise<string>, release(), stats }
  */
-export async function ensureTownPack({ want, onProgress, skip, fileName = (id) => `town_${id}.glb` } = {}) {
+export async function ensureTownPack({ want, onlyWanted = false, onProgress, skip, fileName = (id) => `town_${id}.glb` } = {}) {
   const t0 = performance.now();
   const stats = { mode: 'lite', reason: '', version: null, downloaded: 0, bytes: 0, cached: 0, ms: 0, failed: 0 };
   const urls = new Set();
@@ -127,7 +127,8 @@ export async function ensureTownPack({ want, onProgress, skip, fileName = (id) =
   }
   const url = async (id) => {
     const n = fileName(id);
-    if (!have[n]) return lite(id);
+    // 이전에 전 구역을 캐시한 기기도 먼 구역은 내장 경량본으로 연다.
+    if ((onlyWanted && want && !want.has(n)) || !have[n]) return lite(id);
     try {
       const rec = await idbGet('files', n);
       if (!rec?.buf) return lite(id);

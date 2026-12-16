@@ -1,5 +1,5 @@
 // Chromium 개발판 반복 측정. 실기기나 네이티브 프로세스 준비 시간과 구별한다.
-// node tools/perf_entry.mjs [횟수] [결과 JSON]   PERF_DPR=2로 고밀도 화면 재현
+// node tools/perf_entry.mjs [횟수] [결과 JSON]   PERF_DPR=2로 고밀도, PERF_ALL_ZONES=1로 전 구역 보유 재현
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
@@ -7,6 +7,7 @@ import { serve } from './deco_harness.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const rounds = Number(process.argv[2] || 3), dpr = Number(process.env.PERF_DPR || 1);
 assert(Number.isInteger(rounds) && rounds > 0 && dpr > 0);
+const allZones = process.env.PERF_ALL_ZONES === '1';
 const rows = [], { server, url } = serve();
 try {
   for (let i = 0; i < rounds; i++) {
@@ -50,6 +51,11 @@ try {
       await p.waitForSelector('#hud:not([hidden])');
       await p.waitForTimeout(1300);
       while (await p.isVisible('.card-get .btn')) await p.tap('.card-get .btn');
+      if (allZones) await p.evaluate(async () => {
+        const { TOWN_ZONE_IDS } = await import('./js/data/town_content.js');
+        __game.S.land.owned = TOWN_ZONE_IDS.slice();
+        __game.S.shopLv = 5;
+      });
       await p.evaluate(() => { window.__entry.open = performance.now(); __game.Town.openTown('menu'); });
       await p.waitForFunction(() => __game.Town.townState()?.loading === false && !document.querySelector('#town.loading') &&
         !document.querySelector('.town-loading')?.getClientRects().length);
@@ -65,7 +71,16 @@ try {
         }
         return { ...m, town: at - m.open, mode: s.mode, timings: s.timings, pack: s.pack, glbs: s.glbs, frames };
       });
-      rows.push({ ...row, dpr, errors });
+      // 첫 화면 시각은 먼저 확정한다. 뒤 구역이 끝까지 세워졌는지는 별개로 확인한다.
+      if (allZones) {
+        await p.waitForFunction(() => __game.Town.townState()?.previewReady);
+        row.complete = await p.evaluate(() => {
+          const { models, calls, walkTris, tris, gifts } = __game.Town.townState();
+          const longEdge = Math.max(...__game.Town.texList().split('\n').flatMap(s => s.split(' ')[0].split('x').map(Number)));
+          return { models, calls, walkTris, tris, gifts: gifts.length, longEdge };
+        });
+      }
+      rows.push({ ...row, dpr, errors, allZones });
       console.log(i + 1, Math.round(row.ready), Math.round(row.town), row.bytes, row.pack?.downloaded, row.glbs, JSON.stringify(row.timings));
       if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(rows, null, 2));
     } finally { await browser.close(); }
@@ -76,5 +91,11 @@ for (const row of rows) {
   assert.equal(row.mode, 'webgl');
   assert.equal(row.models, 0);
   assert(row.pack && row.pack.downloaded <= 24 && row.glbs > 0);
+  assert(row.pack.downloaded <= 10);
+  if (allZones) {
+    assert.ok(row.glbs >= 60 && row.complete.models >= 100, '전 구역이 켜진 상태에서 모형 누락');
+    assert.ok(row.complete.longEdge > 0 && row.complete.longEdge <= 1024);
+    assert.ok(row.complete.tris > 0 && row.complete.tris <= 120000);
+  }
   assert(row.ready <= 3000 && row.town <= 5000, '첫 화면 3초 · 마을 5초 초과');
 }

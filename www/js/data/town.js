@@ -221,3 +221,21 @@ export function cameraPos(cam, D = 120, pitch = PITCH) {
 
 /** 누른 뒤 (dx, dy) px 움직이고 ms 만에 뗐을 때 탭인가 */
 export const isTap = (dx, dy, ms) => Math.hypot(dx, dy) <= TAP_SLOP && ms <= TAP_MS;
+
+// HUD는 항상 화면 해상도다. 3D는 CSS 픽셀과 1:1로 시작해 실제 렌더 시간에 여유가 있을 때만
+// 기기의 고밀도를 사용한다. 두 문턱 사이에서는 유지하여 이동 중 해상도 진동을 막는다.
+export function townDensity(state, elapsed, dpr) {
+  const max = Math.min(1.5, dpr || 1);
+  const current = Math.min(max, state.density || 1);
+  state.quickFrames = elapsed > 0 && elapsed <= 22 ? (state.quickFrames || 0) + 1 : 0;
+  state.slowFrames = elapsed > 36 ? (state.slowFrames || 0) + 1 : 0;
+  if (state.slowFrames >= 8) {
+    state.quickFrames = state.slowFrames = 0;
+    return Math.max(Math.min(1, max), current - 0.25);
+  }
+  if (state.quickFrames >= 30) {
+    state.quickFrames = state.slowFrames = 0;
+    return Math.min(max, current + 0.25);
+  }
+  return current;
+}

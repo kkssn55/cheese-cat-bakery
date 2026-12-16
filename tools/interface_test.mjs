@@ -91,14 +91,15 @@ async function verifyInk(selector, readPixels = false) {
   }
 }
 
-async function resize(profile) {
+async function resize(profile, clocked = false) {
   const [width, height] = profile;
   await page.setViewportSize({ width, height });
-  await page.evaluate(async ([,, l, r, t, b]) => {
+  await page.evaluate(([,, l, r, t, b]) => {
     for (const [k, v] of Object.entries({ l, r, t, b })) document.documentElement.style.setProperty('--sa' + k, v + 'px');
     window.dispatchEvent(new Event('resize'));
-    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
   }, profile);
+  if (clocked) await page.clock.runFor(34); // 60Hz 기준 두 프레임 이상
+  else await page.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
 }
 
 // 인쇄한 글자 자리에 글리프가 들어가는지 Range로 확인. 비율은 tools/ui_sheets의 재단본 기준.
@@ -136,7 +137,7 @@ async function inspect({ mode, profile }) {
     }
   }
   const selectors = {
-    loading: '#loading .ld-cat, #loading .ld-sign, #loading .ld-foot b, #loading .ld-bar',
+    loading: '#loading .ld-cat, #loading .greeting-motion[data-season=loading], #loading .ld-sign, #loading .ld-foot b, #loading .ld-bar',
     plaza: '.town-loading-box, .town-dl',
     title: '#title h1, #title .title-start',
     name: '.name-dialog .modal',
@@ -194,6 +195,12 @@ async function inspect({ mode, profile }) {
   }
   if (mode === 'loading') {
     check(roots.length === 4, '로딩 CI·고양이·문구·진행바');
+    check(all('#loading .ld-cat, #loading .greeting-motion').length === 1, '로딩 고양이 중복 또는 누락');
+    for (const joint of all('#loading .greeting-motion [data-joint]')) {
+      for (const printed of all('#loading .ld-sign, #loading .ld-foot b, #loading .ld-bar')) {
+        check(!intersects(rect(joint), rect(printed)), '로딩 관절 겹침 ' + joint.dataset.joint + ' ' + name(printed));
+      }
+    }
     for (let i = 0; i < roots.length; i++) for (const el of roots.slice(i + 1)) {
       check(!intersects(rect(roots[i]), rect(el)), '로딩 겹침 ' + name(roots[i]) + ' ' + name(el));
     }
@@ -287,7 +294,7 @@ async function inspect({ mode, profile }) {
 
 async function audit(mode, list = profiles) {
   for (const profile of list) {
-    await resize(profile);
+    await resize(profile, mode === 'plaza');
     const result = await page.evaluate(inspect, { mode, profile });
     if (shots && profile[0] === 852 && ['title', 'shop', 'tasks', 'tray', 'ghost', 'settings', 'share', 'town', 'furnished', 'name', 'deco', 'hire', 'helpers', 'cat'].includes(mode)) await shot(mode + '_852');
     for (const fail of result.bad) issues.add(mode + ' ' + profile.join('/') + ' ' + fail);
@@ -322,6 +329,7 @@ async function panel(mode, open, arg) {
 }
 
 try {
+  await page.clock.install();
   // 처음 열린 앱에서 실제 배경 원본을 그렸는지 확인한다.
   await page.addInitScript(() => {
     const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -334,10 +342,14 @@ try {
       return draw.call(this, im, ...args);
     };
   });
-  // 진입 화면을 건너뛰지 않도록 실제 요청 한 개만 지연한다.
+  // 정지 그림 → 관절 그림 → 타이틀 순서로 실제 요청을 재개한다.
+  // 두 이미지의 응답을 모두 풀 때까지 Playwright 가로채기를 유지한다.
   let resume;
   const hold = new Promise(ok => { resume = ok; });
-  await page.route('**/interface/button_honey.webp', async route => { await hold; await route.continue(); }, { times: 1 });
+  let revealRunner;
+  const still = new Promise(ok => { revealRunner = ok; });
+  await page.route('**/greeting/loading.webp', async route => { await still; await route.continue(); }, { times: 1 });
+  await page.route('**/interface/button_honey.webp', async route => { await hold; await route.continue(); });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.getElementById('stage').style.transform);
   await page.evaluate(async () => {
@@ -345,9 +357,14 @@ try {
     await Promise.all([...document.querySelectorAll('#loading img')].map(img => img.decode()));
   });
   try {
+    // 느린 다운로드에서는 원화, 성공한 뒤에는 실제 관절 묶음으로 9조건을 각각 확인한다.
+    await page.waitForSelector('#loading .ld-cat');
+    await audit('loading');
+    revealRunner();
+    await page.waitForSelector('#loading .greeting-motion');
     await audit('loading');
     await shot('loading');
-  } finally { resume(); }
+  } finally { revealRunner(); resume(); }
   await page.waitForSelector('#title:not([hidden])');
   await page.evaluate(async files => {
     await document.fonts.ready;
@@ -525,6 +542,9 @@ try {
   let release;
   const pack = new Promise(ok => { release = ok; });
   await page.route('**/models/pack/*.glb', async route => { await pack; await route.continue(); }, { times: 4 });
+  // 지연된 통신을 기다리는 실제 480ms 안에서 모든 해상도를 확인한다. 각 크기의
+  // 레이아웃은 두 프레임씩 진행하고, 서버를 풀기 전에 자동 전환도 별도로 검증한다.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
   await page.evaluate(() => { __game.Town.openTown('menu'); });
   try {
     await page.waitForSelector('#town-dl-skip');
@@ -532,8 +552,11 @@ try {
     await page.waitForTimeout(350);
     await audit('plaza');
     await shot('plaza');
+    await page.clock.runFor(480);
+    await page.clock.resume();
+    await page.waitForFunction(() => __game.Town.townState()?.mode === 'webgl' && !__game.Town.townState().loading, null, { timeout: 90000 });
+    assert.equal(await page.evaluate(() => __game.Town.townState().pack.reason), 'skipped');
   } finally { release(); }
-  await page.waitForFunction(() => __game.Town.townState()?.mode === 'webgl' && !__game.Town.townState().loading, null, { timeout: 90000 });
   await page.waitForSelector('#town-deco');
   await audit('town');
   await shot('town');

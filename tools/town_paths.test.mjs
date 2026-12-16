@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { walkGrid, resolveWalkers, faceMotion } from '../www/js/game/town_paths.js';
 import { blockers } from '../www/js/data/town_deco.js';
-import { NODES, ROADS } from '../www/js/data/town.js';
+import { NODES, ROADS, toView, PITCH } from '../www/js/data/town.js';
 
 const guest = (x, z, dir = 0) => ({ x, z, dir, vis: true, kind: 'guest', path: [] });
 const dist = (w, x, z) => Math.hypot(w.x - x, w.z - z);
@@ -83,4 +83,32 @@ test('서로 비킬 때만 잠깐 뒤로 밀려도 역주행하지 않는다. �
     for (let i=0; i<hz*.35; i++) run(-1.4);
     assert.equal(a.right, false);
   }
+});
+
+test('산책 선물을 한 바퀴 돌아갈 때 1.8m 상자와 발이 겹치거나 건너뛰지 않는다', () => {
+  const grid = walkGrid([[0, 0, 1.8]]);
+  for (const fps of [20, 24, 30, 45, 60]) {
+    const a = { ...guest(0, -4), kind: 'delivery' };
+    let leap = 0;
+    for (let i = 0; i <= fps * 5; i++) {
+      go(a, 0, -4 + 1.6*i/fps);
+      resolveWalkers([a], grid, 1/fps);
+      faceMotion(a, 1/fps);
+      assert.ok(dist(a, 0, 0) >= 2.159);
+      assert.equal(a.arrived, i === 0);
+      leap = Math.max(leap, dist(a, a.prevX, a.prevZ));
+      assert.ok(Number.isFinite(a.walkYaw) && Number.isFinite(a.stride));
+    }
+    assert.ok(leap < .27, fps + 'fps · 최대 한 걸음 ' + leap);
+    assert.ok(dist(a, 0, 4) < .05);
+  }
+});
+
+test('카메라 대각선에서도 손님과 산책 고양이의 몸을 비켜 준다', () => {
+  const grid = walkGrid([]);
+  const a = { ...guest(.5, .5), kind: 'stroll' }, b = guest(-.5, -.5);
+  resolveWalkers([a, b], grid, 1/60);
+  const { a: u, b: v } = toView(a.x - b.x, a.z - b.z);
+  assert.ok(Math.hypot(u, v * Math.sin(PITCH)) >= .63 + .54 - .001);
+  assert.ok(Math.abs(a.x + b.x) < 1e-5 && Math.abs(a.z + b.z) < 1e-5);
 });

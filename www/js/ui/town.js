@@ -10,10 +10,12 @@ import { stageScale, clientPoint } from '../platform/viewport.js';
 import { S, saveState } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign, townPropFile } from '../data/town_content.js';
-import { createTownLayer, plotGLBList, entryModels, WALKER_GLB } from '../game/town_layer.js';
+import { createTownLayer, plotGLBList, entryDetail, WALKER_GLB } from '../game/town_layer.js';
 import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
+import { TOWN_LAYER_BUDGET, townView } from '../game/town_lod.js';
+import { walkRig, walkSkin, WALK_CATS, updateWalk } from '../game/town_cats.js';
 import { walkGrid, resolveWalkers, faceMotion } from '../game/town_paths.js';
 import { blockers, townLevel, nextUnlocks, TOWN_SHOPS, shopOpen, LEVEL_XP, GOAL_XP, ZONE_DONE, takeMoved100Note } from '../data/town_deco.js';
 import { emit } from '../core/bus.js';
@@ -33,7 +35,7 @@ import { TOWN_WALK, remainingGifts, walkReward } from '../data/town_walk.js';
 import { h, $, walletAmount } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZOOM_MIN, ZOOM_MAX, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  townFrame, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
+  townFrame, townDensity, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -48,21 +50,26 @@ let cur = null;              // 열려 있는 마을
 export const townOpen = () => !!cur;
 /** 테스트 · 디버그용 상태 */
 /** 측정용: 보이는 텍스처 크기 목록(큰 것부터) */
-export const texList = () => { if (!cur?.scene) return null; const m = new Map(); cur.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; for (const mt of [].concat(o.material || [])) for (const [k, v] of Object.entries(mt)) if (v?.isTexture && v.image?.width) m.set(v, `${v.image.width}x${v.image.height} ${k} ${o.name || o.parent?.name || ''}`); }); return [...m.values()].sort((a, b) => parseInt(b) - parseInt(a)).slice(0, 25).join('\n'); };
+export const texList = () => { if (!cur?.scene) return null; const m = new Map(); cur.scene.traverse((o) => { if ((!o.isMesh && !o.isSprite) || !o.visible) return; for (const mt of [].concat(o.material || [])) for (const [k, v] of Object.entries(mt)) if (v?.isTexture && v.image?.width) m.set(v, `${v.image.width}x${v.image.height} ${k} ${o.name || o.parent?.name || ''}`); }); return [...m.values()].sort((a, b) => parseInt(b) - parseInt(a)).join('\n'); };
 export const townState = () => cur && {
   camSettled: !cur.goal && cur.cam.zoom === cur.zoomTo && !cur.vel.x && !cur.vel.z,
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
+  walkTris: cur.walkTris || 0, tris: cur.renderer?.info.render.triangles ?? 0,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
-  openMs: cur.openMs, timings: { ...cur.timings }, sky: cur.scene?.background?.isTexture ? cur.lightKey : null,
+  density: cur.density, openMs: cur.openMs, timings: { ...cur.timings }, sky: cur.scene?.background?.isTexture ? cur.lightKey : null,
   models: cur.ground?.objects?.length || 0, outskirts: cur.ground?.objects?.filter(o => o.userData.outskirts).length || 0,
   preview: cur.previewGLB || 0, previewReady: cur.mode !== 'webgl' || !!cur.previewReady, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
   neighbor: ((w) => (w ? { x: +w.x.toFixed(2), z: +w.z.toFixed(2), vis: w.vis } : null))(cur.walkers.find((w) => w.kind === 'neighbor')), // 이웃 마롱(엔딩 뒤)
   // 걷는 것마다: 화면 자리 · 그림 · 원래 보는 쪽 · 지금 좌우 배율 · 3D 몸이면 바라보는 각(검수: 가는 쪽과 보는 쪽이 같은가 — tools/town_walkers_e2e.mjs)
   movers: cur.walkers.map((w, i) => [w, i]).filter(([w]) => w.vis && w.mesh).map(([w, i]) => ({ i, kind: w.kind, sticker: w.sticker || null, face: w.faceKnown ? w.face : null, state: w.state,
-    sx: w.sprite ? Math.sign(w.sprite.scale.x) : null, dir: +w.dir.toFixed(3), tdir: +w.tdir.toFixed(3), yaw3d: w.body3d ? +w.mesh.rotation.y.toFixed(3) : null,
-    wx: +w.x.toFixed(3), wz: +w.z.toFixed(3), vs: +screenDX(w.vx || 0, w.vz || 0).toFixed(3), right: w.right ?? null,
+    sx: w.sprite ? Math.sign(w.sprite.scale.x) : null, dir: +w.dir.toFixed(3), tdir: +w.tdir.toFixed(3), yaw3d: w.body3d ? w.mesh.rotation.y : null,
+    rig: w.body3d && { id: w.body3d.skin.id, bones: w.body3d.j.bones.length,
+      ears: w.body3d.j.ears.map(b => b.rotation.z), tail: w.body3d.j.tail.map(b => b.rotation.y),
+      legs: w.body3d.j.legs.map(b => b.rotation.x), lod: w.body3d.level, tris: w.body3d.mesh.geometry.index.count / 3,
+      carrying: w.breadMesh.visible, updates: w.body3d.updates, skipped: w.body3d.skipped, culled: w.body3d.culled },
+    wx: w.x, wz: w.z, vs: +screenDX(w.vx || 0, w.vz || 0).toFixed(3), right: w.right ?? null,
     ...(cur.cam && project(w.x, 0, w.z, cur.cam, VIEW.w, VIEW.h)) })),
   decos: (S.deco?.placed || []).map((q) => ({ id: q.id, ...(cur.cam && project(q.x, 0.3, q.z, cur.cam, VIEW.w, VIEW.h)) })), // 놓인 장식의 화면 자리(테스트)
 };
@@ -495,7 +502,7 @@ function previewLater(t) {
   const layer = t.layer;
   if (t.mode !== 'webgl' || !layer?.loadPreview) return;
   t.previewReady = false;
-  layer.loadPreview().then((n) => { if (t.layer === layer) t.previewGLB = (t.previewGLB || 0) + n; }).catch((e) => console.warn('[town] 잠긴 땅 미리보기 못 받음', e?.message || e))
+  layer.loadPreview(() => t.cam).then((n) => { if (t.layer === layer) t.previewGLB = (t.previewGLB || 0) + n; }).catch((e) => console.warn('[town] 잠긴 땅 미리보기 못 받음', e?.message || e))
     .finally(() => { if (t.layer === layer) {
       t.previewReady = true;
       if (t.edit) t.edit.redraw = true;
@@ -548,7 +555,13 @@ function makeWalkers(t) {
   const kinds = CUSTOMERS.filter((c) => !c.secret && (!c.cond || S.dex[c.id]));
   const n = Math.min(GUEST_MAX, 4 + 2 * S.shopLv); // 손님 그림(WALKER_STICKERS)보다 적게 — 같은 고양이가 두 번 걷지 않는다
   const base = (o) => ({ x: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, tox: 0, toz: 0, dir: 0, tdir: 0, vis: true, bob: Math.random() * 6, ...o });
-  for (let i = 0; i < n; i++) {
+  // 같은 혼잡도 안에서 두 자리를 산책·배달에 할당한다. 잠긴 땅은 경유하지 않는다.
+  const walk = base({ kind: 'stroll', speed: 1.56, lane: .62, loop: ['yardG', 'yard', 'door', landOwned(S, 'plaza') ? 'plaza' : 'cross'] });
+  const delivery = base({ kind: 'delivery', speed: 2.04, lane: -.66, loop: ['door', landOwned(S, 'lot') ? 'lot' : 'lotG'], bread: true });
+  rest(walk, 'yardG', .9);
+  rest(delivery, 'door', .55);
+  for (const w of [walk, delivery]) { settle(w); t.walkers.push(w); }
+  for (let i = 2; i < n; i++) {
     const c = pick(kinds.length ? kinds : CUSTOMERS.slice(0, 2));
     const w = base({ kind: 'guest', body: c.body, accent: c.accent, speed: rnd(1.5, 2.3), lane: rnd(0.35, 0.95) * (Math.random() < 0.5 ? -1 : 1), bread: false });
     spawn(w);
@@ -559,7 +572,7 @@ function makeWalkers(t) {
     t.walkers.push(w);
   }
   // 내 고양이: 문 앞 마당 ↔ 분수 광장을 산책하다 가게에 들른다
-  const cat = base({ kind: 'cat', body: '#f7b955', accent: '#fff3d6', speed: 1.4, lane: -0.4, loop: ['yard', landOwned(S, 'plaza') ? 'plaza' : 'cross', 'yard', 'door'] });
+  const cat = base({ kind: 'cat', body: '#f7b955', accent: '#fff3d6', speed: 1.4, lane: -0.4, loop: ['yard', landOwned(S, 'plaza') ? 'plaza' : 'cross', 'door'] });
   rest(cat, 'yard', 1.5);
   // 재료 수레: 농장 → 문 앞 마당 → 농장
   const extra = [cat];
@@ -572,7 +585,7 @@ function makeWalkers(t) {
     rest(marong, 'lot', 2); extra.push(marong);
   }
   for (const w of extra) { settle(w); t.walkers.push(w); }
-  t.walkGrid = walkGrid(blockers(S, -1, true));
+  updateFootpaths(t);
   resolveWalkers(t.walkers, t.walkGrid, 0);
 }
 
@@ -663,6 +676,7 @@ function step(w, dt) {
   const at = w.to;
   if (w.kind !== 'guest') {
     rest(w, at, w.kind === 'cart' ? 2.5 : rnd(2, 5));
+    if (w.kind === 'delivery') w.bread = at === 'door';
     if (w.kind === 'cat' && at === 'door') { w.vis = false; w.state = 'in'; w.timer = 3; } // 가게에 잠깐 들어갔다 나온다
     return;
   }
@@ -692,6 +706,10 @@ function loop(t, now) {
     return;
   }
   if (t.edit) t.edit.redraw = false;
+  if (t.mode === 'webgl' && !editing && !t.closing) {
+    const next = townDensity(t, now - t.last, devicePixelRatio);
+    if (next !== t.density) { t.density = next; resize(t); }
+  }
   const { dt, follow, decay, travel } = townFrame(t.last, now);
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성
@@ -800,15 +818,15 @@ function resize(t) {
   const scale = stageScale();
   t.canvas.style.width = VIEW.w + 'px';
   t.canvas.style.height = VIEW.h + 'px';
-  // 화면 실제 픽셀에 맞추되 1.5 배를 넘기지 않는다(모바일 GPU 부담)
-  const pr = Math.min(1.5, devicePixelRatio || 1) * scale;
+  t.density = Math.min(devicePixelRatio || 1, t.renderer ? (t.density || 1) : 1.5);
+  const pr = t.density * scale;
+  t.pr = pr;
   if (t.renderer) {
     t.renderer.setPixelRatio(pr);
     t.renderer.setSize(VIEW.w, VIEW.h, false);
   } else {
     t.canvas.width = Math.round(VIEW.w * pr);
     t.canvas.height = Math.round(VIEW.h * pr);
-    t.pr = pr;
   }
   clampCam(t, t.cam);
   if (t.goal) clampCam(t, t.goal);
@@ -820,8 +838,6 @@ let THREE = null, mergeGeometries = null;
 async function initGL(t) {
   THREE = THREE || await import('../../vendor/three/three.module.js');
   mergeGeometries = mergeGeometries || (await import('../../vendor/three/addons/utils/BufferGeometryUtils.js')).mergeGeometries;
-  const probe = document.createElement('canvas');
-  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no-webgl');
   const renderer = new THREE.WebGLRenderer({ canvas: t.canvas, antialias: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -845,18 +861,19 @@ async function initGL(t) {
   // (__TOWN_LEGACY: 측정용 — 팩 이전 방식, Drive 원본 GLB 를 그대로 읽고 런타임에 텍스처를 줄인다)
   const legacy = !!globalThis.__TOWN_LEGACY;
   t.timings.renderer = Math.round(performance.now() - t.t0);
+  const views = [t.cam, t.goal].filter(Boolean).map(c => townView(c, VIEW.w, VIEW.h));
   if (!legacy) {
-    const want = new Set([...entryModels(S)].map(townPropFile));
+    const want = new Set([...entryDetail(S, views)].map(townPropFile));
     const skip = new Promise(done => { t.skipPack = done; });
     // 앱에 모든 소형본이 들어 있다. 먼 서버가 응답하지 않아도 접속을 기다리며 멈추지 않는다.
-    const budget = setTimeout(t.skipPack, 1200);
+    const budget = setTimeout(t.skipPack, 480);
     try {
-      t.pack = await ensureTownPack({ want, onProgress: p => packProgress(t, p), skip });
+      t.pack = await ensureTownPack({ want, onlyWanted: true, onProgress: p => packProgress(t, p), skip });
     } finally { clearTimeout(budget); t.skipPack = null; }
     if (cur !== t || t.closing) return;
   }
   t.timings.pack = Math.round(performance.now() - t.t0);
-  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512, slim: true, url: t.pack?.url });
+  t.layer = await createTownLayer(THREE, S, { mat: kit.mat, lean: true, maxTex: 512, slim: true, url: t.pack?.url, views });
   if (cur !== t || t.closing) return;
   t.timings.models = Math.round(performance.now() - t.t0);
   buildTown(t);
@@ -871,6 +888,12 @@ function walkToday() {
   const day = dayKey();
   if (S.walk?.day !== day) S.walk = { day, got: [] };
   return S.walk;
+}
+function updateFootpaths(t) {
+  const items = blockers(S, -1, true);
+  const gift = t.gifts?.[0];
+  if (gift) items.push([gift.x, gift.z, 1.8]);
+  t.walkGrid = walkGrid(items);
 }
 let giftTex = null;
 function buildGifts(t) {
@@ -893,6 +916,7 @@ function buildGifts(t) {
     t.scene.add(g);
     t.gifts.push({ ...sp, g, box });
   }
+  updateFootpaths(t);
   t.giftMats = [mat];
   walkChip(t);
 }
@@ -917,6 +941,7 @@ function tapGift(t, x, y) {
   grant(r, 'town_walk');
   t.scene.remove(best.g); t.gifts.shift();
   if (t.gifts.length) t.gifts[0].g.visible = true;
+  else updateFootpaths(t);
   saveState();
   sfx.coin?.() ?? sfx.tap();
   toast(`산책 선물! 골드 +${r.gold.toLocaleString()}${r.gems ? ` · 냥젤리 +${r.gems}` : ''}`);
@@ -957,7 +982,7 @@ function makeKit() {
     return mats.get(key);
   };
   const geo = (g) => (geos.push(g), g);
-  return { mat, geo, texs, dispose() { mats.forEach((m) => m.dispose()); geos.forEach((g) => g.dispose()); texs.forEach((x) => x.dispose()); } };
+  return { mat, geo, texs, staticMaterials: () => new Set(mats.values()), dispose() { mats.forEach((m) => m.dispose()); geos.forEach((g) => g.dispose()); texs.forEach((x) => x.dispose()); } };
 }
 
 function buildTown(t) {
@@ -971,7 +996,6 @@ function buildTown(t) {
     cone8: geo(new THREE.ConeGeometry(1, 1, 8)),
     prism: geo(new THREE.CylinderGeometry(1, 1, 1, 3)),
     ball: geo(new THREE.IcosahedronGeometry(1, 1)),
-    disc: geo(new THREE.CircleGeometry(1, 24)),
   };
   t.G = G;
   const add = (g, color, [x, y, z], [sx, sy, sz], rot, parent = scene, extra) => {
@@ -1054,11 +1078,12 @@ function buildTown(t) {
 
 /** 움직이지 않는 메시를 재질별로 한 덩어리로 합친다 (드로우콜 수백 → 수십) */
 function mergeStatic(t) {
-  const groups = new Map(), drop = [];
+  // LOD와 경계를 공유하는 GLB 메시를 합치면 카메라 밖에서도 계속 그려진다.
+  const groups = new Map(), drop = [], materials = t.kit.staticMaterials();
   const dyn = (o) => { for (; o; o = o.parent) if (o.userData.dyn) return true; return false; };
   t.scene.updateMatrixWorld(true);
   t.scene.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshLambertMaterial || o.material.transparent || dyn(o)) return;
+    if (!o.isMesh || o.isInstancedMesh || !materials.has(o.material) || o.material.transparent || dyn(o)) return;
     const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
     if (!groups.has(o.material)) groups.set(o.material, []);
     groups.get(o.material).push(g);
@@ -1074,46 +1099,86 @@ function mergeStatic(t) {
   t.scene.children.filter((o) => o.isGroup && !o.children.length).forEach((o) => t.scene.remove(o));
 }
 
-/** 걷는 손님 · 내 고양이: 파스텔 스티커 고양이 판(2D, 카메라를 봄). 수레: 빵 자전거 GLB */
+/** 산책·배달과 손님은 리깅된 마을 고양이. 지정된 외모의 내 고양이·마롱과 모델 누락 시에만 원화로 대체한다. */
 const WALKER_STICKERS = ['tuxedo_cat', 'siamese_cat', 'ragdoll_grey', 'persian_white', 'longhair_tabby', 'tabby_cat_grey', 'blue_bicolor_cat', 'white_cat_bow', 'grey_cat_bowtie', 'brown_cat_gingham', 'odd_eye_white_cat', 'cream_cat_apron'];
 const MY_CAT_STICKER = 'chef_cat_orange';
 /** 손님 수 상한: 손님 그림 수보다 적어 같은 그림이 두 번 걷지 않는다(마롱이 있으면 흰 페르시안 하나를 빼도 남는다) */
 export const GUEST_MAX = Math.min(10, WALKER_STICKERS.length - 1);
+function walkerArt(w, i) {
+  if (w.kind === 'cat') return MY_CAT_STICKER;
+  if (w.kind === 'neighbor') return MARONG_STICKER;
+  if (w.kind === 'cart') return 'bread_basket';
+  return WALKER_STICKERS[i % WALKER_STICKERS.length];
+}
+
 function buildWalkerMeshes(t) {
-  const { add } = t.make, G = t.G, { mat } = t.kit;
-  const shadow = mat('#4a5a3a', { transparent: true, opacity: 0.18, depthWrite: false });
+  const { add } = t.make, { kit, walkers } = t;
   const loader = new THREE.TextureLoader(), mats = new Map();
-  const spriteMat = (name) => {
+  const ground = kit.geo(new THREE.PlaneGeometry(1, 1));
+  const shadow = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const changed = () => { if (t.edit) t.edit.redraw = true; };
+  const load = (name, m, ready) => {
+    const tex = loader.load((name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp', () => {
+      if (t.kit !== kit || t.finished) return tex.dispose();
+      m.map = tex; m.needsUpdate = true;
+      ready(tex.image.width / tex.image.height); changed();
+    });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    kit.texs.push(tex, m);
+  };
+  load('pet/ground', shadow, () => { shadow.opacity = .68; });
+  const spriteMat = name => {
     if (!mats.has(name)) {
-      const m = new THREE.SpriteMaterial({ alphaTest: 0.35 });
-      loader.load((name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
-      mats.set(name, m); t.kit.texs.push({ dispose: () => m.dispose() });
+      const m = new THREE.SpriteMaterial({ opacity: 0, alphaTest: .35 });
+      load(name, m, ar => {
+        m.opacity = 1; m.userData.ar = ar;
+        for (const w of walkers) if (w.sprite?.material === m) fitSprite(w);
+      });
+      mats.set(name, m);
     }
     return mats.get(name);
   };
-  const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar * Math.sign(w.sprite.scale.x || 1), w.spriteH, 1); };
-  const guestStickers = WALKER_STICKERS; // 이웃 마롱은 자기 그림(cats/marong_4) — 손님 스티커와 겹치지 않는다
-  const walkers = t.walkers;
-  stickerManifest().then((m) => { for (const w of walkers) if (w.sticker) { w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true; } });
-  t.walkers.forEach((w, i) => {
+  function fitSprite(w) {
+    const ar = w.sprite.material.userData.ar || .8;
+    const h = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35;
+    w.sprite.scale.set(h * ar * Math.sign(w.sprite.scale.x || 1), h, 1);
+  }
+  stickerManifest().then(m => {
+    for (const w of walkers) if (w.sticker) {
+      w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true;
+    }
+  });
+  const skins = WALK_CATS.map(id => walkSkin(THREE, t.layer.glbObj(id), id));
+  kit.texs.push(...skins.filter(Boolean));
+  t.motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  walkers.forEach((w, i) => {
     const g = new THREE.Group();
-    t.scene.add(g);
-    w.mesh = g;
-    const sh = add(G.disc, shadow, [0.15, 0.05, -0.1], [0.5, 0.32, 1], [-Math.PI / 2, 0, 0], g);
+    t.scene.add(g); w.mesh = g;
+    // 접지점은 본·카메라에 딸려 들리지 않는다.
+    const sh = add(ground, shadow, [0, .055, 0], [1.15, .64, 1], [-Math.PI / 2, 0, 0], g);
     sh.renderOrder = 1;
     if (w.kind === 'cart') {
       const bike = t.layer.glbObj(WALKER_GLB.cart, 1.5);
-      if (bike) { g.add(bike); w.glbBody = bike; }
-      else { add(G.box, w.body, [0, 0.75, 0], [1.4, 0.6, 1.0], null, g); }
-      sh.scale.set(0.9, 0.6, 1);
+      if (bike) { g.add(bike); w.glbBody = bike; sh.scale.set(1.9, .88, 1); return; }
+    }
+    const cargo = w.breadMesh = new THREE.Sprite(spriteMat(w.kind === 'delivery' ? 'bread_basket' : 'desserts/croissant'));
+    const skin = ['stroll', 'delivery', 'guest'].includes(w.kind) && skins[i % skins.length];
+    if (skin) {
+      const rig = w.body3d = walkRig(THREE, skin, w.kind === 'guest' ? 1.40 : 1.62, i * 1.77);
+      kit.texs.push(rig);
+      g.add(rig.mesh);
+      // 빵은 손의 로컬 좌표에 고정한다. 뒷모습에서는 몸 뒤에 가려진다.
+      rig.grip.add(cargo);
+      cargo.position.set(.095, -.29, .265);
+      const size = w.kind === 'delivery' ? .84 : .58;
+      cargo.scale.set(size, size * .76, 1);
       return;
     }
-    const body = new THREE.Group(); g.add(body); w.body3 = body;
-    w.sticker = w.kind === 'cat' ? MY_CAT_STICKER : w.kind === 'neighbor' ? MARONG_STICKER : guestStickers[i % guestStickers.length];
-    w.face = 1; // 그림이 원래 보는 쪽 — 아래 stickers.json 을 읽으면 채운다
+    const body = w.body3 = new THREE.Group(); g.add(body);
+    w.sticker = walkerArt(w, i); w.face = 1;
     w.sprite = new THREE.Sprite(spriteMat(w.sticker));
-    w.sprite.center.set(0.5, 0.02); body.add(w.sprite); fitSprite(w);
-    w.breadMesh = add(G.box, '#d9a05b', [0.32, 0.45, 0.2], [0.34, 0.18, 0.22], null, body); // 산 빵 봉투
+    w.sprite.center.set(.5, .02); body.add(w.sprite); fitSprite(w);
+    cargo.position.set(.32, .45, .24); cargo.scale.set(.54, .41, 1); body.add(cargo);
   });
 }
 
@@ -1148,11 +1213,27 @@ function drawGL(t) {
     p.scale.setScalar(0.3 + k * 0.7);
     p.material.opacity = 0.75 * (1 - k);
   });
+  let actorTris = 0;
+  const reduced = t.motionQuery?.matches;
   for (const wk of t.walkers) {
     const m = wk.mesh;
     m.visible = wk.vis;
     if (!wk.vis) continue;
     m.position.set(wk.x, 0, wk.z);
+    if (wk.body3d) {
+      const rig = wk.body3d;
+      const p = project(wk.x, rig.height * .5, wk.z, cam, w, hgt);
+      const size = ppu * rig.height;
+      const nx = Math.abs(p.x - w / 2) * 2, ny = Math.abs(p.y - hgt / 2) * 2;
+      m.rotation.y = wk.walkYaw ?? wk.dir;
+      wk.breadMesh.visible = !!wk.bread;
+      if (nx > w + 2 * size || ny > hgt + 2 * size) {
+        m.visible = false; rig.culled++; rig.next = 0;
+        continue;
+      }
+      actorTris += updateWalk(rig, wk, t.time, Math.max(nx / w, ny / hgt), size * t.pr, reduced);
+      continue;
+    }
     if (wk.glbBody) m.rotation.y = wk.dir + Math.PI / 2; // 빵 자전거는 옆으로 길다
     if (wk.sprite) { // 얼굴이 화면에서 가는 쪽을 보게: 가는 쪽(stepWalker 가 정한 wk.right) × 그림이 원래 보는 쪽(stickers.json face — 스티커마다 다르다)
       wk.sprite.scale.x = Math.abs(wk.sprite.scale.x) * walkerFlip(0, wk.face, wk.right ?? true).sx;
@@ -1170,7 +1251,8 @@ function drawGL(t) {
     gift.box.position.y = Math.abs(Math.sin(t.time * 2.4)) * .15;
   }
   t.ground?.update?.(t.time);
-  t.layer?.update(cam, w, hgt); // 화면 삼각형 예산: 화면 밖 GLB 는 끄고 먼 것부터 단순한 판으로(game/town_lod.js)
+  t.walkTris = actorTris;
+  t.layer?.update(cam, w, hgt, { budget: Math.max(0, TOWN_LAYER_BUDGET - actorTris) }); // 화면 삼각형 예산: 화면 밖 GLB 는 끄고 먼 것부터 단순한 판으로(game/town_lod.js)
   renderer.render(scene, camera);
 }
 

@@ -1,6 +1,6 @@
 // 경로 진행량과 문 출입 시각은 원래 길을 따른다. 실제 접지점만 길가 물체와 다른 손님의 바깥으로 보정한다.
 // 셀을 만들 때 장애물 반경과 가장 큰 수레의 반경을 포함한다. 지도 변경마다 한 번만 만든다.
-import { screenDX, walkerFlip } from '../data/town.js';
+import { screenDX, walkerFlip, PITCH, toView } from '../data/town.js';
 
 const CELL = 3, CART = .55, PAW = .36, EPS = 1e-6;
 const key = (i, j) => i * 1024 + j;
@@ -41,21 +41,25 @@ function avoidScenery(w, grid) {
   return changed;
 }
 
+// 땅의 발바닥 간격과 카메라가 보는 얼굴 간격을 구분한다. 특히 같은 대각선 위에
+// 서면 원근 방향으로 눌리므로 그만큼 길을 내준다. 수레 폭도 함께 반영한다.
+const front = Math.sin(PITCH);
+const body = w => w.kind === 'cart' ? .91 : w.kind === 'cat' || w.kind === 'neighbor' ? .73 : w.kind === 'guest' ? .54 : .63;
 function avoidPair(a, b) {
   let dx = a.x - b.x, dz = a.z - b.z;
-  const reach = radius(a) + radius(b);
-  if (dx * dx + dz * dz >= reach * reach - EPS) return false;
-  const d = Math.hypot(dx, dz);
-  if (d < EPS) { dx = Math.cos(a.dir); dz = -Math.sin(a.dir); }
-  else { dx /= d; dz /= d; }
-  // 같은 중심선에서 정면으로 만나는 경우에만 우측 성분을 준다. 양쪽이 서로를 계속 밀어내는 것을 막는다.
-  const facing = Math.cos(a.dir - b.dir) < -.75 && a.path && b.path;
-  if (facing && Math.abs(dx * Math.cos(a.dir) - dz * Math.sin(a.dir)) < .12) {
-    dx += Math.cos(a.dir) * .16; dz -= Math.sin(a.dir) * .16;
-    const length = Math.hypot(dx, dz); dx /= length; dz /= length;
-  }
-  const shiftX = (reach * dx - (a.x - b.x)) / 2;
-  const shiftZ = (reach * dz - (a.z - b.z)) / 2;
+  const d2 = dx * dx + dz * dz, size = body(a) + body(b);
+  if (d2 * front * front >= size * size) return false;
+  const v = toView(dx, dz);
+  const width = Math.hypot(v.a, v.b * front);
+  if (width >= size - EPS) return false;
+  // 두 타원이 맞닿는 최단 방향으로 나눠 밀어낸다. 매 반복마다 진행축에
+  // 추가 변위를 넣으면 카메라 대각선에서 한 프레임 만에 크게 튈 수 있다.
+  const a1 = v.a, b1 = v.b * front * front;
+  let nx = (a1 + b1) * Math.SQRT1_2, nz = (b1 - a1) * Math.SQRT1_2;
+  if (width < EPS) { nx = Math.SQRT1_2; nz = -nx; }
+  const f = width < EPS ? size
+    : (size - width) * width / (nx * nx + nz * nz);
+  const shiftX = nx * f / 2, shiftZ = nz * f / 2;
   a.x += shiftX; a.z += shiftZ; b.x -= shiftX; b.z -= shiftZ;
   return true;
 }
@@ -64,11 +68,18 @@ export function resolveWalkers(walkers, grid, dt) {
   // 이전 프레임의 비켜선 양만 서서히 없앤다. 서로 지나치는 동안 같은 쪽으로 비켜 걷는다.
   const keep = Math.exp(-5 * dt);
   for (const w of walkers) {
-    if (!w.vis || !w.wasVisible || Math.hypot(w.x - w.prevX, w.z - w.prevZ) > 2) w.shiftX = w.shiftZ = 0;
+    // 경로 점프는 충돌을 피하기 전 목표끼리 비교한다. 큰 상자를 돌아간 거리 자체를
+    // 순간이동으로 오인하면 이전 보정이 사라져 맞은편으로 튄다.
+    w.arrived = !w.vis || !w.wasVisible || Math.hypot(w.x - w.aimX, w.z - w.aimZ) > 2;
+    if (w.arrived) w.shiftX = w.shiftZ = 0;
     w.aimX = w.x; w.aimZ = w.z;
-    w.x += (w.shiftX || 0) * keep; w.z += (w.shiftZ || 0) * keep;
+    // 큰 상자를 비켜선 거리가 멀수록 지수 감쇠만으로는 제자리로 잡아끄는 힘도 커진다.
+    // 목표선으로 복귀하는 프레임당 보정량에 상한을 둬서 저프레임에서도 반대편으로 뛰지 않는다.
+    const shift = Math.hypot(w.shiftX || 0, w.shiftZ || 0);
+    const decay = shift > EPS ? Math.max(keep, 1 - .205 / shift) : keep;
+    w.x += (w.shiftX || 0) * decay; w.z += (w.shiftZ || 0) * decay;
   }
-  for (let pass = 0; pass < 8; pass++) {
+  for (let pass = 0; pass < 12; pass++) {
     let changed = false;
     for (let i = 0; i < walkers.length; i++) {
       const w = walkers[i]; if (!w.vis) continue;
@@ -87,12 +98,14 @@ export function resolveWalkers(walkers, grid, dt) {
 }
 
 export function faceMotion(w, dt) {
-  // 한 걸음의 이동량으로 몸 방향을 정한다. 다른 손님과 비켜설 때의
-  // 옆걸음은 절반 반영해 부딪힌 직후 잠깐 뒤를 보는 것을 막는다.
-  if (!w.vis || !w.motion || Math.hypot(w.x - w.prevX, w.z - w.prevZ) > 1) {
+  // 한 걸음의 이동량으로 몸 방향을 정한다. 보정한 발자취를 써서 큰 상자를 돌아갈 때도 보는 쪽을 맞춘다.
+  if (!w.vis || !w.motion || w.arrived) {
     w.motion = [];
-    w.vx = w.vz = w.turnT = w.travelTime = 0;
+    w.vx = w.vz = w.travelTime = 0;
     w.right = undefined;
+    w.walkYaw = w.dir;
+    w.trail = [];
+    w.stride = w.bob || 0; w.pace = 0;
   }
   w.travelTime += dt;
   const steps = w.motion;
@@ -100,22 +113,37 @@ export function faceMotion(w, dt) {
   // 평소 한 발(120ms), 저프레임에서는 최대 300ms의 움직임을 보고
   // 거친 프레임에서 더 큰 충돌 보정량이 속도에 모두 더해지는 것을 피한다.
   const spanSec = Math.max(.12, Math.min(.30, 6 * dt));
-  const avoid = Math.min(.5, Math.max(0, (dt - .025) * 20));
   const next = steps.length > 1 && w.travelTime - steps[1].t >= spanSec ? steps.shift() : {};
   while (steps.length > 1 && w.travelTime - steps[1].t >= spanSec) steps.shift();
   const prev = steps[0];
   if (prev && dt > 0) {
     const span = w.travelTime - prev.t;
-    w.vx = (w.x - prev.x - (w.shiftX - prev.sx) * avoid) / span;
-    w.vz = (w.z - prev.z - (w.shiftZ - prev.sz) * avoid) / span;
+    w.vx = (w.x - prev.x) / span;
+    w.vz = (w.z - prev.z) / span;
   }
   if (dt > 0 || !prev) {
-    next.x = w.x; next.z = w.z; next.sx = w.shiftX; next.sz = w.shiftZ; next.t = w.travelTime;
+    next.x = w.x; next.z = w.z; next.t = w.travelTime;
     steps.push(next);
   }
-  const want = walkerFlip(screenDX(w.vx, w.vz), 1, w.right ?? screenDX(Math.sin(w.dir), Math.cos(w.dir)) > 0, TURN_MIN).right;
-  if (w.right == null) w.right = want;
-  else if (want === w.right) w.turnT = 0;
-  else if ((w.turnT += dt) >= TURN_HOLD) { w.right = want; w.turnT = 0; }
+  // 큰 우회나 재등장에는 발걸음을 건너뛰지 않는다. 관절은 시계 대신 실제 이동 거리로 진행한다.
+  const moved = Math.hypot(w.x - w.prevX, w.z - w.prevZ);
+  const speed = Math.hypot(w.vx, w.vz);
+  if (prev && moved < 1) w.stride += 5.7 * Math.min(moved, 3 * dt);
+  w.pace += (Math.min(1, speed / 1.1) - w.pace) * (1 - Math.exp(-dt * 14));
+  // 3D 몸은 좌우 반전과 달리 옆걸음도 포함한다. 최근 발자취로 진행 축을 잰다.
+  // 60 Hz 약 150ms, 느린 기기에서도 반 초 이내. 선회 중 생기는 1~2프레임의 떨림을 걸러낸다.
+  const trail = w.trail;
+  const foot = trail.length >= 9 ? trail.shift() : {};
+  const anchor = foot.x == null ? trail[0] : foot;
+  const dx = anchor ? w.x - anchor.x : 0, dz = anchor ? w.z - anchor.z : 0;
+  foot.x = w.x; foot.z = w.z; trail.push(foot);
+  if (dx * dx + dz * dz > .0016) w.walkYaw = Math.atan2(dx, dz);
+  else if (w.state === 'rest') w.walkYaw += Math.atan2(Math.sin(w.dir - w.walkYaw), Math.cos(w.dir - w.walkYaw)) * (1 - Math.exp(-dt * 4));
+  // 마지막 두세 프레임은 다른 고양이와 비키는 작은 반동이 크다.
+  // 한 번 디딘 발부터 다음 발까지의 가로 거리로 판단하고 그보다 작은 움직임에는 기존 방향을 지킨다.
+  const planted = trail.length === 9 ? trail[5] : foot;
+  const side = screenDX(dx + planted.x - w.x, dz + planted.z - w.z);
+  const fallback = screenDX(Math.sin(w.dir), Math.cos(w.dir)) > 0;
+  w.right = walkerFlip(side, 1, w.right ?? fallback, TURN_MIN).right;
 }
-const TURN_MIN = .16, TURN_HOLD = .05;
+const TURN_MIN = .07;

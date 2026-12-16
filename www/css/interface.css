@@ -328,7 +328,16 @@
 }
 #loading .ld-foot { top: auto; bottom: calc(var(--sb) + 15px); gap: 3px; }
 #loading .ld-foot b { color: var(--ink); }
-#loading .ld-cat { top: auto; bottom: 0; right: max(4cqw, var(--sr) + 16px); height: min(30cqh, 216px); }
+#loading .ld-runner {
+  position: absolute; bottom: 0; right: max(4cqw, var(--sr) + 16px);
+  height: min(30cqh, 216px); aspect-ratio: 360 / 350; pointer-events: none;
+}
+#loading .ld-runner .ld-cat { position: static; height: 100%; animation: none; }
+.greeting-motion {
+  position: absolute; top: 50%; left: 50%; pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--g-scale)) translateY(var(--g-hop, 0px));
+}
+.greeting-motion [hidden] { display: none; }
 #loading .ld-bar, #town .town-dl-bar {
   width: 297px; height: 53px; padding-left: 101px; border: 0; border-radius: 0;
   background: url('../assets/img/interface/oven_track.webp') center / 100% 100% no-repeat;
