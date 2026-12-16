@@ -45,7 +45,7 @@ const TESTS = [
     'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/town_paths.test.mjs',
     'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
     'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs',
-    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs'], 45],
+    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs', 'tools/coat_match.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
