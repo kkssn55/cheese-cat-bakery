@@ -32,6 +32,9 @@ function canvas(w, h) {
 export async function loadArt() {
   await Promise.all([
     ...['cheese', 'choco', 'milk', 'calico', 'cream'].map((n) => load(n, `assets/img/cats/${n}.png`)),
+    // 치즈 pose_idle의 양 볼과 pose_joy의 발밑 원화를 잘라 사용한다.
+    load('pet_blush', 'assets/img/pet/blush.webp'),
+    load('pet_shadow', 'assets/img/pet/ground.webp'),
     ...CREAM_FACES.map((f) => load('cream_' + f, `assets/img/cats/cream_${f}.webp`)),
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
     load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
