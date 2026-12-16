@@ -1,5 +1,6 @@
 // 인트로(타이틀) 연출. 카메라 경로 · 무대 · 모델 슬롯을 한 구조로 둔다.
-//  - 기본(2.5D): 베이커리 배경으로 카메라가 천천히 밀고 들어가고, 내 고양이 퍼펫이 올라와 인사한다. 손가락을 따라 고개를 기울인다.
+//  - 현재 타이틀은 이미 고양이가 있는 배경 위에 한글 CI만 올린다. 추가 컷씬 슬롯은 선택 사항이다.
+//  - 별도 연출(2.5D): 베이커리 배경으로 카메라가 천천히 밀고 들어가고, 내 고양이 퍼펫이 올라와 인사한다.
 //  - 3D 슬롯: assets/models/props.json 의 props.intro 에 인트로 전용 GLB(파일명 intro_cat.glb)를 등록하면 같은 카메라 경로로 실시간 3D 를 그린다.
 //      "intro": { "file": "intro_cat.glb", "height": 1.6, "yaw": -15, "clip": "Wave",
 //                 "camera": { "from": [0, 1.4, 6.5], "to": [0.4, 1.0, 3.6], "look": [0, 0.8, 0], "fov": 32, "dur": 3.2 } }
@@ -24,21 +25,58 @@ export async function introModel() {
   } catch { return null; } // 매니페스트 없음
 }
 
+// 1672×941 배경의 간판에서 발바닥 아래 빈칸은 x 715~1060, y 262~331.
+// 배경을 따라 확대되는 상자 안에 제목을 넣어 화면 비율이 바뀌어도 간판과 함께 움직인다.
+export function layoutTitle(title, season) {
+  const frame = title?.querySelector('.kv-fit'), heading = title?.querySelector('h1');
+  const logo = heading?.querySelector('.title-logo');
+  if (!frame || !logo) return;
+  frame.replaceChildren();
+  // 계절 그림에는 같은 위치에 간판이 없다. 숨겨진 간판과 분리하고 왼쪽 위 안전 영역에 둔다.
+  (season ? title : frame).append(heading);
+  // 세로형 CI의 아래쪽 한글만 표시한다. 로딩 화면의 가로형 CI와 원본은 그대로 둔다.
+  Object.assign(heading.style, season ? {
+    left: 'calc(var(--sl, 0px) + 16px)', top: 'calc(var(--st, 0px) + 10px)',
+    width: '26%', aspectRatio: '800 / 165', transform: 'none',
+  } : {
+    left: '53.2%', top: '31.5%', transform: 'translate(-50%, -50%)',
+    width: '17.8%', aspectRatio: '800 / 165',
+  });
+  Object.assign(logo.style, { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center bottom', filter: 'none' });
+  // 시작 버튼과 그림자가 홈 바에 닿는 화면에서만 최소한으로 올린다.
+  const start = title.querySelector('.title-start');
+  if (start) start.style.bottom = 'max(18px, calc(var(--sb, 0px) + 5px))';
+}
+
 /** 타이틀의 그림 자리에 인트로 무대를 올린다. { stop(), mode, ready } 를 돌려준다.
+ *  슬롯 없는 키비주얼 타이틀은 'static'으로 시작하며 별도 애니메이션을 돌리지 않는다.
  *  mode: '2.5d' → (모델이 오면) '3d'. ready: 3D 시도가 끝나면 풀리는 Promise ('3d' | '2.5d' 와 이유) */
 export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS } = {}) {
-  // data-bare: 무대 배경 없이 고양이만(투명) — 타이틀 키비주얼(css/art.css) 앞 왼쪽 아래 울타리 자리에 내 고양이가 서서 인사한다
   const bare = host.dataset?.bare === '1';
-  if (bare) keyartSrc = null;
-  // 시즌 타이틀(12월 크리스마스 키비주얼, css/art.css #title.xmas)
   const season = titleSeason();
   for (const k of ['xmas', 'spring']) host.closest?.('#title')?.classList.toggle(k, season === k);
+  let slot;
+  if (bare) {
+    layoutTitle(host.closest('#title'), season);
+    host.hidden = true;
+    keyartSrc = null;
+    slot = await introModel();
+    if (!slot || !host.isConnected) {
+      host.remove();
+      return { mode: 'static', ready: Promise.resolve('static'), stop() {} };
+    }
+  }
   const stageEl = document.createElement('div');
   stageEl.className = 'title-art intro-stage' + (bare ? ' bare' : '');
   const c2 = document.createElement('canvas');
   c2.className = 'intro-25d'; c2.width = W; c2.height = H;
   stageEl.append(c2);
   host.replaceWith(stageEl);
+  // 전체 배경과 시즌 연출은 그대로 두고, 가장자리에 붙은 UI만 안전 영역에 맞춘다.
+  if (bare) {
+    stageEl.style.left = 'calc(var(--sl, 0px) + 4px)';
+    stageEl.style.bottom = 'var(--sb, 0px)';
+  }
   const flat = await intro25D(c2, keyartSrc);
   const ctl = { mode: '2.5d', reason: 'pending', dead: false, late: false, three: null, stop() {} };
   const gone = () => ctl.dead || ctl.late; // 타이틀이 닫혔거나 시간이 넘었다 → 읽던 모델은 버린다
@@ -46,7 +84,7 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
   set('2.5d', 'pending');
   ctl.stop = () => { ctl.dead = true; flat.stop(); ctl.three?.stop(); };
   ctl.ready = (async () => {
-    const cfg = await introModel();
+    const cfg = slot || await introModel();
     if (!cfg) { set('2.5d', 'no-slot'); return ctl.mode; }
     const c3 = document.createElement('canvas');
     c3.className = 'intro-3d'; c3.width = W; c3.height = H;
