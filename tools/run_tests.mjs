@@ -37,6 +37,7 @@ const TESTS = [
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 214],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],
   ['deco_benefits_e2e', [W, 'tools/deco_benefits_e2e.mjs'], 18],
+  ['town_first_view_e2e', [W, 'tools/town_first_view_e2e.mjs'], 20],
   ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
