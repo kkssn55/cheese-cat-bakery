@@ -118,3 +118,15 @@
 | [4시간, 청결 0](screenshots/m1_145/dirty.webp) | 1,350골드, 먼지 안내와 청소 동작이 보인다. 잘못된 청결도 0 표시는 없다. | 안내 통과 | **보류**. 창과 재화 그림 통일, 실기기 확인 필요. |
 
 30분 경계의 정확한 금액과 재접속 중복 지급은 고정 시각 자동 테스트에서 분리 검증한다. 이 사진은 플레이 재미나 실기기 출시 승인을 대신하지 않는다.
+
+## #149 병합 직후 · 타이틀과 교감
+
+[main 7a42ca0](https://github.com/kkssn55/cheese-cat-bakery/commit/7a42ca0bf065d7e04af87ee491b8f274c6459da1) · Chromium 1024×576 · 게임 장면을 직접 녹화했다. 외부 스토어 자료나 실제 단말 측정값은 포함하지 않는다. 동영상은 소리 없이 원속 재생한다.
+
+| 장면 | 완성도 | 재미와 반응 | 판정과 증거 |
+|---|---|---|---|
+| 타이틀 | 상단 한글 로고, 배경과 단일 시작 버튼 유지. 별도 엠블럼과 움직이는 치즈 없음 | 빵을 든 앞발·머리·깜빡임 변화가 보임. 호감도는 사용자 확인 전 | 동작 통과, 애착 보류 · [점눈](screenshots/m1_living/title-open.webp) · [눈 감음](screenshots/m1_living/title-smile.webp) · [14.48초](screenshots/m1_living/title.mp4) |
+| 교감 | 가구와 캐릭터의 이름·하단 말풍선 분리 | 여덟 차례 드래그에서 표정과 볼, 하트 및 쓰다듬기 수치가 변하고 대기 상태로 돌아옴 | 반응 통과, 실기기 보류 · [쓰다듬기](screenshots/m1_living/pet.webp) · [기본](screenshots/m1_living/rest.webp) · [47.12초](screenshots/m1_living/pet.mp4) |
+| 마을 | 조작 가능한 [첫 화면](screenshots/m1_living/village-entry.webp) 뒤 카메라를 드래그하면 왼쪽 아래에 흙 단면과 하늘이 함께 보임 | 검사·녹화 동시 진행 시 잠긴 땅까지 채워지는 것을 65초 안에 확인하지 못함. 첫 화면 준비 시점과 구분함 | **불합격** · [절단면](screenshots/m1_living/village-cut.webp) |
+
+[PR CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49857530404) 전체 21/21, 단위 검사 282/282. 3D 이동 방향 허용 오차 45도 밖 0/2,400. 보행 전용 검사의 표본은 산책·배달 외 다른 고양이도 포함한다. 여러 로컬 검사를 겹쳐 돌린 결과에는 출석 목록 재측정 중 DOM 교체와 보행 대체 화면의 진입 제한 시간 초과가 각각 있었다. 이 결과는 합격으로 고쳐 쓰지 않는다.
