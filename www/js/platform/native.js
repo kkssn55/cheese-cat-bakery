@@ -6,8 +6,33 @@ export const plugin = (name) => (isNative() ? window.Capacitor.Plugins?.[name] :
 
 const quiet = (p) => Promise.resolve(p).catch(() => {});
 
+// 분할 로딩 중에는 카드 주소를 잠깐만 메모리에 두고, 저장을 읽은 뒤 도착 순서와 수신 시각으로 처리한다.
+// 디스크나 서버로 URL을 넘기지 않는다. 검증·중복 방지는 receiveCard 한 곳에서 처리한다.
+const earlyLinks = [];
+let linkHandler, linkApp;
+function listenLinks() {
+  const app = plugin('App');
+  if (!app || linkApp) return;
+  linkApp = app;
+  const receive = event => {
+    const url = event?.url;
+    if (typeof url !== 'string' || !url || url.length > 2048) return;
+    const at = Date.now();
+    if (linkHandler) linkHandler(url, at);
+    else if (earlyLinks.length < 8) earlyLinks.push([url, at]);
+  };
+  quiet(app.addListener?.('appUrlOpen', receive));
+  if (app.getLaunchUrl) quiet(Promise.resolve().then(() => app.getLaunchUrl()).then(receive));
+}
+export function onLaunchLink(handler) {
+  linkHandler = handler;
+  listenLinks();
+  for (const [url, at] of earlyLinks.splice(0)) handler(url, at);
+}
+
 /** 부팅 직후: 상태바 숨김 */
 export function initNative() {
+  listenLinks();
   quiet(plugin('StatusBar')?.hide());
 }
 

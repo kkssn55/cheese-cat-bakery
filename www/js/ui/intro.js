@@ -7,9 +7,11 @@
 //  - 순서: 2.5D 를 곧바로 띄우고, GLB 는 뒤에서 읽는다. 다 읽히고 첫 프레임이 그려지면 3D 로 부드럽게 넘어간다.
 //    슬롯이 비었거나 · 파일이 없거나 깨졌거나 · WebGL 이 안 되거나 · INTRO_TIMEOUT_MS 안에 못 읽으면 2.5D 그대로 (경고 한 줄만).
 //    타이틀을 먼저 닫으면 읽던 모델은 버린다. 임시 · 가짜 모델은 넣지 않는다. 검수 기준: docs/3D_PROPS.md "검수 기준".
+import { clientPoint } from '../platform/viewport.js';
 import { img } from '../game/art.js';
 import { drawPuppet } from '../game/puppet.js';
-import { titleSeason, TITLE_SEASONS } from '../data/gpt_art2.js';
+import { prepareTitle } from './title.js';
+export { layoutTitle } from './title.js';
 
 export const INTRO_CAM = { from: [0, 1.4, 6.5], to: [0.4, 1.0, 3.6], look: [0, 0.8, 0], fov: 32, dur: 3.2 };
 export const INTRO_SLOT = { key: 'intro', file: 'intro_cat.glb' }; // www/assets/models/intro_cat.glb (10 MB 이하, tools/check_glb.mjs --slot intro)
@@ -25,47 +27,15 @@ export async function introModel() {
   } catch { return null; } // 매니페스트 없음
 }
 
-// 1672×941 배경의 간판에서 발바닥 아래 빈칸은 x 715~1060, y 262~331.
-// 배경을 따라 확대되는 상자 안에 제목을 넣어 화면 비율이 바뀌어도 간판과 함께 움직인다.
-export function layoutTitle(title, season) {
-  const frame = title?.querySelector('.kv-fit'), heading = title?.querySelector('h1');
-  const logo = heading?.querySelector('.title-logo');
-  if (!frame || !logo) return;
-  frame.replaceChildren();
-  // 계절 그림에는 같은 위치에 간판이 없다. 숨겨진 간판과 분리하고 왼쪽 위 안전 영역에 둔다.
-  (season ? title : frame).append(heading);
-  // 세로형 CI의 아래쪽 한글만 표시한다. 로딩 화면의 가로형 CI와 원본은 그대로 둔다.
-  Object.assign(heading.style, season ? {
-    left: 'calc(var(--sl, 0px) + 16px)', top: 'calc(var(--st, 0px) + 10px)',
-    width: '26%', aspectRatio: '800 / 165', transform: 'none',
-  } : {
-    left: '53.2%', top: '31.5%', transform: 'translate(-50%, -50%)',
-    width: '17.8%', aspectRatio: '800 / 165',
-  });
-  Object.assign(logo.style, { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center bottom', filter: 'none' });
-  // 시작 버튼과 그림자가 홈 바에 닿는 화면에서만 최소한으로 올린다.
-  const start = title.querySelector('.title-start');
-  if (start) start.style.bottom = 'max(18px, calc(var(--sb, 0px) + 5px))';
-}
-
 /** 타이틀의 그림 자리에 인트로 무대를 올린다. { stop(), mode, ready } 를 돌려준다.
  *  슬롯 없는 키비주얼 타이틀은 'static'으로 시작하며 별도 애니메이션을 돌리지 않는다.
  *  mode: '2.5d' → (모델이 오면) '3d'. ready: 3D 시도가 끝나면 풀리는 Promise ('3d' | '2.5d' 와 이유) */
 export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS } = {}) {
+  const title = host?.closest('#title') ?? document.getElementById('title');
+  prepareTitle(title);
+  if (!host) return { mode: 'static', ready: Promise.resolve('static'), stop() {} };
   const bare = host.dataset?.bare === '1';
-  const season = titleSeason();
-  for (const k of TITLE_SEASONS) host.closest?.('#title')?.classList.toggle(k, season === k);
-  let slot;
-  if (bare) {
-    layoutTitle(host.closest('#title'), season);
-    host.hidden = true;
-    keyartSrc = null;
-    slot = await introModel();
-    if (!slot || !host.isConnected) {
-      host.remove();
-      return { mode: 'static', ready: Promise.resolve('static'), stop() {} };
-    }
-  }
+  if (bare) keyartSrc = null;
   const stageEl = document.createElement('div');
   stageEl.className = 'title-art intro-stage' + (bare ? ' bare' : '');
   const c2 = document.createElement('canvas');
@@ -84,7 +54,7 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
   set('2.5d', 'pending');
   ctl.stop = () => { ctl.dead = true; flat.stop(); ctl.three?.stop(); };
   ctl.ready = (async () => {
-    const cfg = slot || await introModel();
+    const cfg = await introModel();
     if (!cfg) { set('2.5d', 'no-slot'); return ctl.mode; }
     const c3 = document.createElement('canvas');
     c3.className = 'intro-3d'; c3.width = W; c3.height = H;
@@ -117,7 +87,7 @@ async function intro25D(canvas, keyartSrc) {
   const x = canvas.getContext('2d');
   const bg = keyartSrc ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = keyartSrc; }) : null; // 투명 무대(bare)는 배경 그림을 읽지 않는다
   const st = { t: 0, sway: 0, target: 0, dead: false };
-  const onMove = (e) => { const r = canvas.getBoundingClientRect(); st.target = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2)); };
+  const onMove = (e) => { st.target = Math.max(-1, Math.min(1, clientPoint(canvas, e.clientX, e.clientY).x * 2 - 1)); };
   addEventListener('pointermove', onMove);
   let last = performance.now();
   function frame(now) {
@@ -191,7 +161,7 @@ async function intro3D(canvas, cfg, gone, bare = false) {
     mixer.clipAction(clip).play();
   }
   const st = { t: 0, dead: false, target: 0, sway: 0 };
-  const onMove = (e) => { const r = canvas.getBoundingClientRect(); st.target = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2)); };
+  const onMove = (e) => { st.target = Math.max(-1, Math.min(1, clientPoint(canvas, e.clientX, e.clientY).x * 2 - 1)); };
   addEventListener('pointermove', onMove);
   const draw = (dt) => {
     st.t += dt;

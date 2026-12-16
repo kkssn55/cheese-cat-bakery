@@ -1009,11 +1009,11 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
   async function loadOne(id) {
     if (!TOWN_PROPS[id] && !TOWN_BASE[id] && !TOWN_SHAPES[id] && !TOWN_GROUND_GLB[id] && !TOWN_HAMLET_GLB[id]) { out.failed.push([id, '슬롯에 없는 이름']); return; }
     try {
-      let timer;
+      let timer, source;
       const gltf = await Promise.race([
-        Promise.resolve(url ? url(id) : base + townPropFile(id)).then((u) => loader.loadAsync(u)),
+        Promise.resolve(url ? url(id) : base + townPropFile(id)).then((u) => { source = u; return loader.loadAsync(u); }),
         new Promise((_, no) => { const ms = townLoadOpts.ms; timer = setTimeout(() => no(new Error(`${ms / 1000}초 안에 못 받음`)), ms); }),
-      ]).finally(() => clearTimeout(timer));
+      ]).finally(() => { clearTimeout(timer); url?.release?.(source); });
       let meshes = 0;
       gltf.scene.traverse((o) => { if (o.isMesh) meshes++; });
       if (!meshes) throw new Error('메시가 없음');
@@ -1030,7 +1030,7 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
         if (why) console.warn(`${TOWN_WARN} ${id}: 무광 보정 안 함 (${why}) → 받은 재질 그대로`);
         else try { out.matte[id] = townMatteScene(gltf.scene, mt); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 무광 보정 실패 → 받은 재질 그대로`, e); }
       }
-      if (slim) townSlimScene(gltf.scene); // 마을 화면: 색 텍스처만(노멀 · 거칠기 · 금속 · AO 뗌) — 휴대폰 WebView 메모리(아래 TOWN_SLIM)
+      if (slim) { townSlimScene(gltf.scene); townDiffuse(THREE, gltf.scene); }
       const texMax = slim && (TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id]) ? TOWN_SLIM.farTex : maxTex;
       if (texMax > 0) out.shrunk[id] = townShrinkTextures(gltf.scene, texMax); // 탑뷰에서는 작게 보인다 → 텍스처 한 변 maxTex 로(GPU 메모리 1/16)
       try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); } catch (e) { console.warn(`${TOWN_WARN} ${id}: 단순한 판(LOD)을 못 만듦 → 원본만`, e); }
@@ -1049,6 +1049,29 @@ export async function loadTownGLBs(THREE, { base = 'assets/models/', only = null
  * 색 텍스처만 남기고(빛나는 판의 emissive 는 둔다) 무광 값으로, 마을 밖 이웃 동네 · 지면 장식은 색 텍스처도 farTex 로.
  */
 export const TOWN_SLIM = { drop: ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'lightMap'], roughness: 0.85, farTex: 256 };
+// 앱 지도는 2개의 조명과 색 텍스처만 남는다. 반사광 계산이 필요 없는 불투명 무광
+// 에셋은 지면과 같은 확산 셰이더를 쓴다. 발광, 알파와 특수 재질은 보존한다.
+export function townDiffuse(THREE, scene) {
+  const replacements = new Map();
+  const diffuse = m => {
+    if (!m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent ||
+        m.alphaTest > 0 || m.alphaMap || m.emissiveMap || m.emissive.getHex() || m.metalness > 0) return m;
+    if (!replacements.has(m)) {
+      const copy = new THREE.MeshLambertMaterial();
+      THREE.Material.prototype.copy.call(copy, m);
+      copy.color.copy(m.color);
+      copy.map = m.map;
+      replacements.set(m, copy);
+    }
+    return replacements.get(m);
+  };
+  scene.traverse(o => {
+    if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(diffuse) : diffuse(o.material);
+  });
+  for (const original of replacements.keys()) original.dispose();
+  return replacements.size;
+}
+
 export function townSlimScene(scene) {
   const dropped = new Set(), mats = new Set();
   scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) if (m) mats.add(m); });

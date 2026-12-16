@@ -11,7 +11,6 @@
 #title .title-text > h1:has(.title-logo) { top: calc(var(--st, 0px) + 6px); }
 
 /* 배경 흐림(스테이지 바깥 여백): 키비주얼 */
-#backdrop { background-image: url('../assets/img/ui/title_kv.webp'); }
 
 /* ── 로딩: 부엌 그림 + 오른쪽 위 빈 간판에 이름 + 아래 크림색 띠에 진행 막대 ── */
 #loading { display: block; background: var(--peach) url('../assets/img/ui/loading.webp') center / cover; font-size: 30px; }

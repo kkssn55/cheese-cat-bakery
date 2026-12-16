@@ -9,9 +9,7 @@ import { beautyBonus } from '../data/town_deco.js';
 export const TICK_SEC = 8;           // 수익 틱 간격
 export const TICK_BASE = 1;          // 초기: 8초당 1코인
 export const OFFLINE_MAX_SEC = 8 * 60 * 60;
-export const OFFLINE_MIN_SEC = 60;
-/** 이보다 짧게 비웠으면 '다녀오셨어요!' 창 없이 바로 받는다(12-16 QA: 잠깐 나갔다 와도 매번 창이 떠 흐름이 끊겼다).
- *  광고 2배는 이 시간 이상일 때만 권한다 — 몇십 코인을 위해 광고를 권하지 않는다 */
+export const OFFLINE_MIN_SEC = TICK_SEC; // 한 번의 온전한 수입부터 조용히 정산한다.
 export const OFFLINE_POPUP_SEC = 30 * 60;
 export const CLEAN_DECAY_SEC = 3 * 60 * 60; // 청결도 100 → 0 걸리는 시간 (베리가 있으면 2배 느리게)
 export const CLEAN_PER_DUST = 15;    // 먼지 하나 치우면 오르는 청결도
@@ -85,14 +83,15 @@ export const dustCount = (clean) => Math.min(5, Math.max(0, Math.ceil((CLEAN_FUL
 // ── 오프라인 정산 ──
 /** 자리를 비운 시간(초)에 대한 정산. 최대 8시간. 이벤트·부스트는 빼고, 청결도는 그동안의 평균으로 친다. */
 export function offlineIncome(S, awaySec) {
-  const sec = Math.max(0, Math.min(OFFLINE_MAX_SEC, awaySec));
+  const sec = Number.isFinite(awaySec) ? Math.max(0, Math.min(OFFLINE_MAX_SEC, awaySec)) : 0;
   if (sec < OFFLINE_MIN_SEC) return { coins: 0, sec, ticks: 0, clean: S.care.clean };
   const rate = cleanDecayPerSec(S);
   const clean = avgClean(S.care.clean, rate, sec);
   const mood = S.tower ? Math.max(S.cat.mood, 50) : Math.min(S.cat.mood, MOOD_HAPPY - 1); // 기분 보너스는 접속 중에만
   const ticks = Math.floor(sec / TICK_SEC);
-  const coins = Math.floor(ticks * coinsPerTick(S, { clean, mood, live: false }));
-  return { coins, sec, ticks, clean, endClean: Math.max(0, S.care.clean - rate * sec) };
+  const ratePerTick = coinsPerTick(S, { clean, mood, live: false });
+  const coins = Math.floor(ticks * ratePerTick);
+  return { coins, sec, ticks, clean, ratePerTick, endClean: Math.max(0, S.care.clean - rate * sec) };
 }
 
 // ── 비용 ──

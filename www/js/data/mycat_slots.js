@@ -37,8 +37,7 @@ export const MC_SLOT_IDS = Object.keys(MC_SLOTS);
 /** 게임 안 퍼펫: 눈 깜빡임 자리(표정 파츠가 eyes 를 안 주면 이 값, 표정 자리 기준 [dx, dy, 반지름]) · 목 높이(목 자리가 없을 때). 조립판 px */
 export const MC_RIG = { eyes: [[-89, 0, 13], [89, 0, 13]], neck: 705 };
 
-/** 흰 스티커 테두리 두께(조립판 px) · 게임 안 그림 크기(조립판을 이만큼 줄인다) */
-export const MC_BORDER = 14;
+/** 게임 안 그림 크기. 흰 외곽선을 추가하지 않는다. */
 export const MC_SPRITE_SCALE = 0.32;
 
 /** 파츠 id · 파일 이름: 소문자 snake_case */

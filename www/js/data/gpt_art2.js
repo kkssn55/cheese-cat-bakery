@@ -2,7 +2,7 @@
 //  - 실내 배경 → 이웃 가게 그림 배경(ui/social_ui.js shopArt) · 마을 광장 → 마을 여는 동안(.town-loading) · 친구 방문 → 이웃 '놀러가기' 머리
 //  - 직원 고양이 시트 → 알바생 라떼 · 베리 · 모카 그림(data/meta.js art) + 치즈 셰프(마을 여는 중)
 //  - 디저트 12종 → 놀이(빵 받기 · 짝 맞추기) · 가구 8종 → 교감 방 테마 '빵집 카페'(data/stickers.js ROOM_THEMES)
-//  - 크리스마스 → 12월 타이틀(#title.xmas) · 뽑기 기계 그림은 쓰지 않는다(AGENTS.md 뽑기 없음 — 사람이 정함)
+//  - 크리스마스 → 12월 타이틀(#title.xmas)
 export const DESSERT_DIR = 'assets/img/desserts/';
 export const DESSERTS = [
   { id: 'croissant', name: '크루아상' }, { id: 'bread_loaf', name: '식빵' }, { id: 'baguette', name: '바게트' },

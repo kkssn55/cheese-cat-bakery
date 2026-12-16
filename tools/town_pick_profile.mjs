@@ -24,7 +24,7 @@ const patches = {
   ],
   '/js/game/town_props.js': [
     model('modelStart', 'const gltf = await Promise.race(['),
-    ['.then((u) => loader.loadAsync(u)),', ".then((u) => { if (id === 'hamlet_mailbox') globalThis.__mark('request'); return loader.loadAsync(u); }),"],
+    ['.then((u) => { source = u; return loader.loadAsync(u); }),', ".then((u) => { source = u; if (id === 'hamlet_mailbox') globalThis.__mark('request'); return loader.loadAsync(u); }),"],
     ['let meshes = 0;\n      gltf.scene.traverse', "if (id === 'hamlet_mailbox') globalThis.__mark('decoded'); let meshes = 0;\n      gltf.scene.traverse"],
     model('lod', 'try { out.lods[id] = await buildTownLODs(THREE, gltf.scene); }'),
     ['= await buildTownLODs(THREE, gltf.scene); }', "= await buildTownLODs(THREE, gltf.scene); if (id === 'hamlet_mailbox') globalThis.__mark('lodEnd'); }"],

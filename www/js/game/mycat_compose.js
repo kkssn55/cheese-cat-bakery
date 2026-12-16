@@ -1,14 +1,13 @@
 // 나만의 고양이 조립: 반입된 파츠 그림(GPT 이미지 시트 4종을 tools/mycat_parts_import.py 가 자른 것)을 자리 표대로 겹치고,
-// 흰 스티커 테두리를 둘러 한 장으로 만든다.
-// 그림은 그리지 않는다 — 파츠 그림을 옮기고(이동 · 회전 · 크기) 겹칠 뿐이다. 흰 테두리는 원화 스티커와 같은 모양을 알파로 넓힌 것.
+// 원본 윤곽만 사용하며 저장된 모습과 기본 털색 모두 같은 관절을 쓴다.
 //  - assets/img/mycat/mycat.json 의 ready 가 비어 있거나 몸 파츠를 하나도 못 읽으면 → 임시 모드: 원화 치즈 그림(game/art.js) 그대로.
 //  - 몸 파츠가 하나라도 읽히면 파츠 모드. 저장한 모습(S.mycat.on)이면 게임 안 고양이(img.mycat)도 이 그림으로 바뀐다(art.js setMyCatOverride).
 //  - 못 읽은 파츠는 그 파츠만 빠지고 콘솔 경고 한 줄. 게임은 멈추지 않는다.
-import { MC_SIZE, MC_SLOTS, MC_RIG, MC_BORDER, MC_SPRITE_SCALE } from '../data/mycat_slots.js';
+import { MC_SIZE, MC_SLOTS, MC_RIG, MC_GROUND, MC_SPRITE_SCALE } from '../data/mycat_slots.js';
 import { checkManifest, anchorOf, layerOrder, fileFor } from '../data/mycat_manifest.js';
-import { setPartsCatalog, currentLook, usesParts } from '../data/mycat.js';
-import { rigSprite } from './puppet.js';
-import { previewMyCat, setMyCatOverride } from './art.js';
+import { setPartsCatalog, currentLook, usesParts, lookFromTemp } from '../data/mycat.js';
+import { blinkAt, earTwitch } from './puppet.js';
+import { img, previewMyCat, setMyCatOverride } from './art.js';
 import { S } from '../core/state.js';
 
 export const MYCAT_DIR = 'assets/img/mycat/';
@@ -57,8 +56,13 @@ export async function loadMyCatParts(dir = MYCAT_DIR) {
   st.mode = setPartsCatalog(Object.values(P).map((p) => ({ slot: p.slot, id: p.id, name: p.name })));
   if (st.ready.length && st.failed.length) console.warn(WARN_TAG, st.failed.join(' / '));
   if (typeof window !== 'undefined') window.__mycat = st;
-  // 파츠 모드에서 저장한 모습이 있으면 게임 안 고양이를 그 그림으로(없으면 null → 원화 치즈)
-  setMyCatOverride(() => (S && usesParts(S) ? partsSprite(currentLook(S)) : null));
+  setMyCatOverride((accessory, coat) => {
+    if (S && usesParts(S)) return partsSprite(currentLook(S));
+    if (st.mode !== 'parts') return null;
+    const look = lookFromTemp({ accessory: earPins[accessory] ? 'none' : accessory, coat });
+    if (!partOf(look, 'ears') || !partOf(look, 'face')) return null;
+    return partsSprite({ ...look, extra: accessory }, false);
+  });
   return st.mode;
 }
 
@@ -66,6 +70,21 @@ const partOf = (look, slot) => (look?.[slot] && look[slot] !== 'none' ? P[`${slo
 const imsOf = (part, body) => (part.imsBy ? part.imsBy[body] || Object.values(part.imsBy)[0] : part.ims);
 /** 표정 자리(눈 깜빡임 · 카드 말풍선 기준) */
 export const faceAt = (look) => anchorOf('face', man, partOf(look, 'body')).at;
+
+// 예전 저장의 귀핀은 조립형 머리띠와 다르다. 셰프 모자를 유지한 채 귀 뿌리 위에 꽂는다.
+const earPins = { flower: 'flower', ribbon: 'ribbon_pink', ribbon_red: 'ribbon_red' };
+function pinOf(look) {
+  const key = earPins[look.extra] || (['crown', 'star'].includes(look.extra) && look.extra);
+  const art = key && img['acc_' + key];
+  if (!art) return null;
+  const [fx, fy] = faceAt(look);
+  const ear = !!earPins[look.extra], w = ear ? key === 'flower' ? 114 : 154 : 105;
+  const h = art.height / art.width * w;
+  return { ear, art, w, h, x: fx + (ear ? -196 : 88) - w / 2, y: fy - (ear ? 175 : 261) - h / 2 };
+}
+function drawPin(x, pin) {
+  if (pin) x.drawImage(pin.art, pin.x, pin.y, pin.w, pin.h);
+}
 
 /**
  * 모습 → 1024 조립판 캔버스(투명 배경, 테두리 없음). only(slot) 이 false 인 슬롯은 건너뛴다(퍼펫 밑그림 · 덧그림용)
@@ -88,6 +107,7 @@ export function composeParts(look, only = () => true) {
       x.restore();
     });
   }
+  if (look.extra && only('pin')) drawPin(x, pinOf(look));
   return c;
 }
 
@@ -99,54 +119,116 @@ export function alphaBox(c, cut = 8) {
   return x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1];
 }
 
-/**
- * 흰 스티커 테두리: 그림 모양을 border 만큼 넓힌 흰 판을 뒤에 깐다(원화 스티커와 같은 모양). box 를 주면 그 상자로 자른다(여러 장을 같은 자리로).
- * → { canvas, ox, oy } (ox, oy = 원래 캔버스 좌표를 더하면 결과 캔버스 좌표)
- */
-export function stickerize(src, border = MC_BORDER, box = null) {
-  const b = box || alphaBox(src) || [0, 0, src.width, src.height], m = border + 4;
-  const [c, x] = mk(b[2] - b[0] + m * 2, b[3] - b[1] + m * 2), ox = m - b[0], oy = m - b[1];
-  if (border > 0) {
-    const [sil, sx] = mk(src.width, src.height);
-    sx.drawImage(src, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#fff'; sx.fillRect(0, 0, sil.width, sil.height);
-    for (const r of [border, border * 0.55]) for (let i = 0; i < 28; i++) {
-      const t = (i / 28) * Math.PI * 2;
-      x.drawImage(sil, ox + Math.cos(t) * r, oy + Math.sin(t) * r);
-    }
-  }
-  x.drawImage(src, ox, oy);
-  return { canvas: c, ox, oy };
+// 실제 몸·귀·꼬리·표정 그림을 따로 보관한다. 매 프레임 픽셀을 읽거나 도형으로 눈을 그리지 않는다.
+function layer(look, slots) {
+  if (!slots.some((slot) => partOf(look, slot))) return null;
+  const src = composeParts(look, (slot) => slots.includes(slot));
+  const box = alphaBox(src);
+  if (!box) return null;
+  const [l, t, r, b] = box, [c, x] = mk(r - l, b - t);
+  x.drawImage(src, -l, -t);
+  return { c, l, t };
 }
 
-const OVER = new Set(['glasses', 'neck', 'held', 'head']); // 눈 위에 걸치는 것: 눈을 감아도 덮이지 않게 퍼펫이 다시 얹는다
-const scaled = (src, k) => { const [c, x] = mk(src.width * k, src.height * k); x.drawImage(src, 0, 0, c.width, c.height); return c; };
+function cropBody(src, box) {
+  const [l, t, r, b] = box;
+  const [c, x] = mk(r - l + 8, b - t + 8);
+  x.drawImage(src, 4 - l, 4 - t);
+  return c;
+}
 
-/** 파츠 모습 → 게임 안 퍼펫 스프라이트(img.mycat 자리). 눈 깜빡임 · 숨쉬기는 puppet.js 가 한다 */
-export function partsSprite(look) {
+/** 몸 및 표정은 발을 원점으로 호흡한다. 귀와 꼬리는 원화 부착점 주위로만 돈다. */
+export function partsSprite(look, custom = true) {
+  const body = partOf(look, 'body');
+  if (!body) return null;
   const full = composeParts(look), box = alphaBox(full);
   if (!box) return null;
-  const k = MC_SPRITE_SCALE, st = stickerize(full, MC_BORDER, box);
-  const base = stickerize(composeParts(look, (s) => !OVER.has(s)), MC_BORDER, box).canvas;
-  const over = stickerize(composeParts(look, (s) => OVER.has(s)), 0, box);
-  // 덧그림은 테두리 없이 같은 자리에: 결과 캔버스와 크기를 맞춘다
-  const [ov, ox] = mk(st.canvas.width, st.canvas.height);
-  ox.drawImage(over.canvas, st.ox - over.ox, st.oy - over.oy);
+  const [l, top] = box, src = cropBody(full, box);
+  const k = MC_SPRITE_SCALE, [sprite, ctx] = mk(src.width * k, src.height * k);
+  ctx.drawImage(src, 0, 0, sprite.width, sprite.height);
+  const base = layer(look, ['body']), tail = layer(look, ['tail']), ears = layer(look, ['ears']);
+  const faced = layer(look, ['face']), smile = layer({ ...look, face: 'smile' }, ['face']);
+  const closed = layer({ ...look, face: 'sleepy' }, ['face']);
+  const over = layer(look, ['glasses', 'neck', 'held', 'head']);
+  const [fx, fy] = faceAt(look);
+  const [tx, ty] = anchorOf('tail', man, body).at;
+  const [ex] = anchorOf('ears', man, body).at;
   const face = partOf(look, 'face');
-  const blink = !face || face.blink !== false ? !partOf(look, 'glasses') : false;
-  const fa = faceAt(look), neckY = anchorOf('neck', man, partOf(look, 'body')).at?.[1] ?? MC_RIG.neck;
-  const eyes = (face?.eyes || MC_RIG.eyes).map(([dx, dy, r]) => [(fa[0] + dx + st.ox) * k, (fa[1] + dy + st.oy) * k, r * k]);
-  const rig = { face: -1, glint: false, eyes: blink ? eyes : [], neck: (neckY + st.oy) * k, ears: [] };
-  const spr = rigSprite(scaled(st.canvas, k), rig, 0, { base: scaled(base, k), over: scaled(ov, k) });
-  spr.mycatParts = true;
-  return spr;
+  const blink = face?.blink !== false && !partOf(look, 'glasses');
+  const eyes = (face?.eyes || MC_RIG.eyes).map(([x, y, r]) => [(fx + x - l + 4) * k, (fy + y - top + 4) * k, r * k]);
+  // 꼬리가 어느 쪽이냐에 따라 몸 중심도 달라진다. 눈 가운데가 향하는 방향을 쓴다.
+  const pixels = ctx.getImageData(0, 0, sprite.width, sprite.height).data;
+  let sum = 0, count = 0;
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 128) { sum += ((i - 3) / 4) % sprite.width; count++; }
+  const facing = Math.sign((fx - l + 4) * k - sum / count) || 1;
+  const pin = pinOf(look);
+  const accL = pin?.ear ? [{ x: (pin.x - l + 4) * k, y: (pin.y - top + 4) * k, w: pin.w * k, h: pin.h * k }] : [];
+  sprite.puppet = true;
+  sprite.mycatParts = custom;
+  sprite.rig = { src: sprite, accL, face: facing, eyes: blink ? eyes : [], shut: !blink, look: eyes,
+    eyeL: blink ? eyes.map(([x, y]) => ({ x, y })) : [], parts: { body: look.body, ears: look.ears, tail: look.tail, face: look.face } };
+  const paint = (x, a) => { if (a) x.drawImage(a.c, a.l, a.t); };
+  sprite.drawParts = (x, dx, dy, w, h, pose) => {
+    const t = pose.t ?? 0, pressed = pose.ears || 0;
+    const breath = Math.sin(t * 2.22) * 0.013 * (pose.breathe ?? 1);
+    const bend = (pose.sway || 0) * 0.034 + Math.sin(t * 1.23) * 0.007;
+    const joy = pose.smile && pose.closed > 0.18;
+    const shut = pose.closed > 0.32 || (blink && blinkAt(t, pose.seed || 0).c > 0.44);
+    x.save();
+    x.translate(dx, dy); x.scale(w / src.width, h / src.height); x.translate(4 - l, 4 - top);
+    if (tail) {
+      const speed = pose.tail ?? 1;
+      x.save(); x.translate(tx, ty);
+      x.rotate(Math.sin(t * 2.5 + 0.4) * 0.137 * Math.min(speed, 2));
+      x.translate(-tx, -ty); paint(x, tail); x.restore();
+    }
+    x.translate(fx, MC_GROUND); x.transform(1 - breath * 0.5, 0, -bend, 1 + breath, 0, 0); x.translate(-fx, -MC_GROUND);
+    const turnEar = (side) => {
+      const px = fx + side * 170, py = fy - 94;
+      x.translate(px, py);
+      x.rotate(side * (earTwitch(t, side) * 0.21 + pressed * 0.112 + Math.sin(t * 2.2 + side) * 0.013));
+      x.translate(-px, -py);
+    };
+    if (ears) {
+      for (const side of [-1, 1]) {
+        const split = Math.round(ex - ears.l);
+        const start = side === -1 ? 0 : split - 1;
+        const width = side === -1 ? split : ears.c.width - start;
+        if (width <= 0 || start < 0) continue;
+        x.save(); turnEar(side);
+        x.drawImage(ears.c, start, 0, width, ears.c.height, ears.l + start, ears.t, width, ears.c.height);
+        x.restore();
+      }
+    }
+    paint(x, base);
+    const blush = pose.blush ?? (joy ? pose.closed : 0);
+    if (blush && img.pet_blush) {
+      x.save(); x.globalAlpha *= Math.min(1, blush) * .65; x.globalCompositeOperation = 'multiply';
+      for (const s of [-1, 1]) x.drawImage(img.pet_blush, fx + s * 140 - 40, fy + 13, 80, 54);
+      x.restore();
+    }
+    paint(x, joy ? smile || faced : shut ? closed || faced : faced);
+    paint(x, over);
+    if (pin) {
+      x.save();
+      if (pin.ear) turnEar(-1);
+      drawPin(x, pin);
+      x.restore();
+    }
+    x.restore();
+  };
+  return sprite;
 }
 
 /**
- * 만들기 화면 · 자랑 카드에 쓰는 한 장(흰 테두리 포함, 여백 잘라 냄).
+ * 만들기 화면 · 자랑 카드에 쓰는 한 장(원화 윤곽대로 여백만 잘라 냄).
  * 파츠 모드면 파츠 조립, 임시 모드면 원화 치즈 그림에 털색 · 꾸미기(art.js previewMyCat — 게임 안 고양이는 바꾸지 않는다)
  */
 export function lookImage(look, mode) {
-  if (mode === 'parts') return stickerize(composeParts(look)).canvas;
+  if (mode === 'parts') {
+    const full = composeParts(look);
+    return cropBody(full, alphaBox(full) || [0, 0, MC_SIZE, MC_SIZE]);
+  }
   const src = previewMyCat(look.acc || 'none', look.body || 'cheese'), b = alphaBox(src);
   if (!b) return src;
   const [c, x] = mk(b[2] - b[0], b[3] - b[1]);

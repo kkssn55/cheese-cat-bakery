@@ -1,7 +1,7 @@
 // 이미지 로딩 + 캔버스로 만드는 임시 아트(동물 손님, 코인, 액세서리).
 import { HELPERS } from '../data/meta.js';
 import { DESSERTS, DESSERT_DIR } from '../data/gpt_art2.js';
-import { BREADS } from '../data/breads.js';
+import { BREADS, BREAD_ART } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { RIGS, rigSprite, openBakedWink, CREAM_FACE_EYES } from './puppet.js';
 const CRITTER_EYES = RIGS.critter.eyes; // 동물 손님 눈 자리(3/4 얼굴) — 퍼펫 눈꺼풀과 같은 곳
@@ -41,19 +41,31 @@ function canvas(w, h) {
 export async function loadArt() {
   await Promise.all([
     ...['cheese', 'choco', 'milk', 'calico', 'cream'].map((n) => load(n, `assets/img/cats/${n}.png`)),
-    // 치즈 pose_idle의 양 볼과 pose_joy의 발밑 원화를 잘라 사용한다.
-    load('pet_blush', 'assets/img/pet/blush.webp'),
-    load('pet_shadow', 'assets/img/pet/ground.webp'),
     ...CREAM_FACES.map((f) => load('cream_' + f, `assets/img/cats/cream_${f}.webp`)),
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
+    load('coin', 'assets/img/icons/coin.webp'),
+    load('pet_blush', 'assets/img/pet/blush.webp'),
+    load('pet_shadow', 'assets/img/pet/ground.webp'),
+    load('acc_star', 'assets/img/icons/star.webp'),
+    load('acc_crown', 'assets/img/interface/crown.webp'),
+    load('acc_flower', 'assets/img/interface/flower.webp'),
     load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
-    // GPT 에셋 2차: 이웃 가게 배경 · 디저트(놀이) · 알바생 그림. 못 읽어도 게임은 지금 그림으로 간다
-    ...[['interior', 'assets/img/ui/interior.webp'], ['shop_bg', 'assets/img/ui/shop_bg.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
+    // 첨부 원본 → 기존 고해상도 실내 → 이웃 가게용 실내. 실패 시에도 코드 가구를 덧그리지 않는다.
+    load('shop_bg', 'assets/img/interface/bakery.webp')
+      .catch(() => load('shop_bg', 'assets/img/ui/shop_bg.webp'))
+      .catch(() => load('shop_bg', 'assets/img/ui/interior.webp')),
+    ...['ticket', 'speech', 'tab', 'card_rose', 'radio_on', 'love_track', 'love_fill'].map(k => load('ui_' + k, `assets/img/interface/${k}.webp`)),
+    load('ui_gift', 'assets/img/icons/gift.webp'),
+    load('gem', 'assets/img/interface/gem.webp'),
+    load('heart', 'assets/img/icons/heart.webp'),
+    load('ui_tower', 'assets/img/stickers/cat_tower.webp'),
+    load('ui_plant', 'assets/img/furniture/flower_pot.webp'),
+    ...[...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
       ...HELPERS.filter((d) => d.art).map((d) => [d.art, `assets/img/cats/${d.art}.webp`])].map(([n, s]) => load(n, s).catch(() => {})),
     // GPT 에셋 3차: 밤 이웃 가게 · 재료 손그림(창고 선반 · 오븐 러시)
-    ...[['interior_night', 'assets/img/ui/interior_night.webp'], ...['flour', 'milk', 'egg'].map((k) => ['ingart_' + k, `assets/img/ingredients/${k}.webp`])]
+    ...[['interior', 'assets/img/ui/interior.webp'], ['interior_night', 'assets/img/ui/interior_night.webp'], ...['flour', 'milk', 'egg'].map((k) => ['ingart_' + k, `assets/img/ingredients/${k}.webp`])]
       .map(([n, s]) => load(n, s).catch(() => {})),
-    ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
+    ...BREADS.map((b) => load(b.id, BREAD_ART[b.id])),
   ]);
   // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
   img.milk = await canvasImage(openBakedWink(img.milk, RIGS.milk.bakedWink));
@@ -64,9 +76,7 @@ export async function loadArt() {
   const stk = await loadStickers(CUSTOMERS.filter((c) => c.sticker).map((c) => c.sticker));
   CUSTOMERS.forEach((c) => { if (c.sticker && stk[c.sticker]) img[c.id] = stk[c.sticker]; });
   await loadGuestArt(img); // 손님 파츠 시트(27~70): 반입된 손님만 그림을 바꾸거나 새로 온다. 없거나 깨지면 지금 그림 그대로
-  img.coin = makeCoin();
-  img.gem = makeGem();
-  Object.assign(img, makeIcons());
+  img.ui_coin = img.coin;
   // 재료 손그림(GPT 3차)이 있으면 코드 그림 대신 — 정사각 캔버스에 가운데 맞춰(선반 칸 · toDataURL 그대로 쓰도록)
   for (const k of ['flour', 'milk', 'egg']) { const a = img['ingart_' + k]; if (a) img['ing_' + k] = squareCanvas(a, 128); }
   HELPERS.forEach((d) => {
@@ -84,7 +94,7 @@ export async function loadArt() {
     img[`cream_${f}_pup`] = rigSprite(dressCream(img['cream_' + f]), eyes ? { ...RIGS.cream, eyes } : { ...RIGS.cream, eyes: [], glint: false, shut: true, look: RIGS.cream.eyes }, CREAM_PAD);
   }
   await loadMyCatParts(); // 나만의 고양이 파츠(assets/img/mycat/mycat.json). ready 가 비어 있으면 아무것도 안 읽는다 → 원화 치즈 그대로
-  composeMyCat('none');
+  // 기본 모습은 세이브를 읽은 boot()에서 한 번만 조립한다.
 }
 
 // 크림(310 × 320)에 셰프 모자 · 방울 목걸이를 씌운다. 모자가 머리 위로 올라가는 만큼 위에 CREAM_PAD 를 둔다(퍼펫 눈 자리도 그만큼 내린다)
@@ -121,43 +131,6 @@ function silhouette(src) {
   return c;
 }
 
-// 재료 3종과 하트 아이콘 (64px)
-function makeIcons() {
-  const mk = (draw) => { const [c, x] = canvas(64, 64); x.lineWidth = 4; x.lineJoin = x.lineCap = 'round'; x.strokeStyle = LINE; draw(x); return c; };
-  const rrect = (x, l, t, w, h, r) => { x.beginPath(); x.roundRect(l, t, w, h, r); x.fill(); x.stroke(); };
-  return {
-    ing_flour: mk((x) => { // 밀가루 포대
-      x.fillStyle = '#fff4dc'; rrect(x, 10, 14, 44, 44, 12);
-      x.fillStyle = '#f3dcb0'; rrect(x, 16, 6, 32, 12, 5);
-      x.fillStyle = '#e8b25a'; x.beginPath(); x.ellipse(32, 38, 5, 11, 0, 0, 7); x.fill();
-      x.beginPath(); x.ellipse(24, 40, 4, 8, -0.5, 0, 7); x.fill(); x.beginPath(); x.ellipse(40, 40, 4, 8, 0.5, 0, 7); x.fill();
-    }),
-    ing_milk: mk((x) => { // 우유병
-      x.fillStyle = '#ffffff'; rrect(x, 18, 20, 28, 38, 9);
-      x.fillStyle = '#bcdcf5'; rrect(x, 23, 6, 18, 16, 5);
-      x.fillStyle = '#d6ebfb'; x.beginPath(); x.roundRect(22, 34, 20, 14, 4); x.fill();
-    }),
-    ing_egg: mk((x) => { // 달걀
-      x.fillStyle = '#fff7ea'; x.beginPath(); x.ellipse(32, 35, 19, 23, 0, 0, 7); x.fill(); x.stroke();
-      x.fillStyle = '#ffe9c4'; x.beginPath(); x.ellipse(26, 27, 5, 7, -0.4, 0, 7); x.fill();
-    }),
-    heart: mk((x) => {
-      x.fillStyle = '#ff8fa0'; x.strokeStyle = '#c0607c';
-      x.beginPath(); x.moveTo(32, 54); x.bezierCurveTo(2, 34, 10, 8, 32, 22); x.bezierCurveTo(54, 8, 62, 34, 32, 54); x.fill(); x.stroke();
-      x.fillStyle = '#ffd3db'; x.beginPath(); x.ellipse(22, 24, 5, 4, -0.6, 0, 7); x.fill();
-    }),
-  };
-}
-
-function makeGem() {
-  const [c, x] = canvas(48, 48);
-  x.lineWidth = 4; x.strokeStyle = '#c0607c'; x.fillStyle = '#ff9db5'; x.lineJoin = 'round';
-  x.beginPath(); x.moveTo(24, 6); x.bezierCurveTo(44, 6, 44, 30, 38, 40); x.lineTo(10, 40); x.bezierCurveTo(4, 30, 4, 6, 24, 6); x.fill(); x.stroke();
-  x.fillStyle = '#ffe3ea';
-  x.beginPath(); x.ellipse(17, 18, 5, 7, 0.5, 0, 7); x.fill();
-  return c;
-}
-
 // 색조/채도/명도를 돌려 다른 털색의 고양이를 만든다 (ctx.filter 는 구형 iOS 에서 못 써서 직접 계산)
 // keepLine: 크레용 외곽선(따뜻한 갈색의 어두운 선)은 물들이지 않는다. 선까지 색이 바뀌면 그림이 떠 보인다
 function tinted(src, { h = 0, s = 0, l = 0 }, keepLine = true) {
@@ -184,15 +157,6 @@ function tinted(src, { h = 0, s = 0, l = 0 }, keepLine = true) {
     }
   }
   x.putImageData(d, 0, 0);
-  return c;
-}
-
-function makeCoin() {
-  const [c, x] = canvas(48, 48);
-  x.lineWidth = 4; x.strokeStyle = '#c98a2b'; x.fillStyle = '#ffd45e';
-  x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); x.stroke();
-  x.fillStyle = '#fff3b8';
-  x.beginPath(); x.arc(18, 17, 6, 0, 7); x.fill();
   return c;
 }
 
@@ -272,37 +236,15 @@ function makeCritter({ id, body, accent }, eyes = true) {
 export const CAT_PAD = 30;
 const drawAccessory = {
   none() {},
-  flower(x) {
-    x.fillStyle = '#fff'; x.lineWidth = 4;
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 - 1.57;
-      ell(x, 78 + Math.cos(a) * 15, 92 + Math.sin(a) * 15, 11, 11);
-    }
-    x.fillStyle = '#ffd45e'; ell(x, 78, 92, 9, 9);
-  },
+  flower: stick('flower', 78, 92, 52, -0.16),
   // 12-16 손그림 시트 그림(코드로 그리던 선 · 도형 대신): 치즈 원화 좌표 — 리본은 왼쪽 귀 뿌리, 안경은 두 눈(RIGS.cheese.eyes) 위, 베레모는 모자 위
   glasses: stick('glasses', 135, 140, 150, 0.19),
   star_glasses: stick('star_glasses', 135, 138, 156, 0.19),
   ribbon: stick('ribbon_pink', 74, 90, 86, -0.5),
   ribbon_red: stick('ribbon_red', 74, 90, 86, -0.5),
-  star(x) {
-    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
-    x.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 - 1.57, r = i % 2 ? 9 : 20;
-      x.lineTo(196 + Math.cos(a) * r, 70 + Math.sin(a) * r);
-    }
-    x.closePath(); x.fill(); x.stroke();
-  },
+  star: stick('star', 196, 70, 44, 0.1),
   beret: stick('beret', 150, 24, 134, -0.1), // 딸기 베레모 (의상)
-  crown(x) {
-    x.fillStyle = '#ffd45e'; x.lineWidth = 4;
-    x.save(); x.translate(168, 8); x.rotate(0.12);
-    x.beginPath(); x.moveTo(-32, 12); x.lineTo(-36, -22); x.lineTo(-17, -6); x.lineTo(0, -30); x.lineTo(17, -6); x.lineTo(36, -22); x.lineTo(32, 12); x.closePath();
-    x.fill(); x.stroke();
-    x.fillStyle = '#f79aa8'; ell(x, 0, 0, 5, 5);
-    x.restore();
-  },
+  crown: stick('crown', 168, 8, 72, 0.12),
 };
 
 // 내 고양이 털색(data/coats.js)별 2D 그림: 치즈 손그림의 '털'만 다시 칠한다.
@@ -375,7 +317,7 @@ export function setMyCatOverride(fn) { myCatOverride = fn; }
 /** 내 고양이 스프라이트(img.mycat)를 현재 액세서리 · 털색으로 다시 합성 (털색을 안 주면 마지막 털색) */
 export function composeMyCat(accessory, coat = myCoat) {
   myCoat = coat || 'cheese';
-  const custom = myCatOverride?.();
+  const custom = myCatOverride?.(accessory, myCoat);
   if (custom) return (img.mycat = custom);
   const { c, base, over, has } = myCatLayers(accessory, myCoat);
   img.mycat = rigSprite(c, myCoat === 'choco' ? { ...RIGS.cheese, eyeShine: true, glint: false } : RIGS.cheese, CAT_PAD, has ? { base, over } : {});

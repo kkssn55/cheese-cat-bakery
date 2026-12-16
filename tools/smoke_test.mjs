@@ -364,7 +364,7 @@ try {
 
   // 수집/성장 · BM: 가게 확장 → 알바생(골드/젤리) → 테마 → 출석/미션/냥패스 → 미니게임
   // 젤리 수를 정확히 비교하려고 도감 첫 등록 보상이 끼어들지 않게 미리 채워 둔다
-  await p.evaluate(() => { const S = __game.S; for (const id of ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']) S.dex[id] ||= 1; for (const id of ['latte', 'mocha', 'berry', 'mint', 'star']) delete S.helpers[id]; __game.G.initWorld(); S.gold += 40000; S.gems = 500; });
+  await p.evaluate(() => { const S = __game.S; for (const id of ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']) S.dex[id] ||= 1; for (const id of ['latte', 'mocha', 'berry', 'mint', 'star']) delete S.helpers[id]; __game.G.initWorld(); S.gold += 40000; S.gems = 700; });
   // 반자동 수입이 화면에서 읽힌다: 골드 알약 → 수입 창(가게 단계별 8초 수입 사다리) · 확장 창은 지금 → 확장 뒤 수입 · 확장하면 HUD 수입이 그만큼 오른다
   await tap('#hud-gold-pill'); await p.waitForTimeout(150);
   const lad = await p.evaluate(() => [...document.querySelectorAll('#income-ladder .rung')].map((e) => [e.dataset.lv, e.className.split(' ').slice(1).join(' '), parseFloat(e.querySelector('b').textContent)]));
@@ -380,7 +380,8 @@ try {
   await p.evaluate(() => __game.UI.openHire('helpers'));
   await tap('[data-helper=latte]'); await tap('[data-helper-gem=mocha]'); await p.waitForTimeout(200);
   s = await S();
-  assert.equal(s.shopLv, 2); assert.ok(s.helpers.latte && s.helpers.mocha); step('가게 확장(수입 창 · 확장 창에 8초 수입 → 확장 뒤 HUD 수입 증가) + 알바생 해금(골드 · 젤리)');
+  assert.equal(s.shopLv, 2); assert.ok(s.helpers.latte && s.helpers.mocha);
+  assert.equal(s.gems, 300, '모카 400젤리를 지불하고 민트 초코 테마 300젤리가 남는다'); step('가게 확장(수입 창 · 확장 창에 8초 수입 → 확장 뒤 HUD 수입 증가) + 알바생 해금(골드 · 젤리)');
 
   await p.evaluate(() => __game.UI.openShop('theme')); await tap('[data-theme=mintchoco]'); await p.waitForTimeout(200);
   await tap('[data-tab=pack]'); await tap('[data-buy=nyanPass]'); await tap('.modal .btn:not(.ghost)'); await p.waitForTimeout(200);
@@ -533,7 +534,11 @@ try {
   const lim = await p.evaluate(async () => {
     const T = await import('./js/data/town.js'); const P = await import('./js/data/town_plots.js'); const L = await import('./js/data/town_land.js');
     const b = P.ownedBox(T.ZONES.map((z) => z.id).filter((id) => L.landOwned(__game.S, id))), m = T.PAN_MARGIN;
-    return { x0: b.x0 - m, x1: b.x1 + m, z0: b.z0 - m, z1: b.z1 + m };
+    const cam = __game.Town.townState().cam;
+    const bounds = T.panLimits(1280, 720, cam.zoom, b);
+    if (bounds.x0 < b.x0 - m || bounds.x1 > b.x1 + m || bounds.z0 < b.z0 - m || bounds.z1 > b.z1 + m ||
+        bounds.z0 <= P.PLATEAU.z0 || bounds.z1 >= P.PLATEAU.z1) throw new Error('소유 경계 또는 실제 섬 경계 이탈');
+    return bounds;
   });
   const on = (v, a, b) => Math.abs(v - a) < 1e-6 || Math.abs(v - b) < 1e-6, inside = (v, a, b) => v >= a - 1e-6 && v <= b + 1e-6;
   assert.ok(inside(tw.cam.cx, lim.x0, lim.x1) && inside(tw.cam.cz, lim.z0, lim.z1) && (on(tw.cam.cx, lim.x0, lim.x1) || on(tw.cam.cz, lim.z0, lim.z1)), `경계에서 멈춤 ${JSON.stringify(tw.cam)} ∈ ${JSON.stringify(lim)}`);

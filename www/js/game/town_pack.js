@@ -42,9 +42,15 @@ async function sha256(buf) {
 }
 
 async function fetchT(url, ms, signal, opt = {}) {
+  if (signal?.aborted) throw new DOMException('마을 받기 중단', 'AbortError');
   const c = new AbortController(), kill = () => c.abort();
   const timer = setTimeout(kill, ms); signal?.addEventListener('abort', kill);
-  try { const r = await fetch(url, { ...opt, signal: c.signal }); if (!r.ok) throw new Error(`${r.status}`); return r; }
+  try {
+    const r = await fetch(url, { ...opt, signal: c.signal });
+    if (!r.ok) throw new Error(String(r.status));
+    // 본문 수신 중에도 건너뛰기와 장면 종료에 반응한다.
+    return await r.arrayBuffer();
+  }
   finally { clearTimeout(timer); signal?.removeEventListener('abort', kill); }
 }
 
@@ -68,10 +74,10 @@ let checked = null; // 앱을 켠 동안 원격 목록 확인은 한 번(마을�
  * 마을에 쓸 GLB 주소를 정한다. want = 받을 파일 이름(앱이 아는 것만). onProgress({ done, total, files, of }) — 받을 게 있을 때만.
  * skip: 누르면 받기를 멈추고 소형본(받아 둔 파일은 그대로 씀). 반환 { mode, url(id) → Promise<string>, release(), stats }
  */
-export async function ensureTownPack({ want, onProgress, skip, fileName = (id) => `town_${id}.glb` } = {}) {
+export async function ensureTownPack({ want, onlyWanted = false, onProgress, skip, fileName = (id) => `town_${id}.glb` } = {}) {
   const t0 = performance.now();
   const stats = { mode: 'lite', reason: '', version: null, downloaded: 0, bytes: 0, cached: 0, ms: 0, failed: 0 };
-  const urls = [];
+  const urls = new Set();
   const lite = (id) => LITE_DIR + fileName(id);
   let meta = null;
   try { meta = (await idbGet('meta', META)) || null; } catch (e) { stats.reason = 'no-idb'; }
@@ -81,7 +87,8 @@ export async function ensureTownPack({ want, onProgress, skip, fileName = (id) =
   if (stats.reason !== 'no-idb') {
     try {
       const base = packBase();
-      const m = checked?.base === base ? checked.m : await (await fetchT(base + PACK_MANIFEST, MANIFEST_MS, ctl.signal, { cache: 'no-store' })).json();
+      const m = checked?.base === base ? checked.m
+        : JSON.parse(new TextDecoder().decode(await fetchT(base + PACK_MANIFEST, MANIFEST_MS, ctl.signal, { cache: 'no-store' })));
       if (m?.schema !== PACK_SCHEMA || !m.files) throw new Error('팩 목록 형식이 다름');
       checked = { base, m };
       stats.version = m.version;
@@ -95,7 +102,7 @@ export async function ensureTownPack({ want, onProgress, skip, fileName = (id) =
         for (let n; (n = queue.shift()) !== undefined;) {
           if (ctl.signal.aborted) return;
           try {
-            const buf = await (await fetchT(base + n, FILE_MS, ctl.signal)).arrayBuffer();
+            const buf = await fetchT(base + n, FILE_MS, ctl.signal);
             const f = m.files[n], h = await sha256(buf);
             if (buf.byteLength !== f.bytes || (h && h !== f.sha256)) throw new Error('해시/크기 다름');
             await idbPut('files', n, { sha256: f.sha256, buf });
@@ -107,27 +114,32 @@ export async function ensureTownPack({ want, onProgress, skip, fileName = (id) =
       }));
       // 팩에서 빠진 파일은 지운다
       for (const n of Object.keys(have)) if (!m.files[n]) { delete have[n]; idbDel('files', n).catch(() => {}); }
-      const complete = names.every((n) => have[n] === m.files[n].sha256);
-      const bytes = names.reduce((a, n) => a + (have[n] ? m.files[n].bytes : 0), 0);
+      // 한 구역이 다 받아졌더라도 전체 팩 완료로 기록하지 않는다.
+      const all = Object.keys(m.files);
+      const complete = all.every(n => have[n] === m.files[n].sha256);
+      const ready = names.every(n => have[n] === m.files[n].sha256);
+      const bytes = all.reduce((a, n) => a + (have[n] ? m.files[n].bytes : 0), 0);
       await idbPut('meta', META, { version: m.version, files: have, complete, bytes, at: Date.now() });
-      stats.reason = ctl.signal.aborted ? 'skipped' : complete ? (need.length ? 'downloaded' : 'cache') : 'partial';
+      stats.reason = ctl.signal.aborted ? 'skipped' : ready ? (need.length ? 'downloaded' : 'cache') : 'partial';
     } catch (e) {
       stats.reason = ctl.signal.aborted ? 'skipped' : 'offline'; // 목록을 못 받음 → 받아 둔 것(있으면) + 소형본
     }
   }
   const url = async (id) => {
     const n = fileName(id);
-    if (!have[n]) return lite(id);
+    // 이전에 전 구역을 캐시한 기기도 먼 구역은 내장 경량본으로 연다.
+    if ((onlyWanted && want && !want.has(n)) || !have[n]) return lite(id);
     try {
       const rec = await idbGet('files', n);
       if (!rec?.buf) return lite(id);
       stats.cached++;
       const u = URL.createObjectURL(new Blob([rec.buf], { type: 'model/gltf-binary' }));
-      urls.push(u);
+      urls.add(u);
       return u;
     } catch { return lite(id); }
   };
+  url.release = u => { if (urls.delete(u)) URL.revokeObjectURL(u); };
   stats.mode = Object.keys(have).length ? 'pack' : 'lite';
   stats.ms = Math.round(performance.now() - t0);
-  return { mode: stats.mode, url, stats, release: () => { for (const u of urls.splice(0)) URL.revokeObjectURL(u); } };
+  return { mode: stats.mode, url, stats, release: () => { for (const u of urls) url.release(u); } };
 }

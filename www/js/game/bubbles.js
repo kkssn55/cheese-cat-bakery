@@ -2,12 +2,12 @@
 // - world.js: 말을 꺼낼 때 글꼴과 상관없는 넉넉한 폭(wideWidth)으로 미리 비켜 준다 (잡담은 양보, 중요한 말은 잡담을 지운다)
 // - render.js: 그리기 직전에 실제 글자 폭으로 한 번 더 본다. 중요한 말 → 먼저 뜬 말 순서로 자리를 잡고, 겹치는 말풍선은 그 프레임에 숨긴다
 export const BUBBLE_FONT = 18; // render.js speech 글자 크기
-export const BUBBLE_PAD = 28;  // 글자 폭 + 좌우 여백
-export const BUBBLE_H = 36;    // 말풍선 상자 높이
+export const BUBBLE_PAD = 30;  // 글자 폭 + 좌우 여백
+export const BUBBLE_H = 52;    // 말풍선 상자 높이
 export const BUBBLE_GAP = 8;   // 머리 꼭대기와 상자 사이
 
 /** 글꼴과 상관없는 넉넉한 폭: 글자마다 글자 크기만큼 (한글 · 기호가 가장 넓다) */
-export const wideWidth = (s) => [...String(s)].length * BUBBLE_FONT + BUBBLE_PAD;
+export const wideWidth = (s) => [...String(s)].length * BUBBLE_FONT * 1.25 + BUBBLE_PAD;
 
 /** 말풍선 상자 (render.js speech 와 같은 식: 화면 밖으로 안 나가게 가운데를 민다) */
 export function bubbleRect(x, top, w, screenW = Infinity) {

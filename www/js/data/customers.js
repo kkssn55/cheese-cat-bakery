@@ -58,4 +58,4 @@ export const CUSTOMERS = [
 ];
 export const CUSTOMER_BY_ID = Object.fromEntries(CUSTOMERS.map((c) => [c.id, c]));
 export const DEX_GEMS = { normal: 2, secret: 10 }; // 도감 첫 등록 보상(젤리)
-export const SECRET_CHANCE = 0.1;                  // 조건이 맞을 때 비밀 고양이가 올 확률
+export const SECRET_CHANCE = 0.1;                  // 조건 만족 시 비밀 손님 등장 비율

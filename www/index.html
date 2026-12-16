@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#fde3c8">
   <title>치즈냥 베이커리</title>
+  <link rel="preload" href="assets/fonts/Jua-Title.woff" as="font" type="font/woff" crossorigin>
   <link rel="icon" href="assets/img/icon.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
+  <link rel="stylesheet" href="css/interface.css">
+  <link rel="stylesheet" href="css/recipes.css">
 </head>
 <body>
-  <div id="backdrop"></div>
   <!-- 1280x720(16:9) 논리 해상도 스테이지. main.js 가 화면에 맞춰 스케일한다. -->
   <div id="stage">
     <canvas id="scene"></canvas>
@@ -19,18 +21,15 @@
     <div id="toasts"></div>
     <div id="title" hidden>
       <div class="title-bg"></div>
-      <div class="kv-fit"><img class="kv-sign" src="assets/img/logo/logo_emblem.webp" alt=""></div>
-      <img class="title-art" src="assets/img/keyart.jpg" alt="" data-bare="1">
+      <div class="kv-fit"></div>
       <div class="title-text">
-        <img class="title-icon" src="assets/img/icon.png" alt="">
         <h1><img class="title-logo" src="assets/img/logo/logo_vertical.webp" alt="치즈냥 베이커리"></h1>
-        <p class="title-sub">고양이들과 함께하는 말랑말랑 빵집</p>
-        <p class="title-start">화면을 터치해서 시작</p>
+        <button type="button" class="title-start">빵집 문 열기</button>
       </div>
     </div>
     <div id="layer-modal"></div>
-    <div id="loading"><div class="kv-fit"><img class="ld-sign" src="assets/img/logo/logo_horizontal.webp" alt="치즈냥 베이커리"></div><div class="ld-foot"><img class="ld-cat" src="assets/img/cheese/loading.webp" alt=""><b>빵 굽는 중…</b><span class="ld-bar"><i></i></span></div></div>
+    <div id="loading"><div class="kv-fit"><img class="ld-sign" src="assets/img/logo/logo_horizontal.webp" alt="치즈냥 베이커리"></div><div class="ld-foot"><span class="ld-runner"><img class="ld-cat" src="assets/img/cheese/loading.webp" alt=""></span><b>빵 굽는 중…</b><span class="ld-bar"><i></i></span></div></div>
   </div>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/boot.js"></script>
 </body>
 </html>

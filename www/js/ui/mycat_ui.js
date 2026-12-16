@@ -13,6 +13,7 @@ import { isNative, shareImage } from '../platform/native.js';
 import { composeMyCat } from '../game/art.js';
 import { lookImage, partImage, composeParts, faceAt } from '../game/mycat_compose.js';
 import { drawCard, loadCardArt, cardDataUrl, UI_DIR } from '../game/mycat_card.js';
+import { CARD_GUIDE } from '../data/card_print.js';
 import * as M from '../data/mycat.js';
 
 const CSS_ID = 'mycat-css';
@@ -100,7 +101,7 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
   const m = M.mycatState(S);
   m.seen = true;
   let saved = M.currentLook(S), draft = { ...saved }, field = tab && M.fields().includes(tab) ? tab : M.fields()[0], didSave = false;
-  let theme = m.theme, view = card ? 'card' : 'make', art = null;
+  let showName = false, theme = m.theme, view = card ? 'card' : 'make', art = null;
   const wrap = h('div', { class: 'mycat-wrap' });
   const root = h('div', { class: 'mycat', 'data-mode': M.mode() });
   wrap.append(root);
@@ -229,8 +230,8 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
   let lastCard = null;
   const cards = new Map(); // 같은 내용이면 다시 그리지 않는다(크기 고르기 칸 = 작은 실제 카드)
   function cardOf(fmt) {
-    const k = [fmt, theme, M.encodeLook(saved), m.line, m.bakery, S.cat?.name, S.cat?.level, M.mode()].join('|');
-    if (!cards.has(k)) cards.set(k, drawCard({ S, look: saved, theme, fmt, catImg: lookImage(saved, M.mode()), art, line: m.line }));
+    const k = [fmt, theme, showName, M.encodeLook(saved), m.line, m.bakery, S.cat?.name, S.cat?.level, M.mode()].join('|');
+    if (!cards.has(k)) cards.set(k, drawCard({ S, look: saved, theme, fmt, showName, catImg: lookImage(saved, M.mode()), art, line: m.line }));
     return cards.get(k);
   }
   function cardView() {
@@ -239,7 +240,7 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
       lastCard = cardOf(m.fmt);
       const cv = fit(lastCard, 900, 900);
       cv.id = 'mc-card'; cv.dataset.fmt = m.fmt; cv.dataset.theme = theme;
-      box.append(cv);
+      box.append(cv, h('p', { class: 'mc-guide' }, CARD_GUIDE));
     } else box.append(h('p', { class: 'mc-wait' }, '카드 그리는 중…'));
     const fmts = h('div', { class: 'mc-fmts' }, M.CARD_FORMATS.map((f) => {
       const mini = art ? fit(cardOf(f.id), 240, 240) : h('i', {});
@@ -270,7 +271,9 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
     for (const [id, kind] of [['mc-share', 'sheet'], ['mc-share-x', 'x'], ['mc-share-threads', 'threads'], ['mc-save-img', 'save']]) buttons.querySelector(`#${id}`)?.addEventListener('pointerdown', (e) => { e.stopPropagation(); go(kind)(); });
     const side = h('div', { class: 'mc-cside' },
       h('div', { class: 'mc-ctop' },
-        pill('purple', { id: 'mc-back', onTap: () => { view = 'make'; render(); } }, '◀ 다시 꾸미기'),
+        pill('purple', { id: 'mc-back', onTap: () => { showName = false; view = 'make'; render(); } }, '다시 꾸미기'),
+        pill(showName ? 'pink' : 'green', { id: 'mc-show-name', 'aria-pressed': String(showName),
+          onTap: () => { showName = !showName; render(); } }, showName ? '이름 공개 켬' : '이름 공개 끔'),
         iconBtn('home', { id: 'mc-close', onTap: close }, '나가기')),
       h('div', { class: 'mc-row' }, h('em', {}, '크기'), fmts),
       h('div', { class: 'mc-row' }, h('em', {}, '액자'), themes),
@@ -284,7 +287,7 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
   async function share(kind) {
     if (!lastCard) return;
     m.theme = theme;
-    const url = cardDataUrl(lastCard), text = M.shareText(S, saved), file = `cheesecat_${lastCard.cardInfo.fmt}_${Date.now()}.png`;
+    const url = cardDataUrl(lastCard), text = M.shareText(S, saved, showName), file = `cheesecat_${lastCard.cardInfo.fmt}_${Date.now()}.png`;
     const download = () => { const a = h('a', { href: url, download: file }); document.body.append(a); a.click(); a.remove(); };
     try {
       if (kind === 'sheet') {
@@ -309,7 +312,7 @@ export function openMyCat({ onDone = () => {}, tab = null, card = false } = {}) 
     const pv = root.querySelector('.mc-stagebox'), fr = root.querySelector('.mc-frame');
     if (pv && fr) { const s = Math.floor(Math.min(pv.clientWidth, pv.clientHeight, 560)); fr.style.width = fr.style.height = `${s}px`; }
     const box = root.querySelector('.mc-cardbox'), cv = root.querySelector('#mc-card');
-    if (box && cv) { const k = Math.min(box.clientWidth / cv.width, box.clientHeight / cv.height); cv.style.width = `${Math.floor(cv.width * k)}px`; cv.style.height = `${Math.floor(cv.height * k)}px`; }
+    if (box && cv) { const k = Math.min(box.clientWidth / cv.width, Math.max(1, box.clientHeight - (box.querySelector('.mc-guide')?.offsetHeight || 0) - 8) / cv.height); cv.style.width = `${Math.floor(cv.width * k)}px`; cv.style.height = `${Math.floor(cv.height * k)}px`; }
   }
   function render() {
     const old = root.querySelector('.mc-slots');

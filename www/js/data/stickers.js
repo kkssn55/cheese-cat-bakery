@@ -2,7 +2,7 @@
 // 모든 조각이 한 자리 이상: 손님(data/customers.js sticker) · 가게 꾸미기(SHOP_STICKERS) · 계절 장식(SEASON_STICKERS) ·
 // 손님이 들고 가는 곁들임(SIDE_SNACKS) · 교감 방 테마(ROOM_THEMES) · 교감 포즈 앨범(POSES) · 마을 빌보드(TOWN_BILLBOARDS).
 
-/** 가게 꾸미기(젤리 전용 수집, 보기만 — 수익 배율 0, 3D 소품 +1% 와 달리 최대 수익 · 이상 감지 한도를 건드리지 않는다). x · y = 바닥 가운데(아랫변), h = 그릴 키(px). layer: wall(벽 · 선반 · 천장) | floor(바닥, 앞뒤 정렬) | flat(바닥에 깔림) */
+/** 가게 꾸미기(젤리 전용 수집, 보기만 — 수익 배율 0, 3D 소품 +1% 와 달리 최대 수익 · 이상 감지 한도를 건드리지 않는다). x · y = 바닥 가운데(아랫변), h = 그릴 키(px). layer: wall(벽 · 선반 · 실내 상부) | floor(바닥, 앞뒤 정렬) | flat(바닥에 깔림) */
 export const SHOP_STICKERS = [
   // 110 빵집 카페 가구
   { name: 'cat_pendant_lamp',    label: '고양이 펜던트 조명', x: 162,  y: 142, h: 50, layer: 'wall', gems: 30 },
@@ -12,7 +12,7 @@ export const SHOP_STICKERS = [
   { name: 'cat_face_pot',        label: '고양이 얼굴 화분',   x: 1246, y: 716, h: 64, layer: 'floor', gems: 30 },
   { name: 'chalk_easel',         label: '나무 입간판',        x: 968,  y: 714, h: 78, layer: 'floor', gems: 30 },
   { name: 'bread_shelf',         label: '빵 진열 선반',       x: 896,  y: 716, h: 100, layer: 'floor', gems: 60 },
-  { name: 'pastry_counter',      label: '미니 쇼케이스',      x: 450,  y: 716, h: 66, layer: 'floor', gems: 50 },
+  { name: 'pastry_counter',      label: '미니 쇼케이스',      x: 593,  y: 716, h: 66, layer: 'floor', gems: 50 },
   { name: 'leafy_cat_pot', label: '잎 무성한 고양이 화분', x: 34, y: 716, h: 58, layer: 'floor', gems: 30 },
   // 169 제빵 도구: 진열대 차양 위 벽 선반(하나라도 있으면 선반 판자를 그린다)
   { name: 'flour_sifter',   label: '밀가루 체',    x: 545, y: 184, h: 30, layer: 'wall', shelf: true, gems: 20 },

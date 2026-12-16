@@ -117,7 +117,7 @@ test('⑦ 맨땅 땅 조각마다 15% 이하', () => {
 });
 
 // ───────── 독립 실측(tools/town_audit.mjs): 설계 반지름 · coverage() 없이 실제로 그리는 자료(길 폭 · 그림 모양 · GLB/소품/건물 바닥)로 ─────────
-test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 1 단위 간격 · 소나무 셋 = 3 · 쌍둥이 나무 = 2)', async () => {
+test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 6 단계 × 내 땅 끝까지 0.5 단위 간격 · 소나무 셋 = 3 · 쌍둥이 나무 = 2)', async () => {
   const { perScreenMax, openedState } = await import('./town_audit.mjs');
   assert.equal(perScreenMax(openedState(), { step: 2 }).max <= 3, true, '땅 전부 · 단계 0 에서도 3회 이하');
   const r = perScreenMax();

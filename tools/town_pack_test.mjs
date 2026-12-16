@@ -81,6 +81,34 @@ const run = (page) => page.evaluate(async () => {
   return { stats: r.stats, prog: prog.length, last: prog.at(-1), urls: urls.map((u) => u.slice(0, 22)), magic: ok, info: await P.townPackInfo() };
 });
 try {
+  // 첫 구역은 전체 팩 완료가 아니다. 다른 마을을 열거나 고해상도 파일을 추가해도 앞 캐시를 잃지 않는다.
+  const partial = await browser.newPage();
+  await partial.goto(URL0);
+  served = [];
+  const part = await partial.evaluate(async () => {
+    const P = await import('/js/game/town_pack.js');
+    const fetchOne = id => P.ensureTownPack({ want: new Set(['town_' + id + '.glb']) });
+    const a = await fetchOne('bakery_building');
+    const missing = await a.url('hamlet_cat_white');
+    const b = await fetchOne('hamlet_mailbox');
+    const again = await fetchOne('bakery_building');
+    const selected = await P.ensureTownPack({ want: new Set(['town_bakery_building.glb']), onlyWanted: true });
+    const coldDetail = [ (await selected.url('bakery_building')).startsWith('blob:'), await selected.url('hamlet_mailbox') ];
+    selected.release();
+    const result = { missing, coldDetail, first: a.stats.downloaded, second: b.stats.downloaded, again: again.stats.downloaded,
+      info: await P.townPackInfo() };
+    a.release(); b.release(); again.release();
+    return result;
+  });
+  assert.deepEqual(served, [PACK_MANIFEST, 'town_bakery_building.glb', 'town_hamlet_mailbox.glb']);
+  assert.deepEqual([part.first, part.second, part.again], [1, 1, 0]);
+  assert.deepEqual(part.coldDetail, [true, 'assets/models/lite/town_hamlet_mailbox.glb']);
+  assert.equal(part.missing, 'assets/models/lite/town_hamlet_cat_white.glb');
+  assert.deepEqual([part.info.complete, part.info.files, part.info.bytes],
+    [false, 2, man.files['town_bakery_building.glb'].bytes + man.files['town_hamlet_mailbox.glb'].bytes]);
+  await partial.close();
+  step('두 구역 순차 요청 · 중복 다운로드 없음 · 누락된 파일은 소형본 · 전체 완료와 부분 저장 구분');
+
   const ctx = await browser.newContext(); // 같은 컨텍스트 = 같은 기기 저장소(IndexedDB)
   let page = await ctx.newPage(); await page.goto(URL0);
   served = [];

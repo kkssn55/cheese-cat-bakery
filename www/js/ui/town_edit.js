@@ -21,7 +21,7 @@ import {
   decoSnapshot, decoRestore, presetSlots, savePreset, loadPreset, addPresetSlot, PRESET_MAX, PRESET_SLOT_GEMS, dayNumber, TOWN_SHOPS,
 } from '../data/town_deco.js';
 import { emptyState } from './art_ui.js';
-import { h, $ } from './dom.js';
+import { h, $, walletAmount } from './dom.js';
 import { toast, panel, closeLive, modal, confirmDialog } from './ui.js';
 import { shareImage, haptic } from '../platform/native.js';
 import { PHOTO_MAX } from '../core/rules.js';
@@ -59,23 +59,31 @@ export function decoCard(d, { mode = 'shop', onPick, onChange, onTry } = {}) {
   const locked = why && !inv && !have && LINE_SHOP[d.line] && lv() < LINE_SHOP[d.line].lv;
   const se = d.season ? seasonNow() : null;
   const ribbon = pr.deal ? `오늘의 추천 −${d.gems && !d.gold ? 20 : 30}%` : d.weekly ? '주간 한정' : d.season ? '시즌 한정' : null;
-  const head = [
-    ribbon && h('span', { class: 'ribbon' + (d.season ? ' season' : '') }, ribbon),
-    h('img', { src: DECO_IMG + d.id + '.webp', alt: '', draggable: false }),
-    have ? h('span', { class: 'count' }, mode === 'tray' && inv ? `×${inv}` : `보유 ${have}`) : null,
-    h('b', {}, d.name),
-    h('small', { class: 'meta' }, `${d.size} 칸`, d.set ? ` · ${DECO_SET_BY_ID[d.set].name.replace(' 세트', '')}` : ''),
-    se && h('small', { class: 'until' }, `${se.endLabel} · 영구 소장`),
-    locked && h('span', { class: 'lock' }, `🔒 Lv.${LINE_SHOP[d.line].lv} ${LINE_SHOP[d.line].name}`),
-  ];
   if (mode === 'tray') {
-    const price = inv ? null : h('span', { class: 'price' }, ...priceParts(pr).slice(0, 1).flat());
-    return h('button', { class: 'tdeco-card tray' + (inv ? ' mine' : '') + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-card': d.id, onTap: () => onPick?.(d.id) }, ...head, price);
+    // 슬롯에는 그림과 한 가지 상태만. 긴 이름·크기는 고스트를 고르면 도구 줄에 전부 보여 준다.
+    const level = locked && LINE_SHOP[d.line].lv;
+    const price = inv ? `보관 ×${inv}` : locked ? `Lv.${level} 해금` : pr.gold ? `골드 ${pr.gold}` : pr.gems ? `냥젤리 ${pr.gems}` : `토큰 ${pr.token}`;
+    const title = [d.name, d.size + ' 칸', ribbon, price].filter(Boolean).join(' · ');
+    return h('button', {
+      class: 'tdeco-card tray' + (inv ? ' mine' : '') + (locked ? ' locked' : ''), 'data-card': d.id,
+      title, 'aria-label': title,
+      onTap: () => onPick?.(d.id),
+    }, h('img', { src: DECO_IMG + d.id + '.webp', alt: '', draggable: false }),
+    h('span', { class: 'price' }, ...(inv || locked ? [price] : priceParts(pr)[0] || [])));
   }
+  const head = [
+    h('img', { src: DECO_IMG + d.id + '.webp', alt: '', draggable: false }),
+    h('div', { class: 'deco-caption' },
+      ribbon && h('span', { class: 'ribbon' + (d.season ? ' season' : '') }, ribbon),
+      h('b', {}, d.name),
+      h('small', { class: 'meta' }, `${d.size} 칸`, d.set ? ` · ${DECO_SET_BY_ID[d.set].name.replace(' 세트', '')}` : '', have ? ` · 보유 ${have}` : ''),
+      se && h('small', { class: 'until' }, `${se.endLabel} · 영구 소장`),
+      locked && h('span', { class: 'lock' }, `Lv.${LINE_SHOP[d.line].lv} ${LINE_SHOP[d.line].name}`)),
+  ];
   const btn = (via, label) => h('button', { class: 'btn ' + via, ['data-buy-' + via]: d.id, disabled: !!why, onTap: () => { if (buy(d.id, via)) onChange?.(d.id); } }, ...label);
   return h('div', { class: 'tdeco-card shop' + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-deco': d.id }, ...head,
     h('div', { class: 'tdeco-buy' },
-      onTry && !locked ? h('button', { class: 'btn ghost try', 'data-try': d.id, 'aria-label': '사기 전에 놓아 보기', onTap: () => onTry(d.id) }, h('span', {}, '👀'), h('small', {}, '놓아 보기')) : null,
+      onTry && !locked ? h('button', { class: 'btn ghost try', 'data-try': d.id, 'aria-label': '사기 전에 놓아 보기', onTap: () => onTry(d.id) }, '미리보기') : null,
       pr.gold ? btn('gold', [coinI(), fmt(pr.gold)]) : null,
       pr.gems ? btn('gems', [gemI(), fmt(pr.gems)]) : null,
       pr.token ? btn('token', [tokI(), fmt(pr.token)]) : null));
@@ -104,22 +112,35 @@ export function setLine() {
 }
 
 /** 상점 본문(마을 '상점' 창 · 가게 상점 '마을 꾸미기' 탭). state = { tab } */
-export function decoShopBody(state, refresh, onTry) {
+export function decoShopBody(state, refresh, onTry, onBack) {
   const se = seasonNow(), tok = tokenWallet(S);
+  const list = tabItems(state.tab), pages = Math.max(1, Math.ceil(list.length / 2));
+  const page = state.page = Math.max(0, Math.min(pages - 1, state.page || 0));
+  const turn = n => { state.page = n; refresh(); };
   const tabs = h('div', { class: 'tabs tdeco-shop-tabs' }, ...SHOP_TABS.map(([k, label]) =>
-    h('button', { class: 'chip' + (state.tab === k ? ' on' : ''), 'data-shop-tab': k, onTap: () => { state.tab = k; refresh(); } }, label)));
-  const info = state.tab === 'season'
-    ? h('p', { class: 'tdeco-note' }, `${se.name} · ${se.endLabel} · `, tokI(), ` ${se.token} ${fmt(tok.n)}개 — 일일 미션 · 냥패스 무료 트랙으로 모아요. 산 장식은 시즌이 끝나도 영구 소장`)
-    : state.tab === 'today'
-      ? h('p', { class: 'tdeco-note' }, '매일 0시 추천 3종(골드 −30% · 냥젤리 −20%) · 매주 월요일 주간 한정 1종. 냥젤리 무료로 모으기: ', FREE_GEMS.join(' · '))
-      : h('p', { class: 'tdeco-note' }, '확률 상자는 없어요 — 값과 물건이 늘 그대로 보여요. 놓기 · 옮기기 · 돌리기 · 보관은 언제나 공짜');
-  const list = tabItems(state.tab);
-  const cards = state.tab === 'inv'
-    ? list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }))
-    : list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
-  const wallet = h('div', { class: 'tdeco-wallet' }, coinI(), fmt(S.gold || 0), gemI(), fmt(S.gems || 0), tokI(), fmt(tok.n));
-  return h('div', { class: 'tdeco-shop' }, h('div', { class: 'tdeco-shop-top' }, tabs, wallet), info, setLine(),
-    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })])));
+    h('button', { class: 'chip' + (state.tab === k ? ' on' : ''), 'data-shop-tab': k, 'aria-pressed': String(state.tab === k), onTap: () => { state.tab = k; turn(0); } }, label)));
+  const benefits = () => {
+    const notes = state.tab === 'season'
+      ? [`${se.name} · ${se.endLabel} · ${se.token} ${fmt(tok.n)}개`, '일일 미션과 냥패스 무료 트랙에서 모아요.', '구매한 장식은 시즌이 끝나도 남아요.']
+      : state.tab === 'today'
+        ? ['매일 자정 추천 3종 · 골드 30%, 냥젤리 20% 할인', '매주 월요일 주간 한정 장식 1종', '무료 냥젤리 · ' + FREE_GEMS.join(' · ')]
+        : ['고른 장식을 그대로 받아요.', '배치, 이동, 회전, 보관은 무료예요.'];
+    const dialog = modal(h('h2', {}, '혜택과 세트 정보'),
+      h('div', { class: 'deco-benefits' }, ...notes.map(line => h('p', { class: 'tdeco-note' }, line)), setLine()),
+      h('button', { class: 'btn', onTap: () => dialog.remove() }, '확인'));
+    dialog.classList.add('deco-details');
+  };
+  const cards = list.slice(page * 2, page * 2 + 2).map(d => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
+  const wallet = h('div', { class: 'tdeco-wallet', 'aria-label': `골드 ${fmt(S.gold)} · 냥젤리 ${fmt(S.gems)} · ${se.token} ${fmt(tok.n)}` },
+    coinI(), walletAmount(S.gold), gemI(), walletAmount(S.gems), tokI(), walletAmount(tok.n));
+  const nav = (offset, label) => h('button', { class: 'chip', disabled: page + offset < 0 || page + offset >= pages,
+    'data-deco-page': offset, onTap: () => turn(page + offset) }, label);
+  return h('div', { class: 'tdeco-shop' }, tabs,
+    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })])),
+    h('div', { class: 'tdeco-shop-top' },
+      onBack && h('button', { class: 'chip', onTap: onBack }, '상점으로'), wallet,
+      h('button', { class: 'chip', id: 'deco-benefits', onTap: benefits }, '세트 혜택'),
+      nav(-1, '이전'), h('span', { class: 'deco-index', 'aria-live': 'polite' }, `${page + 1} / ${pages}`), nav(1, '다음')));
 }
 
 /** 마을 화면 '상점' 창 */
@@ -159,12 +180,16 @@ export function footprintCanvas(size = 128) {
 /** 꾸미기 모드 시작. api: { THREE, scene, glbObj(id, s), loadExtra(ids), rebuild(then), renderNow(), hud() } */
 export function enterEdit(t, api, pick = null) {
   if (t.edit) { if (pick) pickItem(t, pick); return; }
-  const e = t.edit = { tab: 'inv', sel: null, dirty: false, api, undo: [] };
+  const e = t.edit = { tab: 'inv', sel: null, dirty: false, redraw: true, api, undo: [] };
+  // 편집이 시작되면 가게 문에서 이어진 관성은 멈춘다. 고른 물체 아래의 땅이 밀리지 않아야 한다.
+  t.goal = null; t.vel.x = t.vel.z = 0;
+  t.zoomTo = t.cam.zoom;
   if (!DECO.some((d) => invCount(S, d.id))) e.tab = 'today';
   t.root.classList.add('editing');
   e.tray = h('div', { class: 'town-edit', id: 'town-edit' });
+  e.pointer = h('img', { class: 'tdeco-pointer', src: 'assets/img/interface/tutorial.webp', alt: '', hidden: true });
   e.tools = h('div', { class: 'tdeco-tools', id: 'tdeco-tools', hidden: true });
-  t.root.append(e.tray, e.tools);
+  t.root.append(e.tray, e.tools, e.pointer);
   // 놓을 자리 표시(바닥): 칠한 네모 판(12-17 검수 '배치 미리보기 녹색 매트' — 직사각형 색 판) 대신 둥근 점선 테두리 + 가장자리만 옅게 빛나는 발자리.
   // 됨 = 크림빛 금색 / 안 됨 = 산호색(재질 color 로 물들인다 — 그림은 흰색 한 장). 놓는 물건이 표시를 가리게 깊이 검사는 켠다.
   const { THREE } = api;
@@ -182,7 +207,7 @@ export function exitEdit(t) {
   const e = t.edit;
   if (!e) return;
   cancelSel(t);
-  e.tray.remove(); e.tools.remove(); e.presetEl?.remove();
+  e.tray.remove(); e.tools.remove(); e.pointer.remove(); e.presetEl?.remove();
   e.api.scene.remove(e.grid); e.grid.geometry.dispose(); e.gridMat.dispose(); e.gridTex.dispose();
   t.edit = null;
   t.root.classList.remove('editing', 'picking');
@@ -199,6 +224,7 @@ export function exitEdit(t) {
 export async function reattachEdit(t) {
   const e = t.edit;
   if (!e) return;
+  e.redraw = true;
   if (!e.grid.parent) e.api.scene.add(e.grid);
   const s = e.sel;
   if (s && s.idx >= 0) {
@@ -227,16 +253,38 @@ function drawTray(t) {
   const e = t.edit;
   if (!e) return;
   const tabs = h('div', { class: 'tdeco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
-    h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, onTap: () => { e.pending = null; e.tab = k; sfx.tap(); drawTray(t); warmTray(t); } }, label)));
+    h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, 'aria-pressed': String(e.tab === k), onTap: () => {
+      e.tab = k; e.trayIndex = 0; e.pending = null; sfx.tap(); drawTray(t); warmTray(t);
+    } }, label)));
   const side = h('div', { class: 'tdeco-side' },
-    h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '↶'),
-    h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '▦'),
-    h('button', { class: 'round', id: 'tdeco-photo', 'aria-label': '사진 모드', onTap: () => enterPhoto(t) }, '📷'),
+    h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '되돌림'),
+    h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '저장'),
+    h('button', { class: 'round', id: 'tdeco-photo', 'aria-label': '사진 모드', onTap: () => enterPhoto(t) }, '사진'),
     h('button', { class: 'btn tdeco-done', id: 'tdeco-done', onTap: () => { sfx.tap(); exitEdit(t); } }, '완료'));
   const list = tabItems(e.tab);
-  const row = list.length ? list.map((d) => decoCard(d, { mode: 'tray', onPick: (id) => pickItem(t, id) }))
-    : [emptyState('보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요', { cls: 'tdeco-empty', small: true })];
-  e.tray.replaceChildren(h('div', { class: 'tdeco-head' }, tabs, side), h('div', { class: 'tdeco-row' }, ...row));
+  const head = h('div', { class: 'tdeco-head' }, tabs, side);
+  if (!list.length) {
+    e.tray.replaceChildren(head, emptyState('보관함이 비었어요. 추천이나 분류 탭에서 물건을 골라 보세요.', { cls: 'tdeco-empty', small: true }));
+    return;
+  }
+  const slots = 6; // 제공된 트레이 그림의 실제 칸 수
+  const row = h('div', { class: 'tdeco-row' }, list.map(d => decoCard(d, { mode: 'tray', onPick: id => pickItem(t, id) })));
+  const step = () => row.clientWidth / slots;
+  const arrow = (dir, label) => h('button', {
+    class: 'round tray-arrow ' + (dir < 0 ? 'prev' : 'next'), 'aria-label': label, hidden: list.length <= slots,
+    onTap: () => { row.scrollLeft = (e.trayIndex + dir * slots) * step(); },
+  }, dir < 0 ? '이전' : '다음');
+  const prev = arrow(-1, '이전 장식'), next = arrow(1, '다음 장식');
+  function sync() {
+    if (!row.clientWidth) return;
+    e.trayIndex = Math.round(row.scrollLeft / step());
+    prev.disabled = e.trayIndex === 0;
+    next.disabled = e.trayIndex + slots >= list.length;
+  }
+  e.tray.replaceChildren(head, h('div', { class: 'tray-art' }, prev, row, next));
+  row.addEventListener('scroll', sync);
+  row.scrollLeft = (e.trayIndex || 0) * step();
+  sync();
 }
 
 // ───────── 고르기 · 고스트 ─────────
@@ -259,6 +307,7 @@ function startSpot(t, id) {
 /** 트레이 카드를 톡: 가진 것이면 놓기, 안 가진 것이면 미리 놓아 보기(사고 놓기) */
 async function pickItem(t, id) {
   const e = t.edit; if (!e) return;
+  e.pending = null;
   const d = DECO_BY_ID[id];
   if (!invCount(S, id)) {
     const why = buyBlock(S, id);
@@ -342,8 +391,9 @@ const problem = (t) => { const s = t.edit.sel; return placeProblem(S, owned(), s
 function showSel(t) {
   const e = t.edit, s = e?.sel;
   if (!e) return;
+  e.redraw = true;
   t.root.classList.toggle('picking', !!s);
-  if (!s) { e.grid.visible = false; e.tools.hidden = true; return; }
+  if (!s) { e.pointer.hidden = true; e.grid.visible = false; e.tools.hidden = true; return; }
   const d = DECO_BY_ID[s.id], bad = problem(t);
   s.obj.position.set(s.x, 0, s.z); s.obj.rotation.y = s.rot;
   s.obj.scale.x = Math.abs(s.obj.scale.x) * (s.flip ? -1 : 1);
@@ -361,12 +411,24 @@ function showSel(t) {
     h('button', { class: 'round', id: 'tdeco-rot', 'aria-label': '돌리기', onTap: () => { s.rot = (s.rot + Math.PI / 4) % (Math.PI * 2); sfx.tap(); showSel(t); } }, '↻'),
     h('button', { class: 'round', id: 'tdeco-flip', 'aria-label': '뒤집기', onTap: () => { s.flip = !s.flip; sfx.tap(); showSel(t); } }, '⇋'),
     s.idx >= 0 ? h('button', { class: 'round', id: 'tdeco-store', 'aria-label': '보관하기', onTap: () => storeSel(t) }, '📦') : null,
-    s.idx >= 0 && sell ? h('button', { class: 'round sell', id: 'tdeco-sell', 'aria-label': `팔기 ${sell}`, onTap: () => sellSel(t) }, '🪙') : null,
+    s.idx >= 0 && sell ? h('button', { class: 'round sell', id: 'tdeco-sell', 'aria-label': `팔기 ${sell}`, onTap: () => sellSel(t) }, coinI()) : null,
     h('button', { class: 'round no', id: 'tdeco-cancel', 'aria-label': '취소', onTap: () => { sfx.tap(); cancelSel(t); drawTray(t); } }, '✕')].filter(Boolean));
   e.tools.hidden = false;
 }
-/** 꾸미기 중 매 프레임(고스트가 화면 밖으로 나가지 않게 따로 할 일은 없다 — 도구 줄은 화면 아래에 고정) */
-export function placeTools() {}
+/** 작은 우편함 등도 고른 자리가 보이도록 손 그림을 바닥 발자리 바로 옆에 붙인다.
+ * 도구나 지갑 근처에서는 숨기고, 드래그 판정은 기존 3D 장식과 바닥에만 맡긴다. */
+export function placeTools(t) {
+  const e = t.edit, s = e?.sel;
+  if (!s) return;
+  const point = project(s.x, .6, s.z, t.cam, VIEW.w, VIEW.h);
+  const x = Math.round(point.x + 27), y = Math.round(point.y - 66);
+  const hide = x < VIEW.sl || x + 69 > VIEW.w - VIEW.sr || y < 86 || y + 77 > VIEW.h - VIEW.sb - 124;
+  if (e.pointer.hidden !== hide) e.pointer.hidden = hide;
+  if (!hide && (e.px !== x || e.py !== y)) {
+    e.pointer.style.transform = `translate(${x}px, ${y}px) rotate(180deg)`;
+    e.px = x; e.py = y;
+  }
+}
 
 function pushUndo(e, extra = {}) {
   e.undo.push({ ...decoSnapshot(S), ...extra });
@@ -428,7 +490,7 @@ async function sellSel(t) {
 }
 function cancelSel(t) {
   const e = t.edit, s = e?.sel;
-  if (e) e.pending = null;
+  if (e) { e.pending = null; e.redraw = true; }
   if (!s) return;
   if (s.idx < 0) e.api.scene.remove(s.obj);
   else { s.obj.position.set(s.from.x, 0, s.from.z); s.obj.rotation.y = s.from.rot; s.obj.scale.x = Math.abs(s.obj.scale.x) * (s.from.flip ? -1 : 1); }
@@ -464,7 +526,7 @@ function openPresets(t) {
     const more = presetSlots(S) < PRESET_MAX ? h('button', { class: 'btn pinkbtn', id: 'preset-add', onTap: () => {
       if (addPresetSlot(S, (k, n) => spendFor(k, n, 'presetSlot'))) { saveState(); sfx.ding?.(); draw(); }
     } }, '칸 늘리기 ', gemI(), String(PRESET_SLOT_GEMS)) : null;
-    e.presetEl.replaceChildren(h('div', { class: 'preset-head' }, h('b', {}, '꾸미기 프리셋'), h('button', { class: 'round no', id: 'preset-close', onTap: close }, '✕')),
+    e.presetEl.replaceChildren(h('div', { class: 'preset-head' }, h('b', {}, '꾸미기 프리셋'), h('button', { class: 'round no', 'aria-label': '프리셋 닫기', id: 'preset-close', onTap: close }, '✕')),
       h('div', { class: 'preset-list' }, ...slots), ...(more ? [more] : []));
   };
   e.presetEl = h('div', { class: 'tdeco-presets', id: 'tdeco-presets' });
@@ -508,7 +570,7 @@ export function checkLevelUp() {
   if (now <= seen) { S.deco.lvSeen = Math.max(seen, now); return []; }
   S.deco.lvSeen = now;
   const shops = TOWN_SHOPS.filter((s) => s.lv > seen && s.lv <= now);
-  toast(`🎉 마을 Lv.${now}!` + (shops.length ? ` ${shops.map((s) => s.name).join(' · ')}이(가) 열렸어요 — ${shops[0].desc}` : ' 넓힐 수 있는 땅을 확인해 보세요'));
+  toast(`마을 Lv.${now}!` + (shops.length ? ` ${shops.map((s) => s.name).join(' · ')}이(가) 열렸어요 — ${shops[0].desc}` : ' 넓힐 수 있는 땅을 확인해 보세요'), 'level-up');
   saveState();
   return shops;
 }

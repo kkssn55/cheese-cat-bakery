@@ -53,7 +53,8 @@ export function openSocial(tab = 'visit') {
   const visit = () => !data ? h('div', {}, banner(), loading()) : h('div', {}, banner(),
     h('p', { class: 'fx-line center' }, `이웃 가게에 좋아요를 누르면 방문 선물을 받아요 · 오늘 ${O.likesLeft()}/${O.LIKE_DAILY}`),
     h('div', { class: 'shop-grid three' }, data.map((s) => h('button', { class: 'neighbor', 'data-shop': s.id, onTap: () => openVisit(s) },
-      shopArt(s), h('b', {}, shopName(s)), h('small', {}, `호감도 Lv.${s.catLv || 1} · ♥ ${fmt(s.likes || 0)}`)))));
+      shopArt(s), h('b', {}, `${s.name}네`),
+      h('small', {}, SHOP_LEVELS[(s.shopLv || 1) - 1].name, h('br'), `호감도 Lv.${s.catLv || 1} · ♥ ${fmt(s.likes || 0)}`)))));
 
   const rank = () => h('div', {},
     h('div', { class: 'tabs sub' },

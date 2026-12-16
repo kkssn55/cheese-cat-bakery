@@ -9,6 +9,7 @@
 import { SHARE_TAGS } from './share_tags.js';
 import { COATS } from './coats.js';
 import { ACCESSORIES } from './cat.js';
+import { cleanCatName } from './card_print.js';
 import { SHOP_LEVELS } from './meta.js';
 import { MC_SLOTS, MC_NAME_RE } from './mycat_slots.js';
 
@@ -64,7 +65,7 @@ export const THEMES = [
   { id: 'starry', name: '별밤', c: ['#5d5890', '#7d78b0', '#fff6dc'], pat: 'confetti', price: 20, set: 'starry', dark: true,
     deco: [['cat_moon', 0.88, 0.15, 0.18, 8], ['star_smile_glow', 0.1, 0.18, 0.13, -12], ['twin_stars', 0.1, 0.84, 0.14, -6]] },
   { id: 'bakery', name: '빵 가득', c: ['#fff2de', '#f6d3a0', '#8a5634'], pat: 'check', price: 30, set: 'bakery',
-    deco: [['pastry_counter', 0.12, 0.82, 0.26, -3], ['cat_cookie', 0.9, 0.15, 0.12, 12], ['taiyaki', 0.9, 0.85, 0.14, -8], ['mont_blanc', 0.1, 0.15, 0.11, -10]] },
+    deco: [['bread_basket', 0.12, 0.82, 0.20, -3], ['flour_sifter', 0.9, 0.15, 0.14, 10]] },
 ];
 export const THEME_BY_ID = Object.fromEntries(THEMES.map((t) => [t.id, t]));
 /** 세트: 따로 사는 것보다 싸다. 이미 가진 것은 빼고 남은 것 비율만큼 */
@@ -337,9 +338,21 @@ export function lookLine(look) {
 }
 /** X 는 한글을 2자로 센다(280 = 한글 140자). 공유 글이 넘지 않게 테스트가 이 값을 본다 */
 export const tweetWeight = (s) => [...s].reduce((a, ch) => a + (ch.codePointAt(0) > 0x10ff ? 2 : 1), 0);
-/** 공유 글: 이름 · 가게 · 호감도 · 코드 · 해시태그 */
-export function shareText(S, look) {
-  return `우리 ${S.cat?.name || '치즈'} 좀 보세요 🐾\n${bakeryName(S)} · 호감도 Lv.${S.cat?.level || 1}\n고양이 코드 ${encodeLook(look)}\n치즈냥 베이커리에서 똑같이 만들어 보세요\n${HASHTAGS.join(' ')}`;
+// 이름 공개 선택은 이 창에서만 유효하다. 기본 가게명도 애칭을 포함하므로 함께 가린다.
+export function printNames(S, showName = false) {
+  const name = showName === true && cleanCatName(S.cat?.name);
+  const bakery = showName === true && printLine(mycatState(S).bakery);
+  return { name: name || '우리 고양이', bakery: bakery || (name ? name + '네 ' : '') + shopTitle(S) };
+}
+
+export function printLine(s) {
+  const line = String(s ?? '').normalize('NFC').trim();
+  return /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z !?]{1,16}$/.test(line) && !/https?|www|kakao|insta|telegram/i.test(line) ? line : '';
+}
+
+export function shareText(S, look, showName = false) {
+  const { name, bakery } = printNames(S, showName);
+  return `${name}의 빵집에 놀러 오세요\n${bakery} · 호감도 Lv.${S.cat?.level || 1}\n고양이 코드 ${encodeLook(look)}\n치즈냥 베이커리에서 똑같이 만들어 보세요\n${HASHTAGS.join(' ')}`;
 }
 /** 웹에서 글쓰기 창 열기(그림은 따로 저장해 붙인다). 앱에서는 기기 공유 시트가 X · 쓰레드 앱을 띄운다 */
 export const INTENT = {
