@@ -3,6 +3,7 @@
 //
 // 상태: S.events.rival (세이브 기본값을 고치지 않으려고 없으면 여기서 만든다 — core/state.js 는 #104 와 겹치는 핫스팟)
 //   { id, day(마지막으로 본 이벤트 날), base{metric}, days[{ picks[id], done[bool], result }], stamps, spent, owned{}, ending, bundle }
+//   S.events.neighbors: [이웃 id] — 엔딩으로 생긴 마을 이웃(마롱). 다음 개최로 S.events.rival 이 새로 시작돼도 남는다
 import { giveDeco } from '../data/town_deco.js';
 import {
   RIVAL_EVENT, RIVAL_CHALLENGES, RIVAL_CHALLENGE_BY_ID, CHALLENGES_PER_DAY, WIN_AT, DRAW_AT, STAMPS,
@@ -21,6 +22,9 @@ export function eventDay(now, ev = RIVAL_EVENT) {
   return kstDayNo(now) - dayNoOf(ev.start);
 }
 /** 이벤트가 화면에 보이는 기간인가(진행 · 여운). 마을 가판 · 이벤트 카드 · 마을 버튼이 같은 기준을 쓴다 */
+/** 엔딩(4승)으로 마롱이 마을 이웃이 됐는가 — 이벤트가 끝나도, 다음 개최로 이벤트 상태가 새로 시작돼도 그대로다 */
+export const rivalNeighbor = (S) => !!(S?.events?.neighbors?.includes(RIVAL_ENDING.neighbor) || S?.events?.rival?.ending);
+function addNeighbor(S, id) { const n = (S.events.neighbors ||= []); if (!n.includes(id)) n.push(id); }
 export const rivalOpen = (now = Date.now(), ev = RIVAL_EVENT) => ['active', 'after'].includes(eventPhase(now, ev));
 
 export function eventPhase(now, ev = RIVAL_EVENT) {
@@ -93,6 +97,7 @@ export function updateRival(S, now = Date.now(), ev = RIVAL_EVENT) {
   }
   if (today >= ev.days && !R.ending && record(R).win >= ev.winsForEnding) {
     R.ending = true; R.stamps += STAMPS.ending; newly.push(RIVAL_ENDING.card);
+    addNeighbor(S, RIVAL_ENDING.neighbor);
   }
   const rec = R.days[today];
   const picks = [];

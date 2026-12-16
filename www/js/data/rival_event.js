@@ -52,7 +52,7 @@ export const RIVAL_SHOP = [
 ];
 export const RIVAL_SHOP_BY_ID = Object.fromEntries(RIVAL_SHOP.map((i) => [i.id, i]));
 
-// 엔딩(4승) 보상: 포토카드 · 마을 이웃 마롱(연결은 다음 단계)
+// 엔딩(4승) 보상: 포토카드 · 마을 이웃 마롱(core/rival_event.js rivalNeighbor → 마을에 가판이 늘 서고 마롱이 산책한다, ui/town.js)
 export const RIVAL_ENDING = { card: 'rival_friend', title: '라이벌은 친구', neighbor: 'marong' };
 
 // 유료 기념 세트(1회 구매, 내용물 고정 · 미리 전부 공개 · 외형만 — 마을 장식 셋).

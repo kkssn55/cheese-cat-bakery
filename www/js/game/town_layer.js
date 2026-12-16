@@ -15,7 +15,7 @@ import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShap
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene } from './town_scene.js';
 import { decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
-import { rivalOpen } from '../core/rival_event.js';
+import { rivalOpen, rivalNeighbor } from '../core/rival_event.js';
 
 /**
  * @param THREE three.js 모듈
@@ -44,7 +44,7 @@ let shownGLB = null;
 export const plotState = (S, has = shownGLB) => {
   const plazaStage = zoneStage(S, 'plaza'), shopsStage = zoneStage(S, 'shops');
   const st = { shopLv: S.shopLv || 1, plazaStage, shopsStage, stages: Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, zoneStage(S, z)])) };
-  st.rival = rivalOpen(); // 라이벌 이벤트 기간에만 마카롱 살롱 가판
+  st.rival = rivalOpen() || rivalNeighbor(S); // 라이벌 이벤트 기간 · 엔딩 뒤(마롱이 이웃)에는 마카롱 살롱 가판
   st.openShops = TOWN_SHOPS.filter((sh) => shopOpen(S, sh.id)).map((sh) => sh.id); // 상점가 가게는 마을 레벨로 연다(data/town_deco.js)
   return has ? { ...st, milkShop: shopsStage >= 1 && has.has('shops_milk_shop'), fountain: plazaStage >= 1 && has.has('plaza_fountain') } : st;
 };

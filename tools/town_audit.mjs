@@ -11,6 +11,7 @@ import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS,
 import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
 
 /** 받을 수 있는 GLB(assets/models/town.json ready) — 화면은 GLB 없는 소품 · 건물을 그리지 않는다(12-15 재설계) */
+import { rivalNeighbor } from '../www/js/core/rival_event.js';
 export const READY = new Set(JSON.parse(readFileSync(new URL('../www/assets/models/town.json', import.meta.url), 'utf8')).ready);
 
 export const lateState = () => ({
@@ -20,6 +21,8 @@ export const lateState = () => ({
 
 /** 땅은 다 샀지만 구역 단계는 0(막 연 직후 — 가장 오래 보는 마을): 단계 소품 없이도 군집이 군집이어야 한다 */
 export const openedState = () => ({ ...lateState(), cards: {}, decor: {}, stats: { visits: 0, pets: 0 }, stations: {}, helpers: {}, mini: { plays: 0 } });
+/** 라이벌 엔딩 뒤: 마롱이 이웃 → 확장 예정지에 마카롱 살롱 가판이 늘 선다(땅 전부 단계 0 · 후반) */
+export const neighborStates = () => [['이웃 · 단계 0', { ...openedState(), events: { neighbors: ['marong'] } }], ['이웃 · 후반', { ...lateState(), events: { neighbors: ['marong'] } }]];
 export const startState = () => ({ ...lateState(), goal: { i: 0 }, shopLv: 1, decor: {}, cards: {}, stats: {}, stations: {}, helpers: {}, mini: {}, land: { owned: ['bakery', 'front'] } });
 
 /** 지금 그리는 물체 전부: { asset, kind, x, z, w, d, rot, h } (w · d = 바닥 크기) */
@@ -29,7 +32,7 @@ export function townObjects(S = lateState(), ready = READY, force = {}) {
   const stages = Object.fromEntries(TOWN_ZONE_IDS.map((z) => [z, force[z] ?? zoneStage(S, z)]));
   const plazaStage = stages.plaza, shopsStage = stages.shops;
   // game/town_layer.js plotState 와 같이: 바닥 교체 건물이 GLB 로 설 때만 대체 건물을 치운다
-  const st = { shopLv: S.shopLv, plazaStage, shopsStage, stages, milkShop: shopsStage >= 1 && ready.has('shops_milk_shop'), fountain: plazaStage >= 1 && ready.has('plaza_fountain') };
+  const st = { shopLv: S.shopLv, plazaStage, shopsStage, stages, milkShop: shopsStage >= 1 && ready.has('shops_milk_shop'), fountain: plazaStage >= 1 && ready.has('plaza_fountain'), rival: rivalNeighbor(S) }; // 이벤트 기간은 시계에 달려 감사에서 빼고, 이웃(엔딩 뒤)만 본다
   const propsOf = (zone) => (zone in force ? ZONE_STAGES[zone].stages.slice(1, force[zone] + 1).flatMap((x) => x.props || []) : zoneProps(S, zone));
   const baseOf = (zone) => (zone in force ? Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === zone && force[zone] >= TOWN_BASE[k].stage) : zoneBase(S, zone));
   const out = [];
