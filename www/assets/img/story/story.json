@@ -9,6 +9,11 @@
   "h": 560,
   "kb": 51
  },
+ "card_birthday": {
+  "w": 420,
+  "h": 560,
+  "kb": 55
+ },
  "card_bread_festival": {
   "w": 420,
   "h": 560,
@@ -29,6 +34,11 @@
   "h": 560,
   "kb": 63
  },
+ "card_exam": {
+  "w": 420,
+  "h": 560,
+  "kb": 63
+ },
  "card_graduation": {
   "w": 420,
   "h": 560,
@@ -38,6 +48,11 @@
   "w": 420,
   "h": 560,
   "kb": 74
+ },
+ "card_interview": {
+  "w": 420,
+  "h": 560,
+  "kb": 63
  },
  "card_invite": {
   "w": 560,
@@ -89,6 +104,11 @@
   "h": 560,
   "kb": 54
  },
+ "card_thanks": {
+  "w": 420,
+  "h": 560,
+  "kb": 60
+ },
  "card_valentine": {
   "w": 560,
   "h": 315,
@@ -114,6 +134,11 @@
   "h": 560,
   "kb": 45
  },
+ "scene_airplane_trip": {
+  "w": 640,
+  "h": 361,
+  "kb": 72
+ },
  "scene_amusement_park": {
   "w": 640,
   "h": 361,
@@ -123,6 +148,11 @@
   "w": 640,
   "h": 361,
   "kb": 79
+ },
+ "scene_astronaut": {
+  "w": 640,
+  "h": 361,
+  "kb": 83
  },
  "scene_bake_duel": {
   "w": 640,
@@ -229,6 +259,11 @@
   "h": 360,
   "kb": 55
  },
+ "scene_detective": {
+  "w": 640,
+  "h": 360,
+  "kb": 81
+ },
  "scene_ending": {
   "w": 640,
   "h": 360,
@@ -254,6 +289,11 @@
   "h": 361,
   "kb": 84
  },
+ "scene_fire_station": {
+  "w": 640,
+  "h": 361,
+  "kb": 83
+ },
  "scene_fishing": {
   "w": 640,
   "h": 361,
@@ -273,6 +313,11 @@
   "w": 640,
   "h": 360,
   "kb": 69
+ },
+ "scene_hamburger": {
+  "w": 640,
+  "h": 361,
+  "kb": 78
  },
  "scene_hiking": {
   "w": 640,
@@ -339,6 +384,11 @@
   "h": 361,
   "kb": 74
  },
+ "scene_police": {
+  "w": 640,
+  "h": 360,
+  "kb": 77
+ },
  "scene_post_office": {
   "w": 640,
   "h": 360,
@@ -349,10 +399,25 @@
   "h": 360,
   "kb": 45
  },
+ "scene_roller_skate": {
+  "w": 640,
+  "h": 360,
+  "kb": 78
+ },
  "scene_sandwich": {
   "w": 640,
   "h": 361,
   "kb": 80
+ },
+ "scene_ship_trip": {
+  "w": 640,
+  "h": 361,
+  "kb": 76
+ },
+ "scene_skateboard": {
+  "w": 640,
+  "h": 361,
+  "kb": 78
  },
  "scene_skating": {
   "w": 640,
@@ -378,6 +443,11 @@
   "w": 640,
   "h": 361,
   "kb": 72
+ },
+ "scene_taco": {
+  "w": 640,
+  "h": 360,
+  "kb": 79
  },
  "scene_theater": {
   "w": 640,
@@ -504,9 +574,19 @@
   "h": 480,
   "kb": 71
  },
+ "sheet_sunglasses": {
+  "w": 640,
+  "h": 320,
+  "kb": 74
+ },
  "sheet_wardrobe": {
   "w": 640,
   "h": 320,
   "kb": 55
+ },
+ "sheet_watches": {
+  "w": 640,
+  "h": 320,
+  "kb": 72
  }
 }

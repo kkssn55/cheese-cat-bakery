@@ -11,19 +11,19 @@ const WWW = path.join(ROOT, 'www');
 const DIR = path.join(WWW, 'assets/img/story');
 const fresh = (o = {}) => ({ stats: { visits: 0 }, cat: { level: 1 }, shopLv: 1, staff: { milk: false }, ...o });
 
-test('101장 + 표지: 장면 59 · 카드 22 · 스티커 20, id 가 겹치지 않는다', () => {
-  assert.equal(SCENES.length, 59); assert.equal(STORY_CARDS.length, 22); assert.equal(STICKER_SHEETS.length, 20);
-  assert.equal(new Set(STORY_ALL.map((it) => it.kind + it.id)).size, 101);
+test('117장 + 표지: 장면 69 · 카드 26 · 스티커 22, id 가 겹치지 않는다', () => {
+  assert.equal(SCENES.length, 69); assert.equal(STORY_CARDS.length, 26); assert.equal(STICKER_SHEETS.length, 22);
+  assert.equal(new Set(STORY_ALL.map((it) => it.kind + it.id)).size, 117);
   assert.equal(SCENES.at(-1).id, 'ending');
 });
 
-test('그림 파일: 목록과 폴더가 같고, 한 장 200 KB · 합계 8 MB 미만, 원본은 art/gpt/story 에', () => {
+test('그림 파일: 목록과 폴더가 같고, 한 장 200 KB · 합계 9 MB 미만, 원본은 art/gpt/story 에', () => {
   const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.webp')).sort();
   const want = [...STORY_ALL.map((it) => path.basename(it.src)), path.basename(STORY_COVER)].sort();
   assert.deepEqual(files, want);
   const sizes = files.map((f) => fs.statSync(path.join(DIR, f)).size);
   assert.ok(Math.max(...sizes) < 200 * 1024, 'max ' + Math.max(...sizes));
-  assert.ok(sizes.reduce((a, b) => a + b) < 8 * 1024 * 1024);
+  assert.ok(sizes.reduce((a, b) => a + b) < 9 * 1024 * 1024);
   const json = JSON.parse(fs.readFileSync(path.join(DIR, 'story.json'), 'utf8'));
   assert.equal(Object.keys(json).length, files.length);
   for (const f of files) {
@@ -59,10 +59,12 @@ test('명절 카드는 그 달에 열리고, 달이 지나도 남는다', () => 
   assert.deepEqual(checkStory(S, new Date(2028, 2, 1)), [], '이미 열린 것은 다시 알리지 않는다');
 });
 
-test('인생 카드: 호감도 · 가게 단계 · 직원으로 열린다', () => {
-  const S = fresh({ cat: { level: 10 }, shopLv: 3, staff: { milk: true } });
+test('인생 카드: 호감도 · 가게 단계 · 직원 · 날짜로 열린다', () => {
+  const S = fresh({ cat: { level: 10 }, shopLv: 3, staff: { milk: true, calico: true }, createdAt: new Date(2027, 3, 1).getTime() });
+  checkStory(S, new Date(2027, 3, 20));
+  assert.ok(!storyOpen(S, STORY_CARDS.find((c) => c.id === 'birthday')), '가게 생일은 30일 뒤');
   checkStory(S, new Date(2027, 5, 1));
-  for (const id of ['moving', 'job', 'entrance', 'graduation', 'promotion', 'wedding', 'birth']) assert.ok(storyOpen(S, STORY_CARDS.find((c) => c.id === id)), id);
+  for (const id of ['moving', 'job', 'interview', 'birthday', 'entrance', 'graduation', 'promotion', 'wedding', 'birth']) assert.ok(storyOpen(S, STORY_CARDS.find((c) => c.id === id)), id);
 });
 
 test('앨범 탭 · 저장 · 다른 레인', () => {
