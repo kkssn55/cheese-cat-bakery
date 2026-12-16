@@ -14,6 +14,14 @@ export const CREAM_FACES = ['happy', 'joy', 'wink', 'surprised', 'sleepy', 'worr
 export const ACC_ART = ['ribbon_pink', 'ribbon_red', 'glasses', 'star_glasses', 'chef_hat', 'beret', 'bell'];
 export const img = {};         // 이름 → Image/Canvas
 
+/** 그림을 side × side 캔버스 가운데에 비율대로(남는 곳은 투명) */
+function squareCanvas(im, side) {
+  const c = document.createElement('canvas'); c.width = c.height = side;
+  const k = side / Math.max(im.width, im.height), w = im.width * k, hh = im.height * k;
+  c.getContext('2d').drawImage(im, (side - w) / 2, (side - hh) / 2, w, hh);
+  return c;
+}
+
 function load(name, src) {
   return new Promise((resolve, reject) => {
     const im = new Image();
@@ -38,6 +46,9 @@ export async function loadArt() {
     // GPT 에셋 2차: 이웃 가게 배경 · 디저트(놀이) · 알바생 그림. 못 읽어도 게임은 지금 그림으로 간다
     ...[['interior', 'assets/img/ui/interior.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
       ...HELPERS.filter((d) => d.art).map((d) => [d.art, `assets/img/cats/${d.art}.webp`])].map(([n, s]) => load(n, s).catch(() => {})),
+    // GPT 에셋 3차: 밤 이웃 가게 · 재료 손그림(창고 선반 · 오븐 러시)
+    ...[['interior_night', 'assets/img/ui/interior_night.webp'], ...['flour', 'milk', 'egg'].map((k) => ['ingart_' + k, `assets/img/ingredients/${k}.webp`])]
+      .map(([n, s]) => load(n, s).catch(() => {})),
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
   // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
@@ -52,6 +63,8 @@ export async function loadArt() {
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());
+  // 재료 손그림(GPT 3차)이 있으면 코드 그림 대신 — 정사각 캔버스에 가운데 맞춰(선반 칸 · toDataURL 그대로 쓰도록)
+  for (const k of ['flour', 'milk', 'egg']) { const a = img['ingart_' + k]; if (a) img['ing_' + k] = squareCanvas(a, 128); }
   HELPERS.forEach((d) => {
     const a = d.art && img[d.art];
     if (a) { a.face = d.face; img['h_' + d.id] = a; } // 손그림 알바생: 퍼펫 없이 그림 그대로(뒤집어서 가는 쪽을 본다)

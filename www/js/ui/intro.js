@@ -54,7 +54,7 @@ export function layoutTitle(title, season) {
 export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS } = {}) {
   const bare = host.dataset?.bare === '1';
   const season = titleSeason();
-  host.closest?.('#title')?.classList.toggle('xmas', season === 'xmas');
+  for (const k of ['xmas', 'spring']) host.closest?.('#title')?.classList.toggle(k, season === k);
   let slot;
   if (bare) {
     layoutTitle(host.closest('#title'), season);

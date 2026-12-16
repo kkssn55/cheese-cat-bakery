@@ -10,7 +10,7 @@
   www/assets/img/ui/friend_visit.webp   이웃 '놀러가기' 머리 그림
   www/assets/img/cats/helper_*.webp     알바생 라떼 · 모카 · 베리 그림(data/meta.js art) + chef_cheese(마을 여는 중)
   www/assets/img/desserts/*.webp        디저트 아이콘 12종(ui/minigames.js 빵 받기 · 짝 맞추기)
-  www/assets/img/furniture/*.webp       가게 가구 8종(data/furniture.js → 꾸미기 · 젤리 전용 · 수익 0)
+  www/assets/img/furniture/*.webp       가게 가구 8종(data/stickers.js ROOM_THEMES 빵집 카페)
 bg_capsule_machine(뽑기 기계)은 반영하지 않는다: AGENTS.md '뽑기 없음' — 쓰임은 사람이 정한다(needs:human).
 
     python3 tools/gpt_art2_import.py

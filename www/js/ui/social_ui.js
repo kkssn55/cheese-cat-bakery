@@ -6,8 +6,10 @@ import * as O from '../game/online.js';
 import { SHOP_LEVELS, THEME_BY_ID, HELPER_BY_ID } from '../data/meta.js';
 import { ACCESSORIES } from '../data/cat.js';
 import { img } from '../game/art.js';
+import { dayState } from '../game/daynight.js';
 import { fmt } from '../game/render.js';
 import { h, coin } from './dom.js';
+import { cheesePose } from './art_ui.js';
 import { panel, modal, toast, confirmDialog, closeLive } from './ui.js';
 
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label]) =>
@@ -19,7 +21,7 @@ function shopArt(shop, w = 320, hgt = 180) {
   const c = h('canvas', { class: 'shop-art', width: w * 2, height: hgt * 2 }), x = c.getContext('2d');
   x.scale(2, 2);
   const tint = THEME_BY_ID[shop.theme]?.tint || '#ffd9a8';
-  const bg = img.interior; // 12-16 GPT 실내 배경(빵집 안) 위에 그 가게 테마 색을 옅게
+  const bg = (dayState().isNight && img.interior_night) || img.interior; // 12-16 GPT 실내 배경(빵집 안, 밤엔 GPT 3차 밤 실내) 위에 그 가게 테마 색을 옅게
   if (bg) {
     const k = Math.max(w / bg.width, hgt / bg.height);
     x.drawImage(bg, (w - bg.width * k) / 2, (hgt - bg.height * k) / 2, bg.width * k, bg.height * k);
@@ -137,7 +139,7 @@ export function openLogin(why = 'settings') {
     }
   };
   const el = modal(
-    h('img', { class: 'name-cat', src: img.cheese.src }),
+    cheesePose('serve', img.cheese.src),
     h('h2', {}, `${S.cat.name}와의 추억 지키기`),
     h('p', { class: 'modal-msg' }, `${WHY[why] || WHY.settings}\n처음 연결하면 젤리 ${O.LINK_REWARD.gems}개를 드려요`),
     h('div', { class: 'login-col' },
