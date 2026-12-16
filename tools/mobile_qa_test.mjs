@@ -302,13 +302,17 @@ try {
       const { level, room } = window.__game.S.cat;
       return { level, room };
     });
-    for (const [label, openFn, level] of [['shop', 'openShop'], ['decor', 'openDecor'], ['catRoomFirst', 'openCatRoom', 1], ['catRoom', 'openCatRoom', 5]]) {
+    const keepDecor = await page.evaluate(() => window.__game.S.decor);
+    for (const [label, openFn, level] of [['shop', 'openShop'], ['decor', 'openDecor'], ['decorOwned', 'openDecor'], ['catRoomFirst', 'openCatRoom', 1], ['catRoom', 'openCatRoom', 5]]) {
       if (level) await page.evaluate(lv => {
         const c = window.__game.S.cat;
         c.level = lv;
         if (lv === 5) c.room = 'cafe';
         else delete c.room;
       }, level);
+      if (label === 'decorOwned') await page.evaluate(() => {
+        window.__game.S.decor = { plant1: true, plant2: true, rug1: true, menu1: true, cushion1: true };
+      });
       await page.evaluate((fn) => window.__game.UI[fn](), openFn);
       await page.waitForTimeout(80);
       panelAudit[label] = await page.evaluate(({ w, h, insets }) => {
@@ -336,11 +340,27 @@ try {
             const b = body.getBoundingClientRect(), top = cards[0].getBoundingClientRect().top;
             const row = cards.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 2).map((c) => c.getBoundingClientRect());
             const spill = cards.filter((c) => { const r = c.getBoundingClientRect(); return [...c.children].some((k) => { const q = k.getBoundingClientRect(); return q.left < r.left - 1 || q.right > r.right + 1 || q.bottom > r.bottom - 1; }); }).length;
-            return { decorRowOk: row.every((r) => r.top >= b.top - 1 && r.bottom <= b.bottom + 1), decorSpill: spill };
+            const prices = [...body.querySelectorAll('button[data-decor]')];
+            const tap = Math.min(...prices.map(el => {
+              const q = el.getBoundingClientRect();
+              return Math.min(q.width, q.height);
+            }));
+            // 실제 이미지 영역을 잰다. 상단 발바닥·리본과 하단 바느질은 비워 둔다.
+            const print = cards.every(c => {
+              const r = c.getBoundingClientRect(), head = c.querySelector('img').getBoundingClientRect();
+              const label = c.querySelector('b').getBoundingClientRect();
+              const target = c.querySelector('button, .tag').getBoundingClientRect();
+              return head.top >= r.top + r.height * .27 && label.bottom <= target.top + 1 &&
+                target.bottom <= r.bottom - r.height * .075 && target.right <= r.right - r.width * .09;
+            });
+            return { decorRowOk: row.length === 5 && row.every(r => r.top >= b.top - 1 && r.bottom <= b.bottom + 1),
+              decorSpill: spill, prices: prices.length, decorTap: +tap.toFixed(2), print,
+              change: !!body.querySelector('[data-decor="rug2"]') && !!body.querySelector('.decor-card.owned') };
           })(),
         };
       }, prof);
       await page.evaluate(() => window.__game.UI.closeLive());
+      if (label === 'decorOwned') await page.evaluate(keep => { window.__game.S.decor = keep; }, keepDecor);
       await page.waitForTimeout(40);
     }
     await page.evaluate(({ level, room }) => {
@@ -407,7 +427,12 @@ try {
     const first = panelAudit.catRoomFirst;
     check(prof.name, first.safe && first.tipOk && first.coatOk, `첫 방문 교감 창 영역 · 이름표 · 털색 줄: ${JSON.stringify(first)}`);
     check(prof.name, panelAudit.catRoom.safe, `교감 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.catRoom)}`);
-    check(prof.name, panelAudit.decor.safe && panelAudit.decor.decorRowOk && panelAudit.decor.decorSpill === 0, `가게 꾸미기 첫 줄 카드 잘림 · 카드 밖 글자: ${JSON.stringify(panelAudit.decor)}`);
+    for (const [kind, d] of Object.entries({ decor: panelAudit.decor, decorOwned: panelAudit.decorOwned })) {
+      check(prof.name, d.safe && d.decorRowOk && d.decorSpill === 0 && d.print,
+        `가게 꾸미기 ${kind} 첫 줄 다섯 장 · 인쇄 여백 · 카드 잘림: ${JSON.stringify(d)}`);
+      check(prof.name, d.prices > 0 && d.decorTap >= 44 && d.closeBtnPx >= 44 && (kind !== 'decorOwned' || d.change),
+        `가게 꾸미기 ${kind} 놓기 · 바꾸기 실제 터치 44px: ${JSON.stringify(d)}`);
+    }
     check(prof.name, panelAudit.catRoom.tipOk && panelAudit.catRoom.coatOk, `교감 창 '쓰다듬어 주세요' 이름표 · 털색 줄: ${JSON.stringify(panelAudit.catRoom)}`);
     check(prof.name, !sceneAudit.dupSpot && sceneAudit.catInZone, `씬 겹침/존 이탈: ${JSON.stringify(sceneAudit)}`);
     check(prof.name, hudAudit.targets.every((t) => !t.overflow), `HUD 텍스트 넘침: ${JSON.stringify(hudAudit.targets)}`);
