@@ -12,7 +12,7 @@
 | 2 | #105 → #106 → #107 → #108 → #109 → #110 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49801282139) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49801282182) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49801282263) | 38120245 / 33309992 |
 | 3 | #111 → #112 → #113 → #114 → #115 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49803548181) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49803548203) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49803548532) | 41038517 / 36210366 |
 | 4 | #116 → #117 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805669244) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805669325) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805669263) | 42075577 / 37248233 |
-| 5 | #118 → #119 → #120 | [in_progress](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299164) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299358) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299046) | 42083074 / 37255039 |
+| 5 | #118 → #119 → #120 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299164) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299358) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299046) | 42083074 / 37255039 |
 | 6 | #121 → #122 → #123 → #124 → #125 | 대기 | 대기 | 대기 | 미확인 |
 | 7 | #126 → #127 → #128 → #129 | 대기 | 대기 | 대기 | 미확인 |
 
@@ -37,14 +37,14 @@
 | [#118](https://github.com/kkssn55/cheese-cat-bakery/pull/118) | 라이벌 대결을 7일 뒤 자동 종료하고 엔딩 카드를 앨범에 보존 | #117 | `6502c58` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49734565764) | [3bc0a06](https://github.com/kkssn55/cheese-cat-bakery/commit/3bc0a0635de87f84c5c7eec0e2e4ea711d58f197) |
 | [#119](https://github.com/kkssn55/cheese-cat-bakery/pull/119) | 고양이 카드로 첫 유입을 기록하고 이름 짓기부터 첫 꾸미기와 공유 | #118 | `85196a0` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49741786248) | [afa6f1d](https://github.com/kkssn55/cheese-cat-bakery/commit/afa6f1dbcd5e80ee8d7645b08f275c51a2d95049) |
 | [#120](https://github.com/kkssn55/cheese-cat-bakery/pull/120) | 타이틀 간판의 발바닥 아래에 한글 CI만 표시 | #119 | `6535711` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49745703871) | [39e9101](https://github.com/kkssn55/cheese-cat-bakery/commit/39e9101c4e05f8e972139e6abb2c3fe5739b3eb1) |
-| [#121](https://github.com/kkssn55/cheese-cat-bakery/pull/121) | GPT 에셋 2차: 크리스마스 타이틀 · 손그림 알바생 · 디저트 | #117 | `04b15de` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49750686476) | 대기 |
-| [#122](https://github.com/kkssn55/cheese-cat-bakery/pull/122) | 모바일 메뉴·터치·사진 모드 QA 13건 수정 및 회귀 검사 추가 | #121 | `60d0a8b` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49752225308) | 대기 |
-| [#123](https://github.com/kkssn55/cheese-cat-bakery/pull/123) | GPT 에셋 3차: 새 손님 6 · 치즈 포즈 · 재료 · 메뉴  | #121 | `b41929c` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49753661939) | 대기 |
-| [#124](https://github.com/kkssn55/cheese-cat-bakery/pull/124) | GPT 에셋 4차: 계절 타이틀 12달 · 마롱 · 오븐 러시 · | #123 | `e1c0e53` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49755091273) | 대기 |
-| [#125](https://github.com/kkssn55/cheese-cat-bakery/pull/125) | 이야기 앨범: GPT 4–29차 장면 104 · 카드 40 · 스 | #124 | `864f825` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49780874852) | 대기 |
-| [#126](https://github.com/kkssn55/cheese-cat-bakery/pull/126) | 나만의 고양이 만들기 + 자랑 공유 카드 (전용 UI 그림 레이아 | main | `cde217a` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49778561214) | 대기 |
-| [#127](https://github.com/kkssn55/cheese-cat-bakery/pull/127) | 이웃 마롱이 베이커리 손님으로 온다 | #125 | `0631e7e` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49781771818) | 대기 |
-| [#128](https://github.com/kkssn55/cheese-cat-bakery/pull/128) | 가게 배경을 GPT 2차 빵집 실내 그림으로 | #127 | `4c9abd9` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49781781665) | 대기 |
+| [#121](https://github.com/kkssn55/cheese-cat-bakery/pull/121) | GPT 에셋 2차: 크리스마스 타이틀 · 손그림 알바생 · 디저트 | #117 | `04b15de` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805795481) | [bc7fa29](https://github.com/kkssn55/cheese-cat-bakery/commit/bc7fa296caf8184194b51294ddcd0ab4a0554fab) |
+| [#122](https://github.com/kkssn55/cheese-cat-bakery/pull/122) | 모바일 메뉴·터치·사진 모드 QA 13건 수정 및 회귀 검사 추가 | #121 | `efdaf16` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49814156164) | 검증 트리 유지 · 새 기준 CI |
+| [#123](https://github.com/kkssn55/cheese-cat-bakery/pull/123) | GPT 에셋 3차: 새 손님 6 · 치즈 포즈 · 재료 · 메뉴  | #121 | `b41929c` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805822221) | 울타리 선택 대기 재검증 |
+| [#124](https://github.com/kkssn55/cheese-cat-bakery/pull/124) | GPT 에셋 4차: 계절 타이틀 12달 · 마롱 · 오븐 러시 · | #123 | `e1c0e53` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805859475) | 대기 |
+| [#125](https://github.com/kkssn55/cheese-cat-bakery/pull/125) | 이야기 앨범: GPT 4–29차 장면 104 · 카드 40 · 스 | #124 | `864f825` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805891786) | 울타리 선택 대기 재검증 |
+| [#126](https://github.com/kkssn55/cheese-cat-bakery/pull/126) | 나만의 고양이 만들기 + 자랑 공유 카드 (전용 UI 그림 레이아 | main | `cde217a` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49806500626) | 대기 |
+| [#127](https://github.com/kkssn55/cheese-cat-bakery/pull/127) | 이웃 마롱이 베이커리 손님으로 온다 | #125 | `0631e7e` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49805954395) | 대기 |
+| [#128](https://github.com/kkssn55/cheese-cat-bakery/pull/128) | 가게 배경을 GPT 2차 빵집 실내 그림으로 | #127 | `4c9abd9` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49807470580) | 대기 |
 | [#129](https://github.com/kkssn55/cheese-cat-bakery/pull/129) | 얼굴 있는 빵 제외: 진열대 빵 6종 · 얼굴 디저트 스티커 10 | #128 | `98979da` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49788373038) | 대기 |
 
 
@@ -82,5 +82,8 @@
 - #132 첫 실행과 #138 첫 실행에서 마을 재진입 줌 1.597 → 1.433이 관측됐다. 차이가 0.2에 미달해 보류했다. #132는 실패 작업 재검사에 통과했다. #138 `c3480ac`에서 첫 두 프레임을 보존하고, 로딩 해제 후 첫 렌더의 줌 1.9와 서로 다른 두 프레임의 정지까지 검사한다. 허용 오차는 유지했다.
 - #122에서 울타리 선택 대기 10초를 초과했다. 동일 헤드 `60d0a8b`에서 실패 작업을 재검사해 세 작업이 통과했다. 재현 방지를 위해 즉시 탭 검사를 유지한다.
 - #126은 #136 반영 뒤에도 이전 충돌 상태가 남았다. #125를 기준으로 갱신한 `cde217a`의 두 부모와 트리 `18405b7`을 확인했다.
+- #120 main의 `town_edit_e2e`에서 첫 우체통 선택 대기가 10초를 넘었다. 같은 트리의 원본 검사 20개를 로컬에서 통과했고, 실패 작업만 재실행해 [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299164)가 통과했다.
+- #121을 반영한 뒤 GitHub가 #122를 충돌로 표시했다. 로컬 양방향 merge-tree가 기존 검증 트리 `7b58ec2`와 일치했다. #122 소유 브랜치에 #121 main을 반영한 `efdaf16`의 부모와 트리 일치를 확인했다.
+- #123과 #125의 첫 CI에서 `town_edit_e2e.mjs`의 두 번째 배치 뒤 흰 울타리 선택 대기가 10초를 넘었다. 실패 작업과 재검증을 추적하며 조건·제한 시간을 유지한다.
 
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
