@@ -752,15 +752,17 @@
 }
 #stage .tdeco-wallet i { width: 28px; height: 28px; }
 #stage .deco-index { min-width: 66px; white-space: nowrap; font-size: 21px; text-align: center; }
-#stage .deco-details .modal { width: 890px; height: min(610px, 99%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 155px 90px 83px; }
+#stage .deco-details .modal { width: 890px; height: min(610px, 99%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 155px 90px 83px; }
+/* 12-17 QA '세트 혜택 창 마지막 줄': 남는 높이가 줄 높이의 배수가 아니라 스크롤 경계에 줄이 걸리고 세트 3줄이 가려졌다.
+   글자 · 줄 간격을 줄여 640×360 에서도 안내 4줄 + 세트 6개가 스크롤 없이 다 들어간다(넘치면 스크롤은 그대로). */
 #stage .deco-benefits { overflow-y: auto; min-height: 0; width: 100%; touch-action: pan-y; }
 #stage .deco-details .btn { min-width: 174px; flex-shrink: 0; }
-#stage .tdeco-note { color: var(--ink); line-height: 1.45; font-size: 22px; word-break: keep-all; text-wrap: balance; opacity: 1; }
+#stage .tdeco-note { color: var(--ink); line-height: 1.3; font-size: 20px; margin: 0; word-break: keep-all; text-wrap: balance; opacity: 1; }
 #stage .tdeco-note span { display: inline-block; white-space: nowrap; margin: 0 7px; }
 #stage .tdeco-note span:first-child { font-weight: bold; color: #8a341e; }
-#stage .tdeco-sets { margin-top: 15px; gap: 9px; }
-#stage .tdeco-sets b { flex-basis: 100%; color: #964328; font-size: 24px; }
-#stage .tdeco-set { border: 0; background: none; font-size: 21px; padding: 3px 10px; color: #684328; }
+#stage .tdeco-sets { margin: 6px 0 0; gap: 2px 6px; }
+#stage .tdeco-sets b { flex-basis: 100%; color: #964328; font-size: 22px; }
+#stage .tdeco-set { border: 0; background: none; font-size: 19px; padding: 1px 7px; color: #684328; }
 #stage .tdeco-set.done { color: #385f28; text-decoration: underline; }
 #stage .shop-deco { gap: 16px; flex-wrap: nowrap; align-items: stretch; }
 /* 가로 전용 원화. 세로 인벤토리 슬롯의 리본·발바닥을 양옆으로 당기지 않는다. */
