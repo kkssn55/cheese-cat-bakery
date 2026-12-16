@@ -142,7 +142,7 @@ try {
   await dismissCards();
   let s = await S();
   assert.equal(s.stations.counter, 2); assert.ok(s.breads.croissant.unlocked);
-  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true }); assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
+  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true, cream: false }); // 크림(2000)은 이 흐름에서 고용하지 않는다 assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
   step('관리 업그레이드 · 메뉴 · 직원 고용/레벨업 · 캣타워');
 
   // 얼굴 방향 · 깜빡임 · 표정: 걷는 쪽을 보고, 두 눈이 함께 깜빡이고(윙크는 가끔만), 직원 모집 카드도 살아 있다
@@ -155,10 +155,12 @@ try {
       const src = im.rig.src, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
       const x = c.getContext('2d'); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
       let sx = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { sx += ((i - 3) / 4) % c.width; n++; }
-      const diff = im.rig.eyeL.reduce((a, e) => a + e.x, 0) / im.rig.eyeL.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+      const ex = im.rig.shut ? im.rig.look.map(([x0, y0]) => ({ x: x0 })) : im.rig.eyeL; // 눈 감은 표정(rig.shut)은 같은 고양이의 뜬 눈 자리(look)로 방향을 잰다
+      const diff = ex.reduce((a, e) => a + e.x, 0) / ex.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
       if (art && im.rig.face !== art) bad.push(`${k}: 그림은 ${art > 0 ? '오른쪽' : '왼쪽'}을 보는데 face=${im.rig.face}`);
       for (const dir of [-1, 1]) if (art && Rd.actorScaleX({ dir }, im) * art !== dir) bad.push(`${k}: ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`);
-      if (im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (한쪽만 감기면 윙크처럼 보인다)`);
+      // 두 눈이 함께 깜빡여야 한다. 눈을 감고 그린 표정(크림 ^^ · 윙크 · 졸음, rig.shut)은 깜빡이지 않아야 한다(감은 눈 위에 눈꺼풀을 또 덮지 않게)
+      if (im.rig.shut ? im.rig.eyeL.length !== 0 : im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (${im.rig.shut ? '감은 눈 표정은 0개' : '한쪽만 감기면 윙크처럼 보인다'})`);
       seen.push(k);
     }
     // 걷기: 왼쪽 · 오른쪽 · 대각선 네 방향 → a.dir = 가로로 가는 쪽
@@ -214,23 +216,28 @@ try {
       const q = Math.hypot(bx + (i / 4) % bw - fx.to[0], by + Math.floor(i / 4 / bw) - fx.to[1]);
       if (q <= fx.r) inEye++; else stray++;
     }
+    const { HELPERS } = await import('./js/data/meta.js'); // await 는 톡 앞에서(사이에 프레임이 돌면 기쁜 눈이 줄어든다)
     // 기쁜 눈: 톡 하면 잠깐 웃는 눈(⌒)
     const cat = __game.G.world.cat; Wd.tapActor(cat);
     // 파스텔 스티커 손님(12-15, 퍼펫 대신 납작한 스티커 — bunny · puppy · chick · pig + 새 손님 26): 그림이 보는 쪽(face) × 뒤집기 = 가는 쪽
     let stickers = 0;
     for (const c of CUSTOMERS) { const im = img[c.id]; if (!im?.sticker) continue; stickers++; for (const dir of [-1, 1]) if ((gaze[c.id + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${c.id}: 스티커가 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
-    return { bad, seen: seen.length, stickers, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
+    // 손그림 알바생(12-16 GPT 직원 시트, 퍼펫 아님): 스티커 손님과 같이 그림이 보는 쪽(face) × 뒤집기 = 가는 쪽
+    let helperArt = 0;
+    for (const d of HELPERS) { const k = 'h_' + d.id, im = img[k]; if (!d.art || im?.puppet) continue; helperArt++; for (const dir of [-1, 1]) if ((gaze[k + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${k}: 손그림 알바생이 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
+    return { bad, seen: seen.length, stickers, helperArt, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
   });
-  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 30, '스티커 손님 30종(기존 4 교체 + 새 26)');
-  assert.equal(face.walkers, face.kinds - face.stickers + 3 + 5 + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 5 + 내 고양이`);
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 36, '스티커 손님 36종(기존 4 교체 + 새 26 + GPT 3차 손그림 6)');
+  assert.equal(face.helperArt, 3, '손그림 알바생 3(라떼 · 베리 · 모카)');
+  assert.equal(face.walkers, face.kinds - face.stickers + 3 + (5 - face.helperArt) + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 ${5 - face.helperArt}(손그림 ${face.helperArt} 빼고) + 내 고양이`);
   assert.deepEqual(face.moves, Array(8).fill(true), '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽, 거의 세로인 마지막 걸음은 가로로 안 미끄러짐');
   assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
   assert.equal(face.joy, face.JOY, '톡 하면 기쁜 눈');
   await p.evaluate(() => __game.UI.openHire('staff')); await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 3, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 4, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫(밀크 · 삼색이 · 초코 · 크림)');
   await p.evaluate(() => __game.UI.openHire('helpers')); await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(() => document.querySelectorAll('.shop-card canvas.pup').length), 5, '알바생 카드도 퍼펫');
+  assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.shop-card canvas.pup').length, [...document.querySelectorAll('.shop-card img.helper-art')].filter((i) => /helper_(latte|mocha|berry)\.webp$/.test(i.src)).length]), [2, 3], '알바생 카드: 퍼펫 2(민트 · 별이) + 손그림 3(라떼 · 모카 · 베리)');
   await tap('.x');
   step(`얼굴 방향 · 깜빡임: 걷는 캐릭터 ${face.walkers}종 × 6방향(← → ↖ ↗ ↙ ↘) 그린 눈이 가는 쪽(최소 ${face.look.toFixed(1)}px) · 두 눈 깜빡임 ${face.ev}번 중 윙크 ${face.wink}번 · 밀크 박힌 윙크 고침 · 모집 카드 퍼펫`);
 
@@ -509,16 +516,32 @@ try {
     assert.equal(after.t.gifts.length, 2); assert.equal(after.t.selected, null, '선물 탭은 구역 선택이 아니다');
     assert.ok(after.chip.includes('1/3'), after.chip);
   }
+  // 새 게임은 작은 땅(빵집 · 문 앞 마당)만 — 카메라는 내 땅 안에서만 움직인다. 끌기 방향은 땅을 다 넓힌 셈 치고 본다
+  const land0 = await p.evaluate(() => { const l = __game.S.land ||= { owned: ['bakery', 'front'] }; const o = [...l.owned]; l.owned = ['bakery', 'front', 'farm', 'shops', 'plaza', 'lot', 'park', 'station', 'homes']; return o; });
   const cam0 = tw.cam;
-  await p.mouse.move(800, 420); await p.mouse.down(); await p.mouse.move(560, 360, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
+  // 카메라 YAW 45°(data/town.js): +X(동) = 화면 오른쪽 아래, +Z(남) = 왼쪽 아래 → 동남(+X +Z)은 화면 바로 아래. 땅을 위로 끌면 동남쪽이 보인다
+  await p.mouse.move(680, 500); await p.mouse.down(); await p.mouse.move(680, 260, { steps: 6 }); await p.waitForTimeout(150); await p.mouse.up();
   tw = await town();
-  assert.ok(tw.cam.cx > cam0.cx + 3 && tw.cam.cz > cam0.cz + 1, '왼쪽 위로 끌면 동남쪽이 보인다: ' + JSON.stringify(tw.cam));
+  assert.ok(tw.cam.cx > cam0.cx + 2 && Math.hypot(tw.cam.cx - cam0.cx, tw.cam.cz - cam0.cz) > 2.5, '왼쪽 위로 끌면 화면 오른쪽 아래(동쪽)가 보인다(아이소 카메라): ' + JSON.stringify([cam0, tw.cam]));
+  await p.evaluate((o) => { __game.S.land.owned = o; }, land0);
   assert.equal(tw.drags, 1); assert.equal(tw.selected, null, '드래그는 탭이 아니다');
-  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.move(1260, 40, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); } // 동서 패닝 여유 28(셋째 띠)이라 한 번으론 끝까지 안 간다
+  // 남서(-X +Z)는 YAW 45° 화면에서 바로 왼쪽 → 땅을 오른쪽으로 끌어 남서 끝까지(한 번에 약 50 단위, 세 번이면 어느 땅 상자든 끝)
+  for (let k = 0; k < 3; k++) { await p.mouse.move(100, 360); await p.mouse.down(); await p.mouse.move(1250, 400, { steps: 8 }); await p.mouse.move(1260, 402, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(600); }
   assert.ok(await p.evaluate(() => window.__sameLoad === 1 && !!document.querySelector('#town')), '마을에서 끌어 다녀도 페이지가 다시 읽히지 않고(매장으로 안 튕김) 마을 화면 그대로');
   tw = await town();
-  const lim = await p.evaluate(async () => { const T = await import('./js/data/town.js'); const { VIEW } = await import('./js/game/layout.js'); return T.clampPan(-1e3, 1e3, VIEW.w, VIEW.h, 1); });
-  assert.ok(Math.abs(tw.cam.cx - lim.cx) < 1e-6 && Math.abs(tw.cam.cz - lim.cz) < 1e-6, `경계에서 멈춤 ${JSON.stringify(tw.cam)} = ${JSON.stringify(lim)}`);
+  // 아이소 카메라라 화면 대각선 끌기는 땅의 한 축으로 거의 다 간다 → 카메라는 내 땅(+여유) 상자 안, 그 축 끝에 멈춘다
+  const lim = await p.evaluate(async () => {
+    const T = await import('./js/data/town.js'); const P = await import('./js/data/town_plots.js'); const L = await import('./js/data/town_land.js');
+    const b = P.ownedBox(T.ZONES.map((z) => z.id).filter((id) => L.landOwned(__game.S, id))), m = T.PAN_MARGIN;
+    return { x0: b.x0 - m, x1: b.x1 + m, z0: b.z0 - m, z1: b.z1 + m };
+  });
+  const on = (v, a, b) => Math.abs(v - a) < 1e-6 || Math.abs(v - b) < 1e-6, inside = (v, a, b) => v >= a - 1e-6 && v <= b + 1e-6;
+  assert.ok(inside(tw.cam.cx, lim.x0, lim.x1) && inside(tw.cam.cz, lim.z0, lim.z1) && (on(tw.cam.cx, lim.x0, lim.x1) || on(tw.cam.cz, lim.z0, lim.z1)), `경계에서 멈춤 ${JSON.stringify(tw.cam)} ∈ ${JSON.stringify(lim)}`);
+  const camEdge = tw.cam;
+  await p.mouse.move(100, 650); await p.mouse.down(); await p.mouse.move(1250, 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(600);
+  tw = await town();
+  const pinX = on(camEdge.cx, lim.x0, lim.x1), pinZ = on(camEdge.cz, lim.z0, lim.z1); // 닿은 축은 더 끌어도 그대로(다른 축은 벽을 따라 미끄러질 수 있다)
+  assert.ok((!pinX || Math.abs(tw.cam.cx - camEdge.cx) < 1e-6) && (!pinZ || Math.abs(tw.cam.cz - camEdge.cz) < 1e-6) && inside(tw.cam.cx, lim.x0, lim.x1), '끝에서 더 끌어도 경계 밖으로 안 나간다: ' + JSON.stringify([camEdge, tw.cam, lim]));
   // 핀치 줌(두 손가락) · 휠 줌: 손가락 가운데 아래 땅이 그대로 남고, 줌은 ZOOM_MIN ~ ZOOM_MAX
   const ptr = (type, id, x, y) => p.evaluate(([type, id, x, y]) => { const r = document.querySelector('#town').getBoundingClientRect(); const k = r.width / 1280;
     document.querySelector('#town').dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: r.left + x * k, clientY: r.top + y * k, bubbles: true, pointerType: 'touch', isPrimary: id === 11 })); }, [type, id, x, y]);
@@ -538,6 +561,8 @@ try {
   assert.ok(Math.abs((await town()).cam.zoom - zr[1]) < 1e-6, '휠로 끝까지 확대하면 ZOOM_MAX 에서 멈춤');
   // 닫히는 중(280 ms 안)에 문을 다시 눌러도 열린다(느린 기기에서 닫기 타이머가 밀리던 경쟁)
   await p.evaluate(() => { __game.Town.closeTown(); __game.UI.closeLive(); });
+  // 마을은 닫을 때 구도를 기억한다(ui/town.js lastView — tools/town_return_e2e.mjs 가 따로 본다). 아래 이름표 시험은 첫 구도 기준이라 기억을 지운다
+  await p.evaluate(async () => (await import('./js/ui/town.js')).forgetTownView());
   await p.mouse.click(1215, 380);
   await townWait('&& !document.querySelector("#town.out")');
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지

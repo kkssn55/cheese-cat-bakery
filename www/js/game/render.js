@@ -441,11 +441,12 @@ function drawBoard(x) {
   box(x, cx - w / 2, cy - h / 2, w, h, 12, '#d9a877');
   box(x, cx - w / 2 + 10, cy - h / 2 + 10, w - 20, h - 20, 6, '#f3d6ad', 3);
   text(x, '직원 모집', cx, cy - 26, 21);
+  const n = STAFF.length, step = Math.min(44, (w - 22) / n), bw = step - 6; // 직원 수만큼 칸을 판 안에 나눈다(크림이 들어와 넷)
   STAFF.forEach((sdef, i) => {
-    const px = cx - 44 + i * 44, py = cy + 16, im = img[sdef.sprite];
-    box(x, px - 18, py - 20, 36, 42, 5, '#fffaf0', 3);
+    const px = cx - step * (n - 1) / 2 + i * step, py = cy + 16, im = img[sdef.sprite], iw = bw - 6;
+    box(x, px - bw / 2, py - 20, bw, 42, 5, '#fffaf0', 3);
     x.globalAlpha = S.staff[sdef.id] ? 1 : 0.45;
-    x.drawImage(im, px - 15, py - 15, 30, 30 * im.height / im.width);
+    x.drawImage(im, px - iw / 2, py - 15, iw, iw * im.height / im.width);
     x.globalAlpha = 1;
     circle(x, px, py - 20, 4, S.staff[sdef.id] ? '#a9d195' : '#f79aa8', 2);
   });
@@ -527,7 +528,8 @@ function drawCustomer(x, c) {
 }
 
 function drawStaff(x, a) {
-  return drawActor(x, img[a.id + '_pup'], a, 150);
+  const face = a.faceT > 0 && img[`${a.id}_${a.face}_pup`]; // 크림 표정(world.js creamFace)
+  return drawActor(x, face || img[a.id + '_pup'], a, 150);
 }
 
 // ───────── 꾸미기 / 먼지 ─────────
@@ -978,7 +980,10 @@ function drawPhotoFrame(x, frame) {
     x.fillRect(0, 0, W, 30); x.fillRect(0, 0, 30, H); x.fillRect(W - 30, 0, 30, H); x.fillRect(0, H - 96, W, 96);
     x.lineWidth = 4; x.strokeStyle = LINE; x.strokeRect(30, 30, W - 60, H - 126);
     text(x, `${S.cat.name}의 하루`, 60, H - 48, 40, '#7a4e36', 'left');
-    text(x, `${stamp} · 치즈냥 베이커리`, W - 60, H - 46, 26, '#b08a70', 'right');
+    // 로고 엠블럼 배지 + 날짜
+    const em = img.logo_emblem;
+    if (em) x.drawImage(em, W - 132, H - 90, 84, 84);
+    text(x, `${stamp} · 치즈냥 베이커리`, W - (em ? 148 : 60), H - 46, 26, '#b08a70', 'right');
   } else if (frame === 'sticker') {
     x.lineWidth = 22; x.strokeStyle = '#f9b3ad'; rr(x, 11, 11, W - 22, H - 22, 44); x.stroke();
     x.lineWidth = 5; x.strokeStyle = '#fffaf0'; x.setLineDash([16, 14]); rr(x, 11, 11, W - 22, H - 22, 44); x.stroke(); x.setLineDash([]);

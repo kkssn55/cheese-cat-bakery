@@ -199,7 +199,7 @@ export function drawCard(o) {
   plate(x, ui.pill_yellow_long, meta.pill_yellow_long, tx, L.code, L.codeW, `고양이 코드 ${code}`, 38 * fs, '#8c5a3e');
   text(x, '게임에서 이 코드를 넣으면 똑같이 입어 볼 수 있어요', tx, L.cap, 30 * fs, soft, { maxW: L.tw, stroke: dark ? 0 : 7 * u });
   // 꼬리말: (세로 · 정사각은 앱 아이콘 작게) 해시태그 · 날짜
-  const foot = `${HASHTAGS.join(' ')} · ${ymd(o.date || new Date())}`;
+  const foot = `${HASHTAGS.slice(0, 2).join(' ')} · ${ymd(o.date || new Date())}`;
   if (!L.top && o.art?.icon) {
     x.font = `${28 * fs}px ${FONT}`;
     const isz = 46 * fs, w0 = Math.min(x.measureText(foot).width, L.tw - isz), gx = tx - (isz + 12 + w0) / 2;

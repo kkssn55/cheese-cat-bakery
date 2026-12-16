@@ -6,6 +6,7 @@
 //  - 파츠(parts): assets/img/mycat/mycat.json 의 ready 파츠가 하나라도 있으면(몸 파츠 필수) 그 파츠들로 고른다.
 //    고른 모습은 S.mycat.look. 파츠가 들어오는 대로 setPartsCatalog 가 목록을 바꾼다.
 // 그림은 코드로 그리지 않는다: 이 모듈은 고를 것의 목록과 규칙만 가진다(조립은 game/mycat_compose.js).
+import { SHARE_TAGS } from './share_tags.js';
 import { COATS } from './coats.js';
 import { ACCESSORIES } from './cat.js';
 import { SHOP_LEVELS } from './meta.js';
@@ -82,7 +83,7 @@ export const CARD_FORMATS = [
   { id: 'wide', name: '가로 16:9', w: 1200, h: 675 },
 ];
 export const FORMAT_BY_ID = Object.fromEntries(CARD_FORMATS.map((f) => [f.id, f]));
-export const HASHTAGS = ['#치즈냥베이커리', '#내고양이자랑'];
+export const HASHTAGS = SHARE_TAGS.map(tag => '#' + tag);
 
 // ───────── 카탈로그(모드에 따라 바뀐다) ─────────
 const cat = { mode: 'temp', parts: {} }; // parts: { slot: [{ id, name }] } — 반입된 파츠

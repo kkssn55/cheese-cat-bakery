@@ -5,9 +5,26 @@
 import { TOWN_BILLBOARDS } from '../data/stickers.js';
 import { TOWN_BILLBOARD_FILL } from '../data/town_billboard_fill.js';
 import { STICKER_DIR, WARN_TAG } from './stickers.js';
-import { TOWN_PITCH } from './town_lod.js';
+import { TOWN_PITCH, TOWN_YAW } from './town_lod.js';
+import { hazeShader } from './town_haze.js';
 
 export const TOWN_BILLBOARDS_ALL = [...TOWN_BILLBOARDS, ...TOWN_BILLBOARD_FILL];
+
+/** 바람에 살랑이는 그림(나무 · 대나무 · 해바라기): 판 윗부분만 옆으로 흔들린다. 마을 화면이 매 프레임 SWAY.value = 초 */
+export const SWAY_KINDS = /tree|bamboo|sunflower|pine/;
+export const SWAY = { value: 0 };
+function swayMaterial(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uSway = SWAY;
+    sh.vertexShader = 'uniform float uSway;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float ph = instanceMatrix[3].x * 0.37 + instanceMatrix[3].z * 0.61;
+        float up = max(0.0, position.y) / 0.8192; // 판 높이 0..1 (cos 35°)
+        transformed.x += (sin(uSway * 1.4 + ph) * 0.035 + sin(uSway * 2.3 + ph * 1.7) * 0.015) * up * up;
+      #endif`);
+  };
+  mat.customProgramCacheKey = () => 'townSway';
+}
 
 let shadowTex = null;
 function blobTexture(THREE) {
@@ -21,11 +38,12 @@ function blobTexture(THREE) {
 }
 
 /** @returns {{ group, ready: Promise<{loaded:number, failed:string[], kinds:number}>, dispose() }} */
-export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = TOWN_PITCH) {
-  const group = new THREE.Group(); group.name = 'townBillboards';
+// haze: 잠긴 땅 미리보기 판(game/town_haze.js 안개 빛)
+export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = TOWN_PITCH, yaw = TOWN_YAW, { shadows: withShadows = false, haze = false } = {}) {
+  const group = new THREE.Group(); group.name = haze ? 'townBillboardsHaze' : 'townBillboards';
   const loader = new THREE.TextureLoader(), mats = [], texs = [], geos = [], failed = [];
   // 아랫변 가운데가 원점인 1×1 판을 카메라 쪽으로 기울인다(위쪽 = 화면 위쪽 (0, cos P, −sin P))
-  const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0); quad.rotateX(-pitch); geos.push(quad);
+  const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0); quad.rotateX(-pitch); quad.rotateY(yaw); geos.push(quad); // 12-15 아이소메트릭: 카메라 yaw 만큼 돌려 정면
   const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2); geos.push(plane);
   const byName = new Map();
   for (const row of list) { if (!byName.has(row[0])) byName.set(row[0], []); byName.get(row[0]).push(row); }
@@ -36,6 +54,8 @@ export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = T
     loader.load(STICKER_DIR + name + '.webp', (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; texs.push(tex);
       const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.35, side: THREE.DoubleSide }); mats.push(mat);
+      if (SWAY_KINDS.test(name)) swayMaterial(mat);
+      if (haze) hazeShader(mat);
       const im = new THREE.InstancedMesh(quad, mat, rows.length), ar = tex.image.width / tex.image.height;
       rows.forEach(([, x, z, h, lift = 0], i) => {
         const w = h * ar;
@@ -43,11 +63,11 @@ export function buildTownBillboards(THREE, list = TOWN_BILLBOARDS_ALL, pitch = T
         if (!lift) shadows.push([x, z, w]);
       });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.frustumCulled = false;
-      im.name = 'billboard:' + name; im.userData.sticker = name; im.userData.count = rows.length;
+      im.name = 'billboard:' + name; im.userData.sticker = name; im.userData.count = rows.length; if (haze) im.userData.preview = true;
       group.add(im); loaded += rows.length; done();
     }, undefined, () => { failed.push(name); done(); });
   }))).then(() => {
-    if (shadows.length) {
+    if (withShadows && shadows.length) { // 12-15: 그림자는 땅 그림(town_paint)이 해 반대 한 방향으로 그린다 → 기본 끔
       const shadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(THREE), transparent: true, depthWrite: false, opacity: 0.5 }); mats.push(shadowMat);
       const sh = new THREE.InstancedMesh(plane, shadowMat, shadows.length);
       shadows.forEach(([x, z, w], i) => sh.setMatrixAt(i, m4.compose(v.set(x, 0.02, z), q, s.set(w * 0.9, 1, Math.min(1.2, w * 0.4)))));

@@ -7,7 +7,7 @@
   <title>치즈냥 베이커리</title>
   <link rel="icon" href="assets/img/icon.png">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/deco.css">
+  <link rel="stylesheet" href="css/art.css">
 </head>
 <body>
   <div id="backdrop"></div>
@@ -19,16 +19,17 @@
     <div id="toasts"></div>
     <div id="title" hidden>
       <div class="title-bg"></div>
-      <img class="title-art" src="assets/img/keyart.jpg" alt="">
+      <div class="kv-fit"><img class="kv-sign" src="assets/img/logo/logo_emblem.webp" alt=""></div>
+      <img class="title-art" src="assets/img/keyart.jpg" alt="" data-bare="1">
       <div class="title-text">
         <img class="title-icon" src="assets/img/icon.png" alt="">
-        <h1>치즈냥<br>베이커리</h1>
+        <h1><img class="title-logo" src="assets/img/logo/logo_vertical.webp" alt="치즈냥 베이커리"></h1>
         <p class="title-sub">고양이들과 함께하는 말랑말랑 빵집</p>
         <p class="title-start">화면을 터치해서 시작</p>
       </div>
     </div>
     <div id="layer-modal"></div>
-    <div id="loading">빵 굽는 중…</div>
+    <div id="loading"><div class="kv-fit"><img class="ld-sign" src="assets/img/logo/logo_horizontal.webp" alt="치즈냥 베이커리"></div><div class="ld-foot"><img class="ld-cat" src="assets/img/cheese/loading.webp" alt=""><b>빵 굽는 중…</b><span class="ld-bar"><i></i></span></div></div>
   </div>
   <script type="module" src="js/main.js"></script>
 </body>

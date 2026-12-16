@@ -1,0 +1,675 @@
+{
+ "about": "Hyper3D 83종 분류 — docs/HYPER3D_ASSETS.md. 원본 GLB 는 저장소 밖(Drive \"cheese-cat tripo\" 폴더)",
+ "naming": "<색·계절 특징> + <건물/장식 종류>, 한국어, 글자·로고 있는 모델은 제외",
+ "items": [
+  {
+   "source": "hyper3d_bookstore.zip",
+   "group": "required",
+   "priority": 4,
+   "status": "used",
+   "game_id": "h3d_bookstore",
+   "role": "shop:bookstore Lv9"
+  },
+  {
+   "source": "hyper3d_cafe.zip",
+   "group": "required",
+   "priority": 3,
+   "status": "used",
+   "game_id": "h3d_cafe",
+   "role": "shop:cafe Lv7"
+  },
+  {
+   "source": "hyper3d_cherry_blossom_bakery.zip",
+   "group": "required",
+   "priority": 7,
+   "status": "used",
+   "game_id": "h3d_cherry_blossom_bakery",
+   "role": "season:spring"
+  },
+  {
+   "source": "hyper3d_cherry_blossom_bakery_lavender.zip",
+   "group": "variant",
+   "name_ko": "라벤더 벚꽃 빵집",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_lavender_blossom_bakery",
+   "role": "season:spring"
+  },
+  {
+   "source": "hyper3d_christmas_tree_bakery.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_flower_shop.zip",
+   "group": "required",
+   "priority": 1,
+   "status": "used",
+   "game_id": "h3d_flower_shop",
+   "role": "shop:flower Lv3"
+  },
+  {
+   "source": "hyper3d_general_store.zip",
+   "group": "required",
+   "priority": 2,
+   "status": "used",
+   "game_id": "h3d_general_store",
+   "role": "shop:general Lv5"
+  },
+  {
+   "source": "hyper3d_ghost_cat_sculpture.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_hair_salon.zip",
+   "group": "required",
+   "priority": 9,
+   "status": "used",
+   "game_id": "h3d_hair_salon",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_halloween_pumpkin_bakery.zip",
+   "group": "required",
+   "priority": 8,
+   "status": "used",
+   "game_id": "h3d_halloween_pumpkin_bakery",
+   "role": "season:autumn"
+  },
+  {
+   "source": "hyper3d_ice_cream_shop.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_matcha_ice_cream_shop.zip",
+   "group": "variant",
+   "name_ko": "말차 아이스크림 가게",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_matcha_ice_cream",
+   "role": "season:summer"
+  },
+  {
+   "source": "hyper3d_peach_beach_cafe.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판 글자 \"Creamery\"",
+   "name_ko": "복숭아 해변 카페",
+   "season": "summer",
+   "kind": "building"
+  },
+  {
+   "source": "hyper3d_pharmacy.zip",
+   "group": "required",
+   "priority": 6,
+   "status": "used",
+   "game_id": "h3d_pharmacy",
+   "role": "shop:pharmacy Lv13"
+  },
+  {
+   "source": "hyper3d_post_office.zip",
+   "group": "required",
+   "priority": 5,
+   "status": "used",
+   "game_id": "h3d_post_office",
+   "role": "shop:post Lv11"
+  },
+  {
+   "source": "hyper3d_snowflake_street_lamp.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_snowman_cat.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_spring_cherry_blossom_cat_bakery_kiosk.zip",
+   "group": "variant",
+   "name_ko": "벚꽃 고양이 빵 가판",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_blossom_kiosk",
+   "role": "season:spring"
+  },
+  {
+   "source": "hyper3d_summer_beach_cafe.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_summer_beach_cat_bakery_kiosk.zip",
+   "group": "variant",
+   "name_ko": "해변 고양이 빵 가판",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_beach_kiosk",
+   "role": "season:summer"
+  },
+  {
+   "source": "hyper3d_summer_toy_shop.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판 글자 \"Barkery\"",
+   "name_ko": "여름 장난감 가게",
+   "season": "summer",
+   "kind": "building"
+  },
+  {
+   "source": "hyper3d_toy_shop.zip",
+   "group": "required",
+   "priority": 10,
+   "status": "used",
+   "game_id": "h3d_toy_shop",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_variant_033e280c.zip",
+   "group": "variant",
+   "name_ko": "레몬 지붕 고양이 오두막",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_lemon_cottage",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_0435a799.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_06fc7547.zip",
+   "group": "variant",
+   "name_ko": "치즈 든 파란 고양이 조각",
+   "season": "all",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_blue_cat_statue",
+   "role": "catalog:decor"
+  },
+  {
+   "source": "hyper3d_variant_0ab3f6a7.zip",
+   "group": "variant",
+   "name_ko": "무지개 지붕 장난감 가게",
+   "season": "all",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_rainbow_toy_shop",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_variant_0c605b13.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_0e302da0.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_11412cc4.zip",
+   "group": "variant",
+   "name_ko": "라일락 꽃지붕 오두막",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_lilac_cottage",
+   "role": "catalog:season:spring"
+  },
+  {
+   "source": "hyper3d_variant_178ae57d.zip",
+   "group": "variant",
+   "name_ko": "산호색 고양이 버섯집·파라솔",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_coral_mushroom_house",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_185359ef.zip",
+   "group": "variant",
+   "name_ko": "보라 고양이 시계 가로등",
+   "season": "all",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_purple_clock_lamp",
+   "role": "catalog:decor"
+  },
+  {
+   "source": "hyper3d_variant_1aed5ab3.zip",
+   "group": "variant",
+   "name_ko": "딸기 고양이 아이스크림 집",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_strawberry_ice_cream_house",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_22f85a1a.zip",
+   "group": "variant",
+   "name_ko": "귀마개 눈고양이",
+   "season": "winter",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_earmuff_snow_cat",
+   "role": "catalog:season:winter"
+  },
+  {
+   "source": "hyper3d_variant_2374403f.zip",
+   "group": "variant",
+   "name_ko": "딸기 케이크 고양이 집",
+   "season": "all",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_strawberry_cake_house",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_variant_2514e87f.zip",
+   "group": "variant",
+   "name_ko": "눈 덮인 민트 지붕 치즈 오두막",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_mint_snow_cottage",
+   "role": "catalog:season:winter"
+  },
+  {
+   "source": "hyper3d_variant_2bc0b075.zip",
+   "group": "variant",
+   "name_ko": "해바라기 고양이 미용실",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_sunflower_salon",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_2e5a3fd7.zip",
+   "group": "variant",
+   "name_ko": "분홍 목도리 눈고양이",
+   "season": "winter",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_scarf_snow_cat",
+   "role": "catalog:season:winter"
+  },
+  {
+   "source": "hyper3d_variant_36299513.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_3f76b4f1.zip",
+   "group": "variant",
+   "name_ko": "단풍 호박 고양이 빵집",
+   "season": "autumn",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_maple_pumpkin_bakery",
+   "role": "season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_415b8cc4.zip",
+   "group": "variant",
+   "name_ko": "눈 지붕 치즈 오두막",
+   "season": "winter",
+   "kind": "building",
+   "status": "excluded",
+   "reason": "문 옆 간판에 글자(12-16 2차 확대 검수)"
+  },
+  {
+   "source": "hyper3d_variant_49867da1.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_515b5a1b.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_6bfcc139.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_6f439ee0.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_72a9edaa.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_7f415829.zip",
+   "group": "variant",
+   "name_ko": "해바라기 지붕 수국 오두막",
+   "season": "summer",
+   "kind": "building",
+   "status": "excluded",
+   "reason": "지붕 해바라기 현판에 필기체 글자(12-16 2차 확대 검수)"
+  },
+  {
+   "source": "hyper3d_variant_81e051ad.zip",
+   "group": "variant",
+   "name_ko": "라벤더 지붕 튤립 오두막",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_lavender_tulip_cottage",
+   "role": "catalog:season:spring"
+  },
+  {
+   "source": "hyper3d_variant_89665cac.zip",
+   "group": "variant",
+   "name_ko": "오렌지 민트 지붕 카페",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_orange_mint_cafe",
+   "role": "season:summer"
+  },
+  {
+   "source": "hyper3d_variant_8dd9dad5.zip",
+   "group": "variant",
+   "name_ko": "단풍잎 지붕 고양이 오두막",
+   "season": "autumn",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_maple_leaf_cottage",
+   "role": "catalog:season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_94c13bda.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_9532e7d8.zip",
+   "group": "variant",
+   "name_ko": "고양이 허수아비",
+   "season": "autumn",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_cat_scarecrow",
+   "role": "catalog:season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_a8cc06df.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_aa686e83.zip",
+   "group": "variant",
+   "name_ko": "보라 호박 고양이 집",
+   "season": "autumn",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_purple_pumpkin_house",
+   "role": "catalog:season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_aec88ec3.zip",
+   "group": "variant",
+   "name_ko": "파란 트리 고양이 오두막",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_blue_tree_cottage",
+   "role": "catalog:season:winter"
+  },
+  {
+   "source": "hyper3d_variant_b17567ee.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_bb202cc8.zip",
+   "group": "variant",
+   "name_ko": "청록 지붕 해바라기 치즈 오두막",
+   "season": "summer",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_teal_sunflower_cottage",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_c1ff5575.zip",
+   "group": "variant",
+   "name_ko": "고양이 귀 비치 파라솔·의자",
+   "season": "summer",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_cat_beach_parasol",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_variant_c3581a41.zip",
+   "group": "variant",
+   "name_ko": "단풍 책 오두막",
+   "season": "autumn",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_maple_book_cottage",
+   "role": "season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_c51a8cd3.zip",
+   "group": "variant",
+   "name_ko": "호박 안은 흰 고양이 조각",
+   "season": "autumn",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_pumpkin_cat_statue",
+   "role": "catalog:season:autumn"
+  },
+  {
+   "source": "hyper3d_variant_c8bb5b0c.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_cebda4b0.zip",
+   "group": "variant",
+   "name_ko": "벚꽃 지붕 튤립 오두막",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_blossom_tulip_cottage",
+   "role": "catalog:season:spring"
+  },
+  {
+   "source": "hyper3d_variant_d18c89de.zip",
+   "group": "variant",
+   "name_ko": "노란 지붕 잼 창고",
+   "season": "all",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_jam_shed",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_variant_d3594da6.zip",
+   "group": "variant",
+   "name_ko": "포인세티아 눈 지붕 오두막",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_poinsettia_cottage",
+   "role": "season:winter"
+  },
+  {
+   "source": "hyper3d_variant_e374b309.zip",
+   "group": "variant",
+   "status": "excluded",
+   "reason": "간판·현판에 글자/로고"
+  },
+  {
+   "source": "hyper3d_variant_edd23a5a.zip",
+   "group": "variant",
+   "name_ko": "빨간 지붕 호박 오두막",
+   "season": "autumn",
+   "kind": "building",
+   "status": "excluded",
+   "reason": "옆벽 포스터 2장에 글자(12-16 2차 확대 검수)"
+  },
+  {
+   "source": "hyper3d_variant_f06fee5b.zip",
+   "group": "variant",
+   "name_ko": "분홍 꽃지붕 정원 오두막",
+   "season": "spring",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_pink_garden_cottage",
+   "role": "catalog:season:spring"
+  },
+  {
+   "source": "hyper3d_variant_f1c217f4.zip",
+   "group": "variant",
+   "name_ko": "허브 화분 약국",
+   "season": "all",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_herb_pharmacy",
+   "role": "catalog:building"
+  },
+  {
+   "source": "hyper3d_variant_f2936a8a.zip",
+   "group": "variant",
+   "name_ko": "눈 지붕 우체국",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_snow_post_office",
+   "role": "catalog:season:winter"
+  },
+  {
+   "source": "hyper3d_watermelon_parasol.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_watermelon_parasol_orange.zip",
+   "group": "variant",
+   "name_ko": "오렌지 수박 파라솔",
+   "season": "summer",
+   "kind": "decor",
+   "status": "used",
+   "game_id": "h3d_orange_watermelon_parasol",
+   "role": "catalog:season:summer"
+  },
+  {
+   "source": "hyper3d_winter_cheese_cake_house.zip",
+   "group": "extra",
+   "status": "reserve"
+  },
+  {
+   "source": "hyper3d_winter_christmas_cat_bakery_kiosk.zip",
+   "group": "variant",
+   "name_ko": "크리스마스 고양이 빵 가판",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_christmas_kiosk",
+   "role": "season:winter"
+  },
+  {
+   "source": "hyper3d_winter_hair_salon.zip",
+   "group": "variant",
+   "name_ko": "겨울 고양이 미용실",
+   "season": "winter",
+   "kind": "building",
+   "status": "used",
+   "game_id": "h3d_winter_hair_salon",
+   "role": "season:winter"
+  },
+  {
+   "source": "hyper3d_겨울시즌치즈케이크하우스.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_꽃집.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_눈사람고양이조형물.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_서점.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_여름해변카페.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_우체국.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_잡화점.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_카페.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_크리스마스트리베이커리.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  },
+  {
+   "source": "hyper3d_할로윈호박베이커리.zip",
+   "group": "korean_alt",
+   "status": "reserve",
+   "note": "영문판과 같은 주제의 다른 생성본(바이트 중복 아님)"
+  }
+ ]
+}

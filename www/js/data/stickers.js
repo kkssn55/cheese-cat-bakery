@@ -76,6 +76,12 @@ export const ROOM_THEMES = [
     { name: 'display_ladder', x: 0.72, y: 0.64, h: 0.3 }, { name: 'retro_tv', x: 0.45, y: 0.99, h: 0.12 },
     { name: 'cat_study_desk', x: 0.84, y: 0.93, h: 0.22 }, { name: 'cushion_stack', x: 0.18, y: 0.95, h: 0.18 },
     { name: 'bread_basket', x: 0.6, y: 0.99, h: 0.1 } ] },
+  // 12-16 GPT 가구 소품 시트(파스텔 크레용 손그림) 8종: 그림은 assets/img/furniture/(dir) — 파스텔 스티커 목록(stickers.json) 밖
+  { id: 'cafe', name: '빵집 카페', lv: 5, dir: 'furniture', items: [
+    { name: 'pendant_lamp', x: 0.5, y: 0.2, h: 0.17 }, { name: 'jam_shelf', x: 0.22, y: 0.36, h: 0.14 },
+    { name: 'brick_oven', x: 0.22, y: 0.7, h: 0.32 }, { name: 'pastry_case', x: 0.82, y: 0.66, h: 0.26 },
+    { name: 'dessert_counter', x: 0.66, y: 0.64, h: 0.18 }, { name: 'round_table', x: 0.84, y: 0.98, h: 0.24 },
+    { name: 'gingham_chair', x: 0.66, y: 0.99, h: 0.21 }, { name: 'flower_pot', x: 0.17, y: 0.99, h: 0.17 } ] },
 ];
 
 /** 교감 포즈 앨범(189 · 151): 쓰다듬은 횟수(S.stats.pets)로 하나씩 열린다 */

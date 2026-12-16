@@ -1,34 +1,44 @@
-// 마을 산책 선물(www/js/data/town_walk.js): 자리는 날짜로 정해지고 길 위(비어 있는 곳)에 놓이며, 보상은 이상 감지 한도와 멀다
+// 마을 산책 선물(www/js/data/town_walk.js): 자리는 날짜로 정해지고 내 땅 길 위(비어 있는 곳)에 놓이며, 보상은 이상 감지 한도와 멀다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { TOWN_WALK, walkSpots, walkReward, WALK_TOWN_SPOTS, WALK_BAND_SPOTS } from '../www/js/data/town_walk.js';
-import { GROUND_HAMLET, hamletBox } from '../www/js/data/town_ground.js';
-import { TOWN_BILLBOARD_FILL } from '../www/js/data/town_billboard_fill.js';
+import { TOWN_WALK, walkSpots, walkSpotsFor, walkPilesFor, walkReward, WALK_TOWN_SPOTS, WALK_PILE_GAP } from '../www/js/data/town_walk.js';
+import { PLOTS, PLOT_TREES, PLOT_BB, plotGLBState, ownedBox } from '../www/js/data/town_plots.js';
+import { LAND_START, LAND_ORDER } from '../www/js/data/town_land.js';
 import { defaultState } from '../www/js/core/state.js';
+const ALL = [...LAND_START, ...LAND_ORDER];
+const days = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 const { DEFAULTS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
-test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 마을 1 + 동 1 + 서 1', () => {
+test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 내 땅 길 위 한 곳에 세 상자 더미(12-17: 흩뿌리지 않는다)', () => {
   assert.deepEqual(walkSpots('2026-12-15'), walkSpots('2026-12-15'));
-  const days = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
   assert.ok(new Set(days.map((d) => JSON.stringify(walkSpots(d)))).size >= 25, '한 달 동안 자리가 바뀐다');
-  for (const d of days) {
-    const s = walkSpots(d);
-    assert.equal(s.length, TOWN_WALK.perDay);
-    assert.equal(new Set(s.map((g) => g.id)).size, s.length, 'id 겹침 없음');
-    const [t, e, w] = s;
-    assert.ok(Math.abs(t.x) < 31 && Math.abs(t.z) < 21, '첫 상자는 마을 안');
-    assert.ok(e.x > 31 && w.x < -31, '동 · 서 이웃 동네에 하나씩');
+  for (let i = 1; i < days.length; i++) assert.notDeepEqual(walkSpots(days[i]), walkSpots(days[i - 1]), '이어진 날은 다른 자리');
+  for (const owned of [ALL, LAND_START]) for (const d of days) {
+    const s = walkSpots(d, owned), cx = s.reduce((a, g) => a + g.x, 0) / s.length, cz = s.reduce((a, g) => a + g.z, 0) / s.length;
+    assert.ok(s.every((g) => Math.hypot(g.x - cx, g.z - cz) <= WALK_PILE_GAP * 1.05), `${d}: 세 상자가 한 더미(가운데에서 ${WALK_PILE_GAP} 안)`);
+  }
+  for (const owned of [ALL, LAND_START, [...LAND_START, 'farm', 'plaza']]) {
+    const box = ownedBox(owned), locked = Object.entries(PLOTS).filter(([id]) => !owned.includes(id)).map(([, r]) => r);
+    for (const d of days) {
+      const s = walkSpots(d, owned);
+      assert.equal(s.length, TOWN_WALK.perDay, `${owned}: 세 상자`);
+      assert.equal(new Set(s.map((g) => g.id)).size, s.length, 'id 겹침 없음');
+      for (const g of s) {
+        assert.ok(g.x >= box.x0 && g.x <= box.x1 && g.z >= box.z0 && g.z <= box.z1, `${g.id}: 카메라가 갈 수 있는 내 땅 상자 안`);
+        assert.ok(!locked.some(([x0, z0, x1, z1]) => g.x >= x0 && g.x <= x1 && g.z >= z0 && g.z <= z1), `${g.id}: 잠긴 땅(구름) 밖`);
+      }
+    }
   }
 });
 
-test('이웃 동네 상자는 집 모형 · 빌보드를 가리지 않는다(오솔길 위)', () => {
-  const boxes = GROUND_HAMLET.map(hamletBox);
-  for (const [x, z] of WALK_BAND_SPOTS) {
-    assert.ok(!boxes.some(([x0, z0, x1, z1]) => x > x0 - 0.6 && x < x1 + 0.6 && z > z0 - 0.6 && z < z1 + 0.6), `집 모형 위 ${x},${z}`);
-    assert.ok(!TOWN_BILLBOARD_FILL.some(([, bx, bz]) => Math.hypot(bx - x, bz - z) < 0.7), `빌보드 위 ${x},${z}`);
+test('선물 상자는 길 위 — 건물 · 나무 · 소품을 가리지 않는다', () => {
+  const items = [...plotGLBState(ALL, { shopLv: 5, plazaStage: 0 }).map(([, id, x, z, , sc]) => [id, x, z, 0.9 * sc]), ...PLOT_TREES.map(([, id, x, z]) => [id, x, z, 1]), ...PLOT_BB.map(([, id, x, z]) => [id, x, z, 0.7])];
+  for (const [x, z] of [...WALK_TOWN_SPOTS, ...walkPilesFor(ALL).flat()]) {
+    const hit = items.find(([, ix, iz, r]) => Math.hypot(ix - x, iz - z) < r + 0.5);
+    assert.ok(!hit, `${x},${z} 가 ${hit?.[0]} 위`);
   }
-  assert.ok(WALK_TOWN_SPOTS.length >= 10 && WALK_BAND_SPOTS.length >= 20);
+  assert.ok(walkSpotsFor(ALL).length >= 10 && walkSpotsFor(LAND_START).length >= TOWN_WALK.perDay, '시작 땅에서도 세 상자 자리');
 });
 
 test('보상은 작다: 하루 세 상자 다 열어도 이상 감지 한도의 일부', () => {
@@ -43,4 +53,27 @@ test('보상은 작다: 하루 세 상자 다 열어도 이상 감지 한도의 
 
 test('세이브 기본값', () => {
   assert.deepEqual(defaultState().walk, { day: '', got: [] });
+});
+
+test('마을을 걷는 스티커는 얼굴이 화면에서 가는 쪽을 본다 — 그림이 원래 보는 쪽(face)까지 곱한다', async () => {
+  const { walkerFlip, screenSide, project } = await import('../www/js/data/town.js');
+  const cam = { cx: 3, cz: -2, zoom: 1.2 };
+  for (let deg = 0; deg < 360; deg += 5) {
+    const dir = (deg * Math.PI) / 180, ux = Math.sin(dir), uz = Math.cos(dir);
+    const a = project(0, 0, 0, cam, 1280, 720), b = project(ux, 0, uz, cam, 1280, 720);
+    const dx = b.x - a.x; // 실제 화면에서 가는 가로 거리(px)
+    assert.ok(Math.sign(screenSide(dir)) === Math.sign(dx) || Math.abs(dx) < 1e-6, `${deg}°: 화면 가로 방향`);
+    if (Math.abs(screenSide(dir)) <= 0.2) continue; // 거의 세로: 보던 쪽 유지(아래)
+    for (const face of [1, -1]) {
+      const { sx } = walkerFlip(screenSide(dir), face, dx < 0); // 보던 쪽을 일부러 반대로 줘도
+      // 좌우 배율 sx 를 곱한 뒤 그림이 보는 쪽 = face × sx (1 = 오른쪽) — 가는 쪽과 같아야 한다
+      assert.equal(face * sx, Math.sign(dx), `${deg}° face ${face}: 보는 쪽 = 가는 쪽`);
+    }
+  }
+  // 거의 세로로 갈 때는 깜빡이지 않게 보던 쪽 그대로
+  const up = Math.atan2(-Math.SQRT1_2, -Math.SQRT1_2); // 화면 위쪽(북서) — 가로 성분 0
+  assert.ok(Math.abs(screenSide(up)) < 1e-9);
+  assert.equal(walkerFlip(screenSide(up), 1, true).right, true);
+  assert.equal(walkerFlip(screenSide(up), 1, false).right, false);
+  assert.equal(walkerFlip(0.05, -1, false).right, false, '거의 서 있으면 보던 쪽 그대로');
 });
