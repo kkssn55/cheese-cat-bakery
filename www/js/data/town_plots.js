@@ -12,6 +12,7 @@
 // - 빈 땅(아무것도 없는 잔디 · 흙)은 땅 조각마다 15% 이하: 남는 자리는 꽃밭 · 클로버 · 허브 밭(PAINT.meadows)으로 채운다
 // 순수 데이터 · 계산(three · DOM 없음).
 import { TOWN_PROPS } from './town_content.js';
+import { SHOP_BUILDINGS, SHOP_OF_GLB } from './town_hyper3d.js';
 import { NODES, ROADS, MAIN_NODES } from './town.js';
 import { LAYOUT_ITEMS, MEADOWS } from './town_layout_gen.js';
 
@@ -43,7 +44,8 @@ export const TREE_GLBS = ['ground_maple_tree', 'ground_cherry_tree', 'ground_pin
 export const BANNED_TREES = ['hamlet_round_tree', 'hamlet_flower_tree', 'ground_apple_tree', 'ground_shade_tree', 'hamlet_fruit_tree'];
 /** 건물(크기 위계 맨 위): 땅 설계 GLB 중 집 · 가게 · 역 · 풍차 · 등대 + 바닥 교체 건물 */
 export const BUILDING_IDS = new Set(['bakery_building', 'shops_milk_shop', 'hamlet_jam_cottage', 'hamlet_tiny_cottage', 'hamlet_green_roof_bakery', 'hamlet_cupcake_lighthouse',
-  'hamlet_cat_lighthouse', 'hamlet_strawberry_windmill', 'hamlet_bakery_market', 'hamlet_milk_kiosk', 'hamlet_waffle_bookshop', 'hamlet_muffin_station', 'hamlet_cream_windmill']);
+  'hamlet_cat_lighthouse', 'hamlet_strawberry_windmill', 'hamlet_bakery_market', 'hamlet_milk_kiosk', 'hamlet_waffle_bookshop', 'hamlet_muffin_station', 'hamlet_cream_windmill',
+  ...Object.values(SHOP_BUILDINGS).map((b) => b.glb)]); // 12-16 가게 해금 건물 6(Hyper3D)
 
 /** 땅 그림(game/town_paint.js): 구역 바닥 모양 · 곡선 길 · 연못 · 밀밭. 꽃밭(meadows)은 빈 땅을 재서 채운다(아래). 좌표는 땅 단위 */
 export const PAINT = {
@@ -126,19 +128,23 @@ const condOK = (cond, { shopLv = 1, plazaStage = -1, shopsStage = -1, milkShop =
 export const annexScale = (shopLv) => Math.min(2.3, 1.9 + 0.1 * Math.max(0, shopLv - 2));
 /** 지금 그릴 땅 설계 GLB(내 땅 · 조건) */
 export function plotGLBState(owned, st = {}) {
-  const open = st.openShops; // 상점가 가게 셋은 마을 레벨로 열린다(data/town_deco.js TOWN_SHOPS). 안 열린 가게 자리는 '공사 예정' 팻말(#104 규칙)
+  const open = st.openShops; // 상점가 가게 여섯은 마을 레벨로 열린다(data/town_deco.js TOWN_SHOPS). 안 열린 가게 자리는 노점(closed) 또는 '공사 예정' 팻말(#104 규칙)
   return plotItems(PLOT_GLB, owned).filter((e) => condOK(e[6], st, e[0])).map((e) => {
     if (e[6] === 'annex') return [e[0], e[1], e[2], e[3], e[4], annexScale(st.shopLv || 1), e[6]];
-    const slot = SHOP_SLOTS[e[1]];
-    if (slot && open && !open.includes(slot)) return [e[0], 'hamlet_wood_signpost', e[2], e[3] + 0.6, 0.3, 1.3, e[6]];
+    const shop = SHOP_OF_GLB[e[1]];
+    if (shop && open && !open.includes(shop)) {
+      const closed = SHOP_BUILDINGS[shop].closed;
+      return closed ? [e[0], closed[0], e[2], e[3], e[4], closed[1], e[6]] : [e[0], 'hamlet_wood_signpost', e[2], e[3] + 0.6, 0.3, 1.3, e[6]];
+    }
     return e;
   });
 }
 /**
- * 상점가 가게 자리 GLB → 가게(data/town_deco.js TOWN_SHOPS id). 상점가 땅(마을 Lv.3)과 함께 여는 꽃집을 땅 중심 건물(우유 가게 자리)에 둬
- * 땅을 산 순간부터 중심이 비지 않는다. 잡화점(Lv.5)은 서쪽, 카페(Lv.7)는 동쪽 — 그 전엔 팻말
+ * 상점가 가게 자리(12-16 가게 해금 건물 6 — Hyper3D): 땅 설계(data/town_design.js)에 가게 건물 GLB 가 놓인 자리 → 가게(data/town_deco.js TOWN_SHOPS id).
+ * 땅 중심(우유 가게 · 우유 노점)은 가게와 상관없이 늘 선다 — 상점가 땅을 산 순간부터 중심이 비지 않는다.
+ * 꽃집(Lv.3 — 상점가 땅과 함께) · 서점(Lv.9) · 우체국(Lv.11)은 앞줄 노점 자리라 열리기 전엔 예전 노점 · 수레가, 잡화점(Lv.5) · 카페(Lv.7) · 약국(Lv.13)은 팻말이 선다
  */
-export const SHOP_SLOTS = { shops_milk_shop: 'flower', hamlet_milk_kiosk: 'flower', hamlet_bakery_market: 'general', hamlet_waffle_bookshop: 'cafe' };
+export const SHOP_SLOTS = SHOP_OF_GLB;
 /** 가게 이름표 자리(ui/town.js): 가게 → [x, z] — 땅 설계(LAYOUT)에서 읽는다 */
 export const SHOP_TAG_AT = Object.fromEntries(Object.entries(SHOP_SLOTS).map(([id, shop]) => [shop, LAYOUT.find((i) => i.id === id)]).filter(([, i]) => i).map(([shop, i]) => [shop, [i.x, i.z]]));
 /** 라이벌 가판 이름표 자리(ui/town.js) — 땅 설계에서 cond 'rival' 인 것 */

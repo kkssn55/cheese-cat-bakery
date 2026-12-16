@@ -22,13 +22,18 @@ export const SHOP_TABS = [['today', '오늘의 추천'], ...DECO_CATS, ['inv', '
 /** 마을 레벨에 필요한 누적 경험치(1레벨 = 0) */
 export const LEVEL_XP = [0, 60, 150, 280, 450, 650, 900, 1200, 1550, 2000, 2500, 3100, 3800, 4600, 5500];
 /** 가게 해금 순서표: 열리면 그 줄(line)의 장식이 상점에 들어온다. 처음부터 열린 줄은 base */
+//  가게 해금 건물 6(12-16, Hyper3D): 열리면 상점가에 그 가게 건물이 선다(data/town_hyper3d.js SHOP_BUILDINGS · data/town_plots.js plotGLBState).
+//  앞 셋은 장식 줄(line)도 연다. 뒤 셋(서점 · 우체국 · 약국)은 건물만 — 장식 줄은 없다(line null)
 export const TOWN_SHOPS = [
   { id: 'flower', name: '꽃집', lv: 3, line: 'flower', desc: '꽃 · 정원 장식이 들어와요' },
   { id: 'general', name: '잡화점', lv: 5, line: 'general', desc: '가로등 · 벤치 · 생활 소품이 들어와요' },
   { id: 'cafe', name: '카페', lv: 7, line: 'cafe', desc: '빵 노점 · 카페 소품이 들어와요' },
+  { id: 'bookstore', name: '서점', lv: 9, line: null, desc: '상점가에 고양이 귀 서점이 문을 열어요' },
+  { id: 'post', name: '우체국', lv: 11, line: null, desc: '상점가에 고양이 귀 우체국이 문을 열어요' },
+  { id: 'pharmacy', name: '약국', lv: 13, line: null, desc: '상점가에 고양이 귀 약국이 문을 열어요' },
 ];
-export const LINE_LV = { base: 1, ...Object.fromEntries(TOWN_SHOPS.map((s) => [s.line, s.lv])) };
-export const LINE_SHOP = Object.fromEntries(TOWN_SHOPS.map((s) => [s.line, s]));
+export const LINE_LV = { base: 1, ...Object.fromEntries(TOWN_SHOPS.filter((s) => s.line).map((s) => [s.line, s.lv])) };
+export const LINE_SHOP = Object.fromEntries(TOWN_SHOPS.filter((s) => s.line).map((s) => [s.line, s]));
 
 // ───────── 장식 카탈로그 ─────────
 // [id, glb 슬롯, 이름, 분류, 줄, 값, 크기, 세트?]
@@ -85,6 +90,9 @@ const RAW = [
   ['p_donut_fountain', 'hamlet_donut_fountain', '도넛 분수', 'building', 'general', 'g80', 2.0],
   ['p_gazebo', 'hamlet_garden_gazebo', '정원 정자', 'building', 'flower', 'g90', 3.2],
   ['p_jam_cottage', 'hamlet_jam_cottage', '딸기잼 병 오두막', 'building', 'base', 'g120', 3.4],
+  // Hyper3D 건물(12-16): 필수 10종 중 가게 해금 · 시즌 랜드마크에 안 쓴 둘 — 상점에서 늘 파는 고급 건물
+  ['p_h3d_hair_salon', 'h3d_hair_salon', '고양이 미용실', 'building', 'base', 'g110', 3.4],
+  ['p_h3d_toy_shop', 'h3d_toy_shop', '장난감 가게', 'building', 'base', 'g110', 3.4],
 ];
 
 /** 주간 한정(주마다 1종, 냥젤리) — 그 주에만 판다. 산 것은 영구 소장 */
@@ -97,7 +105,7 @@ const WEEKLY_RAW = [
 
 /**
  * 시즌(분기): 이벤트 토큰 · 한정 장식 5종(상점) + 달마다 냥패스 최종 보상 랜드마크(상점에서 팔지 않음).
- * months: 이 시즌의 달(1 ~ 12). 랜드마크는 그 시즌의 달 순서대로.
+ * months: 이 시즌의 달(1 ~ 12). 랜드마크는 그 시즌의 달 순서대로 — 12-16 부터 Hyper3D 건물 12종(data/town_hyper3d.js · docs/HYPER3D_ASSETS.md)
  */
 export const SEASONS = [
   { id: 'winter', name: '진저브레드 겨울 축제', token: '눈송이 쿠키', months: [12, 1, 2], items: [
@@ -106,28 +114,39 @@ export const SEASONS = [
     ['s_cat_scarf', 'hamlet_cat_orange_scarf', '스카프 치즈 고양이', 'decor', 't400', 0.9],
     ['s_croissant_lamp', 'hamlet_croissant_lamp', '크루아상 가로등', 'decor', 't500', 2.2],
     ['s_cat_fluffy', 'hamlet_cat_white_fluffy', '복슬 흰 아기 고양이', 'decor', 't300', 0.85],
-  ], landmarks: [['l_cookie_clock', 'hamlet_cookie_clock_tower', '쿠키 시계탑', 4.2], ['l_cat_tower', 'hamlet_cat_tower', '고양이 캣타워', 3.6], ['l_honeycomb', 'hamlet_honeycomb_cottage', '벌집 오두막', 3.4]] },
+  ], landmarks: [['l_h3d_christmas_kiosk', 'h3d_christmas_kiosk', '크리스마스 고양이 빵 노점', 3.4], ['l_h3d_winter_salon', 'h3d_winter_hair_salon', '눈꽃 고양이 미용실', 3.4], ['l_h3d_poinsettia', 'h3d_poinsettia_cottage', '포인세티아 눈 지붕 오두막', 3.4]] },
   { id: 'spring', name: '벚꽃 봄 소풍', token: '벚꽃잎', months: [3, 4, 5], items: [
     ['s_cherry_tree', 'ground_cherry_tree', '벚나무', 'nature', 't700', 3.2],
     ['s_rose_gate', 'hamlet_rose_gate', '장미 정원 문', 'building', 't600', 2.2],
     ['s_blossom_topiary', 'hamlet_blossom_topiary', '꽃 토피어리 나무', 'nature', 't500', 2.6],
     ['s_rose_cat_arch', 'hamlet_rose_cat_arch', '꽃 고양이 아치', 'building', 'g60|t1200', 2.6],
     ['s_tulip_meadow', 'ground_tulip_meadow', '튤립 들판', 'nature', 't300', 0.9],
-  ], landmarks: [['l_ferris', 'hamlet_macaron_ferris_wheel', '마카롱 관람차', 4.4], ['l_greenhouse', 'hamlet_egg_carton_greenhouse', '달걀판 온실', 3.2], ['l_flower_tree', 'hamlet_flower_tree', '꽃 정원수', 3.6]] },
+  ], landmarks: [['l_h3d_blossom_bakery', 'h3d_cherry_blossom_bakery', '벚꽃 빵집', 3.2], ['l_h3d_blossom_kiosk', 'h3d_blossom_kiosk', '벚꽃 고양이 빵 노점', 3.2], ['l_h3d_lavender_bakery', 'h3d_lavender_blossom_bakery', '라벤더 벚꽃 빵집', 3.2]] },
   { id: 'summer', name: '푸딩 여름 놀이터', token: '조개 사탕', months: [6, 7, 8], items: [
     ['s_trampoline', 'hamlet_pudding_trampoline', '푸딩 트램펄린', 'decor', 't500', 1.2],
     ['s_cheese_slide', 'hamlet_cheese_slide', '치즈 미끄럼틀', 'building', 't700', 2.0],
     ['s_lily_pond', 'ground_lily_pond', '연잎 작은 연못', 'nature', 't400', -2.2],
     ['s_caramel_pudding', 'hamlet_caramel_pudding', '카라멜 푸딩 조형', 'decor', 'g40|t800', 1.2],
     ['s_swing', 'ground_wooden_swing', '나무 그네', 'decor', 't400', 1.6],
-  ], landmarks: [['l_pancake', 'hamlet_pancake_terrace', '팬케이크 테라스', 3.4], ['l_lighthouse', 'hamlet_cupcake_lighthouse', '컵케이크 등대', 4.2], ['l_gazebo_red', 'ground_gazebo', '빨간 지붕 정자', 3.2]] },
+  ], landmarks: [['l_h3d_beach_kiosk', 'h3d_beach_kiosk', '바닷가 고양이 빵 노점', 3.2], ['l_h3d_matcha', 'h3d_matcha_ice_cream', '말차 아이스크림 가게', 3.4], ['l_h3d_orange_cafe', 'h3d_orange_mint_cafe', '오렌지 민트 지붕 카페', 3.4]] },
   { id: 'autumn', name: '단풍 수확제', token: '도토리', months: [9, 10, 11], items: [
     ['s_maple_tree', 'ground_maple_tree', '단풍나무', 'nature', 't700', 3.2],
     ['s_hay_bale', 'hamlet_hay_bale', '건초 더미', 'decor', 't400', 1.1],
     ['s_wheat_plot', 'hamlet_wheat_plot', '밀밭 한 뙈기', 'ground', 't400', -2.0],
     ['s_fruit_tree', 'hamlet_fruit_tree', '열매 마을 나무', 'nature', 'g50|t1000', 3.4],
     ['s_mushroom_ring', 'ground_mushroom_ring', '버섯 고리', 'nature', 't300', -1.8],
-  ], landmarks: [['l_windmill', 'ground_windmill', '작은 풍차', 3.6], ['l_fruit_stall', 'hamlet_fruit_stall', '과일 노점', 3.0], ['l_jam_stall', 'hamlet_jam_stall', '잼 가게 노점', 3.0]] },
+  ], landmarks: [['l_h3d_maple_books', 'h3d_maple_book_cottage', '단풍 책 오두막', 3.4], ['l_h3d_halloween', 'h3d_halloween_pumpkin_bakery', '할로윈 호박 빵집', 3.4], ['l_h3d_maple_pumpkin', 'h3d_maple_pumpkin_bakery', '단풍 호박 고양이 빵집', 3.4]] },
+];
+
+/**
+ * 옛 시즌 랜드마크(12-16 Hyper3D 랜드마크로 바뀌기 전 12종): 이미 받은 세이브의 보관함 · 마을에 그대로 남도록 장식 목록에만 둔다.
+ * 냥패스 보상(landmark)도 상점 상품도 아니다(값 'pack' — 상점 목록 catalog 에 안 나온다)
+ */
+const OLD_LANDMARKS = [
+  ['winter', 'l_cookie_clock', 'hamlet_cookie_clock_tower', '쿠키 시계탑', 4.2], ['winter', 'l_cat_tower', 'hamlet_cat_tower', '고양이 캣타워', 3.6], ['winter', 'l_honeycomb', 'hamlet_honeycomb_cottage', '벌집 오두막', 3.4],
+  ['spring', 'l_ferris', 'hamlet_macaron_ferris_wheel', '마카롱 관람차', 4.4], ['spring', 'l_greenhouse', 'hamlet_egg_carton_greenhouse', '달걀판 온실', 3.2], ['spring', 'l_flower_tree', 'hamlet_flower_tree', '꽃 정원수', 3.6],
+  ['summer', 'l_pancake', 'hamlet_pancake_terrace', '팬케이크 테라스', 3.4], ['summer', 'l_lighthouse', 'hamlet_cupcake_lighthouse', '컵케이크 등대', 4.2], ['summer', 'l_gazebo_red', 'ground_gazebo', '빨간 지붕 정자', 3.2],
+  ['autumn', 'l_windmill', 'ground_windmill', '작은 풍차', 3.6], ['autumn', 'l_fruit_stall', 'hamlet_fruit_stall', '과일 노점', 3.0], ['autumn', 'l_jam_stall', 'hamlet_jam_stall', '잼 가게 노점', 3.0],
 ];
 
 /** 팩 전용(돈으로만, 한 번): 첫 구매 팩 장식 */
@@ -187,6 +206,7 @@ export const DECO = [
   ...WEEKLY_RAW.map((x) => mk(x, { weekly: true })),
   ...SEASONS.flatMap((se) => se.items.map(([id, glb, name, kind, price, size]) => mk([id, glb, name, 'season', 'base', price, size, 'season_' + se.id], { season: se.id, kind }))),
   ...SEASONS.flatMap((se) => se.landmarks.map(([id, glb, name, size], i) => mk([id, glb, name, 'season', 'base', 'pack', size], { season: se.id, kind: 'building', landmark: true, month: se.months[i] }))),
+  ...OLD_LANDMARKS.map(([season, id, glb, name, size]) => mk([id, glb, name, 'season', 'base', 'pack', size], { season, kind: 'building', oldLandmark: true })),
   ...PACK_RAW.map((x) => mk(x)),
   ...EVENT_RAW.map((x) => mk(x, { event: 'rival' })),
 ];

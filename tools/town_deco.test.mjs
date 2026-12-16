@@ -141,8 +141,10 @@ test('프리셋: 기본 3칸 · 냥젤리로 늘림(최대 6) · 저장 → 불�
   S.gems = 999; assert.equal(addPresetSlot(S, pay(S)), false, '최대 6칸');
 });
 
-test('진행: 마을 레벨 → 땅 넓히기 · 가게 해금(꽃집 → 잡화점 → 카페) · 해금 예고 · 상점 탭', () => {
-  assert.deepEqual(TOWN_SHOPS.map((s) => [s.id, s.lv]), [['flower', 3], ['general', 5], ['cafe', 7]]);
+test('진행: 마을 레벨 → 땅 넓히기 · 가게 해금(꽃집 → 잡화점 → 카페 → 서점 → 우체국 → 약국, 12-16 Hyper3D 건물) · 해금 예고 · 상점 탭', () => {
+  assert.deepEqual(TOWN_SHOPS.map((s) => [s.id, s.lv]), [['flower', 3], ['general', 5], ['cafe', 7], ['bookstore', 9], ['post', 11], ['pharmacy', 13]]);
+  // 장식 줄(line)은 처음 세 가게만 — 나머지 셋은 건물만 연다
+  assert.deepEqual(TOWN_SHOPS.filter((s) => s.line).map((s) => s.id), ['flower', 'general', 'cafe']);
   assert.equal(townLevel(save(1)).lv, 1); assert.equal(townLevel(save(5)).lv, 5);
   // 가게가 열려야 그 줄 장식을 산다
   const flower = DECO.find((d) => d.line === 'flower' && catalog(T0).includes(d));
