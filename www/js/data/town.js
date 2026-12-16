@@ -8,6 +8,19 @@ export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
 // 12-15 아이소메트릭: 카메라를 45° 돌려(남동쪽 위) 땅이 마름모로 보이게, 35° 로 낮게 내려다봐 건물 정면 · 옆면이 함께 보인다
 export const PITCH = (35 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
 export const YAW = (45 * Math.PI) / 180;   // 카메라가 도는 각도: +X(동) 는 화면 오른쪽 아래, +Z(남) 는 왼쪽 아래
+// 프레임이 늦을 때 손님이 벽을 건너뛰지 않게 보행 시간만 제한한다.
+// 카메라 줌과 관성은 지난 시간 전체를 적분해 같은 시간 뒤 같은 자리에 온다.
+const FRICTION = 6; // 초당 감속률
+export function townFrame(previousMs, nowMs) {
+  const elapsed = Math.max(0, (nowMs - previousMs) / 1000);
+  return {
+    dt: Math.min(.05, elapsed),
+    follow: -Math.expm1(-7 * elapsed),
+    decay: Math.exp(-FRICTION * elapsed),
+    travel: -Math.expm1(-FRICTION * elapsed) / FRICTION,
+  };
+}
+
 export const VIEW_UNITS = 22;              // 화면 세로에 들어오는 길이(단위)
 export const ZOOM_MIN = 0.8, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위
 export const PAN_MARGIN = 3;               // 내 땅 끝에서 이만큼까지 화면 가운데를 밀 수 있다
