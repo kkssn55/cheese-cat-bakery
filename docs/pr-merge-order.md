@@ -24,6 +24,8 @@
 | 14 | #152 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448410) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448353) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448416) | 57096421 / 52273749 |
 | 15 | #155 | [취소](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142855) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142862) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142692) | 57096533 / 52273859 |
 | 16 | #153 | [실패 · 20/21](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258558) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258585) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258778) | 57116356 / 52293709 |
+| 17 | #156 | [취소](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400684) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400720) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400685) | 57116524 / 52293847 |
+| 18 | #157 | [최초 실패 · 21/22](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853792) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853789) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853723) | 57117444 / 52294696 |
 
 테스트 빌드는 각 묶음의 마지막 merge commit으로 확인한다. 같은 브랜치에서 연속 실행하면 이전 빌드는 GitHub Actions의 동시 실행 설정으로 취소될 수 있다. Android 수치는 산출물 ZIP 안의 디버그 APK와 릴리스 AAB 파일 크기다. 기기에 설치한 뒤의 용량과 다르다. TestFlight 업로드 성공은 기기 QA 통과를 뜻하지 않는다. 심사 제출과 공개 배포는 이 작업에서 제외한다.
 
@@ -67,6 +69,8 @@
 | [#152](https://github.com/kkssn55/cheese-cat-bakery/pull/152) | 마을 좌하단 잔디 경사와 정류장 정보 패널 · 회전·노치 회귀 | main | `6f30715` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49870235863) | [5640a09](https://github.com/kkssn55/cheese-cat-bakery/commit/5640a09a4406661a3fe96a64df8c8d6dbfc26398) |
 | [#155](https://github.com/kkssn55/cheese-cat-bakery/pull/155) | 첫 목표 40골드와 즉시 화분 구매 | main | `a43dc62` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49880392767) | [d9f9df0](https://github.com/kkssn55/cheese-cat-bakery/commit/d9f9df0d836cf5dd5856ac4f665e46da16edb24d) |
 | [#153](https://github.com/kkssn55/cheese-cat-bakery/pull/153) | 정류장 제목 여백과 가구·장식 이름 첫 줄, 건물 탭 대비 | main | `b648762` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153718164322) | [172e082](https://github.com/kkssn55/cheese-cat-bakery/commit/172e082ffa933df5a911ff96e30dff3fdd038fdd) |
+| [#156](https://github.com/kkssn55/cheese-cat-bakery/pull/156) | 건물 탭 글자와 분류 전환 시 창 유지 | main | `630e385` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49890666064/job/153773998386) | [79fe4f4](https://github.com/kkssn55/cheese-cat-bakery/commit/79fe4f4ced7faab4a274deac2065e7f47047a266) |
+| [#157](https://github.com/kkssn55/cheese-cat-bakery/pull/157) | 세트 혜택 끝줄과 보행 전환 방향 | main | `62a6bf8` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49902024673/job/153791405344) | [966fe57](https://github.com/kkssn55/cheese-cat-bakery/commit/966fe57994a5507cc4bb71a6f42a08e796d2b96a) |
 
 
 ## 대상 PR에 먼저 합치는 보완 PR
@@ -120,6 +124,8 @@
 
 - #155의 첫 실행 화면 승인 후 [검사 21개와 단위 286개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49880392767/job/153714092395)가 통과했다. #153의 탭 대비 재검사 중 먼저 병합하고 [첫 3분 동선](first-three-minutes.md)을 맞췄다. 구매 직후 3골드와 꾸미기 보상 수령 후 33골드를 구분한다.
 - #153은 [최초 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49874671513)에서 건물 글자 대비 3.80 대 1로 실패했다. 수정 뒤 브라우저 의존성 36.3MB 다운로드가 4분 41초 걸려 [15분 제한](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153706457360)에 걸렸다. 검사 범위와 시간 제한을 유지해 동일 커밋의 취소 작업만 다시 실행했다. [재실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153718164322) 결과 21개 검사와 단위 283개가 통과했고, 건물 대비는 최저 8.22 대 1이었다. #155가 반영된 main에 합친 파일 트리 `f75fa0e`가 예상과 일치한다. #155의 main 검사는 #153 병합으로 자동 취소됐다.
-- [#153 병합본 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258558/job/153731560981)에서 640×360 마을 트레이 ‘건물’ 선택 글자가 4.10 대 1로 미달했다. 전체 20/21, 단위 286/286이었다. [#156](https://github.com/kkssn55/cheese-cat-bakery/pull/156)에서 수정한다. #154의 자체 검사가 성공해도 이 수정의 main 검사가 통과하기 전까지 #154를 병합하지 않는다.
+- [#153 병합본 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258558/job/153731560981)에서 640×360 마을 트레이 ‘건물’ 선택 글자가 4.10 대 1로 미달했다. 전체 20/21, 단위 286/286이었다. [#156](https://github.com/kkssn55/cheese-cat-bakery/pull/156)에서 수정했다.
+- #156의 [PR 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49890666064/job/153773998386)는 21/21을 통과했다. [첫 main 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400684/job/153785457538)는 640×360 트레이 15.15, 상점 15.03, 단위 286/286 통과 후 15분 제한에 취소됐다. 같은 작업을 [다시 실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400684/job/153796724226)하는 중에 #157이 병합됐고 이 실행도 취소됐다. #156의 main 검사를 전체 통과로 집계하지 않는다.
+- [#157의 PR 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49902024673/job/153791405344)는 22/22, 단위 297/297을 통과했다. [#158](https://github.com/kkssn55/cheese-cat-bakery/issues/158)의 첫 실행 리본 가림과 실제 보행의 일부 방향 어긋남은 별도로 기록했다. #154는 최신 main과 자체 검사가 모두 통과한 뒤에만 병합한다.
 
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
