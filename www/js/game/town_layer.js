@@ -15,7 +15,8 @@ import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShap
 import { attachTownLOD } from './town_lod.js';
 import { buildTownScene, sceneShadows } from './town_scene.js';
 import { townHaze } from './town_haze.js';
-import { decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
+import { catalog, decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
+import { townChunks } from './town_chunks.js';
 import { rivalOpen, rivalNeighbor } from '../core/rival_event.js';
 
 /**
@@ -58,10 +59,15 @@ export const decoInvGLB = (S) => Object.keys(S.deco?.inv || {}).map((id) => DECO
 /** 걷는 것(수레)에 쓰는 GLB */
 export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
 
+/** 새로 연 마을의 기본 장식 첫 줄만 준비한다. 타이틀·가게에서는 호출하지 않는다. */
+export const starterDecorGLB = () => catalog()
+  .filter(d => d.cat === 'decor' && d.line === 'base' && d.gold)
+  .sort((a, b) => a.gold - b.gold).slice(0, 4).map(d => d.glb);
+
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
   const only = lean ? new Set([...shownProps(TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))), ...TOWN_ZONE_IDS.flatMap((z) => zoneBase(S, z)), ...Object.keys(TOWN_SHAPES),
-    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
+    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), ...starterDecorGLB(), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
   // (잠긴 땅 미리보기 GLB 는 여기서 받지 않는다 — 새 게임은 마을 GLB 가 7 → 50 개 넘게 늘어 처음 열기가 두 배로 늦어졌다 → 마을을 보인 뒤 loadPreview)
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
   shownGLB = new Set(loaded.glbs.keys());
@@ -83,6 +89,14 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
   const lod = attachTownLOD(THREE, [...group.children, ...Object.values(baseObjs).filter(Boolean)]);
   const haze = townHaze(); // 잠긴 땅 미리보기 안개 재질(받은 재질마다 하나 — 지면을 다시 지어도 같은 것을 쓴다)
   let gone = false, ground = null;
+  const chunks = townChunks({
+    has: id => loaded.glbs.has(id), disposed: () => gone,
+    load: async ids => {
+      const more = await loadTownGLBs(THREE, { base, only: new Set(ids), maxTex, url, slim, manifest: loaded.manifest });
+      if (gone) return disposeTownGLBs(more.glbs);
+      for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
+    },
+  });
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
   const dropGround = () => { for (const o of accents.splice(0)) lod.remove(o); ground?.dispose(); ground = null; };
   return {
@@ -95,27 +109,16 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
     },
     update: (cam, w, h, opts) => lod.update(cam, w, h, opts),
     /** 꾸미기: 아직 안 읽은 장식 GLB 를 더 읽는다(사기 전에 놓아 보기). 읽은 id 목록 */
-    loadExtra: async (ids) => {
-      const need = ids.filter((id) => !loaded.glbs.has(id));
-      if (gone || !need.length) return ids.filter((id) => loaded.glbs.has(id));
-      const more = await loadTownGLBs(THREE, { base, only: new Set(need), maxTex, url, slim });
-      if (gone) { disposeTownGLBs(more.glbs); return []; }
-      for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
-      return ids.filter((id) => loaded.glbs.has(id));
-    },
-    /** 잠긴 땅 미리보기 GLB 를 (마을을 보인 뒤) 마저 받아 지금 지면에 세운다. 새로 세운 수 */
+    loadExtra: chunks.pick,
+    /** 잠긴 땅은 한꺼번에 디코딩하지 않는다. 이전 지면에 뒤늦게 모델이 붙지 않도록 확인한다. */
     loadPreview: async () => {
       if (gone || !ground?.preview) return 0;
-      const g0 = ground, need = g0.preview.ids.filter((id) => !loaded.glbs.has(id));
-      if (need.length) {
-        const more = await loadTownGLBs(THREE, { base, only: new Set(need), maxTex, url, slim });
-        if (gone) { disposeTownGLBs(more.glbs); return 0; }
-        for (const [id, g] of more.glbs) if (!loaded.glbs.has(id)) loaded.glbs.set(id, g);
-      }
-      if (ground !== g0) return 0; // 그새 지면을 다시 지었다(그때 받은 GLB 로 이미 섰다)
-      const fresh = ground.preview.fill();
-      for (const o of fresh) { accents.push(o); lod.add(o, haze); }
-      return fresh.length;
+      const g0 = ground;
+      return chunks.preview(g0.preview.ids, () => ground === g0, () => {
+        const fresh = g0.preview.fill();
+        for (const o of fresh) { accents.push(o); lod.add(o, haze); }
+        return fresh.length;
+      });
     },
     /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
     glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
