@@ -1,20 +1,21 @@
 // 마을(탑뷰) 데이터와 순수 계산: 구역 · 길 · 카메라 투영 · 패닝 한계 · 탭/드래그 구분.
 // 화면(ui/town.js)과 테스트가 같은 값을 쓴다. DOM · three.js 에 의존하지 않는다.
-import { HAMLET_PAN_MARGIN_X } from './town_ground.js';
 //
 // 좌표: 땅은 XZ 평면(1 단위 ≈ 고양이 한 마리 폭). +X 는 동쪽(화면 오른쪽), +Z 는 남쪽(화면 아래), Y 는 높이.
 // 가게 문은 남쪽(큰길)을 보고 있어서, 2D 베이커리 화면의 오른쪽 문으로 나가면 '문 앞 마당'에 선다.
 
 export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
-export const PITCH = (55 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
+// 12-15 아이소메트릭: 카메라를 45° 돌려(남동쪽 위) 땅이 마름모로 보이게, 35° 로 낮게 내려다봐 건물 정면 · 옆면이 함께 보인다
+export const PITCH = (35 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
+export const YAW = (45 * Math.PI) / 180;   // 카메라가 도는 각도: +X(동) 는 화면 오른쪽 아래, +Z(남) 는 왼쪽 아래
 export const VIEW_UNITS = 22;              // 화면 세로에 들어오는 길이(단위)
-export const ZOOM_MIN = 0.75, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위(1 = 기본 탑뷰)
-export const PAN_MARGIN = 2.5;             // 마을 끝에서 이만큼까지만 더 밀린다
+export const ZOOM_MIN = 0.8, ZOOM_MAX = 2.6; // 핀치 · 휠 줌 범위
+export const PAN_MARGIN = 3;               // 내 땅 끝에서 이만큼까지 화면 가운데를 밀 수 있다
 export const TAP_SLOP = 9;                 // 이보다 적게 움직이고 (화면 px)
 export const TAP_MS = 600;                 // 이보다 짧게 누르면 탭, 아니면 드래그/길게 누름
 export const ROAD_Z = 3;                   // 큰길(동서) 중심선
 export const ROAD_X = 3;                   // 남쪽 길(남북) 중심선
-export const ROAD_W = 4;
+export const ROAD_W = 3;                   // 큰길 폭(곡선 길 그림 · 걷는 줄 · 놓기 금지 띠)
 
 /**
  * 구역. rect = [x0, z0, x1, z1], at = 이름표/카메라가 맞추는 지점, gate = 길에서 들어오는 지점(ROADS 의 노드).
@@ -51,20 +52,50 @@ export const ZONES = [
 ];
 export const zoneById = (id) => ZONES.find((z) => z.id === id);
 
-/** 길 그래프: 노드 좌표와 이어진 길. 손님은 이 길만 따라 걷는다. */
-export const NODES = {
-  west: [-32.5, ROAD_Z], stationG: [-26, ROAD_Z], station: [-26, 8], farmG: [-22, ROAD_Z], farm: [-22, -2.6],
-  yardG: [-9.5, ROAD_Z], yard: [-9.5, -1.2], door: [-9.5, -4.4],
-  lotG: [1, ROAD_Z], lot: [1, -2.6], cross: [ROAD_X, ROAD_Z],
-  plazaG: [12.5, ROAD_Z], plaza: [12.5, -3], shopsG: [25.5, ROAD_Z], shops: [25.5, -2.4], east: [32.5, ROAD_Z],
-  south: [ROAD_X, 13.5], park: [-2.5, 13.5], homes: [8.5, 13.5], southEnd: [ROAD_X, 22.5],
-};
-export const ROADS = [
-  ['west', 'stationG'], ['stationG', 'station'], ['stationG', 'farmG'], ['farmG', 'farm'], ['farmG', 'yardG'],
-  ['yardG', 'yard'], ['yard', 'door'], ['yardG', 'lotG'], ['lotG', 'lot'], ['lotG', 'cross'],
-  ['cross', 'plazaG'], ['plazaG', 'plaza'], ['plazaG', 'shopsG'], ['shopsG', 'shops'], ['shopsG', 'east'],
-  ['cross', 'south'], ['south', 'park'], ['south', 'homes'], ['south', 'southEnd'],
-];
+/**
+ * 큰길은 곧은 십자가 아니라 완만한 곡선(12-15 합격 기준 "곡선 길 · 광장"): 동서 큰길은 z = ROAD_Z 를 중심으로 물결,
+ * 남쪽 길은 x = ROAD_X 를 중심으로 물결. 두 길은 교차 광장(ROAD_X, ROAD_Z)에서 만난다(그 자리에서 물결 = 0).
+ * 땅 조각(data/town_plots.js PLOTS)은 큰길 띠(z 0 ~ 6 · x 0 ~ 6) 밖에 있다.
+ */
+export const ROAD_WAVE = { amp: 2.1, len: 40, southAmp: 1.5, southLen: 26 };
+export const roadZAt = (x) => ROAD_Z + ROAD_WAVE.amp * Math.sin((2 * Math.PI * (x - ROAD_X)) / ROAD_WAVE.len);
+export const southXAt = (z) => ROAD_X + ROAD_WAVE.southAmp * Math.sin((2 * Math.PI * (z - ROAD_Z)) / ROAD_WAVE.southLen);
+/** (x, z) 가 큰길(동서 · 남쪽) 위인가. m = 더 띄울 여유 */
+export const onMainRoad = (x, z, m = 0) => Math.abs(z - roadZAt(x)) < ROAD_W / 2 + m || (z > ROAD_Z && Math.abs(x - southXAt(z)) < ROAD_W / 2 + m);
+/** 큰길 가운데 선(그림용): [[x, z] …] */
+export const mainRoadLine = (x0 = TOWN.x0 - 4, x1 = TOWN.x1 + 4, step = 1) => { const o = []; for (let x = x0; x <= x1 + 1e-9; x += step) o.push([+x.toFixed(3), +roadZAt(x).toFixed(3)]); return o; };
+export const southRoadLine = (z0 = ROAD_Z, z1 = TOWN.z1 + 3, step = 1) => { const o = []; for (let z = z0; z <= z1 + 1e-9; z += step) o.push([+southXAt(z).toFixed(3), +z.toFixed(3)]); return o; };
+
+/** 길 그래프: 노드 좌표와 이어진 길. 손님은 이 길만 따라 걷는다. 큰길 노드는 곡선 위(사이사이 굽이 노드), 구역으로 드는 샛길은 한 번 굽는다 */
+const MAIN_STOPS = [['west', -32.5], ['stationG', -26], ['farmG', -22], ['yardG', -9.5], ['lotG', 1], ['cross', ROAD_X], ['plazaG', 12.5], ['shopsG', 25.5], ['east', 32.5]];
+const SOUTH_STOPS = [['cross', ROAD_Z], ['south', 13.5], ['southEnd', 22.5]];
+/** 샛길: [길 노드, 구역 노드, 구역 노드 좌표, 굽이(옆으로 밀기)] */
+export const SPURS = [['stationG', 'station', [-26, 8.6], 0.9], ['farmG', 'farm', [-22, -2.2], -0.8], ['yardG', 'yard', [-9.5, -1.2], 0], ['yard', 'door', [-9.5, -4.4], 0],
+  ['lotG', 'lot', [1, -1.8], 0.7], ['plazaG', 'plaza', [12.5, -2.6], -0.8], ['shopsG', 'shops', [25.5, -2.2], 0.8], ['south', 'park', [-2.6, 13.5], 0.9], ['south', 'homes', [8.7, 13.5], -0.9]];
+export const NODES = {};
+export const ROADS = [];
+/** 큰길(동서 · 남쪽) 노드 이름 */
+export const MAIN_NODES = new Set();
+{
+  const chain = (stops, at, prefix) => {
+    stops.forEach(([n, v]) => { NODES[n] ||= at(v); MAIN_NODES.add(n); });
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [a, va] = stops[i], [b, vb] = stops[i + 1], k = Math.max(1, Math.ceil(Math.abs(vb - va) / 2.5));
+      let prev = a;
+      for (let j = 1; j < k; j++) { const n = `${prefix}${a}_${j}`; NODES[n] = at(va + ((vb - va) * j) / k); MAIN_NODES.add(n); ROADS.push([prev, n]); prev = n; }
+      ROADS.push([prev, b]);
+    }
+  };
+  chain(MAIN_STOPS, (x) => [x, +roadZAt(x).toFixed(3)], 'm_');
+  chain(SOUTH_STOPS, (z) => [+southXAt(z).toFixed(3), z], 's_');
+  for (const [g, n, at, bend] of SPURS) {
+    NODES[n] = at;
+    const [gx, gz] = NODES[g], mid = `${n}_bend`, dx = at[0] - gx, dz = at[1] - gz, L = Math.hypot(dx, dz) || 1;
+    if (!bend) { ROADS.push([g, n]); continue; }
+    NODES[mid] = [+(gx + dx / 2 - (dz / L) * bend).toFixed(3), +(gz + dz / 2 + (dx / L) * bend).toFixed(3)];
+    ROADS.push([g, mid], [mid, n]);
+  }
+}
 /** 손님이 나타나는 곳(마을 밖 · 집 · 정류장)과 빵을 산 뒤 가는 곳 */
 export const ORIGINS = ['west', 'east', 'southEnd', 'station', 'homes', 'homes', 'shops'];
 export const LEISURE = ['plaza', 'plaza', 'park', 'park', 'homes', 'station', 'east', 'yard'];
@@ -96,42 +127,66 @@ export function zoneAt(x, z) {
 }
 
 // ───────── 카메라 (직교 투영, 남쪽 위에서 PITCH 각도로 내려다본다) ─────────
-/** 화면 크기(w, h) 에서 1 단위가 몇 px 인지, 한 화면에 땅이 얼마나 들어오는지 */
+/** 화면 크기(w, h) 에서 1 단위가 몇 px 인지 */
 export function viewSpan(w, h, zoom = 1, pitch = PITCH) {
   const ppu = (h / VIEW_UNITS) * zoom;
   return { ppu, vw: w / ppu, vd: h / (ppu * Math.sin(pitch)) };
 }
+const CY = Math.cos(YAW), SY = Math.sin(YAW);
+/** 땅 위 변위(dx, dz) → 화면 가로 a · 화면 세로(땅 깊이) b 축 성분 */
+export const toView = (dx, dz) => ({ a: dx * CY - dz * SY, b: dx * SY + dz * CY });
+/** 땅 위 움직임(vx, vz) 의 화면 가로 성분(+ = 오른쪽) */
+export const screenDX = (vx, vz) => toView(vx, vz).a;
+/** 땅 위 진행 방향 dir(= atan2(ux, uz), ui/town.js 걷는 것) 의 화면 가로 성분(-1 ~ 1) */
+export const screenSide = (dir) => screenDX(Math.sin(dir), Math.cos(dir));
+/**
+ * 걷는 스티커의 좌우 배율: 화면에서 가는 쪽 × 그림이 원래 보는 쪽(stickers.json face, 1 = 오른쪽 · -1 = 왼쪽) → 얼굴이 늘 가는 쪽을 본다.
+ *  side = 화면 가로로 가는 빠르기(+ = 오른쪽 — ui/town.js 는 실제로 움직인 속도를 넣는다: 길 모퉁이에서 옆걸음 · 멈춰 자리 잡기까지 맞게)
+ *  |side| 가 min 이하(거의 서 있거나 화면 세로로 걸음)면 보던 쪽(prevRight) 그대로 — 깜빡깜빡 뒤집히지 않게.
+ */
+export function walkerFlip(side, face = 1, prevRight = true, min = 0.2) {
+  const right = Math.abs(side) > min ? side > 0 : prevRight;
+  return { right, sx: (right ? 1 : -1) * (face < 0 ? -1 : 1) };
+}
+/** 화면 축 성분(a, b) → 땅 위 변위 */
+export const fromView = (a, b) => ({ dx: a * CY + b * SY, dz: -a * SY + b * CY });
 
-/** 카메라 중심(cx, cz)을 마을 안으로 제한한다. 화면이 마을보다 넓으면 가운데에 고정. */
-export function clampPan(cx, cz, w, h, zoom = 1, pitch = PITCH, margin = PAN_MARGIN, marginX = HAMLET_PAN_MARGIN_X) {
-  const { vw, vd } = viewSpan(w, h, zoom, pitch);
-  const lim = (v, lo, hi, span, m) => {
-    const a = lo + span / 2 - m, b = hi - span / 2 + m;
-    return a > b ? (lo + hi) / 2 : Math.max(a, Math.min(b, v));
-  };
-  // 동서는 둘레 숲 너머 이웃 동네(data/town_ground.js GROUND_HAMLET)까지 보이게 넓게, 남북은 마을 끝 + PAN_MARGIN
-  return { cx: lim(cx, TOWN.x0, TOWN.x1, vw, marginX), cz: lim(cz, TOWN.z0, TOWN.z1, vd, margin) };
+/** 카메라 중심(cx, cz)을 내 땅 상자(box = {x0, z0, x1, z1}) 안 + margin 으로 제한한다 */
+export function clampPan(cx, cz, w, h, zoom = 1, box = TOWN, margin = PAN_MARGIN) {
+  return { cx: Math.max(box.x0 - margin, Math.min(box.x1 + margin, cx)), cz: Math.max(box.z0 - margin, Math.min(box.z1 + margin, cz)) };
 }
 
 /** 핀치 줌: 두 손가락 거리 비율로 줌을 바꾸고, 손가락 가운데(mx, my) 아래 땅 지점(anchor)이 그대로 손가락 아래 남게 카메라를 옮긴다 */
-export function pinchCam(cam, zoom0, d0, d, anchor, mx, my, w, h, pitch = PITCH) {
+export function pinchCam(cam, zoom0, d0, d, anchor, mx, my, w, h, box = TOWN, pitch = PITCH) {
   const zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom0 * (d / Math.max(1, d0))));
   const { ppu } = viewSpan(w, h, zoom, pitch);
-  const cx = anchor.x - (mx - w / 2) / ppu, cz = anchor.z - (my - h / 2) / (ppu * Math.sin(pitch));
-  const c = clampPan(cx, cz, w, h, zoom, pitch);
+  const o = fromView((mx - w / 2) / ppu, (my - h / 2) / (ppu * Math.sin(pitch)));
+  const c = clampPan(anchor.x - o.dx, anchor.z - o.dz, w, h, zoom, box);
   return { cx: c.cx, cz: c.cz, zoom };
+}
+
+/** 화면에서 (px, py) 만큼 끌었을 때 카메라 중심이 움직일 땅 변위 */
+export function dragDelta(px, py, zoom, w, h, pitch = PITCH) {
+  const { ppu } = viewSpan(w, h, zoom, pitch);
+  return fromView(-px / ppu, -py / (ppu * Math.sin(pitch)));
 }
 
 /** 월드 (X, Y, Z) → 화면 px */
 export function project(X, Y, Z, cam, w, h, pitch = PITCH) {
-  const { ppu } = viewSpan(w, h, cam.zoom, pitch);
-  return { x: w / 2 + (X - cam.cx) * ppu, y: h / 2 + ((Z - cam.cz) * Math.sin(pitch) - Y * Math.cos(pitch)) * ppu };
+  const { ppu } = viewSpan(w, h, cam.zoom, pitch), v = toView(X - cam.cx, Z - cam.cz);
+  return { x: w / 2 + v.a * ppu, y: h / 2 + (v.b * Math.sin(pitch) - Y * Math.cos(pitch)) * ppu };
 }
 
 /** 화면 px → 높이 Y 인 평면 위의 월드 (x, z) */
 export function unproject(sx, sy, cam, w, h, Y = 0, pitch = PITCH) {
   const { ppu } = viewSpan(w, h, cam.zoom, pitch);
-  return { x: cam.cx + (sx - w / 2) / ppu, z: cam.cz + ((sy - h / 2) / ppu + Y * Math.cos(pitch)) / Math.sin(pitch) };
+  const o = fromView((sx - w / 2) / ppu, ((sy - h / 2) / ppu + Y * Math.cos(pitch)) / Math.sin(pitch));
+  return { x: cam.cx + o.dx, z: cam.cz + o.dz };
+}
+
+/** 카메라 위치(three.js): 바라보는 점(cx, 0, cz)에서 남동쪽 위로 D 만큼 */
+export function cameraPos(cam, D = 120, pitch = PITCH) {
+  return [cam.cx + SY * Math.cos(pitch) * D, Math.sin(pitch) * D, cam.cz + CY * Math.cos(pitch) * D];
 }
 
 /** 누른 뒤 (dx, dy) px 움직이고 ms 만에 뗐을 때 탭인가 */

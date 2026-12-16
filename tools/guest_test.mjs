@@ -19,8 +19,8 @@ const server = http.createServer((req, res) => {
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/`;
 const { CUSTOMERS } = await import('../www/js/data/customers.js');
-const BASE_IDS = CUSTOMERS.map((c) => c.id); // 지금 손님(동물 5 + 파스텔 스티커 손님 26 + 비밀 고양이 3)
-assert.equal(BASE_IDS.length, 34); assert.deepEqual(BASE_IDS.slice(0, 5).concat(BASE_IDS.slice(-3)), ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']);
+const BASE_IDS = CUSTOMERS.map((c) => c.id); // 지금 손님(동물 5 + 파스텔 스티커 손님 26 + GPT 3차 손그림 6 + 비밀 고양이 3)
+assert.equal(BASE_IDS.length, 40); assert.deepEqual(BASE_IDS.slice(0, 5).concat(BASE_IDS.slice(-3)), ['bunny', 'bear', 'puppy', 'chick', 'pig', 'moon', 'purr', 'gourmet']);
 
 const RIG = (size = [280, 320], extra = []) => ({ size, parts: [{ part: 'tail', at: [0.82, 0.62], pivot: [0.2, 0.9], rot: -10 }, { part: 'body', at: [0.5, 0.72] }, ...extra, { part: 'head', at: [0.5, 0.34] }] });
 const PARTS = { 'tail.png': blob(90, 140, [200, 140, 90]), 'body.png': blob(200, 170, [230, 180, 120]), 'head.png': blob(190, 170, [240, 200, 150]), 'ear.png': blob(50, 70, [220, 160, 110]) };

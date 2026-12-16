@@ -10,7 +10,8 @@
 //
 // 좌표는 마을 땅(XZ, 1 단위 ≈ 고양이 한 마리 폭). 구역 사각형은 data/town.js 의 ZONES.rect 와 같아야 한다
 // (통합 뒤에는 그쪽을 import 하고 여기 사본을 지운다 — tools/town_content.test.mjs 가 사본끼리 대조).
-import { UNLOCK_AT } from './goals.js';
+import { ZONE_UNLOCK, landOwned, landState } from './town_land.js';
+import { HYPER3D_GLB } from './town_hyper3d.js';
 
 export const TOWN_ZONE_IDS = ['bakery', 'front', 'lot', 'plaza', 'shops', 'farm', 'station', 'park', 'homes'];
 
@@ -20,9 +21,9 @@ export const ZONE_RECT = {
   shops: [20, -13, 31, -1], farm: [-31, -14, -17, -2], station: [-31, 6, -21, 14], park: [-19, 7, 0, 20], homes: [7, 7, 31, 20],
 };
 
-/** 구역이 열리는 조건: data/goals.js 의 UNLOCK_AT 키(목표 진행). 없는 구역은 처음부터 열림 */
-export const ZONE_UNLOCK = { lot: 'expand', plaza: 'events', shops: 'shop', station: 'helpers', park: 'mini', homes: 'social' };
-export const zoneOpen = (S, id) => !ZONE_UNLOCK[id] || (S.goal?.i || 0) >= UNLOCK_AT[ZONE_UNLOCK[id]];
+/** 구역이 열리는 조건(12-15 땅 넓히기): 그 구역 땅이 내 땅이어야 한다(data/town_land.js — 할 일 조건 ZONE_UNLOCK + 맞닿음 + 코인으로 산다) */
+export { ZONE_UNLOCK };
+export const zoneOpen = (S, id) => landOwned(S, id);
 
 const count = (o, f = Boolean) => Object.values(o || {}).filter(f).length;
 /** 단계를 정하는 진행 값. 모두 줄지 않는 값이다 */
@@ -52,7 +53,7 @@ export const ZONE_STAGES = {
     { need: 0, name: '테라스 자리' },
     { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 고양이 발바닥 화단이 생겨요' },
     { need: 6, name: '쉬어 가는 마당', props: ['front_bench', 'front_streetlamp'], hint: '가구를 6개 꾸미면 마당에 벤치와 가로등이 놓여요' },
-    { need: 9, name: '꽃 아치 마당',  props: ['front_arch', 'front_bread_bench'], hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서고 마당 길가에 빵 모양 벤치가 놓여요' }] },
+    { need: 9, name: '꽃 아치 마당',  props: ['front_arch', 'front_bread_bench'], hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서고 마당 벤치가 빵 모양 벤치로 바뀌어요' }] },
   lot:     { metric: 'shopLv', stages: [
     { need: 1, name: '빈터' },
     { need: 2, name: '별관 1층',      props: ['lot_mailbox'],       hint: '가게를 2단계로 넓히면 별관이 올라가고 배달함이 생겨요' },
@@ -66,7 +67,7 @@ export const ZONE_STAGES = {
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox', 'shops_milk_planter'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등과 우유병 우체통, 상점가 입구에 우유병 화분이 놓여요' },
-    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter', 'shops_baguette_sign'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜지고 꽃수레 옆에 딸기잼 병 화분이 놓이고 상점가 서쪽 입구에 바게트 이정표가 서요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter', 'shops_baguette_sign'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 우유병 가로등이 잼 병 가로등으로 바뀌고 꽃수레 옆에 딸기잼 병 화분이 놓이고 상점가 서쪽 입구에 바게트 이정표가 서요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights', 'shops_pretzel_gate'], hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸리고 상점가 동쪽 끝에 프레첼 아치 문이 서요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
@@ -517,13 +518,18 @@ export const TOWN_HAMLET_GLB = {
   hamlet_kitten_black:           { name: '꼬리 긴 검은 고양이', foot: [0.42, 0.39], h: 0.6, minLevel: 1 }, // Drive 147 HD → 5000 삼각형 0.70 : 1 : 0.65
   hamlet_kitten_white:           { name: '꼬리 긴 흰 고양이', foot: [0.45, 0.35], h: 0.6, minLevel: 1 }, // Drive 150 HD → 5000 삼각형 0.75 : 1 : 0.58
   hamlet_cat_calico_plump:       { name: '통통 삼색 고양이', foot: [0.59, 0.48], h: 0.9, minLevel: 1 }, // Drive 152 HD → 5000 삼각형 0.65 : 1 : 0.53
+  // Hyper3D 건물(12-16 반입): 가게 해금 건물 6 · 시즌 랜드마크 · 상점 건물 — data/town_hyper3d.js
+  ...HYPER3D_GLB,
 };
 
 export const zoneBase = (S, id) => Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === id && zoneStage(S, id) >= TOWN_BASE[k].stage);
 
 /** 지금 구역 단계 (0 = 열린 직후). 잠긴 구역은 -1 */
 export function zoneStage(S, id) {
-  if (!zoneOpen(S, id)) return -1;
+  return zoneOpen(S, id) ? zoneStageIfOpen(S, id) : -1;
+}
+/** 그 땅을 지금 사면 바로 될 구역 단계(진행 값은 땅과 상관없이 쌓인다) — 잠긴 땅 미리보기(data/town_plots.js plotPreview)가 쓴다 */
+export function zoneStageIfOpen(S, id) {
   const { metric, stages } = ZONE_STAGES[id];
   const v = ZONE_METRICS[metric].get(S);
   let st = 0;
@@ -532,6 +538,8 @@ export function zoneStage(S, id) {
 }
 
 /** 지금 단계까지 놓인 소품 id (잠긴 구역은 빈 목록) */
+export { PROP_SUPERSEDED_BY, shownProps } from './town_supersede.js';
+
 export function zoneProps(S, id) {
   const st = zoneStage(S, id);
   return ZONE_STAGES[id].stages.slice(1, st + 1).flatMap((s) => s.props || []);
@@ -574,8 +582,13 @@ export function townChanges(prev, S) {
  */
 export function zoneSign(S, id) {
   if (!zoneOpen(S, id)) {
-    const at = UNLOCK_AT[ZONE_UNLOCK[id]], now = S.goal?.i || 0, left = Math.max(1, at - now);
-    return { id, state: 'locked', tag: `할 일 ${left}개 더`, lock: `'지금 할 일'을 ${left}개 더 끝내면 열려요`, progress: Math.min(1, now / at), stage: '', next: '', need: '' };
+    const L = landState(S, id), cost = L.cost.toLocaleString();
+    const by = {
+      level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 이 땅을 넓힐 수 있어요 (지금 Lv.${L.lvNow}) — 할 일을 끝내고 세트 · 구역 꾸미기를 완성하면 레벨이 올라요`, progress: 0 },
+      gold: { tag: `땅 넓히기 🪙${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
+      buy: { tag: `땅 넓히기 🪙${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
+    }[L.state];
+    return { id, state: 'locked', land: L.state, cost: L.cost, stage: '', next: '', need: '', ...by };
   }
   const i = zoneInfo(S, id), stage = `${i.stage + 1}/${i.max + 1}단계`;
   if (!i.next) return { id, state: 'done', tag: '다 자랐어요', stage, next: '', need: '', progress: 1, lock: '' };

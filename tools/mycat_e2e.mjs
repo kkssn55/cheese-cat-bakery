@@ -268,7 +268,10 @@ try {
     await p.waitForFunction(() => window.__shared.length === 1);
     const sh = await p.evaluate(() => window.__shared[0]);
     assert.match(sh.files[0], /^file:\/\/\/cache\/cheesecat_feed_\d+\.png$/);
-    assert.match(sh.text, /#내고양이자랑/);
+    assert.deepEqual(sh.text.match(/#[가-힣A-Za-z0-9_]+/gu), [
+      '#치즈냥베이커리', '#고양이게임', '#힐링게임', '#타이쿤게임', '#베이커리게임',
+      '#인디게임', '#캣맘', '#집사', '#고양이스타그램',
+    ], '앱 공유 본문에도 승인된 해시태그 9개만 같은 순서로 넣는다');
     assert.equal(sh.title, '치즈냥 베이커리');
     assert.deepEqual(t.errors, []);
     step('앱: 공유 시트에 카드 그림 + 글(코드 · 해시태그)');

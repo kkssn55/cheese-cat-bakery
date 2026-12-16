@@ -38,6 +38,13 @@ export const CUSTOMERS = [
   { id: 'cat_ragdoll',     name: '랙돌 고양이',       body: '#c8c8d4', accent: '#fff4f0', hint: '가게 3단계가 되면', cond: (S) => S.shopLv >= 3, sticker: 'ragdoll_grey' },
   { id: 'cat_bicolor',     name: '파랑 바이컬러 고양이', body: '#7c8aa4', accent: '#ffffff', hint: '가게 4단계가 되면', cond: (S) => S.shopLv >= 4, sticker: 'blue_bicolor_cat' },
   { id: 'cat_longhair',    name: '긴털 줄무늬 고양이', body: '#d8c0a0', accent: '#8a6a48', hint: '가게 5단계가 되면', cond: (S) => S.shopLv >= 5, sticker: 'longhair_tabby' },
+  // ── 12-16 GPT 3차 손님 고양이(손그림): 그림은 assets/img/guest_cats/, 모두 정면이라 face 1(stickers.json 밖이라 여기서 정한다)
+  { id: 'cat_baby',      name: '아기 고양이',   body: '#fff4e8', accent: '#9cc8f0', hint: '손님 350마리를 맞이하면', cond: (S) => S.stats.visits >= 350, sticker: 'guest_cats/baby_cat' },
+  { id: 'cat_student',   name: '학생 고양이',   body: '#f4ece4', accent: '#ffd25a', hint: '손님 400마리를 맞이하면', cond: (S) => S.stats.visits >= 400, sticker: 'guest_cats/student_cat' },
+  { id: 'cat_granny',    name: '할머니 고양이', body: '#f8f0e8', accent: '#f0a8b8', hint: '손님 500마리를 맞이하면', cond: (S) => S.stats.visits >= 500, sticker: 'guest_cats/granny_cat' },
+  { id: 'cat_gentleman', name: '신사 고양이',   body: '#fff4e8', accent: '#8a5a40', hint: '손님 600마리를 맞이하면', cond: (S) => S.stats.visits >= 600, sticker: 'guest_cats/gentleman_cat' },
+  { id: 'cat_lady',      name: '숙녀 고양이',   body: '#5a4440', accent: '#f9b8c8', hint: '손님 700마리를 맞이하면', cond: (S) => S.stats.visits >= 700, sticker: 'guest_cats/lady_cat' },
+  { id: 'cat_sporty',    name: '운동 고양이',   body: '#e8e4e0', accent: '#7c8ad4', hint: '손님 800마리를 맞이하면', cond: (S) => S.stats.visits >= 800, sticker: 'guest_cats/sporty_cat' },
   // ── 비밀 고양이 ──
   { id: 'moon',    name: '달냥',   secret: true, base: 'milk',   tint: { h: 215, s: 0.5, l: -0.04 }, pay: 3, hint: '달이 뜨는 시간에…',
     cond: (S, env) => env.night && S.stats.visits >= 10 },

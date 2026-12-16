@@ -3,10 +3,11 @@
 
 // 아르바이트생: 처음엔 모두 잠겨 있고, 골드 또는 젤리로 데려온다. needShop = 필요한 가게 단계.
 // tint = 기본 고양이 그림의 색을 돌려 만든 임시 스프라이트 (정식 아트가 오면 img 로 교체).
+// art: GPT 직원 고양이 시트(12-16) 손그림 — 있으면 그 그림을 납작한 스티커처럼 쓰고(face = 그림이 보는 쪽), 못 읽으면 base 를 tint 로 물들인 퍼펫
 export const HELPERS = [
-  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '수익 +15% · 손님이 자주 와요', base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  gold: 1500,   gems: 120, needShop: 2, pos: [960, 520] },
-  { id: 'mocha', name: '모카', role: '포장 알바', desc: '수익 +20%',                 base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   gold: 4000,   gems: 200, needShop: 2, pos: [1150, 505] },
-  { id: 'berry', name: '베리', role: '청소 알바', desc: '수익 +10% · 먼지가 덜 쌓여요', base: 'milk', tint: { h: -35, s: 0.7, l: -0.04 }, gold: 9000,   gems: 300, needShop: 3, pos: [50, 705] },
+  { id: 'latte', name: '라떼', role: '홍보 알바', desc: '수익 +15% · 손님이 자주 와요', base: 'milk',   tint: { h: 28, s: 0.5, l: -0.06 },  art: 'helper_latte', face: -1, gold: 1500,   gems: 120, needShop: 2, pos: [960, 520] },
+  { id: 'mocha', name: '모카', role: '포장 알바', desc: '수익 +20%',                 base: 'choco',  tint: { h: 0, s: -0.55, l: 0.1 },   art: 'helper_mocha', face: 1, gold: 4000,   gems: 200, needShop: 2, pos: [1150, 505] },
+  { id: 'berry', name: '베리', role: '청소 알바', desc: '수익 +10% · 먼지가 덜 쌓여요', base: 'milk', tint: { h: -35, s: 0.7, l: -0.04 }, art: 'helper_berry', face: -1, gold: 9000,   gems: 300, needShop: 3, pos: [50, 705] },
   { id: 'mint',  name: '민트', role: '야간 알바', desc: '수익 +25%',                 base: 'calico', tint: { h: 110, s: -0.2, l: 0.03 }, gold: 20000,  gems: 450, needShop: 4, pos: [150, 705] },
   { id: 'star',  name: '별이', role: '인기 알바', desc: '수익 +35%',                 base: 'cheese', tint: { h: 215, s: -0.1, l: 0.05 }, gold: 0,      gems: 900, needShop: 3, pos: [1170, 552] },
 ];
@@ -54,21 +55,27 @@ export const MISSIONS = [
   { id: 'pet',   name: '고양이 10번 쓰다듬기', goal: 10, gems: 5,  xp: 30 },
   { id: 'rush',  name: '오븐 러시 1번 하기',   goal: 1,  gems: 5,  xp: 30 },
   { id: 'clean', name: '먼지 5번 치우기',      goal: 5,  gems: 5,  xp: 30 },
+  { id: 'deco',  name: '마을 꾸미기 3번 하기',  goal: 3,  gems: 5,  xp: 30, token: 20 },
+  { id: 'gift',  name: '마을 산책 선물 2개 줍기', goal: 2, gems: 5,  xp: 30, token: 20 },
 ];
+/** 일일 미션을 받으면 시즌 토큰도 준다(미션에 token 이 없으면 이만큼) — 무과금 시즌 장식 수급 */
+export const MISSION_TOKEN = 10;
+/** 무료로 냥젤리를 모으는 길(상점 · 꾸미기 상점에 늘 보인다) */
+export const FREE_GEMS = ['출석 7일', '일일 미션', '냥패스 무료 트랙', '세트 완성 보상', '보상형 광고(선택)'];
 
 // 냥패스: 한 달 시즌, 레벨당 100 XP. free = 누구나, paid = 냥패스 구매자
 export const PASS_XP = 100;
 export const PASS = [
   { free: { gold: 500 },   paid: { gems: 50 } },
   { free: { energy: 10 },  paid: { gold: 3000 } },
-  { free: { gems: 5 },     paid: { gems: 50 } },
+  { free: { gems: 5, token: 100 }, paid: { gems: 50 } },
   { free: { gold: 1500 },  paid: { energy: 30 } },
   { free: { gems: 10 },    paid: { gems: 80 } },
   { free: { gold: 4000 },  paid: { gold: 15000 } },
-  { free: { energy: 20 },  paid: { gems: 80 } },
+  { free: { energy: 20, token: 150 }, paid: { gems: 80 } },
   { free: { gems: 10 },    paid: { gold: 40000 } },
-  { free: { gold: 10000 }, paid: { gems: 120 } },
-  { free: { gems: 20 },    paid: { theme: 'starnight', gems: 150 } },
+  { free: { gold: 10000 }, paid: { gems: 120, theme: 'starnight' } },
+  { free: { gems: 20, token: 200 }, paid: { landmark: true, gems: 150 } }, // 최종 보상: 이번 달 시즌 랜드마크 장식(data/town_deco.js passLandmark)
 ];
 
 // 상시 이벤트 (기기 시각 기준). active(Date) 가 true 인 동안 효과 적용.
@@ -80,6 +87,7 @@ export const EVENTS = [
 export const activeEvents = (d = new Date()) => EVENTS.filter((e) => e.active(d));
 
 export const rewardText = (r) => [
-  r.gold && `골드 ${r.gold.toLocaleString('ko-KR')}`, r.gems && `젤리 ${r.gems}`, r.energy && `행동력 ${r.energy}`,
+  r.gold && `골드 ${r.gold.toLocaleString('ko-KR')}`, r.gems && `냥젤리 ${r.gems}`, r.energy && `행동력 ${r.energy}`,
+  r.token && `시즌 토큰 ${r.token}`, r.landmark && '시즌 랜드마크', r.deco && `장식 ${r.deco.length}개`,
   r.theme && `테마 '${THEME_BY_ID[r.theme].name}'`,
 ].filter(Boolean).join(' + ');

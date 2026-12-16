@@ -4,6 +4,7 @@
 import { DECOR, DECOR_BY_ID } from '../data/decor.js';
 import { BREADS } from '../data/breads.js';
 import { activeEvents, BOOST_MULT } from '../data/meta.js';
+import { beautyBonus } from '../data/town_deco.js';
 
 export const TICK_SEC = 8;           // 수익 틱 간격
 export const TICK_BASE = 1;          // 초기: 8초당 1코인
@@ -28,7 +29,8 @@ export function decorBest(S) {
   for (const d of DECOR) if (S.decor?.[d.id] && (!best[d.slot] || best[d.slot].tier < d.tier)) best[d.slot] = d;
   return best;
 }
-export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0);
+/** 가게 가구 + 마을 꾸미기 아름다움(data/town_deco.js beautyBonus, 최대 +15%) */
+export const decorBonus = (S) => Object.values(decorBest(S)).reduce((a, d) => a + d.bonus, 0) + beautyBonus(S);
 export const decorMult = (S) => 1 + decorBonus(S);
 
 /** 관리 배율: 먼지가 안 보이는 동안(청결도 CLEAN_FULL 이상) ×1.00, 그 아래로 0 → ×0.75 까지 줄어든다 (먼지를 방치하면 수익이 줄어든다).
@@ -38,7 +40,7 @@ export const cleanMult = (clean) => 0.75 + 0.25 * Math.max(0, Math.min(CLEAN_FUL
 /** 고양이 배율: 호감도 Lv 당 +5%, 기분이 좋으면(70+) +10% */
 export const catMult = (S, mood = S.cat.mood) => (1 + 0.05 * (S.cat.level - 1)) * (mood >= MOOD_HAPPY ? 1.1 : 1);
 
-const STAFF_BONUS = { milk: 0.2, calico: 0.25, choco: 0.3 };
+const STAFF_BONUS = { milk: 0.2, calico: 0.25, choco: 0.3 }; // 크림은 수익이 아니라 호감도(core/rules.js loveBonus)
 const HELPER_BONUS = { latte: 0.15, mocha: 0.2, berry: 0.1, mint: 0.25, star: 0.35 };
 export const staffBonus = (id, lv) => STAFF_BONUS[id] * (1 + 0.25 * (lv - 1));
 export const helperBonus = (id) => HELPER_BONUS[id] || 0;

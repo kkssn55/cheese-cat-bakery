@@ -60,28 +60,28 @@
    "sheet": 113,
    "w": 216,
    "h": 320,
-   "face": 1
+   "face": -1
   },
   "chef_cat_white": {
    "group": "guest",
    "sheet": 113,
    "w": 223,
    "h": 320,
-   "face": 1
+   "face": -1
   },
   "chef_cat_black": {
    "group": "guest",
    "sheet": 113,
    "w": 218,
    "h": 320,
-   "face": 1
+   "face": -1
   },
   "chef_cat_calico": {
    "group": "guest",
    "sheet": 113,
    "w": 217,
    "h": 320,
-   "face": 1
+   "face": -1
   },
   "cream_sofa": {
    "group": "room",
@@ -156,14 +156,14 @@
    "sheet": 133,
    "w": 223,
    "h": 261,
-   "face": 1
+   "face": -1
   },
   "white_cat_bow": {
    "group": "guest",
    "sheet": 133,
    "w": 226,
    "h": 264,
-   "face": 1
+   "face": -1
   },
   "red_roof_cottage": {
    "group": "town",
@@ -231,14 +231,14 @@
    "sheet": 140,
    "w": 208,
    "h": 288,
-   "face": 1
+   "face": -1
   },
   "odd_eye_white_cat": {
    "group": "guest",
    "sheet": 140,
    "w": 230,
    "h": 285,
-   "face": 1
+   "face": -1
   },
   "fluffy_cream_cat": {
    "group": "guest",
@@ -807,14 +807,14 @@
    "sheet": 177,
    "w": 209,
    "h": 320,
-   "face": -1
+   "face": 1
   },
   "puppy": {
    "group": "guest",
    "sheet": 177,
    "w": 240,
    "h": 319,
-   "face": 1
+   "face": -1
   },
   "chick": {
    "group": "guest",
@@ -856,14 +856,14 @@
    "sheet": 177,
    "w": 290,
    "h": 299,
-   "face": -1
+   "face": 1
   },
   "duckling": {
    "group": "guest",
    "sheet": 177,
    "w": 207,
    "h": 275,
-   "face": 1
+   "face": -1
   },
   "cat_wall_shelf": {
    "group": "room",

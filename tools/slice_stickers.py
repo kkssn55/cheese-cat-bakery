@@ -138,8 +138,18 @@ def slice_sheet(inp, SPLIT=0):
   return res
 
 
-# 머리 무게중심 추정이 틀리는 손님(12-15 영상: 꼬리가 크거나 머리가 가운데라 걷는 쪽과 반대로 뒤집혀 뒷걸음질) — 눈으로 본 값
-FACE = {"squirrel": -1, "persian_white": -1, "ragdoll_grey": -1, "longhair_tabby": -1}
+# 손님 그림이 바라보는 쪽(1 = 오른쪽, -1 = 왼쪽) — 30장 모두 눈으로 본 값(12-15 영상 · 12-16 '아직도 일부 동물이 반대를 보고 걸어온다').
+#   정한 법: ① 머리 · 코 · 부리가 돌아간 쪽 ② 얼굴이 정면이면 꼬리 반대쪽(꼬리가 앞장서면 뒷걸음질로 보인다).
+#   머리 무게중심 추정(아래 main)은 정면 그림에서 자주 틀려서(토끼 · 강아지 · 펭귄 · 오리 · 앞치마 고양이들) 새 그림에만 쓴다.
+FACE = {
+  "chef_cat_orange": -1, "chef_cat_white": -1, "chef_cat_black": -1, "chef_cat_calico": -1,      # 정면 · 꼬리 오른쪽
+  "tabby_cat_grey": 1, "cream_cat_apron": 1, "brown_cat_gingham": -1, "white_cat_bow": -1,       # 얼굴이 조금 돌아간 쪽 · 꼬리 반대
+  "tuxedo_cat": 1, "siamese_cat": -1, "odd_eye_white_cat": -1, "fluffy_cream_cat": -1,           # 정면 · 꼬리 반대
+  "fold_cat_pretzel": 1, "ginger_cat_whisk": -1, "grey_cat_bowtie": -1, "bengal_cat_croissant": -1, # 옆모습: 머리 쪽
+  "silver_tabby_cookie": -1, "persian_white": -1, "ragdoll_grey": -1, "blue_bicolor_cat": 1, "longhair_tabby": -1,
+  "bunny": 1, "puppy": -1, "chick": -1, "piglet": 1, "hamster": 1,                                 # 코 · 주둥이 · 부리 쪽
+  "squirrel": -1, "chipmunk": 1, "penguin": 1, "duckling": -1,
+}
 
 
 def main():

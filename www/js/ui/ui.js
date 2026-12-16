@@ -23,24 +23,25 @@ import * as G from '../game/world.js';
 import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
+import { emptyState, cheesePose, menuIcon, howToStrip } from './art_ui.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
 import * as Meta from '../game/meta.js';
 import { APP_VERSION } from '../game/online.js';
-import { openTown } from './town.js';
+import { openTown, openTownDecoShop } from './town.js';
 import { ROOM_THEMES, POSES } from '../data/stickers.js';
 import { STICKER_DIR } from '../game/stickers.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
-import { openDecoShop } from './deco_shop.js';
 import { openMyCat } from './mycat_ui.js';
 import { usesParts } from '../data/mycat.js';
 export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
 import { dayState } from '../game/daynight.js';
+import { STORY_SECTIONS, STORY_ALL, STORY_COVER, checkStory, storyOpen, storyCount } from '../data/story.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
@@ -71,10 +72,32 @@ export function toast(msg) {
 export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length });
 
 // ───────── HUD ─────────
+// fit()이 적용한 배율을 되돌려 44 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
+function fitHud() {
+  const tap = Math.ceil(44 * VIEW.w / innerWidth);
+  $('#stage').style.setProperty('--min-tap', tap + 'px');
+  const hud = $('#hud'), menu = $('#hud-menu');
+  if (hud.hidden) return;
+
+  // 한 행에 버튼이 여러 개일 수 있다. 해금된 행이 아래로 넘칠 때만
+  // 열을 늘린다. #hud의 높이에는 이미 노치와 홈 인디케이터 여백이 빠져 있다.
+  const rows = [...menu.children].filter((el) => !el.hidden).length;
+  const css = getComputedStyle(menu);
+  const top = menu.parentElement.offsetTop + parseFloat(css.top);
+  const gap = parseFloat(css.rowGap);
+  const height = Math.max(tap, parseFloat(getComputedStyle(menu.querySelector('.hud-btn')).height));
+  const limit = Math.max(1, Math.floor((hud.clientHeight - top) / (height + gap)));
+  const columns = Math.ceil(rows / limit);
+  menu.style.display = columns > 1 ? 'grid' : '';
+  menu.style.gridTemplateRows = columns > 1 ? `repeat(${Math.ceil(rows / columns)}, max-content)` : '';
+  for (const btn of hud.querySelectorAll('button')) btn.style.minHeight = 'var(--min-tap)';
+  $('#btn-menu').style.minWidth = 'var(--min-tap)';
+}
+
 export function initHud() {
   // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
   // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
-  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
+  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, menuIcon(id), label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
   $('#hud').append(
     h('div', { class: 'hud-left' },
       // 골드 알약을 누르면 반자동 수입 창(간격 · 금액 · 가게 단계별 증가). 알약 밑 막대 = 다음 수입까지 남은 시간(8초)
@@ -85,14 +108,14 @@ export function initHud() {
       // 가게 확장은 따로 버튼(문 OPEN 은 마을로 나간다)
       h('button', { class: 'hud-round label expand', id: 'btn-expand-quick', 'aria-label': '가게 확장', onTap: () => { sfx.tap(); openExpand(); } }, '확장'),
       h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
-      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
+      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true, style: { gridAutoFlow: 'column', justifyItems: 'end' } },
         item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
         item('btn-photo', '사진', startPhoto),
         item('btn-mycat', '내 고양이 자랑', () => openMyCat()), // 나만의 고양이 만들기 · 자랑 카드(ui/mycat_ui.js)
         item('btn-cards', '앨범', () => openCards()),
         item('btn-shop', '상점', () => openShop(), 'shop'),
-        item('btn-deco-shop', '마을 꾸미기', () => openDecoShop(), 'shop'),
+        item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'), // 마을 꾸미기 상점(#104) — 산 장식을 바로 마을에 놓는다
         item('btn-events', '선물', () => openEvents(), 'events'),
         item('btn-mini', '놀이', () => openMini(), 'mini'),
         item('btn-social', '이웃', () => openSocial(), 'social'),
@@ -110,6 +133,11 @@ export function initHud() {
       lastHud = '';
     } }, h('span', { class: 'goal-tag' }, '할 일'), h('b', { id: 'goal-text' }), h('div', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }), h('span', { class: 'reward', id: 'goal-reward' })),
   );
+  // 같은 종횡비로 크기만 바뀌면 논리 높이는 그대로다. 반대로 HUD 복귀나 안전 영역만
+  // 바뀌는 경우에는 window.resize 없이도 다시 맞춘다.
+  fitHud();
+  addEventListener('resize', fitHud);
+  new ResizeObserver(fitHud).observe($('#hud'));
   // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
   let idle;
   const wake = () => { $('#hud').classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => $('#hud').classList.add('idle'), 6000); };
@@ -132,7 +160,7 @@ export function initHud() {
   setInterval(() => live?.update?.(), 300);
 }
 
-let lastHud = '', hudTick = -1;
+let lastHud = '', hudTick = -1, menuGoal = -1;
 export function updateHud() {
   Meta.tickMeta();
   // '할 일' 바는 위쪽 가운데에 있어 장면(고양이 · 이름표)을 가리지 않는다 (VIEW.goal = null)
@@ -151,7 +179,14 @@ export function updateHud() {
   $('#dot-events').hidden = !claim;
   $('#dot-menu').hidden = !claim;
   $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
-  document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => { const k = el.dataset.unlock; el.hidden = !!k && S.goal.i < UNLOCK_AT[k]; });
+  if (menuGoal !== S.goal.i) {
+    menuGoal = S.goal.i;
+    document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => {
+      const key = el.dataset.unlock;
+      el.hidden = !!key && menuGoal < UNLOCK_AT[key];
+    });
+    fitHud();
+  }
   // 지금 할 일
   const el = $('#goal');
   el.classList.toggle('done', g.done);
@@ -316,6 +351,7 @@ export function openUnlock(bread) {
 /** 씬의 직원을 탭 → 레벨업 말풍선 */
 export function openStaff(id) {
   const def = STAFF_BY_ID[id], a = G.world.staff[id];
+  G.creamFace(a, 'surprised', 1.6); // 크림을 톡 치면 깜짝 표정
   popover(a.x, a.y - 330, () => {
     const lv = S.staffLv[id], max = lv >= R.STAFF_MAX_LV, cost = R.staffLvCost(S, def);
     return h('div', {},
@@ -377,7 +413,7 @@ export function openCatRoom() {
   const drawRoom = () => {
     const t = themeOf();
     roomBack.dataset.theme = t.id;
-    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: STICKER_DIR + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
+    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: (t.dir ? `assets/img/${t.dir}/` : STICKER_DIR) + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
       style: { left: it.x * 100 + '%', top: it.y * 100 + '%', height: it.h * 100 + '%' }, onerror: (e) => e.target.remove() })));
   };
   drawRoom();
@@ -451,7 +487,7 @@ export function openCatRoom() {
         h('button', {
           class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
           onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
-        }, h('i', { style: { background: co.swatch.length > 2 ? `conic-gradient(${co.swatch[0]} 0 50%, ${co.swatch[1]} 0 75%, ${co.swatch[2]} 0)` : `linear-gradient(135deg, ${co.swatch[0]} 55%, ${co.swatch[1]} 0)` } }), h('span', {}, co.short)))),
+        }, h('img', { class: 'coat-pic', src: `assets/img/coats/coat_${co.id}.webp`, alt: '' }), h('span', {}, co.short)))), // 털색 손그림(몸통 색 시트)
       h('div', { class: 'love' },
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
@@ -533,7 +569,7 @@ export function askName(initial = '') {
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
     const el = modal(
-      h('img', { class: 'name-cat', src: img.cheese.src }),
+      cheesePose('wave', img.cheese.src),
       h('h2', {}, initial ? '새 이름을 지어 주세요' : '고양이의 이름을 지어 주세요'),
       input,
       h('button', { class: 'btn', id: 'name-ok', onTap: done }, '이 이름으로!'),
@@ -554,20 +590,63 @@ function cardEl(card, got) {
 
 export function openCards(tab = 'cards') {
   const n = CARDS.filter((c) => S.cards[c.id]).length;
+  checkStory(S);
+  storyView = null; // 새 패널: 스크롤 상자가 바뀌니 앨범 칸도 새로
   const tabs = () => h('div', { class: 'tabs' },
     h('button', { class: 'chip' + (tab === 'cards' ? ' on' : ''), onTap: () => openCards('cards') }, `포토카드 ${n}/${CARDS.length}`),
     h('button', { class: 'chip' + (tab === 'dex' ? ' on' : ''), id: 'tab-dex', onTap: () => openCards('dex') }, `손님 도감 ${CUSTOMERS.filter((c) => S.dex[c.id]).length}/${CUSTOMERS.length}`),
-    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`));
+    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`),
+    h('button', { class: 'chip' + (tab === 'story' ? ' on' : ''), id: 'tab-story', onTap: () => openCards('story') }, `이야기 ${storyCount(S)}/${STORY_ALL.length}`));
   panel('앨범', () => h('div', {}, tabs(),
     tab === 'cards'
       ? h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id])))
       : tab === 'dex' ? dexGrid()
+      : tab === 'story' ? storyAlbum()
       : S.photos.length
         ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
-        : h('div', { class: 'center' }, h('p', { class: 'modal-msg' }, '아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!'),
+        : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
           h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
+}
+
+// 이야기 앨범(GPT 4–21차 장면 · 카드 · 스티커 시트): 열린 것은 그림 · 제목, 아직이면 ? 와 조건(그림은 안 불러온다).
+// 패널은 300ms 마다 다시 그리므로 앨범 칸은 열린 수가 같으면 그대로 다시 쓴다(그림을 새로 만들지 않게).
+// 그림은 패널 스크롤 안에서 보일 즈음(위아래 한 화면 반)에만 불러온다 — loading=lazy 는 스크롤 상자 안에서 다 불러 버린다.
+let storyView = null; // { key, el }
+function storyAlbum() {
+  const key = storyCount(S);
+  if (storyView?.key === key) return storyView.el;
+  const el = h('div', { class: 'story' },
+    h('div', { class: 'story-head' }, h('img', { src: STORY_COVER, alt: '' }), h('p', {}, '손님을 맞이하고 계절을 보내면\n치즈의 이야기가 한 장씩 채워져요')),
+    STORY_SECTIONS.map((sec) => h('section', { class: 'story-sec', 'data-sec': sec.id },
+      h('h3', {}, `${sec.title} ${sec.items.filter((it) => storyOpen(S, it)).length}/${sec.items.length}`),
+      h('div', { class: `story-grid k-${sec.id}` }, sec.items.map((it) => storyOpen(S, it)
+        ? h('button', { class: 'story-it', 'data-story': it.id, onTap: () => openStory(it) }, h('img', { 'data-src': it.src, alt: '', decoding: 'async', onerror: noStoryArt }), h('b', {}, it.title))
+        : h('div', { class: 'story-it off', 'data-story': it.id }, h('i', {}, '?'), h('small', {}, it.hint)))))));
+  storyView = { key, el };
+  setTimeout(() => watchStoryArt(el), 0); // 패널에 붙은 뒤 스크롤 상자를 찾는다
+  return el;
+}
+
+function watchStoryArt(el) {
+  const imgs = [...el.querySelectorAll('img[data-src]')];
+  const show = (im) => { im.src = im.dataset.src; im.removeAttribute('data-src'); };
+  const root = el.closest('.panel-body');
+  if (!root || !('IntersectionObserver' in window)) return imgs.forEach(show);
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }),
+    { root, rootMargin: `${Math.round(root.clientHeight * 1.5)}px 0px` });
+  imgs.forEach((im) => io.observe(im));
+}
+
+// 앨범 그림은 AVIF(용량 절반) — 못 읽는 옛 WebView 에서는 깨진 그림 대신 빈 칸
+function noStoryArt() { this.removeAttribute('src'); this.classList.add('noart'); }
+
+function openStory(it) {
+  sfx.pop();
+  const el = modal(h('h2', {}, it.title), h('img', { class: `story-big ${it.kind}`, src: it.src, alt: it.title, onerror: noStoryArt }),
+    h('button', { class: 'btn', id: 'story-ok', onTap: () => el.remove() }, '닫기'));
+  el.classList.add('story-view');
 }
 
 /** 고양이의 '놀자' 말풍선을 탭: 행동력을 쓰고 미니게임 한 판을 바로 시작 */
@@ -603,16 +682,25 @@ function showCardGet(card) {
 // ───────── 상점 (인앱결제 자리) / 설정 ─────────
 export function openSettings() {
   panel('설정', () => h('div', { class: 'settings' },
+    h('div', { class: 'set-head' }, h('img', { src: 'assets/img/logo/logo_horizontal.webp', alt: '치즈냥 베이커리' }), h('small', {}, `v${APP_VERSION}`)),
     accountRow(),
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
     h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
       `낮밤: ${S.settings.clock === 'real' ? '실제 시간' : '게임 시간 (하루 10분)'}`),
+    h('button', { class: 'btn ghost', id: 'btn-howto', onTap: () => openHowTo() }, '게임 방법'),
     h('button', { class: 'btn ghost', onTap: async () => {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
     h('p', { class: 'fx-line' }, `손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-    h('p', { class: 'fx-line' }, `치즈냥 베이커리 v${APP_VERSION}`),
   ), 'narrow');
+}
+
+/** 게임 방법(GPT 3차 튜토리얼 3컷): 설정에서 연다 */
+export function openHowTo() {
+  const el = modal(h('h2', {}, '게임 방법'), howToStrip(),
+    h('p', { class: 'modal-msg' }, '손님이 많아지면 가게를 넓히고, 고양이와 교감해 호감도를 올려요'),
+    h('button', { class: 'btn', id: 'howto-ok', onTap: () => el.remove() }, '알겠어요!'));
+  return el;
 }
 
 // ───────── 오프라인 보상 ─────────
@@ -624,7 +712,7 @@ export function showOffline({ gold, sec, visits = 0, love = 0, clean = 100 }) {
     toast(`${fmt(gold * mult)} 골드를 받았어요!`);
   };
   const el = modal(
-    h('img', { class: 'name-cat', src: img.cheese.src }),
+    cheesePose('run', img.cheese.src),
     h('h2', {}, '다녀오셨어요!'),
     h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
     h('div', { class: 'offline-lines' },
