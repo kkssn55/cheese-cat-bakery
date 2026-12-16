@@ -8,6 +8,9 @@
 //  ⑤ 유입: ?c=profile&coat=calico&utm_source=x 로 새로 시작 → S.growth 기록 · 환영 장식(삼색 → p_cat_calico) 1개 · 클라우드 세이브(exportSave)에는 growth 없음
 //  ⑦ 마롱의 리턴 매치(2회차): 1회차 3승 4무로 끝남 → 이벤트 카드에 짧은 우정 엔딩('3승 — 1승만 더') → 2회차 시작 → 마을 이름표 '마롱의 리턴 매치'
 //     · 카드 제목 · '지난 대결 3승 이어 옴' · 1회차에 받은 장식은 '받음'
+//  ⑧ 대결을 열지 않아도 마지막 과제 정산 → 재실행 뒤 앨범에 '라이벌은 친구' 한 장
+//  ⑨ 첫 가게 목표 → 대결 없이 카드 미리보기 → 공유 문구를 새 게임에 붙여넣어 같은 털색으로 시작
+//  ⑩ Capacitor App 모의 브리지로 종료 상태에서 연 링크와 앱 실행 중 받은 링크 검사
 //   node tools/rival_e2e.mjs            (RIVAL_SHOTS=폴더 → 이벤트 카드 · 공유 카드 창 스크린샷)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -191,6 +194,9 @@ try {
   await q.goto(url + '?c=profile&coat=calico&utm_source=x&utm_campaign=cat_card');
   await q.waitForSelector('#title:not([hidden])');
   await q.mouse.click(900, 400);
+  await q.waitForSelector('#card-inbound');
+  assert.match(await q.textContent('#card-inbound'), /삼색이/);
+  assert.equal(await q.evaluate(() => __game.S.cat.coat), 'calico');
   await q.fill('#name-input', '모찌'); await q.dispatchEvent('#name-ok', 'pointerdown');
   await q.waitForFunction(() => __game.S.cards?.open);
   const inb = await q.evaluate(async () => {
@@ -202,12 +208,12 @@ try {
   assert.deepEqual([inb.g.first.kind, inb.g.first.coat, inb.g.first.source], ['profile', 'calico', 'x']);
   assert.equal(inb.g.welcome, true); assert.equal(inb.inv.p_cat_calico, 1, '환영 장식 1개');
   assert.equal(inb.cloud, undefined, '클라우드 세이브에 유입 기록 없음');
-  step('유입 링크: S.growth 첫 경로 기록 · 환영 장식 1개 · 클라우드 세이브에서 빠짐', 5);
+  step('유입 링크: 첫 고양이 털색 · S.growth 첫 경로 기록 · 환영 장식 1개 · 클라우드 세이브에서 빠짐', 7);
   // ⑦ 리턴 매치(2회차) — ⑤ 는 새 문맥(q)이라 원래 페이지(p)로 돌아와 이어 간다
   await p.evaluate(async () => {
     const d = await import('./js/data/rival_event.js'), S = __game.S;
     const ymd = (k) => new Date(Date.now() + 9 * 3600e3 + k * 86400e3).toISOString().slice(0, 10);
-    d.RIVAL_EVENT.start = ymd(-9); d.RIVAL_REMATCH.start = null; // 1회차는 이틀 전에 끝남(여운)
+    d.RIVAL_EVENT.start = ymd(-9); d.RIVAL_REMATCH.start = null; // 1회차는 이틀 전에 끝남
     const day = (result, n) => ({ picks: ['sell', 'serve', 'bake'], done: [n > 0, n > 1, false], result });
     S.events.neighbors = [];
     S.events.rival = { id: d.RIVAL_EVENT.id, day: 7, base: {}, days: [day('win', 2), day('win', 2), day('win', 2), day('draw', 1), day('draw', 1), day('draw', 1), day('draw', 1)],
@@ -215,12 +221,13 @@ try {
   });
   await closeAll();
   await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
-  await p.waitForSelector('#rival-card');
-  const fe = await p.evaluate(() => ({ end: document.querySelector('#rival-friend-end')?.textContent || '', rec: document.querySelector('#rival-card .rival-record')?.textContent }));
+  await p.waitForSelector('#rival-result');
+  assert.equal(await p.$('#rival-card, #rival-result .list-row, #rival-result [data-buy]'), null, '결과에 대결 · 과제 · 기념 세트 없음');
+  const fe = await p.evaluate(() => ({ end: document.querySelector('#rival-friend-end')?.textContent || '', rec: document.querySelector('#rival-result .rival-record')?.textContent }));
   assert.match(fe.end, /우정 엔딩/); assert.match(fe.end, /3승/); assert.match(fe.end, /1승만 더/, fe.end);
   assert.equal(fe.rec, '3승 4무 0패');
   await shot('rival_rematch_1_friend_end');
-  step('1회차 3승 4무로 끝남 → 짧은 우정 엔딩 · 리턴 매치 때 1승만 더(이어 오기 안내)', 4);
+  step('1회차 3승 4무로 끝남 → 대결 닫힘 · 짧은 우정 엔딩 · 리턴 매치 때 1승만 더(이어 오기 안내)', 5);
   await closeAll();
   await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_REMATCH.start = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); });
   await p.evaluate(() => import('./js/ui/town.js').then((m) => { m.closeTown?.(); m.openTown(); }));
@@ -238,7 +245,128 @@ try {
   await shot('rival_rematch_2_card');
   step("2회차 시작 → 마을 이름표 '마롱의 리턴 매치' · 카드 제목 · 3승 이어 옴 · 받은 장식 표시", 8);
   await closeAll();
-  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_EVENT.start = null; d.RIVAL_REMATCH.start = null; });
+  await p.close();
+
+  // ⑨ 실제 반자동 수입과 구매를 사용한다. 목표 보상이나 화분 가격을 직접 바꾸지 않는다.
+  const tapQ = (selector) => q.dispatchEvent(selector, 'pointerdown');
+  await q.evaluate(() => { for (let i = 0; i < 400 && !__game.Meta.goalState().done; i++) __game.G.update(0.1); });
+  await tapQ('#goal');
+  assert.equal(await q.evaluate(() => __game.Meta.goalState().def.id), 'decor1');
+  assert.equal(await q.evaluate(async () => {
+    const { DECOR_BY_ID } = await import('./js/data/decor.js');
+    for (let i = 0; i < 1200 && __game.S.gold < DECOR_BY_ID.plant1.cost; i++) __game.G.update(0.1);
+    return __game.G.buyDecor('plant1');
+  }), true);
+  await tapQ('#goal');
+  assert.equal(await q.evaluate(() => __game.S.onboarding.card), undefined);
+  await tapQ('#btn-menu'); await q.waitForSelector('#btn-share-profile'); await tapQ('#btn-share-profile');
+  await q.waitForFunction(() => __game.S.onboarding.done != null && document.querySelector('.share-preview')?.naturalWidth);
+  const steps = await q.evaluate(() => __game.S.onboarding);
+  assert.deepEqual(Object.keys(steps).sort(), ['card', 'decor1', 'done', 'firstGoal', 'name', 'open', 'ticks3']);
+  // 모의 클립보드로만 확인한다. 실제로 보내지 않는다.
+  await q.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } }));
+  await tapQ('#share-copy');
+  const caption = await q.evaluate(() => window.copied);
+  assert.match(caption, /카드 코드 C1-/);
+  assert.doesNotMatch(caption, /모찌/);
+  await q.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('blocked'); }; });
+  await tapQ('#share-copy');
+  const copyField = q.locator('.share-card-modal input[readonly]');
+  assert.match(await copyField.inputValue(), /카드 코드 C1-/);
+  assert.doesNotMatch(await copyField.inputValue(), /모찌/);
+  await tapQ('.share-card-modal .btn.ghost');
+  step('첫 수입 · 꾸미기 → 대결 없이 메뉴에서 카드 미리보기 · 이름 없는 문구 복사 · 권한 거절 시 직접 선택', 8);
+
+  // ⑧ q는 첫 실행 뒤 대결에 들어간 적이 없다. 마지막 날 4번째 승리 직전 저장을 두고 게임 루프가 정산하기를 기다린다.
+  await q.evaluate(async () => {
+    const { RIVAL_EVENT } = await import('./js/data/rival_event.js');
+    const { rivalState } = await import('./js/core/rival_event.js');
+    const { saveState, S } = await import('./js/core/state.js');
+    RIVAL_EVENT.start = new Date(Date.now() + 9 * 3600e3 - 7 * 86400e3).toISOString().slice(0, 10);
+    const R = rivalState(S, RIVAL_EVENT);
+    R.day = 6;
+    R.days = Array.from({ length: 7 }, (_, i) => ({
+      picks: ['sell', 'serve', 'bake'], done: [true, i >= 3, false], result: i === 6 ? null : i < 3 ? 'draw' : 'win',
+    }));
+    R.stamps = 23; // 3무 × 2 + 3승 × 5 + 마지막 날 과제 2개
+    saveState();
+  });
+  await q.waitForFunction(() => __game.S.events.rival.day === 7, null, { timeout: 30000 });
+  const result = () => q.evaluate(async () => {
+    const { rivalLive } = await import('./js/ui/rival_ui.js'), S = __game.S;
+    return { live: rivalLive(), stamps: S.events.rival.stamps, ending: S.events.rival.ending, neighbors: S.events.neighbors, got: S.cards.rival_friend };
+  });
+  const settled = await result();
+  assert.ok(settled.got > 0);
+  assert.deepEqual(settled, { live: false, stamps: 31, ending: true, neighbors: ['marong'], got: settled.got });
+  await q.reload();
+  await q.waitForSelector('#title:not([hidden])');
+  await q.mouse.click(900, 400);
+  await q.waitForSelector('#hud:not([hidden])');
+  assert.deepEqual(await result(), settled, '재실행 뒤 도장 · 이웃 · 카드 취득 시각 그대로');
+  assert.deepEqual(await q.evaluate(() => __game.S.onboarding), steps, '완료 단계 재실행 뒤 유지');
+  assert.deepEqual(await q.evaluate(() => __game.S.growth), inb.g, '같은 주소로 재실행해도 첫 경로 그대로');
+  assert.equal(await q.evaluate(() => __game.S.deco.inv.p_cat_calico), 1);
+  await q.evaluate(() => __game.UI.openCards());
+  await q.waitForSelector('.card-grid');
+  assert.equal(await q.locator('.card-grid .card:not(.locked)').getByText('라이벌은 친구', { exact: true }).count(), 1);
+  step('마지막 날 4승째 → 자동 종료 · 31도장 · 재실행 뒤 앨범 한 장과 첫 가게 기록 유지', 7);
+  await ctx.close();
+
+  const withBridge = async (launchUrl) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript((initial) => {
+      const App = {
+        async getLaunchUrl() { return initial && { url: initial }; },
+        async addListener(event, fn) { if (event === 'appUrlOpen') window.openLink = (url) => fn({ url }); },
+      };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', Plugins: { App } };
+    }, launchUrl);
+    await page.goto(url);
+    await page.waitForSelector('#title:not([hidden])');
+    return page;
+  };
+  const receiver = await withBridge(null);
+  await receiver.mouse.click(900, 400);
+  await receiver.evaluate(async () => {
+    const { cardCode, WELCOME_WINDOW_MS } = await import('./js/data/growth.js');
+    const hour = 3600000, now = Date.now, nextHour = Math.floor(now() / hour) * hour + hour;
+    const last = cardCode({ kind: 'profile', coat: 'grey' }, 'x', nextHour - WELCOME_WINDOW_MS);
+    // 부팅 때 유효했지만 실제로 받은 순간에 만료된 링크
+    try { Date.now = () => nextHour; window.openLink('cheesecat://card?code=' + last); }
+    finally { Date.now = now; }
+  });
+  assert.equal(await receiver.evaluate(() => __game.S.growth), undefined);
+  await receiver.fill('#card-code', 'bad');
+  await receiver.dispatchEvent('#card-apply', 'pointerdown');
+  assert.equal(await receiver.evaluate(() => __game.S.growth), undefined, '잘못된 코드로 최초 유입을 차지하지 않음');
+  await receiver.$eval('#card-code', (input, text) => {
+    const data = new DataTransfer(); data.setData('text/plain', text);
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true }));
+  }, caption);
+  await receiver.dispatchEvent('#card-apply', 'pointerdown');
+  await receiver.waitForFunction(() => document.querySelector('.name-cat')?.naturalWidth && !document.querySelector('#card-code'));
+  const received = await receiver.evaluate(async () => {
+    const { catImagePath } = await import('./js/core/share_card.js');
+    const { S } = __game;
+    return { source: S.growth.first.source, coat: S.cat.coat, same: document.querySelector('.name-cat').getAttribute('src') === catImagePath(S.cat.coat),
+      gift: S.deco.inv.p_cat_calico, name: S.cat.name };
+  });
+  assert.deepEqual(received, { source: 'share_sheet', coat: 'calico', same: true, gift: 1, name: '' });
+  step('다른 기기의 첫 이름 짓기 → 수신 시점에 만료된 링크 · 잘못된 코드 무시 → 문구 붙여넣기로 삼색이와 환영 장식 하나', 3);
+  await receiver.close();
+
+  const link = 'cheesecat://card?code=' + caption.match(/C1-[A-Z]{3}-[A-Z0-9]{5}/)[0];
+  const cold = await withBridge(link);
+  const snapshot = () => cold.evaluate(() => ({ growth: __game.S.growth, inv: __game.S.deco.inv, coat: __game.S.cat.coat }));
+  const first = await snapshot();
+  assert.equal(first.growth.first.source, 'share_sheet');
+  assert.equal(first.coat, 'calico');
+  assert.deepEqual(first.inv, { p_cat_calico: 1 });
+  await cold.evaluate((url) => { window.openLink(url); window.openLink('cheesecat://card?coat=milk'); }, link);
+  assert.deepEqual(await snapshot(), first);
+  step('모의 App 브리지 → 종료 상태에서 연 코드와 실행 중 같은 링크 · 다른 링크가 겹쳐도 최초 한 번만 지급', 4);
 
   assert.deepEqual(errors, [], errors.join('\n'));
   step('페이지 오류 0');

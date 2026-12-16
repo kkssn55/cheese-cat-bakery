@@ -1,6 +1,7 @@
 // 옆 가게 라이벌 오픈 이벤트 데이터 (기획: docs/rival-share-growth/README.md)
 // 7일 동안 라이벌 고양이 빵집이 옆에 문을 연다. 날마다 맛 대결 과제 3개 중 2개를 하면 그날은 이긴다.
 // 원칙: 돈으로 진행 · 승리 · 도장을 살 수 없다. 져도 아무것도 잃지 않는다. 보상은 꾸미기 · 컬렉션 외형뿐이다.
+import { CARDS } from './cat.js';
 
 export const RIVAL_EVENT = {
   id: 'rival_macaron_1',
@@ -55,6 +56,13 @@ export const RIVAL_SHOP_BY_ID = Object.fromEntries(RIVAL_SHOP.map((i) => [i.id, 
 
 // 엔딩(4승) 보상: 포토카드 · 마을 이웃 마롱(core/rival_event.js rivalNeighbor → 마을에 가판이 늘 서고 마롱이 산책한다, ui/town.js)
 export const RIVAL_ENDING = { card: 'rival_friend', title: '라이벌은 친구', neighbor: 'marong' };
+export const hasRivalFriend = (S) => !!(S?.events?.neighbors?.includes(RIVAL_ENDING.neighbor) || S?.events?.rival?.ending);
+
+// 앨범과 공유 카드가 읽는 공통 목록에 개최별이 아닌 영구 보상 한 장만 등록한다.
+if (!CARDS.some((c) => c.id === RIVAL_ENDING.card)) CARDS.push({
+  id: RIVAL_ENDING.card, title: RIVAL_ENDING.title, hint: '마롱과의 대결에서 4승으로 엔딩 보기',
+  cat: 'cheese', bread: 'strawberry_cake', bg: ['#ffcfd8', '#e9d9ff'], cond: hasRivalFriend,
+});
 
 // 유료 기념 세트(1회 구매, 내용물 고정 · 미리 전부 공개 · 외형만 — 마을 장식 셋).
 // 스토어 상품 rivalSet(data/products.js, grant.deco 로 보관함에 들어간다)은 콘솔 등록 전이라 registered: false — 이벤트 화면이 세트를 보이지 않는다(needs:human)
