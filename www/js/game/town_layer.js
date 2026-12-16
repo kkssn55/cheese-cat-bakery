@@ -89,6 +89,30 @@ export function entryModels(S, views) {
   ]);
 }
 
+// 기기에 이미 들어 있는 소형본도 같은 모델이다. 화면에 필요한 물체를 줄이지 않고
+// 움직이는 손님과 주 건물, 카메라 가까이 크게 보이는 물체부터 고해상도 팩을 쓴다.
+// 지난 접속에서 다른 구역을 열어 둔 경우에도 이번 해상도 예산은 같다.
+export const DETAIL_LIMIT = 10;
+export function entryDetail(S, views) {
+  const visible = entryModels(S, views);
+  const selected = new Set([...WALK_CATS, ...Object.keys(TOWN_BASE), WALKER_GLB.cart].filter(id => visible.has(id)));
+  const rank = new Map();
+  for (const [, id, x, z, , scale = 1] of plotGLBList(S, new Set())) {
+    if (!visible.has(id) || selected.has(id)) continue;
+    const model = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id];
+    if (!model) continue;
+    const size = Math.max(model.h, ...model.foot) * scale;
+    const distance = Math.min(...views.map(v => Math.hypot(x - v.cx, z - v.cz) / v.hh));
+    const score = size / (1 + distance * distance);
+    if (score > (rank.get(id) || 0)) rank.set(id, score);
+  }
+  for (const [id] of [...rank].sort((a, b) => b[1] - a[1])) {
+    if (selected.size >= DETAIL_LIMIT) break;
+    selected.add(id);
+  }
+  return selected;
+}
+
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false, retained = null, views } = {}) {
   const only = lean ? entryModels(S, views) : null;
   const later = lean && views ? plotGLBList(S, new Set()).filter(row => !only.has(row[1])) : [];

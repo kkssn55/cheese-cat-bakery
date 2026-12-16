@@ -150,3 +150,23 @@ test('누락되거나 규격이 다른 모델을 변형하지 않는다', () => 
   model.geometry.scale(1, .2, 1);
   assert.ok(walkSkin(T, model, WALK_CATS[0]) === null);
 });
+
+test('모바일 마을의 무광 물체는 재질을 공유하고 지도·별도 발광 및 반투명은 유지한다', async () => {
+  const { townDiffuse } = await import('../www/js/game/town_props.js');
+  const root = new T.Group(), art = new T.Texture();
+  const wool = new T.MeshStandardMaterial({ map: art, color: 0xffe4b0, side: T.DoubleSide });
+  const lamp = new T.MeshStandardMaterial({ emissive: 0xffbb55 });
+  const water = new T.MeshStandardMaterial({ transparent: true });
+  const cat = new T.Mesh(new T.BufferGeometry(), wool);
+  const other = new T.Mesh(new T.BufferGeometry(), [wool, lamp, water]);
+  root.add(cat, other);
+  assert.equal(townDiffuse(T, root), 1);
+  assert.ok(cat.material.isMeshLambertMaterial);
+  assert.equal(cat.material.map, art);
+  assert.equal(cat.material.color.getHex(), 0xffe4b0);
+  assert.equal(cat.material.side, T.DoubleSide);
+  assert.equal(other.material[0], cat.material);
+  assert.equal(other.material[1], lamp);
+  assert.equal(other.material[2], water);
+  assert.equal(townDiffuse(T, root), 0);
+});

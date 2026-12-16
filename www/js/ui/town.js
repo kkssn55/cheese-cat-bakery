@@ -10,7 +10,7 @@ import { stageScale, clientPoint } from '../platform/viewport.js';
 import { S, saveState } from '../core/state.js';
 import { VIEW } from '../game/layout.js';
 import { zoneOpen, zoneSign, townPropFile } from '../data/town_content.js';
-import { createTownLayer, plotGLBList, entryModels, WALKER_GLB } from '../game/town_layer.js';
+import { createTownLayer, plotGLBList, entryDetail, WALKER_GLB } from '../game/town_layer.js';
 import { STICKER_DIR, stickerManifest } from '../game/stickers.js';
 import { sceneShadows } from '../game/town_scene.js';
 import { landOwned, landState, buyLand, LAND } from '../data/town_land.js';
@@ -35,7 +35,7 @@ import { TOWN_WALK, remainingGifts, walkReward } from '../data/town_walk.js';
 import { h, $, walletAmount } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZOOM_MIN, ZOOM_MAX, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  townFrame, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
+  townFrame, townDensity, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -57,7 +57,7 @@ export const townState = () => cur && {
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   walkTris: cur.walkTris || 0, tris: cur.renderer?.info.render.triangles ?? 0,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
-  openMs: cur.openMs, timings: { ...cur.timings }, sky: cur.scene?.background?.isTexture ? cur.lightKey : null,
+  density: cur.density, openMs: cur.openMs, timings: { ...cur.timings }, sky: cur.scene?.background?.isTexture ? cur.lightKey : null,
   models: cur.ground?.objects?.length || 0, outskirts: cur.ground?.objects?.filter(o => o.userData.outskirts).length || 0,
   preview: cur.previewGLB || 0, previewReady: cur.mode !== 'webgl' || !!cur.previewReady, pack: cur.pack ? { ...cur.pack.stats } : null, gpu: cur.renderer ? gpuInfo(cur) : null,
   gifts: (cur.gifts || []).map((g) => ({ id: g.id, x: g.x, z: g.z, ...(cur.cam && project(g.x, 0.8, g.z, cur.cam, VIEW.w, VIEW.h)) })),
@@ -706,6 +706,10 @@ function loop(t, now) {
     return;
   }
   if (t.edit) t.edit.redraw = false;
+  if (t.mode === 'webgl' && !editing && !t.closing) {
+    const next = townDensity(t, now - t.last, devicePixelRatio);
+    if (next !== t.density) { t.density = next; resize(t); }
+  }
   const { dt, follow, decay, travel } = townFrame(t.last, now);
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성
@@ -814,8 +818,8 @@ function resize(t) {
   const scale = stageScale();
   t.canvas.style.width = VIEW.w + 'px';
   t.canvas.style.height = VIEW.h + 'px';
-  // 화면 실제 픽셀에 맞추되 1.5 배를 넘기지 않는다(모바일 GPU 부담)
-  const pr = Math.min(1.5, devicePixelRatio || 1) * scale;
+  t.density = Math.min(devicePixelRatio || 1, t.renderer ? (t.density || 1) : 1.5);
+  const pr = t.density * scale;
   t.pr = pr;
   if (t.renderer) {
     t.renderer.setPixelRatio(pr);
@@ -834,8 +838,6 @@ let THREE = null, mergeGeometries = null;
 async function initGL(t) {
   THREE = THREE || await import('../../vendor/three/three.module.js');
   mergeGeometries = mergeGeometries || (await import('../../vendor/three/addons/utils/BufferGeometryUtils.js')).mergeGeometries;
-  const probe = document.createElement('canvas');
-  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw new Error('no-webgl');
   const renderer = new THREE.WebGLRenderer({ canvas: t.canvas, antialias: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
@@ -861,12 +863,12 @@ async function initGL(t) {
   t.timings.renderer = Math.round(performance.now() - t.t0);
   const views = [t.cam, t.goal].filter(Boolean).map(c => townView(c, VIEW.w, VIEW.h));
   if (!legacy) {
-    const want = new Set([...entryModels(S, views)].map(townPropFile));
+    const want = new Set([...entryDetail(S, views)].map(townPropFile));
     const skip = new Promise(done => { t.skipPack = done; });
     // 앱에 모든 소형본이 들어 있다. 먼 서버가 응답하지 않아도 접속을 기다리며 멈추지 않는다.
-    const budget = setTimeout(t.skipPack, 1200);
+    const budget = setTimeout(t.skipPack, 480);
     try {
-      t.pack = await ensureTownPack({ want, onProgress: p => packProgress(t, p), skip });
+      t.pack = await ensureTownPack({ want, onlyWanted: true, onProgress: p => packProgress(t, p), skip });
     } finally { clearTimeout(budget); t.skipPack = null; }
     if (cur !== t || t.closing) return;
   }
@@ -980,7 +982,7 @@ function makeKit() {
     return mats.get(key);
   };
   const geo = (g) => (geos.push(g), g);
-  return { mat, geo, texs, dispose() { mats.forEach((m) => m.dispose()); geos.forEach((g) => g.dispose()); texs.forEach((x) => x.dispose()); } };
+  return { mat, geo, texs, staticMaterials: () => new Set(mats.values()), dispose() { mats.forEach((m) => m.dispose()); geos.forEach((g) => g.dispose()); texs.forEach((x) => x.dispose()); } };
 }
 
 function buildTown(t) {
@@ -1076,11 +1078,12 @@ function buildTown(t) {
 
 /** 움직이지 않는 메시를 재질별로 한 덩어리로 합친다 (드로우콜 수백 → 수십) */
 function mergeStatic(t) {
-  const groups = new Map(), drop = [];
+  // LOD와 경계를 공유하는 GLB 메시를 합치면 카메라 밖에서도 계속 그려진다.
+  const groups = new Map(), drop = [], materials = t.kit.staticMaterials();
   const dyn = (o) => { for (; o; o = o.parent) if (o.userData.dyn) return true; return false; };
   t.scene.updateMatrixWorld(true);
   t.scene.traverse((o) => {
-    if (!o.isMesh || o.isInstancedMesh || !o.material.isMeshLambertMaterial || o.material.transparent || dyn(o)) return;
+    if (!o.isMesh || o.isInstancedMesh || !materials.has(o.material) || o.material.transparent || dyn(o)) return;
     const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
     if (!groups.has(o.material)) groups.set(o.material, []);
     groups.get(o.material).push(g);

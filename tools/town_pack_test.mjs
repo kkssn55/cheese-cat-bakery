@@ -92,13 +92,17 @@ try {
     const missing = await a.url('hamlet_cat_white');
     const b = await fetchOne('hamlet_mailbox');
     const again = await fetchOne('bakery_building');
-    const result = { missing, first: a.stats.downloaded, second: b.stats.downloaded, again: again.stats.downloaded,
+    const selected = await P.ensureTownPack({ want: new Set(['town_bakery_building.glb']), onlyWanted: true });
+    const coldDetail = [ (await selected.url('bakery_building')).startsWith('blob:'), await selected.url('hamlet_mailbox') ];
+    selected.release();
+    const result = { missing, coldDetail, first: a.stats.downloaded, second: b.stats.downloaded, again: again.stats.downloaded,
       info: await P.townPackInfo() };
     a.release(); b.release(); again.release();
     return result;
   });
   assert.deepEqual(served, [PACK_MANIFEST, 'town_bakery_building.glb', 'town_hamlet_mailbox.glb']);
   assert.deepEqual([part.first, part.second, part.again], [1, 1, 0]);
+  assert.deepEqual(part.coldDetail, [true, 'assets/models/lite/town_hamlet_mailbox.glb']);
   assert.equal(part.missing, 'assets/models/lite/town_hamlet_cat_white.glb');
   assert.deepEqual([part.info.complete, part.info.files, part.info.bytes],
     [false, 2, man.files['town_bakery_building.glb'].bytes + man.files['town_hamlet_mailbox.glb'].bytes]);
