@@ -137,7 +137,17 @@ export function faceMotion(w, dt) {
   const anchor = foot.x == null ? trail[0] : foot;
   const dx = anchor ? w.x - anchor.x : 0, dz = anchor ? w.z - anchor.z : 0;
   foot.x = w.x; foot.z = w.z; trail.push(foot);
-  if (dx * dx + dz * dz > .0016) w.walkYaw = Math.atan2(dx, dz);
+  // 12-17 QA: 발자취 9개의 현(약 150ms, 저프레임이면 더 길다)만 보면 모퉁이 · 되돌아서기 직후 몸이 옛 방향에 남아
+  // 걸어가는 쪽과 45° 넘게 어긋났다(60fps 모퉁이 4프레임 · U턴 5프레임 뒷걸음). 평소에는 그대로 현을 따르되(작은 비켜서기 · 흔들림은 걸러진다),
+  // 걷는 중 이번 걸음이 길 방향(tdir)과 맞는데 현이 그 걸음과 43° 넘게 벌어지면 걸음과 43° 안으로 바로 돌린다.
+  // 다른 고양이 · 소품에 밀리는 걸음(길 방향과 어긋남)과 쉬는 중의 밀림은 예전처럼 현으로 거른다.
+  const sx = w.x - w.prevX, sz = w.z - w.prevZ, stepYaw = sx * sx + sz * sz > STEP_MIN2 ? Math.atan2(sx, sz) : null;
+  const near = (a, b, lim) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) <= lim;
+  const sure = w.state !== 'rest' && near(stepYaw, w.tdir, PATH_AGREE);
+  const chord = dx * dx + dz * dz > .0016 ? Math.atan2(dx, dz) : null;
+  const base = chord ?? w.walkYaw, lag = Math.atan2(Math.sin(base - stepYaw), Math.cos(base - stepYaw));
+  if (sure && Math.abs(lag) > LAG_MAX) w.walkYaw = stepYaw + Math.sign(lag) * LAG_MAX; // 현 쪽에 가장 가깝게, 걸음과 43° 안으로만
+  else if (chord != null) w.walkYaw = chord;
   else if (w.state === 'rest') w.walkYaw += Math.atan2(Math.sin(w.dir - w.walkYaw), Math.cos(w.dir - w.walkYaw)) * (1 - Math.exp(-dt * 4));
   // 마지막 두세 프레임은 다른 고양이와 비키는 작은 반동이 크다.
   // 한 번 디딘 발부터 다음 발까지의 가로 거리로 판단하고 그보다 작은 움직임에는 기존 방향을 지킨다.
@@ -147,3 +157,5 @@ export function faceMotion(w, dt) {
   w.right = walkerFlip(side, 1, w.right ?? fallback, TURN_MIN).right;
 }
 const TURN_MIN = .07;
+/** 걸음 방향을 믿는 조건: 한 프레임 이동 0.004 이상, 길 방향과 45° 이내(쉬는 중 제외). 현이 그보다 43° 넘게 뒤처지면 43° 안으로 당긴다 */
+const STEP_MIN2 = .004 ** 2, PATH_AGREE = Math.PI / 4, LAG_MAX = 43 * Math.PI / 180;
