@@ -170,6 +170,7 @@ export async function openTown(from = 'door', { flat = false } = {}) {
       h('button', { class: 'town-act main', id: 'town-deco', onTap: () => startEdit(t) }, h('span', { class: 'ico' }, '🛠️'), h('b', {}, '꾸미기'))),
     card, h('div', { class: 'town-loading' },
       h('div', { class: 'town-loading-box' },
+        h('img', { class: 'town-loading-cat', src: 'assets/img/cats/chef_cheese.webp', alt: '' }), // 마을 광장 그림(art.css) 위 치즈 셰프(12-16 GPT)
         h('b', {}, '마을로 나가는 중…'),
         h('div', { class: 'town-dl', hidden: true },
           h('p', { class: 'town-dl-msg' }, '처음 한 번 마을 그림을 받아요'),

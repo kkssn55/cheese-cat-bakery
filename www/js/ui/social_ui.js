@@ -19,9 +19,16 @@ function shopArt(shop, w = 320, hgt = 180) {
   const c = h('canvas', { class: 'shop-art', width: w * 2, height: hgt * 2 }), x = c.getContext('2d');
   x.scale(2, 2);
   const tint = THEME_BY_ID[shop.theme]?.tint || '#ffd9a8';
-  const g = x.createLinearGradient(0, 0, 0, hgt); g.addColorStop(0, '#fff6e6'); g.addColorStop(1, tint);
-  x.fillStyle = g; x.fillRect(0, 0, w, hgt);
-  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, hgt * 0.72, w, hgt * 0.28);
+  const bg = img.interior; // 12-16 GPT 실내 배경(빵집 안) 위에 그 가게 테마 색을 옅게
+  if (bg) {
+    const k = Math.max(w / bg.width, hgt / bg.height);
+    x.drawImage(bg, (w - bg.width * k) / 2, (hgt - bg.height * k) / 2, bg.width * k, bg.height * k);
+    x.globalAlpha = 0.22; x.fillStyle = tint; x.fillRect(0, 0, w, hgt); x.globalAlpha = 1;
+  } else {
+    const g = x.createLinearGradient(0, 0, 0, hgt); g.addColorStop(0, '#fff6e6'); g.addColorStop(1, tint);
+    x.fillStyle = g; x.fillRect(0, 0, w, hgt);
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, hgt * 0.72, w, hgt * 0.28);
+  }
   const draw = (im, cx, size) => { if (im) x.drawImage(im, cx - size / 2, hgt * 0.9 - size * im.height / im.width, size, size * im.height / im.width); };
   const crew = [...(shop.staff || []).map((id) => img[id]), ...(shop.helpers || []).map((id) => img['h_' + id])].slice(0, 6);
   crew.forEach((im, i) => draw(im, w * 0.5 + (i - (crew.length - 1) / 2) * 44 + (i >= crew.length / 2 ? 46 : -46), 54));
@@ -40,7 +47,8 @@ export function openSocial(tab = 'visit') {
   };
   const loading = () => h('p', { class: 'modal-msg' }, '불러오는 중…');
 
-  const visit = () => !data ? loading() : h('div', {},
+  const banner = () => h('img', { class: 'visit-banner', src: 'assets/img/ui/friend_visit.webp', alt: '' }); // 12-16 GPT 친구 방문
+  const visit = () => !data ? h('div', {}, banner(), loading()) : h('div', {}, banner(),
     h('p', { class: 'fx-line center' }, `이웃 가게에 좋아요를 누르면 방문 선물을 받아요 · 오늘 ${O.likesLeft()}/${O.LIKE_DAILY}`),
     h('div', { class: 'shop-grid three' }, data.map((s) => h('button', { class: 'neighbor', 'data-shop': s.id, onTap: () => openVisit(s) },
       shopArt(s), h('b', {}, shopName(s)), h('small', {}, `호감도 Lv.${s.catLv || 1} · ♥ ${fmt(s.likes || 0)}`)))));

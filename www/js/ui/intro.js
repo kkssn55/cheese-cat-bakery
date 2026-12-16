@@ -8,6 +8,7 @@
 //    타이틀을 먼저 닫으면 읽던 모델은 버린다. 임시 · 가짜 모델은 넣지 않는다. 검수 기준: docs/3D_PROPS.md "검수 기준".
 import { img } from '../game/art.js';
 import { drawPuppet } from '../game/puppet.js';
+import { titleSeason } from '../data/gpt_art2.js';
 
 export const INTRO_CAM = { from: [0, 1.4, 6.5], to: [0.4, 1.0, 3.6], look: [0, 0.8, 0], fov: 32, dur: 3.2 };
 export const INTRO_SLOT = { key: 'intro', file: 'intro_cat.glb' }; // www/assets/models/intro_cat.glb (10 MB 이하, tools/check_glb.mjs --slot intro)
@@ -29,6 +30,9 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
   // data-bare: 무대 배경 없이 고양이만(투명) — 타이틀 키비주얼(css/art.css) 앞 왼쪽 아래 울타리 자리에 내 고양이가 서서 인사한다
   const bare = host.dataset?.bare === '1';
   if (bare) keyartSrc = null;
+  // 시즌 타이틀(12월 크리스마스 키비주얼, css/art.css #title.xmas)
+  const season = titleSeason();
+  host.closest?.('#title')?.classList.toggle('xmas', season === 'xmas');
   const stageEl = document.createElement('div');
   stageEl.className = 'title-art intro-stage' + (bare ? ' bare' : '');
   const c2 = document.createElement('canvas');

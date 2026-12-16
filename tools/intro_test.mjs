@@ -138,7 +138,7 @@ try {
     assert.ok(ear.maxTw <= 1 && ear.maxTw > 0.5 && ear.duty < 0.07, `귀 쫑긋 세기 ${ear.maxTw.toFixed(2)} · 움직이는 시간 ${(ear.duty * 100).toFixed(1)}%`);
     assert.deepEqual(ear.bad, [], '귀 자리 몸에 남은 픽셀 0 · 귀 조각 = 원본 귀 · 효과선 제외 · 가만히 있으면 원본과 같음');
     assert.deepEqual(ear.accBad, [], '귀에 걸친 액세서리가 지워지지 않음');
-    assert.ok(ear.rows.some(([k]) => k === 'mycat') && ear.rows.length >= 10, '귀가 있는 퍼펫: ' + ear.rows.map(([k]) => k).join(','));
+    assert.ok(ear.rows.some(([k]) => k === 'mycat') && ear.rows.length >= 9, '귀가 있는 퍼펫(알바생 라떼 · 모카 · 베리는 손그림 그림이라 빠짐): ' + ear.rows.map(([k]) => k).join(','));
     assert.deepEqual(errors, []);
     await p.close();
     step(`타이틀 치즈 귀 · 귀 퍼펫 ${ear.rows.length}종: 쫑긋 최대 ${ear.maxTw.toFixed(2)}(≤1) · 몸에 남은 원래 귀 0px(두 겹 없음) · 귀 조각 = 원본 · 효과선 제외 · 정지 = 원본 · 귀에 걸친 액세서리 6종 그대로`);
