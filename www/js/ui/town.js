@@ -511,17 +511,25 @@ const pick = (a) => a[(Math.random() * a.length) | 0];
 const nodeOK = (n) => { const z = zoneAt(NODES[n][0], NODES[n][1]); return !z || landOwned(S, z.id); };
 const origins = () => ORIGINS.filter(nodeOK);
 const leisure = () => { const l = LEISURE.filter(nodeOK); return l.length ? l : ['yard']; };
+/** 쉬는 자리 고르기: 한 쉼터에 손님 LEISURE_CAP 마리까지(12-16 검수 ③ '고양이가 한 화면에 3회 넘게 반복' — 문 앞 마당에 손님이 몰렸다).
+ *  쉬는 중 · 가는 중인 손님 수가 가장 적은 쉼터 중 하나 */
+export const LEISURE_CAP = 2;
+function pickLeisure(walkers = cur?.walkers || []) {
+  const busy = (L) => walkers.filter((w) => w.kind === 'guest' && (w.state === 'rest' ? w.at : w.goal) === L).length;
+  const l = leisure(), low = Math.min(...l.map(busy)), open = l.filter((L) => busy(L) < LEISURE_CAP);
+  return pick(open.length ? open : l.filter((L) => busy(L) === low));
+}
 
 function makeWalkers(t) {
   const kinds = CUSTOMERS.filter((c) => !c.secret && (!c.cond || S.dex[c.id]));
-  const n = Math.min(16, 6 + 2 * S.shopLv);
+  const n = Math.min(GUEST_MAX, 4 + 2 * S.shopLv); // 손님 그림(WALKER_STICKERS)보다 적게 — 같은 고양이가 두 번 걷지 않는다
   const base = (o) => ({ x: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, tox: 0, toz: 0, dir: 0, tdir: 0, vis: true, bob: Math.random() * 6, ...o });
   for (let i = 0; i < n; i++) {
     const c = pick(kinds.length ? kinds : CUSTOMERS.slice(0, 2));
     const w = base({ kind: 'guest', body: c.body, accent: c.accent, speed: rnd(1.5, 2.3), lane: rnd(0.35, 0.95) * (Math.random() < 0.5 ? -1 : 1), bread: false });
     spawn(w);
     // 처음부터 마을이 북적이게: 경로 중간 아무 곳에서 시작
-    if (Math.random() < 0.3) { const L = pick(leisure()); rest(w, L, rnd(0, 5)); w.bread = true; w.state = 'rest'; }
+    if (Math.random() < 0.3) { const L = pickLeisure(t.walkers); rest(w, L, rnd(0, 5)); w.bread = true; w.state = 'rest'; }
     else advance(w, rnd(0, 0.9) * w.total);
     settle(w);
     t.walkers.push(w);
@@ -570,7 +578,7 @@ function laneMiters(path) {
 }
 /** 노드 L 근처에 멈춰 쉰다 (모두 한 점에 겹치지 않게 조금씩 흩어진다) */
 function rest(w, L, sec) {
-  w.state = 'rest'; w.timer = sec; w.at = L; w.path = null;
+  w.state = 'rest'; w.timer = sec; w.at = L; w.path = null; w.goal = null;
   [w.bx, w.bz] = NODES[L];
   const spread = L === 'door' ? 0 : w.kind === 'cart' ? 0.3 : 1.3;
   w.tox = rnd(-spread, spread); w.toz = rnd(-spread, spread) * 0.6;
@@ -633,7 +641,7 @@ function step(w, dt) {
       setPath(w, route(w.at, next), [w.x, w.z]); w.state = 'walk';
       return;
     }
-    if (w.state === 'in') { w.bread = true; w.state = 'out'; setPath(w, route('door', pick(leisure()))); }
+    if (w.state === 'in') { w.bread = true; w.state = 'out'; w.goal = pickLeisure(); setPath(w, route('door', w.goal)); }
     else { w.state = 'leave'; setPath(w, route(w.at, pick(EXITS.filter((e) => e !== w.at))), [w.x, w.z]); }
     return;
   }
@@ -993,6 +1001,8 @@ function mergeStatic(t) {
 /** 걷는 손님 · 내 고양이: 파스텔 스티커 고양이 판(2D, 카메라를 봄). 수레: 빵 자전거 GLB */
 const WALKER_STICKERS = ['tuxedo_cat', 'siamese_cat', 'ragdoll_grey', 'persian_white', 'longhair_tabby', 'tabby_cat_grey', 'blue_bicolor_cat', 'white_cat_bow', 'grey_cat_bowtie', 'brown_cat_gingham', 'odd_eye_white_cat', 'cream_cat_apron'];
 const MY_CAT_STICKER = 'chef_cat_orange';
+/** 손님 수 상한: 손님 그림 수보다 적어 같은 그림이 두 번 걷지 않는다(마롱이 있으면 흰 페르시안 하나를 빼도 남는다) */
+export const GUEST_MAX = Math.min(10, WALKER_STICKERS.length - 1);
 function buildWalkerMeshes(t) {
   const { add } = t.make, G = t.G, { mat } = t.kit;
   const shadow = mat('#4a5a3a', { transparent: true, opacity: 0.18, depthWrite: false });

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { TOWN_WALK, walkSpots, walkSpotsFor, walkReward, WALK_TOWN_SPOTS } from '../www/js/data/town_walk.js';
+import { TOWN_WALK, walkSpots, walkSpotsFor, walkPilesFor, walkReward, WALK_TOWN_SPOTS, WALK_PILE_GAP } from '../www/js/data/town_walk.js';
 import { PLOTS, PLOT_TREES, PLOT_BB, plotGLBState, ownedBox } from '../www/js/data/town_plots.js';
 import { LAND_START, LAND_ORDER } from '../www/js/data/town_land.js';
 import { defaultState } from '../www/js/core/state.js';
@@ -10,9 +10,14 @@ const ALL = [...LAND_START, ...LAND_ORDER];
 const days = Array.from({ length: 30 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
 const { DEFAULTS } = createRequire(import.meta.url)('../firebase/functions/detect.js');
 
-test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 내 땅 길 위 서로 다른 세 곳', () => {
+test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 내 땅 길 위 한 곳에 세 상자 더미(12-17: 흩뿌리지 않는다)', () => {
   assert.deepEqual(walkSpots('2026-12-15'), walkSpots('2026-12-15'));
   assert.ok(new Set(days.map((d) => JSON.stringify(walkSpots(d)))).size >= 25, '한 달 동안 자리가 바뀐다');
+  for (let i = 1; i < days.length; i++) assert.notDeepEqual(walkSpots(days[i]), walkSpots(days[i - 1]), '이어진 날은 다른 자리');
+  for (const owned of [ALL, LAND_START]) for (const d of days) {
+    const s = walkSpots(d, owned), cx = s.reduce((a, g) => a + g.x, 0) / s.length, cz = s.reduce((a, g) => a + g.z, 0) / s.length;
+    assert.ok(s.every((g) => Math.hypot(g.x - cx, g.z - cz) <= WALK_PILE_GAP * 1.05), `${d}: 세 상자가 한 더미(가운데에서 ${WALK_PILE_GAP} 안)`);
+  }
   for (const owned of [ALL, LAND_START, [...LAND_START, 'farm', 'plaza']]) {
     const box = ownedBox(owned), locked = Object.entries(PLOTS).filter(([id]) => !owned.includes(id)).map(([, r]) => r);
     for (const d of days) {
@@ -29,7 +34,7 @@ test('같은 날은 같은 자리, 다른 날은 대개 다른 자리 · 내 땅
 
 test('선물 상자는 길 위 — 건물 · 나무 · 소품을 가리지 않는다', () => {
   const items = [...plotGLBState(ALL, { shopLv: 5, plazaStage: 0 }).map(([, id, x, z, , sc]) => [id, x, z, 0.9 * sc]), ...PLOT_TREES.map(([, id, x, z]) => [id, x, z, 1]), ...PLOT_BB.map(([, id, x, z]) => [id, x, z, 0.7])];
-  for (const [x, z] of WALK_TOWN_SPOTS) {
+  for (const [x, z] of [...WALK_TOWN_SPOTS, ...walkPilesFor(ALL).flat()]) {
     const hit = items.find(([, ix, iz, r]) => Math.hypot(ix - x, iz - z) < r + 0.5);
     assert.ok(!hit, `${x},${z} 가 ${hit?.[0]} 위`);
   }
