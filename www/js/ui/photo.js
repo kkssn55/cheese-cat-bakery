@@ -61,7 +61,12 @@ export function enterPhoto() {
   addEventListener('pointerup', onUp);
   addEventListener('pointercancel', onUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
-  ui = h('div', { class: 'photo-ui' });
+  // #layer-pop은 화면 중앙의 16:9 영역이다. 이미 확보된 양옆/위아래 여백을 빼고
+  // 노치·홈바가 침범한 만큼만 조작부를 옮긴다. 확대·촬영 캔버스는 그대로 둔다.
+  const inset = (edge, offset) => `max(0px, calc(var(--s${edge}) - var(--o${offset})))`;
+  ui = h('div', { class: 'photo-ui', style: {
+    top: inset('t', 'y'), right: inset('r', 'x'), bottom: inset('b', 'y'), left: inset('l', 'x'),
+  } });
   drawUi();
   $('#layer-pop').append(ui);
   sfx.pop();
@@ -83,6 +88,9 @@ function drawUi() {
     ),
     h('button', { class: 'shutter', id: 'photo-shutter', onTap: shoot }, h('i')),
   );
+  for (const btn of ui.querySelectorAll('button')) {
+    btn.style.minWidth = btn.style.minHeight = 'var(--min-tap)';
+  }
 }
 
 export function exitPhoto() {

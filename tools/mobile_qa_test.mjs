@@ -1,11 +1,10 @@
-// 모바일 가로형 QA 자동 검증 스크립트 (Playwright)
+// 모바일 가로형 QA 및 데스크톱 회귀 검사 (Playwright)
 // 대표 iOS/Android 가로 해상도 + 노치/다이나믹아일랜드/제스처바 세이프에어리어 인셋을 주입해
 // 풀스크린 커버리지, 세이프에어리어 준수, HUD 최소/비겹침, 사진 모드, 패널 넘침,
 // 터치 타깃 실측(CSS px), 텍스트 가독성(overflow/폰트 크기)을 검증한다.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -27,9 +26,13 @@ const PROFILES = [
   { name: 'iPhone 15/16 Pro (DynamicIsland)', w: 852,  h: 393, insets: { l: 59, r: 59, t: 0,  b: 21 } },
   { name: 'iPhone 16 Pro Max (DynamicIsland)',w: 956,  h: 440, insets: { l: 62, r: 62, t: 0,  b: 21 } },
   { name: 'Galaxy S24 / Pixel 9 (Punch-hole)',w: 915,  h: 412, insets: { l: 48, r: 0,  t: 0,  b: 24 } },
-  { name: '16:9 Cutout Phone (Stress)',       w: 800,  h: 450, insets: { l: 44, r: 0,  t: 0,  b: 20 } },
+  { name: '16:9 Cutout Phone (Stress)',       w: 800,  h: 450, insets: { l: 44, r: 0,  t: 0,  b: 20 }, flip: true },
   { name: 'iPad Landscape (4:3)',             w: 1024, h: 768, insets: { l: 0,  r: 0,  t: 24, b: 20 } },
+  { name: 'Desktop (mouse)',                 w: 1280, h: 720, insets: { l: 0,  r: 0,  t: 0,  b: 0  }, desktop: true },
 ];
+
+const MENU_IDS = ['town', 'decor', 'photo', 'cards', 'shop', 'deco-shop',
+  'events', 'mini', 'social', 'expand', 'helpers', 'settings'].map((id) => 'btn-' + id);
 
 const server = http.createServer((req, res) => {
   const clean = (req.url || '/').split('?')[0];
@@ -50,10 +53,47 @@ function check(profile, cond, msg) {
   if (!cond) failures.push(`[${profile}] ${msg}`);
 }
 
+// 버튼을 숨기거나, 글자만 보이고 실제로 탭할 수 없는 배치도 실패로 잡는다.
+// 표시용 반올림 전에 양 축을 검사한다. 앨범과 자랑 카드도 각각 한 개의 타깃이다.
+async function checkButtons(page, prof, selector, required = []) {
+  const boxes = await page.locator(selector).evaluateAll((els) => els.map((el) => {
+    const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
+    const center = document.elementFromPoint(left + width / 2, top + height / 2);
+    return { id: el.id || el.textContent, left, right, top, bottom, width, height, hit: el.contains(center) };
+  }));
+  const { name, w, h, insets: s } = prof;
+  for (const id of required) check(name, boxes.some((b) => b.id === id), `${selector} #${id} 누락`);
+  for (const [i, b] of boxes.entries()) {
+    const label = `${selector} ${b.id} ${b.width.toFixed(2)}×${b.height.toFixed(2)}px`;
+    check(name, b.width >= 26 && b.height >= 26, `${label} 터치 영역 과소`);
+    check(name, b.hit, `${label} 중앙 탭 불가`);
+    check(name, b.left >= s.l - 1.5 && b.right <= w - s.r + 1.5 && b.top >= s.t - 1.5 && b.bottom <= h - s.b + 1.5,
+      `${label} 안전 영역 이탈 ${JSON.stringify(b)}`);
+    const collision = boxes.slice(0, i).find((a) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+    check(name, !collision, `${label} ↔ ${collision?.id} 겹침`);
+  }
+}
+
+// 가로 180° 전환 중에는 뷰포트 크기가 그대로여도 노치 방향이 바뀐다.
+async function rotate(page, { l, r }) {
+  await page.evaluate(({ l, r }) => {
+    document.documentElement.style.setProperty('--sal', l + 'px');
+    document.documentElement.style.setProperty('--sar', r + 'px');
+    window.dispatchEvent(new Event('orientationchange'));
+  }, { l, r });
+  await page.waitForFunction((r) => {
+    const stage = document.querySelector('#stage');
+    const scale = stage.getBoundingClientRect().width / stage.clientWidth;
+    return Math.abs(parseFloat(stage.style.getPropertyValue('--sr')) * scale - r) < 0.1;
+  }, r);
+}
+
 try {
   const baseUrl = `http://localhost:${server.address().port}/`;
   for (const prof of PROFILES) {
-    const page = await browser.newPage({ viewport: { width: prof.w, height: prof.h } });
+    const page = await browser.newPage({ viewport: { width: prof.w, height: prof.h }, hasTouch: !prof.desktop });
+    const press = (sel) => prof.desktop ? page.click(sel) : page.tap(sel);
+    const settle = (sel) => page.locator(sel).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
@@ -88,14 +128,22 @@ try {
       const start = box('.title-start');
       const art = box('.title-art');
       const withinSafe = (b) => b && b.l >= insets.l - 1 && b.r <= w - insets.r + 1 && b.t >= insets.t - 1 && b.b <= h - insets.b + 1;
-      return { start, art, startSafe: withinSafe(start), artSafe: withinSafe(art) };
+      const logo = box('.title-logo');
+      return { start, art, logo, startSafe: withinSafe(start), artSafe: !art && !document.querySelector('#title .kv-sign, #title canvas, #title .intro-stage'), logoSafe: withinSafe(logo) && logo.w > 0 && logo.h > 0 };
     }, prof);
 
     // 게임 진입
     await page.click('#title');
     await page.fill('#name-input', '모찌');
+    // 카드 코드 입력이 있는 온보딩(#119)에서는 앨범 옆 자랑 카드까지 필수다.
+    const menuIds = [...MENU_IDS];
+    if (await page.isVisible('#card-code')) menuIds.push('btn-share-profile');
     await page.dispatchEvent('#name-ok', 'pointerdown');
     await page.waitForFunction(() => !document.querySelector('#hud').hidden);
+    await press('#btn-menu');
+    await settle('#hud-menu');
+    check(prof.name, await page.isVisible('#btn-settings') && !await page.isVisible('#btn-shop'), '신규 메뉴 해금 상태 오류');
+    await press('#btn-menu');
     await page.evaluate(() => {
       const { S, UI } = window.__game;
       S.gems = 120; // 젤리 필 표시
@@ -104,6 +152,9 @@ try {
       UI.updateHud();
     });
     await page.waitForTimeout(120);
+    await press('#btn-menu');
+    await settle('#hud-menu');
+    await checkButtons(page, prof, '#hud button:not([hidden])', [...menuIds, 'btn-menu', 'btn-expand-quick', 'hud-gems-pill', 'hud-gold-pill', 'goal']);
 
     // 2) 풀스크린 캔버스 + 기본 HUD 세이프에어리어 · 비겹침 · HUD 최소 원칙 · 터치/텍스트 측정
     const hudAudit = await page.evaluate(({ w, h, insets }) => {
@@ -141,18 +192,12 @@ try {
         measureBtn('#goal'),
       ].filter(Boolean);
 
-      // 메뉴 열었을 때 전 항목 세이프에어리어 및 잘림 여부 확인 (열림 애니메이션 scale(0.8) 완료 기준 정지 상태 측정)
-      const menuEl = document.querySelector('#hud-menu');
-      const prevAnim = menuEl.style.animation;
-      menuEl.style.animation = 'none';
-      menuEl.hidden = false;
+      // 실제로 연 메뉴에서 모든 해금 항목의 경계를 검사한다.
       const menuItems = [...document.querySelectorAll('#hud-menu .hud-btn')].filter((el) => !el.hidden);
       const menuBoxes = menuItems.map((el) => ({ id: el.id, ...rect(el) }));
       const menuAllSafe = menuBoxes.every(inSafe);
       const menuOverlapGoal = menuBoxes.some((b) => overlap(b, goal));
       const minMenuBtnH = Math.min(...menuBoxes.map((b) => b.h));
-      menuEl.hidden = true;
-      menuEl.style.animation = prevAnim;
 
       return {
         scale: +m.toFixed(4),
@@ -162,14 +207,16 @@ try {
         hudNoOverlap: !overlap(left, right) && !overlap(left, goal) && !overlap(right, goal),
         hudAreaPct: +(hudAreaRatio * 100).toFixed(2),
         menuAllSafe,
+        menuBottom: +Math.max(...menuBoxes.map((b) => b.b)).toFixed(1),
         menuOverlapGoal,
         minMenuBtnH: +minMenuBtnH.toFixed(1),
         targets,
       };
     }, prof);
 
-    // 3) 사진 모드 세이프에어리어 · 비겹침 확인
-    await page.evaluate(() => window.__game.UI.startPhoto());
+    // 3) 메뉴에서 사진 모드 진입 → 조작 → 촬영 → 앨범 및 웹 파일 저장 → HUD 복귀
+    await press('#btn-photo');
+    check(prof.name, await page.isHidden('#hud') && await page.isHidden('#hud-menu'), '사진 모드 진입 시 HUD가 남음');
     await page.waitForTimeout(80);
     const photoAudit = await page.evaluate(({ w, h, insets }) => {
       const rect = (sel) => {
@@ -189,8 +236,61 @@ try {
         shutterBottomGap: shutter ? +(h - insets.b - shutter.b).toFixed(1) : null,
       };
     }, prof);
-    await page.click('.photo-exit');
+    const cameraIds = ['photo-exit', 'photo-pause', 'photo-zoom-in', 'photo-shutter'];
+    await checkButtons(page, prof, '.photo-ui button', cameraIds);
+    const active = prof.flip
+      ? { ...prof, name: prof.name + ' 회전', insets: { ...prof.insets, l: prof.insets.r, r: prof.insets.l } }
+      : prof;
+    if (prof.flip) await rotate(page, active.insets);
+    await press('[data-filter=warm]');
+    await press('[data-frame=polaroid]');
+    await press('#photo-pause');
+    await checkButtons(page, active, '.photo-ui button', cameraIds);
+    await press('#photo-shutter');
+    await settle('.photo-result');
+    await checkButtons(page, active, '.photo-result button', ['photo-close', '저장 · 공유']);
+    const captured = await page.locator('#photo-img').evaluate(async (img) => {
+      await img.decode();
+      const scene = document.querySelector('#scene');
+      const { photo, paused } = window.__game.G.world;
+      return photo.filter === 'warm' && photo.frame === 'polaroid' && paused &&
+        img.naturalWidth === scene.width && img.naturalHeight === scene.height;
+    });
+    check(prof.name, captured, '촬영 옵션 또는 원본 캔버스 해상도 불일치');
+    const [download] = await Promise.all([page.waitForEvent('download'), press('.photo-result .btn:not(.ghost)')]);
+    const jpeg = await fs.promises.readFile(await download.path());
+    check(prof.name, /^cheesecat-\d+\.jpg$/.test(download.suggestedFilename()) && jpeg.length >= 4 &&
+      jpeg.readUInt16BE(0) === 0xffd8 && jpeg.readUInt16BE(jpeg.length - 2) === 0xffd9, 'JPEG 파일 저장 실패');
+    await press('#photo-close');
+    check(prof.name, await page.isVisible('#photo-shutter') && await page.isHidden('.photo-result'), '계속 찍기 복귀 실패');
+    await press('.photo-exit');
     await page.waitForTimeout(60);
+    const photoSaved = await page.evaluate(() => {
+      const { S, G } = window.__game;
+      const saved = JSON.parse(localStorage.getItem('cheesecat.save.v1')).photos;
+      return !G.world.photo && !G.world.paused && !document.querySelector('.photo-ui') && !document.querySelector('#hud').hidden &&
+        saved.length === 1 && S.photos.length === 1 && saved[0].d.startsWith('data:image/jpeg;base64,') && saved[0].d === S.photos[0].d;
+    });
+    check(prof.name, photoSaved, '사진 모드 종료 또는 앨범 1장 저장 실패');
+    if (prof.flip) {
+      await press('#btn-menu');
+      await settle('#hud-menu');
+      await checkButtons(page, active, '#hud button:not([hidden])', menuIds);
+      await rotate(page, prof.insets);
+      await checkButtons(page, prof, '#hud button:not([hidden])', menuIds);
+      await press('#btn-menu');
+    }
+    if (prof.desktop) {
+      // 같은 16:9에서 배율만 바뀌어도 열린 메뉴와 터치 영역을 다시 맞춰야 한다.
+      await press('#btn-menu');
+      await settle('#hud-menu');
+      for (const [w, h] of [[640, 360], [prof.w, prof.h]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForFunction((w) => Math.abs(document.querySelector('#stage').getBoundingClientRect().width - w) < 1, w);
+        await checkButtons(page, { ...prof, w, h, name: `창 크기 변경 ${w}×${h}` }, '#hud button:not([hidden])', menuIds);
+      }
+      await press('#btn-menu');
+    }
 
     // 4) 패널 (상점 · 내 고양이 교감 창) 세이프에어리어 넘침 확인
     const panelAudit = {};
@@ -235,14 +335,19 @@ try {
       viewport: `${prof.w}x${prof.h}`,
       scale: hudAudit.scale,
       sceneFull: hudAudit.sceneFull,
-      titleSafe: titleAudit.startSafe && titleAudit.artSafe,
+      titleSafe: titleAudit.startSafe && titleAudit.artSafe && titleAudit.logoSafe,
       hudSafe: hudAudit.hudSafe,
       hudNoOverlap: hudAudit.hudNoOverlap,
       hudAreaPct: hudAudit.hudAreaPct,
       menuAllSafe: hudAudit.menuAllSafe,
+      menuBottom: hudAudit.menuBottom,
+      safeBottom: prof.h - prof.insets.b,
       menuOverlapGoal: hudAudit.menuOverlapGoal,
       photoSafe: photoAudit.allSafe,
       photoNoOverlap: photoAudit.noOverlap,
+      barGap: photoAudit.barBottomGap,
+      shutterGap: photoAudit.shutterBottomGap,
+      photoSaved,
       shopSafe: panelAudit.shop.safe,
       catRoomSafe: panelAudit.catRoom.safe,
       catInZone: sceneAudit.catInZone && !sceneAudit.dupSpot,
@@ -254,6 +359,7 @@ try {
 
     check(prof.name, hudAudit.sceneFull, '풀스크린 캔버스 여백/잘림 발생');
     check(prof.name, titleAudit.startSafe && titleAudit.artSafe, `타이틀 요소 세이프에어리어 침범: ${JSON.stringify(titleAudit)}`);
+    check(prof.name, titleAudit.logoSafe, `타이틀 로고 세이프에어리어 침범: ${JSON.stringify(titleAudit.logo)}`);
     check(prof.name, hudAudit.hudSafe, `HUD 세이프에어리어 침범: ${JSON.stringify(hudAudit.hudDetails)}`);
     check(prof.name, hudAudit.hudNoOverlap, 'HUD 요소 간 겹침 발생');
     check(prof.name, hudAudit.hudAreaPct < 12, `HUD 점유율 과다 (${hudAudit.hudAreaPct}% >= 12%)`);
