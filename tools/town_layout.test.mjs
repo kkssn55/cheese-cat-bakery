@@ -160,6 +160,27 @@ test('⑥-2 잠긴 땅 미리보기(12-17 검수 \'잠긴 땅이 넓은 빈 잔�
   }
 });
 
+test('⑥-3 잠긴 땅 · 공원 풍성도(12-16 검수 \'잠긴 땅 · 공원 빈 잔디\'): 안개 너머로 보이는 잠긴 땅도 맨땅 · 빈 잔디 ≤15%, 공원은 단계 0 부터 군집이 빈 꽃밭 띠를 채운다', async () => {
+  const A = await import('./town_audit.mjs');
+  // 예전 감사는 안 산 땅을 '구름에 덮였다'며 건너뛰었다 — 지금은 안개 너머 미리보기(d50ed9d)로 보이므로 미리보기 물체 · 잠긴 땅 샛길까지 세어 잰다
+  const states = [['새 게임', A.startState()], ['앞쪽 땅만 후반', { ...A.lateState(), land: { owned: ['bakery', 'front', 'farm', 'lot', 'plaza'] } }]];
+  for (const [name, S] of states) {
+    const bare = A.bareByPlot(S, 0.25, {}, { locked: true }), lawn = A.openLawn(S, 1.5, 0.5, { locked: true });
+    const locked = Object.entries(bare).filter(([, v]) => v.locked);
+    assert.ok(locked.length > 0, `${name}: 잠긴 땅이 있다`);
+    for (const [z, v] of locked) {
+      assert.ok(v.pct <= 15, `${name} 잠긴 ${z} 맨땅 ${v.pct.toFixed(1)}%`);
+      assert.ok(lawn[z].pct <= 15, `${name} 잠긴 ${z} 빈 잔디 ${lawn[z].pct.toFixed(1)}%`);
+    }
+    console.log(`  ${name} 잠긴 땅 맨땅 · 빈 잔디: ${locked.map(([z, v]) => `${z} ${v.pct.toFixed(1)} · ${lawn[z].pct.toFixed(1)}`).join(' / ')}`);
+  }
+  // 꽃밭 그림을 빼고 잰 빈 잔디(물체 · 길 · 바닥 · 밭 · 연못에서 1.5 넘게 먼 곳): 섬 전체에 꽃 점이 깔려 꽃밭만 있는 곳은 화면에서 빈 잔디로 읽힌다
+  // 공원은 12-16 전 새 게임 44.7% · 후반 19.2% 였다 → 단계 0 부터 서는 2D 군집 넷(연못 왼쪽 띠 · 오른쪽 · 위 · 아래)으로 그 절반 아래
+  const strict = (S) => A.openLawn(S, 1.5, 0.5, { locked: true, meadow: false }).park.pct;
+  assert.ok(strict(A.startState()) <= 30, `새 게임 공원(잠김) 꽃밭 빼고 빈 잔디 ${strict(A.startState()).toFixed(1)}% ≤ 30`);
+  assert.ok(strict(A.lateState()) <= 10, `후반 공원 꽃밭 빼고 빈 잔디 ${strict(A.lateState()).toFixed(1)}% ≤ 10`);
+});
+
 test('⑦ 독립 실측: 맨땅 땅 조각마다 15% 이하(0.25 칸 · 실제 바닥 · 새 게임 · 땅 전부 단계 0 · 후반)', async () => {
   const { bareByPlot, lateState, openedState, startState } = await import('./town_audit.mjs');
   for (const [name, S] of [['새 게임', startState()], ['단계 0', openedState()], ['후반', lateState()]]) {

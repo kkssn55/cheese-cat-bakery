@@ -66,6 +66,8 @@ export const DESIGN = {
       { at: [-22.4, 9.4], m: ['p:station_clock', g('hamlet_cat_signpost', 1.1, 0, 'before:2'), 'p:station_bakery_kiosk', 'p:station_bike_rack', b('signpost', 1.6)] },
       { at: [-33.4, 15.5], m: [t('bamboo', 3.9), t('ground_bamboo_grove', 3.7)] },
       { at: [-29.0, 21.4], m: [t('ground_cherry_tree', 3.6), t('apple_tree', 4.0)] },
+      // 12-16 검수 '잠긴 땅 빈 잔디': 안개 너머 미리보기에도 서는(단계 조건 없음) 군집으로 빈 꽃밭 띠를 채운다
+      { at: [-23.2, 17.2], m: [b('sunflower_bed', 1.1), b('cat_street_lamp', 1.6)] },
     ],
   },
   park: {
@@ -76,6 +78,13 @@ export const DESIGN = {
       { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', b('park_bench', 1.1), t('cherry_blossom_tree', 4.4)] },
       { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', g('hamlet_clover_plant', 1.0)] },
       { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 4.3)] },
+      // 12-16 검수 '공원 빈 잔디 · 잠긴 땅 빈 잔디': 연못 왼쪽 띠 · 오른쪽 빈 잔디(꽃 카펫만 깔리고 물체가 1.5 넘게 먼 곳)에 늘 서는 군집
+      //   단계 조건이 없어 공원을 막 열었을 때도 · 잠긴 땅 미리보기(안개 너머)에도 선다
+      //   2D 스티커만(GLB 0): 후반 초광폭 줌 1 화면이 이미 삼각형 예산 95,000 에 닿아 있다(town_content.test 화면 예산 실측) · 나무는 허용 목록이 모두 마을 3회
+      { at: [-18.3, 15.0], m: [b('sunflower_bed', 1.2), b('cat_street_lamp', 1.7), b('park_bench', 1.1)] },
+      { at: [-2.6, 16.4], m: [b('gazebo', 2.2), b('carousel', 2.0)] },
+      { at: [-11.8, 8.0], m: [b('cat_fountain', 1.5), b('playground_slide', 1.4)] },
+      { at: [-10.2, 21.4], m: [b('park_gate', 1.8), b('picket_fence', 1.0)] },
     ],
   },
   homes: {
@@ -87,6 +96,10 @@ export const DESIGN = {
       { at: [11.0, 20.4], m: [g('hamlet_cupcake_lighthouse', 1.85), 'p:homes_milk_tower', 'p:homes_gingerbread_windmill', 'p:homes_butter_gazebo', 'p:homes_cheese_lamp', t('ground_bamboo_grove', 3.6)] },
       { at: [21.9, 20.5], m: [g('hamlet_hydrangea_pink', 1.1), g('hamlet_teacup_planter', 1.1)] }, // 12-16 검수: 등대(중심)가 빈 꽃밭 위에 홀로 서 보였다 → 발치에 꽃 화분 군집
       { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), g('hamlet_hydrangea_pink', 1.3, 0, 'before:2'), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },
+      // 12-16 검수 '잠긴 땅 빈 잔디': 안개 너머 미리보기에도 서는(단계 조건 없음) 군집으로 빈 꽃밭 띠를 채운다
+      //   집 스티커는 쓰지 않는다 — 2D 집이 옆 나무보다 작아 보이면 크기 위계(건물 > 나무)가 깨진다
+      { at: [13.6, 16.3], m: [b('carousel', 2.0), b('red_mailbox_flag', 1.1)] },
+      { at: [27.4, 16.3], m: [b('cat_fountain', 1.5), b('picket_fence', 1.0)] },
     ],
   },
   farm: {
@@ -96,6 +109,9 @@ export const DESIGN = {
       { at: [-19.2, -5.6], m: ['p:farm_greenhouse', g('hamlet_stone_oven', 1.2, 0, 'before:1'), 'p:farm_cheese_bed', g('hamlet_water_pump', 1.25, 0.2), 'p:farm_flour_sacks', 'p:farm_bread_oven'] },
       { at: [-23.6, -16.0], m: [g('hamlet_hay_bale', 1.3, 0.5), g('hamlet_beehive', 1.2, 0, 'before:3'), 'p:farm_cheese_windmill', 'p:farm_hay', 'p:farm_croissant_arch'] },
       { at: [-31.6, -3.4], m: [g('hamlet_veg_garden', 1.5), g('hamlet_chicken_coop', 1.0, 0, 'before:1'), 'p:farm_egg_cart', 'p:farm_pretzel_fence', 'p:farm_honey_beehive', 'p:farm_flower_barrow'] },
+      // 12-16 검수 '잠긴 땅 빈 잔디': 안개 너머 미리보기에도 서는(단계 조건 없음) 군집으로 빈 꽃밭 띠를 채운다
+      { at: [-30.5, -16.0], m: [b('water_wheel', 1.6), b('sunflower_bed', 1.1)] },
+      { at: [-24.0, -3.6], m: [b('red_mailbox', 1.0), b('wood_sign', 1.3)] },
     ],
   },
 };
@@ -210,7 +226,7 @@ export function coverage(zone, { meadows = PAINT.meadows, items = LAYOUT } = {})
 }
 export const MEADOW_KINDS = ['wildflower', 'clover', 'lavender', 'tulip', 'herb', 'daisy'];
 const PLOT_MEADOW = { farm: ['herb', 'clover', 'daisy'], bakery: ['tulip', 'clover', 'daisy'], front: ['tulip', 'daisy'], lot: ['clover', 'daisy', 'herb'], plaza: ['lavender', 'tulip', 'clover'],
-  shops: ['daisy', 'clover', 'tulip'], station: ['clover', 'herb', 'wildflower'], park: ['wildflower', 'clover', 'daisy'], homes: ['tulip', 'lavender', 'clover', 'wildflower'],
+  shops: ['daisy', 'clover', 'tulip'], station: ['clover', 'herb', 'wildflower'], park: ['wildflower', 'clover', 'daisy'], homes: ['lavender', 'clover', 'tulip', 'wildflower'], // 12-16: 군집을 더해 꽃밭 순번이 밀려도 집 사이(22, 12) 둘레는 들꽃 · 튤립 — 잔디 채도(town_props_test 지면 확대)
   side_n: ['wildflower', 'daisy', 'tulip', 'clover'], side_c: ['lavender', 'daisy', 'wildflower'] };
 const REGIONS = { ...PLOTS, ...ROADSIDE };
 /** [구역, 종류, x, z, 반폭, 반깊이, 씨앗] */
@@ -223,7 +239,7 @@ export function fillMeadows(items) {
     for (let guard = 0; guard < 400; guard++) {
       const cells = coverage(zone, { meadows: out, items });
       const empty = cells.filter((c) => !c[2]);
-      if (empty.length / cells.length <= EMPTY_MAX * 0.6) break;
+      if (empty.length / cells.length <= EMPTY_MAX * 0.55) break;
       // 가장 넓은 빈자리: 덮인 칸에서 가장 먼 빈 칸
       const covered = cells.filter((c) => c[2]);
       let best = null;

@@ -80,14 +80,15 @@ export function townRoads(owned = TOWN_ZONE_IDS) {
 
 const inRot = (o, x, z, m = 0) => { const c = Math.cos(-o.rot || 0), s = Math.sin(-o.rot || 0), dx = x - o.x, dz = z - o.z, u = dx * c - dz * s, v = dx * s + dz * c; return Math.abs(u) <= o.w / 2 + m && Math.abs(v) <= o.d / 2 + m; };
 
-/** 땅 조각별 맨땅 비율(0.25 단위 칸, 큰길 칸은 땅 넓이에서 뺀다) */
-export function bareByPlot(S = lateState(), cell = 0.25, force = {}) {
-  const objs = townObjects(S, READY, force), roads = townRoads(S.land.owned);
+/** 땅 조각별 맨땅 비율(0.25 단위 칸, 큰길 칸은 땅 넓이에서 뺀다)
+ *  locked: 잠긴 땅도 잰다 — 안개 너머 미리보기(d50ed9d)로 잠긴 땅도 화면에 보이므로, 미리보기 물체 · 잠긴 땅 샛길(ui/town.js 가 그린다)까지 덮개로 센다 */
+export function bareByPlot(S = lateState(), cell = 0.25, force = {}, { locked = false } = {}) {
+  const objs = townObjects(S, READY, force, { preview: locked }), roads = townRoads(locked ? TOWN_ZONE_IDS : S.land.owned);
   const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
   const main = roads.slice(0, 2), side = roads.slice(2);
   const out = {};
   for (const [zone, [x0, z0, x1, z1]] of Object.entries(PLOTS)) {
-    if (!S.land.owned.includes(zone)) continue; // 안 산 땅은 구름에 덮여 있다
+    if (!locked && !S.land.owned.includes(zone)) continue; // locked 가 아니면 내 땅만
     let land = 0, bare = 0;
     for (let z = z0 + cell / 2; z < z1; z += cell) for (let x = x0 + cell / 2; x < x1; x += cell) {
       if (main.some((r) => lineDist(r.pts, x, z) < r.w / 2)) continue;
@@ -98,7 +99,7 @@ export function bareByPlot(S = lateState(), cell = 0.25, force = {}) {
         || objs.some((o) => inRot(o, x, z));
       if (!covered) bare++;
     }
-    out[zone] = { land, bare, pct: (100 * bare) / land };
+    out[zone] = { land, bare, pct: (100 * bare) / land, locked: !S.land.owned.includes(zone) };
   }
   return out;
 }
@@ -119,10 +120,11 @@ export function bareRoadside(S = lateState(), cell = 0.25) {
 }
 
 /** 넓은 빈 잔디: 물체에서 r 넘게 떨어지고 길 · 바닥 · 밭 · 연못 · 꽃밭 밖인 0.5 칸 비율(땅 조각 + 길가 띠). 맨땅(물체 바닥만 셈)보다 눈에 가깝다 */
-export function openLawn(S = lateState(), r = 1.5, cell = 0.5) {
-  const objs = townObjects(S), roads = townRoads(S.land.owned);
-  const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...PAINT.meadows.map(meadowShape)];
-  const regions = [...Object.entries(PLOTS).filter(([id]) => S.land.owned.includes(id)), ['길가', null]];
+export function openLawn(S = lateState(), r = 1.5, cell = 0.5, { locked = false, meadow = true } = {}) {
+  // meadow: false — 꽃밭 그림도 덮개로 안 센다(12-16 검수: 섬 전체에 꽃 점이 깔려 꽃밭만 있는 곳은 화면에서 빈 잔디로 읽힌다 → 물체 · 길 · 바닥 · 밭 · 연못만)
+  const objs = townObjects(S, READY, {}, { preview: locked }), roads = townRoads(locked ? TOWN_ZONE_IDS : S.land.owned);
+  const shapes = [...PAINT.floors.map(floorShape), ...PAINT.wheat.map(fieldShape), ...PAINT.ponds.map(pondShape), ...(meadow ? PAINT.meadows.map(meadowShape) : [])];
+  const regions = [...Object.entries(PLOTS).filter(([id]) => locked || S.land.owned.includes(id)), ['길가', null]];
   const out = {};
   for (const [id, rc] of regions) {
     let land = 0, open = 0;
