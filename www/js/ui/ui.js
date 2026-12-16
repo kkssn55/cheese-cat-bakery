@@ -704,7 +704,15 @@ export function openHowTo() {
 }
 
 // ───────── 오프라인 보상 ─────────
+/** 자리 비운 동안의 가게 상태 한 줄. 숫자('평균 청결도 0')는 오류처럼 읽혀서(12-16 QA) 말로 바꾸고, 지저분했으면 치우는 법을 알려 준다 */
+export function offlineCleanNote(clean) {
+  if (!Number.isFinite(clean) || clean >= 70) return '가게가 깨끗했어요';
+  if (clean >= 30) return '먼지가 조금 쌓였어요';
+  return '먼지가 많이 쌓였어요';
+}
+
 export function showOffline({ gold, sec, visits = 0, love = 0, clean = 100 }) {
+  if (!Number.isFinite(clean)) clean = 100;
   const hrs = Math.floor(sec / 3600), min = Math.floor((sec % 3600) / 60);
   const give = (mult) => {
     S.gold += gold * mult; S.stats.earned += gold * mult;
@@ -717,7 +725,8 @@ export function showOffline({ gold, sec, visits = 0, love = 0, clean = 100 }) {
     h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
     h('div', { class: 'offline-lines' },
       h('span', {}, `손님 ${fmt(visits)}마리 다녀감`),
-      h('span', {}, `8초마다 ${I.coinsPerTick(S, { live: false, clean }).toFixed(1)}코인 · 평균 청결도 ${clean}`),
+      h('span', {}, `8초마다 ${I.coinsPerTick(S, { live: false, clean }).toFixed(1)}코인 · ${offlineCleanNote(clean)}`),
+      clean < 30 && h('span', { class: 'dim' }, '바닥 먼지를 톡 누르면 치워져요'),
       love ? h('span', {}, `캣타워 낮잠 ♥+${love}`) : (!S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
       h('span', { class: 'dim' }, sec >= R.OFFLINE_MAX_SEC ? '최대 8시간까지만 쌓여요' : '최대 8시간까지 쌓여요')),
     h('div', { class: 'offline-gold' }, coin(fmt(gold))),
