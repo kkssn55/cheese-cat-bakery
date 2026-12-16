@@ -36,12 +36,12 @@ export function haptic(style = 'LIGHT') {
   quiet(plugin('Haptics')?.impact({ style }));
 }
 
-/** JPEG dataURL 을 기기 공유 시트로 내보낸다 (사진 보관함 저장 포함). 개발용 브라우저에서는 다운로드. */
-export async function shareImage(dataUrl, fileName) {
+/** 그림 dataURL 을 기기 공유 시트로 내보낸다 (사진 보관함 저장 포함). text 를 주면 글도 함께(X · 쓰레드 글쓰기 창에 들어간다). 개발용 브라우저에서는 다운로드. */
+export async function shareImage(dataUrl, fileName, text = '') {
   const Filesystem = plugin('Filesystem'), Share = plugin('Share');
   if (Filesystem && Share) {
     const { uri } = await Filesystem.writeFile({ path: fileName, data: dataUrl.split(',')[1], directory: 'CACHE' });
-    await quiet(Share.share({ title: '치즈냥 베이커리', files: [uri] }));
+    await quiet(Share.share({ title: '치즈냥 베이커리', ...(text ? { text } : {}), files: [uri] }));
     return;
   }
   const a = document.createElement('a');
