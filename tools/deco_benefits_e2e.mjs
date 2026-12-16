@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { serve, newGame } from './deco_harness.mjs';
+import { checkDecoWallet } from './deco_wallet_check.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const VIEWS = [[640, 360, null], [852, 393, { l: 59, r: 59, t: 0, b: 21 }], [1280, 720, null]];
@@ -25,8 +26,9 @@ try {
     for (const tab of TABS) {
       await p.evaluate(() => document.querySelectorAll('.panel-wrap,.modal-wrap').forEach((e) => e.remove()));
       await p.dispatchEvent('#town-shop', 'pointerdown'); await p.waitForSelector('[data-shop-tab]');
+      if (tab === 'today') await checkDecoWallet(p);
       await p.dispatchEvent(`[data-shop-tab="${tab}"]`, 'pointerdown'); await p.waitForTimeout(150);
-      // 탭을 바꾸면 패널이 다시 그려져 방금 찾은 버튼이 떨어져 나갈 수 있다 → locator 로 다시 찾아 누른다
+      // 상품이 바뀐 뒤에도 같은 상점에서 세트 혜택 버튼을 직접 누른다.
       await p.locator('#deco-benefits').click({ timeout: 10000 });
       await p.waitForSelector('.deco-benefits'); await p.waitForTimeout(250);
       const m = await p.evaluate(() => {

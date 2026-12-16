@@ -7,6 +7,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createRequire } from 'node:module';
 import { ROOT, serve } from './deco_harness.mjs';
+import { checkDecoWallet } from './deco_wallet_check.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const shots = process.env.UI_SHOTS;
@@ -378,13 +379,33 @@ async function checkDecorTabs(strip, attribute) {
   await choose(current);
   // 회전 직후의 선택 검사에 더해, 작은 화면에서 직접 눌렀을 때도 같은 기준을 적용한다.
   await resize(profiles.find(([w, h]) => w === 640 && h === 360));
+  if (attribute === 'data-shop-tab') await checkDecoWallet(page);
   const frame = await page.locator(strip).evaluateHandle(el => el.closest('.panel, .town-edit'));
+  // 탭에서 손을 떼기 직전부터 100ms까지 검사한다. 마지막 한 장만 정상인 경우도 놓치지 않는다.
+  const trace = await frame.evaluateHandle(el => {
+    const samples = [];
+    const tab = el?.querySelector('[data-shop-tab="building"]');
+    const sample = start => {
+      const style = el && getComputedStyle(el);
+      const elapsed = performance.now() - start;
+      samples.push({ elapsed, connected: el?.isConnected, opacity: style?.opacity, animation: style?.animationName, tab: !tab || tab.isConnected });
+      if (elapsed < 100) requestAnimationFrame(() => sample(start));
+    };
+    window.addEventListener('pointerup', () => sample(performance.now()), { once: true, capture: true });
+    return samples;
+  });
   await choose('building');
   const active = strip + ' [' + attribute + '="building"][aria-pressed="true"]';
   assert.equal((await page.locator(active).innerText()).trim(), '건물');
   await verifyInk(active);
   assert.ok(await frame.evaluate(el => el?.isConnected && getComputedStyle(el).opacity === '1' &&
     getComputedStyle(el).animationName === 'none'), strip + ' 탭 전환 중 프레임 교체·투명화');
+  await page.waitForFunction(rows => rows.at(-1)?.elapsed >= 100, trace);
+  const rows = await trace.jsonValue();
+  assert.ok(rows.length >= 2 && rows.every(r => r.connected && r.tab && r.opacity === '1' && r.animation === 'none'),
+    strip + ' 탭 전환 첫 100ms ' + JSON.stringify(rows));
+  console.log(strip, '전환 첫 100ms', rows.length, '개 표본 · 같은 창 · 불투명도 1');
+  await trace.dispose();
   await frame.dispose();
   if (shots) await shot(attribute + '_building_640');
   await choose(current);
