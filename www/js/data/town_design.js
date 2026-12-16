@@ -17,7 +17,7 @@ export const DESIGN = {
     center: { base: 'bakery_building' },
     clusters: [
       { at: [-14.2, -15.6], m: [t('cherry_blossom_tree', 5.6), t('apple_tree', 5.4)] },
-      { at: [-5.4, -15.4], m: [t('twin_trees', 5.6), t('bamboo', 5.3)] },
+      { at: [-5.4, -15.4], m: [t('twin_trees', 5.6), g('hamlet_topiary_pots', 1.1)] },
     ],
   },
   front: {
@@ -25,7 +25,7 @@ export const DESIGN = {
     fixed: [['p:front_arch', [-9.5, -3.75]]],
     clusters: [
       { at: [-13.2, -2.5], m: [g('hamlet_topiary_pots', 1.25), g('hamlet_hydrangea_blue', 1.3, 0, 'before:1'), 'p:front_flowerbed', 'p:bakery_cheese_bench'] },
-      { at: [-4.4, -3.45], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), g('hamlet_picnic_blanket', 1.2, 0.4, 'before:2'), 'p:front_bench', 'p:front_bread_bench', 'p:front_streetlamp'] },
+      { at: [-4.4, -3.45], m: [g('hamlet_picnic_umbrella', 1.35, 0.4), g('hamlet_picnic_blanket', 1.2, 0.4, 'before:2'), 'p:front_bench', 'p:front_streetlamp'] },
     ],
   },
   lot: {
@@ -33,17 +33,17 @@ export const DESIGN = {
     fixed: [['p:lot_cafe_sign', 'annexFront']],
     clusters: [
       { at: [-1.4, -3.2], m: [g('hamlet_flower_wheelbarrow', 1.3, 0.6), g('hamlet_sunflowers', 1.1, 0, 'before:3'), 'p:lot_mailbox', 'p:lot_planters', 'p:lot_delivery_bike', g('hamlet_bread_stall', 1.05, 0, 'rival')] }, // 라이벌 이벤트 D0: 확장 예정지 옆 마롱의 마카롱 살롱 가판(docs/rival-share-growth §3)
-      { at: [1.0, -15.8], m: [t('ground_pine_trees', 3.45), t('bamboo', 4.2)] },
+      { at: [1.0, -15.8], m: [t('ground_pine_trees', 3.45), b('signpost', 1.2)] },
     ],
   },
   plaza: {
     center: { base: 'plaza_fountain', alt: [g('hamlet_garden_fountain', 2.0, 0, 'noFountain')] },
     fixed: [['p:plaza_flowerbeds', [12.5, -14.5]]],
     clusters: [
-      { at: [7.9, -12.9], m: [t('ground_cherry_tree', 3.7), 'p:plaza_pancake_stage', 'p:plaza_waffle_bench', g('hamlet_cheese_block_bench', 1.4)] },
+      { at: [7.9, -12.9], m: [g('ground_rose_bush', 1.2), 'p:plaza_pancake_stage', 'p:plaza_waffle_bench', g('hamlet_birdhouse', 1.1, 0, 'before:1')] },
       { at: [17.3, -12.7], m: ['p:plaza_donut_carousel', g('hamlet_flower_arbor', 1.0), 'p:plaza_meringue_lookout', g('hamlet_teacup_planter', 1.2)] },
-      { at: [8.4, -3.2], m: ['p:plaza_donut_parasol', g('hamlet_honeypot_stand', 1.2, 0), 'p:plaza_popcorn_cart', 'p:plaza_balloon_cart', g('hamlet_baguette_lamp', 1.3)] },
-      { at: [16.7, -3.3], m: ['p:plaza_notice_board', g('hamlet_flower_hedge', 1.2, 0, 'before:1'), 'p:plaza_flower_clock', 'p:plaza_macaron_lamp', g('hamlet_croissant_lamp', 1.25)] },
+      { at: [8.4, -3.2], m: ['p:plaza_donut_parasol', g('hamlet_honeypot_stand', 1.2, 0), 'p:plaza_popcorn_cart', 'p:plaza_balloon_cart', g('hamlet_sunflowers', 1.0, 0, 'before:1')] },
+      { at: [16.7, -3.3], m: ['p:plaza_notice_board', g('hamlet_flower_hedge', 1.2, 0, 'before:1'), 'p:plaza_flower_clock', 'p:plaza_macaron_lamp', g('hamlet_picnic_blanket', 1.1, 0, 'before:2')] },
     ],
   },
   shops: {
@@ -52,57 +52,57 @@ export const DESIGN = {
     clusters: [
       { at: [21.3, -9.0], m: [g('h3d_general_store', 2.05), g('hamlet_pretzel_stand', 1.2, 0, 'before:1'), 'p:shops_baguette_sign', 'p:shops_milk_planter'] },
       { at: [29.9, -9.0], m: [g('h3d_cafe', 1.55), g('hamlet_teacup_planter', 1.3, 0, 'before:2'), 'p:shops_jam_planter'] },
-      { at: [21.8, -3.0], m: [g('h3d_flower_shop', 1.55), g('hamlet_mailbox', 1.2, 0, 'before:1'), 'p:shops_fruit_stall', 'p:shops_milk_mailbox', 'p:shops_jam_lamp'] },
+      { at: [21.8, -3.0], m: [g('h3d_flower_shop', 1.55), g('hamlet_mailbox', 1.2, 0, 'before:1'), 'p:shops_fruit_stall', 'p:shops_milk_mailbox'] },
       { at: [30.2, -3.0], m: [g('h3d_post_office', 1.5), g('hamlet_pie_sign', 1.2, 0, 'before:3'), 'p:shops_bread_stand', 'p:shops_flower_cart', 'p:shops_pretzel_gate'] },
-      { at: [33.4, -5.2], m: [g('h3d_bookstore', 1.45), g('hamlet_pot_lamp', 1.0, 0, 'before:1'), 'p:shops_milk_lamp', 'p:shops_jam_stand'] },
-      { at: [21.2, -15.3], m: [t('ground_maple_tree', 3.6), t('ground_cherry_tree', 4.3)] },
+      { at: [33.4, -5.2], m: [g('h3d_bookstore', 1.45), g('hamlet_flower_wheelbarrow', 1.1), 'p:shops_jam_stand', 'p:shops_milk_lamp'] },
+      { at: [21.2, -15.3], m: [t('ground_maple_tree', 3.6), g('ground_flower_hedge', 1.3)] },
       { at: [31.4, -15.0], m: [t('ground_bamboo_grove', 3.6), g('hamlet_clover_plant', 1.0)] },
       // 12-16 가게 해금 건물 6(Hyper3D): 가게 건물이 군집 앞머리. 앞줄 노점 자리(꽃집 · 서점 · 우체국)는 열리기 전 예전 노점 · 수레가 서고(data/town_hyper3d.js SHOP_BUILDINGS),
       // 여섯째 약국(Lv.13)은 동쪽 빈 꽃밭 띠에 새 군집 — 열리기 전엔 '공사 예정' 팻말
-      { at: [32.8, -11.4], m: [g('h3d_pharmacy', 1.85), b('cat_street_lamp', 1.6)] },
+      { at: [32.8, -11.4], m: [g('h3d_pharmacy', 1.85), g('hamlet_clover_plant', 1.0)] },
     ],
   },
   station: {
     center: { g: g('hamlet_muffin_station', 2.0), at: [-27.8, 13.2] },
     clusters: [
-      { at: [-31.6, 8.7], m: ['p:station_bus_stop', g('hamlet_gingerbread_stop', 1.2, 0, 'before:1'), 'p:station_town_sign', 'p:station_vending', g('hamlet_street_lamp', 1.25)] },
+      { at: [-31.6, 8.7], m: ['p:station_bus_stop', g('hamlet_gingerbread_stop', 1.2, 0, 'before:1'), 'p:station_town_sign', 'p:station_vending', g('hamlet_topiary_pots', 1.1)] },
       { at: [-22.4, 9.4], m: ['p:station_clock', g('hamlet_cat_signpost', 1.1, 0, 'before:2'), 'p:station_bakery_kiosk', 'p:station_bike_rack', b('signpost', 1.6)] },
       { at: [-33.4, 15.5], m: [t('bamboo', 3.9), t('ground_bamboo_grove', 3.7)] },
       { at: [-29.0, 21.4], m: [t('ground_cherry_tree', 3.6), t('apple_tree', 4.0)] },
       // 12-16 검수 '잠긴 땅 빈 잔디': 안개 너머 미리보기에도 서는(단계 조건 없음) 군집으로 빈 꽃밭 띠를 채운다
-      { at: [-23.2, 17.2], m: [b('sunflower_bed', 1.1), b('cat_street_lamp', 1.6)] },
+      { at: [-23.2, 17.2], m: [b('sunflower_bed', 1.1), b('picket_fence', 1.0)] },
     ],
   },
   park: {
     center: { g: g('hamlet_butter_bridge', 1.4, 0), at: [-8.0, 15.4] },
     fixed: [['p:park_duck_boat', [-12.6, 14.8]], ['p:park_lemon_boat', [-10.6, 16.2]], ['p:park_paw_bridge', [-15.0, 15.3]]],
     clusters: [
-      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_pudding_trampoline', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 4.3)] },
-      { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', b('park_bench', 1.1), t('cherry_blossom_tree', 4.4)] },
+      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_pudding_trampoline', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 3.8)] },
+      { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', t('cherry_blossom_tree', 3.4), g('hamlet_picnic_blanket', 1.1), b('sandbox', 1.0)] },
       { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', g('hamlet_clover_plant', 1.0)] },
-      { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 4.3)] },
+      { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 3.4)] },
       // 12-16 검수 '공원 빈 잔디 · 잠긴 땅 빈 잔디': 연못 왼쪽 띠 · 오른쪽 빈 잔디(꽃 카펫만 깔리고 물체가 1.5 넘게 먼 곳)에 늘 서는 군집
       //   단계 조건이 없어 공원을 막 열었을 때도 · 잠긴 땅 미리보기(안개 너머)에도 선다
       //   2D 스티커만(GLB 0): 후반 초광폭 줌 1 화면이 이미 삼각형 예산 95,000 에 닿아 있다(town_content.test 화면 예산 실측) · 나무는 허용 목록이 모두 마을 3회
-      { at: [-18.3, 15.0], m: [b('sunflower_bed', 1.2), b('cat_street_lamp', 1.7), b('park_bench', 1.1)] },
-      { at: [-2.6, 16.4], m: [b('gazebo', 2.2), b('carousel', 2.0)] },
-      { at: [-11.8, 8.0], m: [b('cat_fountain', 1.5), b('playground_slide', 1.4)] },
-      { at: [-10.2, 21.4], m: [b('park_gate', 1.8), b('picket_fence', 1.0)] },
+      { at: [-18.3, 15.0], m: [b('sunflower_bed', 1.2), b('wood_sign', 1.3), b('signpost', 1.2)] },
+      { at: [-2.6, 16.4], m: [b('gazebo', 2.2), b('carousel', 2.0), b('sandbox', 1.1)] },
+      { at: [-11.8, 8.0], m: [b('playground_slide', 1.4), b('storage_boxes', 1.2), b('sandbox', 1.0)] },
+      { at: [-10.2, 21.4], m: [b('park_gate', 1.8), b('picket_fence', 1.0), b('seesaw', 1.1), g('ground_flower_bed', 1.2)] },
     ],
   },
   homes: {
     center: { g: g('hamlet_cat_lighthouse', 2.15), at: [20.6, 19.4] },
     clusters: [
-      { at: [11.2, 9.6], m: [g('hamlet_jam_cottage', 1.95), 'p:homes_mailboxes', 'p:homes_post_sign', 'p:homes_rose_arch', 'p:homes_cupcake_balloon', g('hamlet_jam_jar_lamp', 1.15), t('cherry_blossom_tree', 4.3)] },
+      { at: [11.2, 9.6], m: [g('hamlet_jam_cottage', 1.95), 'p:homes_mailboxes', 'p:homes_post_sign', 'p:homes_rose_arch', 'p:homes_cupcake_balloon', g('ground_shrub_cluster', 1.1, 0, 'before:1')] },
       { at: [19.8, 9.4], m: [g('hamlet_tiny_cottage', 2.05), 'p:homes_cat_gate', 'p:homes_muffin_mailbox', 'p:homes_cat_well', 'p:homes_croissant_stop', g('hamlet_flower_hedge', 1.1)] },
-      { at: [29.4, 9.6], m: [g('hamlet_green_roof_bakery', 1.75), 'p:homes_picket_fence', 'p:homes_cookie_clock', 'p:homes_cupcake_topiary', 'p:homes_clothesline', g('hamlet_street_lamp', 1.25), t('ground_maple_tree', 3.6)] },
+      { at: [29.4, 9.6], m: [g('hamlet_green_roof_bakery', 1.75), 'p:homes_picket_fence', 'p:homes_cookie_clock', 'p:homes_cupcake_topiary', 'p:homes_clothesline', t('ground_maple_tree', 3.6)] },
       { at: [11.0, 20.4], m: [g('hamlet_cupcake_lighthouse', 1.85), 'p:homes_milk_tower', 'p:homes_gingerbread_windmill', 'p:homes_butter_gazebo', 'p:homes_cheese_lamp', t('ground_bamboo_grove', 3.6)] },
       { at: [21.9, 20.5], m: [g('hamlet_hydrangea_pink', 1.1), g('hamlet_teacup_planter', 1.1)] }, // 12-16 검수: 등대(중심)가 빈 꽃밭 위에 홀로 서 보였다 → 발치에 꽃 화분 군집
       { at: [29.6, 20.2], m: [g('hamlet_strawberry_windmill', 1.65), g('hamlet_hydrangea_pink', 1.3, 0, 'before:2'), 'p:homes_flower_arch', 'p:homes_shortcake_cottage', 'p:homes_honey_house', 'p:homes_teapot_gazebo', 'p:homes_garden'] },
       // 12-16 검수 '잠긴 땅 빈 잔디': 안개 너머 미리보기에도 서는(단계 조건 없음) 군집으로 빈 꽃밭 띠를 채운다
       //   집 스티커는 쓰지 않는다 — 2D 집이 옆 나무보다 작아 보이면 크기 위계(건물 > 나무)가 깨진다
-      { at: [13.6, 16.3], m: [b('carousel', 2.0), b('red_mailbox_flag', 1.1)] },
-      { at: [27.4, 16.3], m: [b('cat_fountain', 1.5), b('picket_fence', 1.0)] },
+      { at: [13.6, 16.3], m: [b('carousel', 2.0), b('seesaw', 1.1)] },
+      { at: [27.4, 16.3], m: [b('storage_boxes', 1.3), b('picket_fence', 1.0)] },
     ],
   },
   farm: {

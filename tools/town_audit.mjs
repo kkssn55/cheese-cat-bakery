@@ -7,7 +7,7 @@
 //   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/town_audit.mjs
 import { readFileSync } from 'node:fs';
 import { ROADSIDE, PLOTS, PAINT, PLOT_TREES, PLOT_BB, PROP_AT, plotGLBState, plotPreview, lockedPlots, ownedBox, floorShape, fieldShape, pondShape, meadowShape, inPoly, lineDist, segDist } from '../www/js/data/town_plots.js';
-import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, zoneBase, zoneStage, zoneStageIfOpen } from '../www/js/data/town_content.js';
+import { TOWN_PROPS, TOWN_BASE, TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_ZONE_IDS, ZONE_STAGES, zoneProps, shownProps, PROP_SUPERSEDED_BY, zoneBase, zoneStage, zoneStageIfOpen } from '../www/js/data/town_content.js';
 import { NODES, SPURS, ROAD_W, ROAD_Z, PAN_MARGIN, ZOOM_MIN, ZOOM_MAX, mainRoadLine, southRoadLine, project, viewSpan, clampPan } from '../www/js/data/town.js';
 
 /** 받을 수 있는 GLB(assets/models/town.json ready) — 화면은 GLB 없는 소품 · 건물을 그리지 않는다(12-15 재설계) */
@@ -34,7 +34,7 @@ export function townObjects(S = lateState(), ready = READY, force = {}, { previe
   const plazaStage = stages.plaza, shopsStage = stages.shops;
   // game/town_layer.js plotState 와 같이: 바닥 교체 건물이 GLB 로 설 때만 대체 건물을 치운다
   const st = { shopLv: S.shopLv, plazaStage, shopsStage, stages, milkShop: shopsStage >= 1 && ready.has('shops_milk_shop'), fountain: plazaStage >= 1 && ready.has('plaza_fountain'), rival: rivalNeighbor(S) }; // 이벤트 기간은 시계에 달려 감사에서 빼고, 이웃(엔딩 뒤)만 본다
-  const propsOf = (zone) => (zone in force ? ZONE_STAGES[zone].stages.slice(1, force[zone] + 1).flatMap((x) => x.props || []) : zoneProps(S, zone));
+  const propsOf = (zone) => shownProps(zone in force ? ZONE_STAGES[zone].stages.slice(1, force[zone] + 1).flatMap((x) => x.props || []) : zoneProps(S, zone)); // 마을에 서는 것만(갈아 끼운 앞 단계 소품 뺌)
   const baseOf = (zone) => (zone in force ? Object.keys(TOWN_BASE).filter((k) => TOWN_BASE[k].zone === zone && force[zone] >= TOWN_BASE[k].stage) : zoneBase(S, zone));
   const out = [];
   for (const [, id, x, z, rot, s] of plotGLBState(owned, st)) {
@@ -156,7 +156,13 @@ export function loneProps(S = lateState(), gap = 1.0) {
 /** 한 에셋에 나무가 여러 그루 든 것(12-16 검수 '소나무 3그루 초과로 보임'): 화면 개수는 그루 수로 센다 — 소나무 셋 GLB 1개 = 3회 */
 export const TREES_IN = { ground_pine_trees: 3, twin_trees: 2 };
 
-export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1, preview = false } = {}) {
+/** 눈에 보이는 종류(12-16 검수 ③ — 사람은 에셋 id 가 아니라 '분홍 나무 · 벤치 · 가로등 …' 처럼 종류로 센다): 에셋 id → 종류, 없으면 null(종류로 안 묶음) */
+export const VISUAL_CLASS = (a) => /cherry|blossom|sakura/.test(a) ? 'pink_tree' : /bench/.test(a) ? 'bench' : /lamp|lantern/.test(a) && !/lighthouse/.test(a) ? 'lamp'
+  : /donut/.test(a) ? 'donut' : /windmill/.test(a) ? 'windmill' : /lighthouse/.test(a) ? 'lighthouse' : /fountain/.test(a) ? 'fountain' : /mailbox/.test(a) ? 'mailbox'
+  : /gazebo/.test(a) ? 'gazebo' : /carousel/.test(a) ? 'carousel' : /bamboo/.test(a) ? 'bamboo' : /gift/.test(a) ? 'gift' : null;
+
+/** by: 물체 → 센 이름(기본 에셋 id). 종류로 세려면 by = (o) => VISUAL_CLASS(o.asset) */
+export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 9, 21 / 9], zooms = [ZOOM_MIN, 0.8, 1, 1.4, 1.9, ZOOM_MAX], step = 1, preview = false, by = (o) => o.asset } = {}) {
   const objs = townObjects(S, READY, {}, { preview }), box = ownedBox(S.land.owned), h = 720;
   let views = 0; const worst = {};
   for (const ar of ratios) for (const zoom of zooms) {
@@ -166,7 +172,7 @@ export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 
       const c = clampPan(cx, cz, w, h, zoom, box); if (Math.abs(c.cx - cx) > 1e-9 || Math.abs(c.cz - cz) > 1e-9) continue;
       const cam = { cx, cz, zoom }; views++;
       const n = {};
-      for (const o of objs) { const p = project(o.x, 0, o.z, cam, w, h); if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) n[o.asset] = (n[o.asset] || 0) + (TREES_IN[o.asset] || 1); }
+      for (const o of objs) { const k = by(o); if (!k) continue; const p = project(o.x, 0, o.z, cam, w, h); if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) n[k] = (n[k] || 0) + (TREES_IN[o.asset] || 1); }
       for (const [a, k] of Object.entries(n)) if (!worst[a] || k > worst[a].n) worst[a] = { n: k, view: `${w}×${h} 줌 ${zoom} (${cx}, ${cz})` };
     }
   }
@@ -176,7 +182,8 @@ export function perScreenMax(S = lateState(), { ratios = [4 / 3, 16 / 9, 19.5 / 
 /** 땅 설계 군집 · 중심이 화면에 정말 보이는가: 군집마다 그리는 멤버 수, 땅마다 그리는 중심 수 (설계 LAYOUT 항목을 townObjects 와 자리로 맞춘다) */
 export function visibleClusters(S = lateState(), layout, ready = READY, force = {}) {
   const objs = townObjects(S, ready, force), owned = S.land.owned;
-  const seen = (i) => objs.some((o) => o.asset === i.id && Math.hypot(o.x - i.x, o.z - i.z) < 0.05);
+  // 갈아 끼운 소품(마당 벤치 → 빵 모양 벤치 …)은 앞 단계 소품 자리에 서므로 그 자리 멤버로 센다
+  const seen = (i) => objs.some((o) => (o.asset === i.id || o.asset === PROP_SUPERSEDED_BY[i.id]) && Math.hypot(o.x - i.x, o.z - i.z) < 0.05);
   const cl = {}, center = {};
   for (const i of layout) {
     if (!owned.includes(i.zone)) continue;
@@ -210,6 +217,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const top = Object.entries(ps.worst).sort((a, b) => b[1].n - a[1].n).slice(0, 8);
   console.log(`화면당 같은 에셋(훑은 화면 ${ps.views}개): 최대 ${ps.max}회`);
   for (const [a, v] of top) console.log(`  ${a.padEnd(28)} ${v.n}회  ${v.view}`);
+  const pc = perScreenMax(S, { by: (o) => VISUAL_CLASS(o.asset) });
+  console.log(`화면당 같은 종류(분홍 나무 · 벤치 · 가로등 …, 훑은 화면 ${pc.views}개): 최대 ${pc.max}회 — ` + Object.entries(pc.worst).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `${k} ${v.n}`).join(' · '));
   const { LAYOUT } = await import('../www/js/data/town_plots.js');
   for (const [name, St] of [['새 게임', startState()], ['땅 전부 · 단계 0', openedState()], ['후반', S]]) {
     const v = visibleClusters(St, LAYOUT);

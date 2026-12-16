@@ -12,6 +12,7 @@
 // - 빈 땅(아무것도 없는 잔디 · 흙)은 땅 조각마다 15% 이하: 남는 자리는 꽃밭 · 클로버 · 허브 밭(PAINT.meadows)으로 채운다
 // 순수 데이터 · 계산(three · DOM 없음).
 import { TOWN_PROPS } from './town_content.js';
+import { PROP_SUPERSEDED_BY } from './town_supersede.js';
 import { SHOP_BUILDINGS, SHOP_OF_GLB } from './town_hyper3d.js';
 import { NODES, ROADS, MAIN_NODES } from './town.js';
 import { LAYOUT_ITEMS, MEADOWS } from './town_layout_gen.js';
@@ -105,6 +106,8 @@ export const meadowShape = ([, , x, z, rx, rz, seed]) => blobShape(seed, x, z, r
 export const LAYOUT = LAYOUT_ITEMS;
 /** 구역 단계 소품 자리: id → [x, z, rot] (data/town_content.js TOWN_PROPS.at 대신, game/town_layer.js 가 덮어쓴다) */
 export const PROP_AT = Object.fromEntries(LAYOUT.filter((i) => i.kind === 'prop').map((i) => [i.id, [i.x, i.z, i.rot || 0]]));
+// 갈아 끼우는 소품(data/town_content.js PROP_SUPERSEDED_BY — 마당 벤치 → 빵 모양 벤치 · 우유병 가로등 → 잼 병 가로등)은 앞 단계 소품 자리에 선다
+for (const [old, nu] of Object.entries(PROP_SUPERSEDED_BY)) if (!PROP_AT[nu] && PROP_AT[old]) PROP_AT[nu] = PROP_AT[old];
 export const propAt = (id) => PROP_AT[id] || TOWN_PROPS[id]?.at;
 
 /** 땅 설계 GLB: [구역, id, x, z, 회전, 크기 배율, cond] — 건물 · 큰 소품 · GLB 나무 */

@@ -53,7 +53,7 @@ export const ZONE_STAGES = {
     { need: 0, name: '테라스 자리' },
     { need: 3, name: '꽃이 핀 마당',  props: ['front_flowerbed'],   hint: '가구를 3개 꾸미면 마당에 고양이 발바닥 화단이 생겨요' },
     { need: 6, name: '쉬어 가는 마당', props: ['front_bench', 'front_streetlamp'], hint: '가구를 6개 꾸미면 마당에 벤치와 가로등이 놓여요' },
-    { need: 9, name: '꽃 아치 마당',  props: ['front_arch', 'front_bread_bench'], hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서고 마당 길가에 빵 모양 벤치가 놓여요' }] },
+    { need: 9, name: '꽃 아치 마당',  props: ['front_arch', 'front_bread_bench'], hint: '가구를 9개 꾸미면 길목에 꽃 아치가 서고 마당 벤치가 빵 모양 벤치로 바뀌어요' }] },
   lot:     { metric: 'shopLv', stages: [
     { need: 1, name: '빈터' },
     { need: 2, name: '별관 1층',      props: ['lot_mailbox'],       hint: '가게를 2단계로 넓히면 별관이 올라가고 배달함이 생겨요' },
@@ -67,7 +67,7 @@ export const ZONE_STAGES = {
   shops:   { metric: 'visits', stages: [
     { need: 0, name: '상점가' },
     { need: 150,  name: '노점이 선 거리', props: ['shops_fruit_stall', 'shops_bread_stand', 'shops_milk_lamp', 'shops_milk_mailbox', 'shops_milk_planter'], hint: '손님 150마리를 맞이하면 과일 노점과 빵 가판대가 서고 가게 앞에 우유병 가로등과 우유병 우체통, 상점가 입구에 우유병 화분이 놓여요' },
-    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter', 'shops_baguette_sign'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 길가에 잼 병 가로등이 켜지고 꽃수레 옆에 딸기잼 병 화분이 놓이고 상점가 서쪽 입구에 바게트 이정표가 서요' },
+    { need: 600,  name: '꽃수레 거리',   props: ['shops_flower_cart', 'shops_jam_stand', 'shops_jam_lamp', 'shops_jam_planter', 'shops_baguette_sign'], hint: '손님 600마리를 맞이하면 꽃수레와 잼 가게 가판이 오고 우유병 가로등이 잼 병 가로등으로 바뀌고 꽃수레 옆에 딸기잼 병 화분이 놓이고 상점가 서쪽 입구에 바게트 이정표가 서요' },
     { need: 1500, name: '불빛 거리',     props: ['shops_lights', 'shops_pretzel_gate'], hint: '손님 1,500마리를 맞이하면 가게 앞에 전구 줄이 걸리고 상점가 동쪽 끝에 프레첼 아치 문이 서요' }] },
   farm:    { metric: 'pantry', stages: [
     { need: 1, name: '밀밭' },
@@ -538,6 +538,8 @@ export function zoneStageIfOpen(S, id) {
 }
 
 /** 지금 단계까지 놓인 소품 id (잠긴 구역은 빈 목록) */
+export { PROP_SUPERSEDED_BY, shownProps } from './town_supersede.js';
+
 export function zoneProps(S, id) {
   const st = zoneStage(S, id);
   return ZONE_STAGES[id].stages.slice(1, st + 1).flatMap((s) => s.props || []);

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   TOWN_ZONE_IDS, ZONE_RECT, ZONE_UNLOCK, ZONE_METRICS, ZONE_STAGES, TOWN_PROPS, townPropSlot, townPropFile,
-  zoneOpen, zoneStage, zoneProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES, TOWN_PROP_RESERVED, TOWN_GROUND_GLB, TOWN_HAMLET_GLB,
+  zoneOpen, zoneStage, zoneProps, shownProps, zoneInfo, townStages, townChanges, TOWN_BASE, zoneBase, TOWN_SHAPES, TOWN_PROP_RESERVED, TOWN_GROUND_GLB, TOWN_HAMLET_GLB,
 } from '../www/js/data/town_content.js';
 import { TOWN_RECIPES, townGradeCheck, townGradePixels } from '../www/js/game/town_props.js';
 import { UNLOCK_AT } from '../www/js/data/goals.js';
@@ -1294,7 +1294,7 @@ test('화면 예산 실측(노드): 실제 반입본 GLB 203개(Hyper3D 46종 �
   const Pl = await import('../www/js/data/town_plots.js'), Lay = await import('../www/js/game/town_layer.js');
   const S5 = { ...late(), land: { owned: TOWN_ZONE_IDS.slice() } };
   const kit = T.townPropKit(THREE);
-  const propIds = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S5, z)).filter((id) => glbs.has(id));
+  const propIds = shownProps(TOWN_ZONE_IDS.flatMap((z) => zoneProps(S5, z))).filter((id) => glbs.has(id)); // createTownLayer 와 같이: 갈아 끼운 앞 단계 소품은 안 선다
   const baseIds = TOWN_ZONE_IDS.flatMap((z) => zoneBase(S5, z));
   const over = Object.assign({}, ...baseIds.map((id) => TOWN_BASE[id].glbProps || {}));
   for (const [id, [x, z, rot]] of Object.entries(Pl.PROP_AT)) over[id] = { ...over[id], at: [x, z], rot };

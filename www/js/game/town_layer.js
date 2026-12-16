@@ -8,7 +8,7 @@
 //   + 지면(12-15 아이소메트릭 섬 · 땅 넓히기): layer.ground(map) → game/town_scene.js — 섬 땅 그림 한 장(game/town_paint.js) + 절벽 +
 //     땅 설계 GLB(data/town_plots.js) · 2D 나무. 땅 설계 GLB 는 화면 예산(LOD)에 같이 든다.
 // 연결 순서 · 코드는 docs/merge-checklist-v07.md 6.3. 세이브를 바꾸지 않는다(지금 상태 S 에서 계산만).
-import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, zoneBase, zoneInfo, zoneOpen, zoneStage, zoneStageIfOpen } from '../data/town_content.js';
+import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB, zoneProps, shownProps, zoneBase, zoneInfo, zoneOpen, zoneStage, zoneStageIfOpen } from '../data/town_content.js';
 import { plotGLBState, plotBBState, plotPreview, lockedPlots, PROP_AT } from '../data/town_plots.js';
 import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
@@ -60,14 +60,14 @@ export const WALKER_GLB = { cart: 'hamlet_bread_bicycle' };
 
 export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
   // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
-  const only = lean ? new Set([...TOWN_ZONE_IDS.flatMap((z) => [...zoneProps(S, z), ...zoneBase(S, z)]), ...Object.keys(TOWN_SHAPES),
+  const only = lean ? new Set([...shownProps(TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))), ...TOWN_ZONE_IDS.flatMap((z) => zoneBase(S, z)), ...Object.keys(TOWN_SHAPES),
     ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
   // (잠긴 땅 미리보기 GLB 는 여기서 받지 않는다 — 새 게임은 마을 GLB 가 7 → 50 개 넘게 늘어 처음 열기가 두 배로 늦어졌다 → 마을을 보인 뒤 loadPreview)
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
   shownGLB = new Set(loaded.glbs.keys());
   const kit = townPropKit(THREE, mat ? { mat } : {});
   // 12-15 재설계: 코드 도형 소품(상자 · 원기둥 — '찰흙')은 그리지 않고 GLB 소품만 단계대로 선다
-  const ids = TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z)).filter((id) => loaded.glbs.has(id));
+  const ids = shownProps(TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))).filter((id) => loaded.glbs.has(id)); // 갈아 끼운 앞 단계 소품은 빼고
   // 바닥 교체부터: GLB 건물이면 그 건물에 맞춘 소품 자리(glbProps)로 소품을 짓는다
   const baseObjs = Object.fromEntries(Object.keys(TOWN_BASE).map((id) => [id, null]));
   for (const z of TOWN_ZONE_IDS) for (const id of zoneBase(S, z)) baseObjs[id] = buildTownBase(THREE, id, loaded.glbs);

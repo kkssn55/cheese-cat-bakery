@@ -127,6 +127,18 @@ test('⑥ 독립 실측: 같은 에셋 화면당 최대 3회(화면비 4 × 줌 
   console.log(`  화면당 같은 에셋 최대 ${r.max}회 (화면 ${r.views}개)`);
 });
 
+test('⑥-1 같은 종류 화면당 최대 3회(12-16 검수 ③: 분홍 나무 · 벤치 · 가로등 · 선물상자 … 를 에셋 id 가 아니라 눈에 보이는 종류로 센다) · 새 게임 · 단계 0 · 후반', async () => {
+  const { perScreenMax, VISUAL_CLASS, startState, openedState, lateState } = await import('./town_audit.mjs');
+  const by = (o) => VISUAL_CLASS(o.asset);
+  for (const [name, St] of [['새 게임', startState()], ['땅 전부 · 단계 0', openedState()], ['후반', lateState()]]) {
+    const r = perScreenMax(St, { step: 2, by });
+    const over = Object.entries(r.worst).filter(([, v]) => v.n > 3).map(([a, v]) => `${a} ${v.n}회 @ ${v.view}`);
+    assert.deepEqual(over, [], name);
+    if (name === '후반') console.log('  화면당 같은 종류 ' + Object.entries(r.worst).map(([k, v]) => `${k} ${v.n}`).join(' · '));
+  }
+  assert.equal(VISUAL_CLASS('plaza_waffle_bench'), 'bench'); assert.equal(VISUAL_CLASS('hamlet_cat_lighthouse'), 'lighthouse'); assert.equal(VISUAL_CLASS('shops_jam_lamp'), 'lamp');
+});
+
 test('⑥-2 잠긴 땅 미리보기(12-17 검수 \'잠긴 땅이 넓은 빈 잔디\'): 잠긴 땅마다 첫 단계 건물 · 나무가 안개 너머로 서고, 그것까지 세도 같은 에셋 화면당 3회 이하', async () => {
   const A = await import('./town_audit.mjs');
   const { plotPreview, lockedPlots, PLOTS } = await import('../www/js/data/town_plots.js');
