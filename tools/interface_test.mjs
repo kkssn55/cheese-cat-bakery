@@ -162,6 +162,27 @@ async function inspect({ mode, profile }) {
     town: '.town-top, .town-actions, .town-wallet, .town-tag',
     tray: '.tdeco-head, .tray-art, .town-wallet', ghost: '.tdeco-tools, .tdeco-pointer, .town-wallet',
   };
+  if (mode === 'cat') {
+    const [side] = all('.cat-side'), [stage] = all('.cat-stage'), [back] = all('.room-back');
+    const rooms = all('[data-room]'), items = all('.room-back .room-item');
+    check(rooms.length === 5 && rooms.filter(e => e.getAttribute('aria-pressed') === 'true').length === 1, '방 5개 · 선택 1개');
+    for (const btn of rooms) {
+      const box = rect(btn);
+      check(!btn.closest('.cat-side') && box.top >= Math.max(rect(stage).bottom, rect(side).bottom) &&
+        safe(box) && box.bottom < rect(btn.closest('.cat-room')).bottom, '첫 화면 방 잘림 ' + btn.dataset.room);
+      check(btn.scrollWidth <= btn.clientWidth + 1 && btn.scrollHeight <= btn.clientHeight + 1, '방 이름 넘침 ' + btn.dataset.room);
+      check(!rooms.some(e => e !== btn && intersects(box, rect(e))), '방 버튼 겹침');
+    }
+    textIn('.room-row .chip', '.chip', [.07, .21, .93, .91]);
+    const floor = rect(back);
+    check(items.length === 2, '가구 한 쌍');
+    for (const item of items) {
+      const bottom = (rect(item).bottom - floor.top) / floor.height;
+      check(item.naturalWidth && bottom >= .65 && bottom <= .82 && !intersects(rect(item), rect(stage.querySelector('.cat-tip'))),
+        '가구 부유 또는 문구 침범 ' + item.dataset.sticker);
+    }
+    check(!intersects(rect(stage.querySelector('.cat-canvas')), rect(stage.querySelector('.cat-tip'))), '고양이와 이름표 겹침');
+  }
   if (mode === 'hire' || mode === 'helpers') {
     const cards = all('.hire-card, .helpers .shop-card');
     check(cards.length === (mode === 'hire' ? 4 : 5), '모집 카드 수');
@@ -642,6 +663,19 @@ try {
   await page.waitForTimeout(460);
   await audit('cat');
   await scrollEdges('.cat-side');
+  // 300ms 주기 갱신이 손끝의 방 · 이름 변경 · 털색 버튼을 교체하지 않아야 한다.
+  const stable = await page.evaluate(async () => {
+    const s = __game.S, root = document.querySelector('.cat-room');
+    const buttons = [...root.querySelectorAll('button')], chosen = root.querySelector('[data-room][aria-pressed=true]');
+    chosen.focus({ preventScroll: true });
+    const y = root.querySelector('.cat-side').scrollTop;
+    s.gold++;
+    await new Promise(resolve => setTimeout(resolve, 420));
+    s.gold--;
+    return buttons.every(b => b.isConnected && root.contains(b)) && document.activeElement === chosen &&
+      root.querySelector('.cat-side').scrollTop === y;
+  });
+  assert.ok(stable, '골드가 바뀌어도 교감 버튼 · 초점 · 스크롤 유지');
   await close();
 
   await page.evaluate(async () => {

@@ -12,7 +12,7 @@ function bindTap(el, tap) {
     ev.stopPropagation();
     if (el.disabled || ev.button > 0) return;
     if (ev.pointerType !== 'touch' || el.tagName !== 'BUTTON' ||
-        !el.closest('.panel-body, .cat-side, .preset-list, .tdeco-tabs, .tdeco-row, .modal, .town-card')) {
+        !el.closest('.panel-body, .cat-side, .room-row, .preset-list, .tdeco-tabs, .tdeco-row, .modal, .town-card')) {
       tap(ev);
       return;
     }

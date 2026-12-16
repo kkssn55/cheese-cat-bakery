@@ -471,3 +471,25 @@ Chromium 768×432에서 게임 화면을 녹화했다. 마을은 QA용 저장으
 [두 번째 main 실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853792/job/153815635428)에서 퀘스트의 화분 보러 가기는 1.53, 꾸미기 트레이의 건물 비선택 탭은 6.07이었다. 실패 당시 원본은 남지 않았다. 같은 브라우저에서 다시 촬영한 [화분 버튼](https://github.com/kkssn55/cheese-cat-bakery/blob/7dca9e0f275083a135afbc0686435a3ea8117fdc/docs/screenshots/m1_wallet/mint_1280.webp)에서는 민트색 그림이 빠져 뒤 리본이 드러났고 토스트와 글자의 교집합은 0px²였다. [트레이](https://github.com/kkssn55/cheese-cat-bakery/blob/7dca9e0f275083a135afbc0686435a3ea8117fdc/docs/screenshots/m1_wallet/paper_1280.webp)는 5.90으로 재현됐고 그림만 제거한 대조군과 34×21px 전체가 같았다.
 
 별도 반복 검사에서 1280×720의 화분 105회는 14.60, 건물 탭은 상점 16회 16.45~17.03, 트레이 96회 16.19~17.05였다. 217회 중 14 미만 0건이다. 글자 하위 10% 픽셀·44px 터치·프레임 연결과 불투명도 기준을 유지했다. 상단 토스트와 리본의 겹침은 별도 판정이다.
+
+## 교감 방 재검수 · 목도리와 방 선택
+
+2026-12-17 (한국 시간). 사용자 지적 세 건은 최초 **불합격**으로 등록한다. 비교 기준은 [#154 병합본](https://github.com/kkssn55/cheese-cat-bakery/commit/95f09f06604f5f8804386be544f918319d47f7bb)이다. 수정 전과 후에 같은 1280×720 무대를 쓴다. 화면은 새 게임에서 교감 창을 연 Chromium 160 캡처다. 선택 상태와 잠금 상태를 빨리 비교하기 위해 레벨·하트·이름·털색을 시험용 저장 상태로 설정했다.
+
+| 사용자 지적 | 최초 불합격 근거 | 수정과 조작 확인 | 판정 |
+|---|---|---|---|
+| 목도리가 따로 논다 | [기존 852](screenshots/room_check/before_852.webp). 오른쪽 술까지 포함한 원화의 중앙을 기준으로 두었고 턱 앞에 빈 뒷고리까지 드러났다. 시간 지연은 확인되지 않았다. | [평상시](screenshots/room_check/after_852_cozy.webp) · [쓰다듬기](screenshots/room_check/after_852_pet.webp) · [큰 화면](screenshots/room_check/after_1280_pet.webp). 몸별 목 기준점에 띠를 맞추고 기존 원화 중 턱 뒤에 가릴 부분을 제외했다. 조립 몸 6종에서 턱·발끝 여백을 검사하고, 몸통과 띠의 실제 그리기 변환이 6시점씩 총 36회 일치했다. | 브라우저 재검 통과. 실기기 모션 감각은 대기 |
+| 방 배경과 가구가 떠 보인다 | [기존 640](screenshots/room_check/before_640.webp). 바닥 가구까지 벽 위 임의의 세 좌표에 놓였다. | 실내 원화에 깔개와 고정 그림자를 두고 책장·안락의자 등 양쪽 가구 밑면을 배경 높이 76%에 맞췄다. [포근한 방](screenshots/room_check/after_852.webp) · [거실](screenshots/room_check/after_852_lounge.webp) · [서재](screenshots/room_check/after_852_fireside.webp) · [공부방](screenshots/room_check/after_852_study.webp) · [카페](screenshots/room_check/after_852_cafe.webp). 기존 원화만 사용했다. | 다섯 방의 접지 재검 통과. 공통 배경에 맞춰 좌우 가구로 구분 |
+| 방 버튼이 잘린다 | [기존 1280](screenshots/room_check/before_1280.webp) · [스크롤해야 보이던 두 줄](screenshots/room_check/before_640_select.webp). 버튼 40개 중 31개는 목록 아래, 9개는 윗부분만 노출됐다. | [640 잠금](screenshots/room_check/after_640.webp) · [640 해제](screenshots/room_check/after_640_cafe.webp) · [1280](screenshots/room_check/after_1280.webp) · [세로 호스트 회전](screenshots/room_check/after_393.webp). 다섯 칸을 스크롤에서 분리했다. Lv.1에서 4개 잠금, Lv.5에서 잠금 해제와 선택 표시, 저장 후 재진입을 확인했다. | 방 버튼 455개 검사 · 최소 44 CSS px · 잘림과 안전 영역 침범 0건 |
+
+| 화면 | 수정 전 첫 줄에서 실제 보인 높이 | 수정 후 다섯 버튼 각각의 짧은 변 |
+|---|---:|---:|
+| 640×360 · 667×375 | 0 · 0 px | 44.00 · 44.27 px |
+| 800×450 | 2.5 px | 51.25 px |
+| 852×393 · 915×412 · 932×430 | 0 · 0 · 0 px | 44.76 · 46.92 · 48.97 px |
+| 1024×768 · 1280×720 | 10.4 · 13 px | 65.60 · 82.00 px |
+
+- 수정 전은 8개 가로 크기에서 Lv.1로 열어 첫 줄 3개와 둘째 줄 2개의 노출 높이를 따로 쟀다. 둘째 줄은 전부 0px였다. 수정 후 일부 기기의 하단·상단 여백을 더 크게 적용했다.
+- 수정 후는 가로 10조건(800 좌우 노치 각각, 956×440 포함)과 세로 호스트 3조건(360×640, 393×852, 430×932)이다. 각 조건에서 Lv.1, Lv.5와 방 변경 5회로 7개 상태, 총 91개를 따로 확인했다. 선택은 실제 터치로 바꾸고 가구 두 장을 디코딩한 다음 위치·선택·잠금·터치 크기·안전 영역을 검사했다.
+- 자동 검사는 `node tools/interface_test.mjs`와 `node tools/mycat_e2e.mjs`를 쓴다. 골드 갱신 후 방·털색·이름 버튼의 연결, 초점과 스크롤, 같은 버튼의 잠금 해제를 확인한다. 기존 주기 갱신 표 중 교감 창에만 해당한다.
+- **전체 화면은 보류**. [#158](https://github.com/kkssn55/cheese-cat-bakery/issues/158)의 리본과 토스트 겹침이 [수정 후 640](screenshots/room_check/after_640.webp)에서도 보인다. 알림을 없애고 통과로 기록하지 않았다. 실기기와 사용자의 재미 판정은 별도다.
