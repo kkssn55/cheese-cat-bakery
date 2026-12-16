@@ -10,7 +10,8 @@ import {
   sellDeco, sellPrice, decoSnapshot, decoRestore, savePreset, loadPreset, addPresetSlot, presetSlots, setItems, setBonus, townLevel, seasonNow,
   tokenWallet, addToken, qaPass, dayNumber, weekNumber, nextUnlocks, lineOpen, decoGLBList, decoDefault, GOAL_XP,
 } from '../www/js/data/town_deco.js';
-import { PLOTS, LAYOUT, PAINT, pondShape } from '../www/js/data/town_plots.js';
+import { PLOTS, LAYOUT, PAINT, pondShape, PLOT_BB } from '../www/js/data/town_plots.js';
+import { lateState, openedState, startState, townObjects } from './town_audit.mjs';
 import { LAND, landState, buyLand } from '../www/js/data/town_land.js';
 import { PRODUCTS, PRICE_KRW } from '../www/js/data/products.js';
 
@@ -68,6 +69,19 @@ test('놓기 막기(12-16 2차): 큰 장식은 마을 설계 물체의 실제 �
   const pond = pondShape(PAINT.ponds.find((p) => p[0] === 'park'));
   assert.ok(pond.length > 8);
   if (PAINT.wheat.length) { const [, fx, fz] = PAINT.wheat[0]; assert.equal(placeProblem(S, owned, 'c_blue_cat_statue', fx, fz), '밭 위에는 놓을 수 없어요'); }
+});
+
+test('놓기 막기(12-16 3차): 마을이 그린 물체(3D · 2D 세움 그림 정자 · 회전목마 · 벤치 …) 어느 것 위에도 장식을 못 놓는다', () => {
+  // 가장 작은 카탈로그 장식(눈고양이 · r 0.36)도 화면에 보이는 물체 한가운데에는 안 된다 — 후반(가장 붐빔) · 땅 전부 연 0단계 둘 다
+  const small = DECO.filter((d) => d.r).sort((a, b) => a.r - b.r)[0];
+  // 시작(가게 1단계 — 빈터 소품이 보인다) 은 땅을 모두 연 상태로 본다
+  for (const [name, st] of [['후반', lateState()], ['0단계', openedState()], ['가게 1단계', { ...startState(), land: lateState().land }]]) {
+    const S = { deco: decoDefault(), shopLv: st.shopLv }, owned = st.land.owned, over = [];
+    for (const o of townObjects(st)) if (!placeProblem(S, owned, small.id, o.x, o.z)) over.push(`${o.kind}:${o.asset} (${o.x}, ${o.z})`);
+    assert.deepEqual(over, [], `${name}: ${small.id} 를 겹쳐 놓을 수 있는 물체`);
+  }
+  // 빈터 소품(가게 1단계에만 보임)은 가게 1단계 그림에 들어 있다 — 위 고리에서 막힘을 확인
+  assert.ok(townObjects({ ...startState(), land: lateState().land }).some((o) => PLOT_BB.some((e) => e[5] === 'emptyLot' && e[1] === o.asset)), '가게 1단계: 빈터 소품이 보인다');
 });
 
 test('가격 티어: 골드 100 ~ 2,000 · 냥젤리 일반 15 ~ 30 / 고급 · 랜드마크 60 ~ 120 · 시즌은 냥젤리/토큰 + 종료일 + 영구 소장', () => {

@@ -10,7 +10,7 @@
 //    가게마다 새 장식 줄(line)이 상점에 들어온다.
 //  - 검수(QA): 상품은 3D 렌더 썸네일을 눈으로 본 뒤 합격만 판다(QA_FAIL 은 판매 금지 — 흰 무텍스처 도자기 고양이 등).
 // 값 조정은 여기서만(AGENTS.md 3.3: 가격표는 코드가 기준).
-import { PLOTS, PLOT_GLB, PLOT_TREES, LAYOUT, PAINT, pondShape, fieldShape, inPoly, lineDist } from './town_plots.js';
+import { PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, LAYOUT, PAINT, pondShape, fieldShape, inPoly, lineDist } from './town_plots.js';
 import { onMainRoad } from './town.js';
 import { TOWN_GROUND_GLB, TOWN_HAMLET_GLB } from './town_content.js';
 import { H3D_CATALOG, H3D_SEASON_PER_WEEK } from './town_hyper3d.js';
@@ -436,7 +436,10 @@ const layoutBlock = () => (LAYOUT_BLOCK ||= LAYOUT.filter((i) => i.kind !== 'bb'
 let WET = null;
 const wet = () => (WET ||= { ponds: PAINT.ponds.map(pondShape), fields: PAINT.wheat.map(fieldShape) });
 function blockers(S, skip = -1) {
-  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]), layoutBlock());
+  // 2D 세움 그림(정자 · 회전목마 · 벤치 · 미끄럼틀 · 해바라기 밭 …, data/town_plots.js PLOT_BB): 그린 폭(높이 × 0.6)의 반.
+  //   12-16 전에는 빠져 있어 그 위에 장식을 겹쳐 놓을 수 있었다. 빈터 소품(emptyLot)은 화면처럼 가게 1단계일 때만 막는다
+  const bb = PLOT_BB.filter(([, , , , , cond]) => !cond || (cond === 'emptyLot' && (S.shopLv || 1) <= 1)).map(([, , x, z, h]) => [x, z, 0.3 * h]);
+  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]), layoutBlock(), bb);
   D(S).placed.forEach((p, i) => { if (i !== skip) out.push([p.x, p.z, DECO_BY_ID[p.id]?.r || 0.8]); });
   return out;
 }
