@@ -26,6 +26,7 @@
 | 16 | #153 | [실패 · 20/21](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258558) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258585) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49885258778) | 57116356 / 52293709 |
 | 17 | #156 | [취소](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400684) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400720) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49900400685) | 57116524 / 52293847 |
 | 18 | #157 | [두 차례 실패 · 각 21/22](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853792) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853789) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853723) | 57117444 / 52294696 |
+| 19 | #159 | [검사 기록](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699391) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699339) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699868) | 57117948 / 52295071 |
 
 테스트 빌드는 각 묶음의 마지막 merge commit으로 확인한다. 같은 브랜치에서 연속 실행하면 이전 빌드는 GitHub Actions의 동시 실행 설정으로 취소될 수 있다. Android 수치는 산출물 ZIP 안의 디버그 APK와 릴리스 AAB 파일 크기다. 기기에 설치한 뒤의 용량과 다르다. TestFlight 업로드 성공은 기기 QA 통과를 뜻하지 않는다. 심사 제출과 공개 배포는 이 작업에서 제외한다.
 
@@ -71,6 +72,7 @@
 | [#153](https://github.com/kkssn55/cheese-cat-bakery/pull/153) | 정류장 제목 여백과 가구·장식 이름 첫 줄, 건물 탭 대비 | main | `b648762` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153718164322) | [172e082](https://github.com/kkssn55/cheese-cat-bakery/commit/172e082ffa933df5a911ff96e30dff3fdd038fdd) |
 | [#156](https://github.com/kkssn55/cheese-cat-bakery/pull/156) | 건물 탭 글자와 분류 전환 시 창 유지 | main | `630e385` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49890666064/job/153773998386) | [79fe4f4](https://github.com/kkssn55/cheese-cat-bakery/commit/79fe4f4ced7faab4a274deac2065e7f47047a266) |
 | [#157](https://github.com/kkssn55/cheese-cat-bakery/pull/157) | 세트 혜택 끝줄과 보행 전환 방향 | main | `62a6bf8` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49902024673/job/153791405344) | [966fe57](https://github.com/kkssn55/cheese-cat-bakery/commit/966fe57994a5507cc4bb71a6f42a08e796d2b96a) |
+| [#159](https://github.com/kkssn55/cheese-cat-bakery/pull/159) | 꾸미기 탭·상품 유지, 화분과 분류 탭의 배경 및 병합 후 확인 규칙 | main | `7dca9e0` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49914107974/job/153835016926) | [32749c1](https://github.com/kkssn55/cheese-cat-bakery/commit/32749c1a3d5e6c50a70adf3112ad94d8b457f0f7) |
 
 
 ## 대상 PR에 먼저 합치는 보완 PR
@@ -129,5 +131,7 @@
 - [#157의 PR 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49902024673/job/153791405344)는 22/22, 단위 297/297을 통과했다. [#158](https://github.com/kkssn55/cheese-cat-bakery/issues/158)의 첫 실행 리본 가림과 실제 보행의 일부 방향 어긋남은 별도로 기록했다. #154는 최신 main과 자체 검사가 모두 통과한 뒤에만 병합한다.
 - [#157 병합본 재실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49904853792/job/153815635428)에서도 21/22였다. 화분 버튼 1.53과 트레이 건물 6.07을 확인했다. [#159](https://github.com/kkssn55/cheese-cat-bakery/pull/159)에 창·포커스 유지, 바탕 그림 복구, 1280 분류 탭 대비 14 이상 검사와 병합 직후 확인 절차를 담았다.
 - 검수 순서는 #159의 해당 main 검사 확인 → [3D 손님 퇴장·입장 방향](qa-gate.md#3d-손님-퇴장-방향) 재현과 판정 → #154 문서의 최신 main 대조 → [공통 패널 조작 요소 유지](qa-gate.md#주기-갱신과-조작-요소-유지-체크리스트)와 #158 리본 가림 수정이다. 보행이 CI를 막으면 먼저 수정하고 재검사한다. 검사가 통과해도 화면 불합격 기록은 별도 재검수 전까지 유지한다.
+
+- [#159 PR 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49914107974/job/153835016926)가 22/22, 단위 297/297로 통과했다. 병합 후 `32749c1`의 두 부모와 파일 트리를 대조했다. [해당 SHA의 push 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699391)에서 세 작업과 전체 결과가 통과했는지 확인한 뒤 #154의 최신 검사와 다시 대조한다. [Android 빌드](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699339)에서 APK와 AAB 각각 웹 파일 1,273개를 대조해 차이 0건을 확인했다. [TestFlight 업로드](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699868)는 성공했다. 처리 완료·실기기 설치는 미확인이다.
 
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
