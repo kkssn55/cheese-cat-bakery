@@ -376,6 +376,19 @@ async function checkDecorTabs(strip, attribute) {
     }
   }
   await choose(current);
+  // 회전 직후의 선택 검사에 더해, 작은 화면에서 직접 눌렀을 때도 같은 기준을 적용한다.
+  await resize(profiles.find(([w, h]) => w === 640 && h === 360));
+  const frame = await page.locator(strip).evaluateHandle(el => el.closest('.panel, .town-edit'));
+  await choose('building');
+  const active = strip + ' [' + attribute + '="building"][aria-pressed="true"]';
+  assert.equal((await page.locator(active).innerText()).trim(), '건물');
+  await verifyInk(active);
+  assert.ok(await frame.evaluate(el => el?.isConnected && getComputedStyle(el).opacity === '1' &&
+    getComputedStyle(el).animationName === 'none'), strip + ' 탭 전환 중 프레임 교체·투명화');
+  await frame.dispose();
+  if (shots) await shot(attribute + '_building_640');
+  await choose(current);
+  await resize(profiles.at(-1));
 }
 
 async function auditShopCards() {
