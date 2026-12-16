@@ -20,6 +20,7 @@ const TESTS = [
   ['idle_sim', [W, 'tools/idle_sim.mjs'], 1],
   ['check_glb', ['tools/check_glb.mjs', '--all'], 2],
   ['smoke_test', ['tools/smoke_test.mjs'], 93],
+  ['mobile_qa_test', ['tools/mobile_qa_test.mjs'], 48],
   ['online_test', ['tools/online_test.mjs'], 5],
   ['intro_test', ['tools/intro_test.mjs'], 38],
   ['guest_test', ['tools/guest_test.mjs'], 11],
