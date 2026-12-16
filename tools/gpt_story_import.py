@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""GPT 에셋 4–19차 중 기능 화면에 쓰지 않은 그림 → 이야기 앨범(앨범 › 이야기 탭).
+"""GPT 에셋 4–20차 중 기능 화면에 쓰지 않은 그림 → 이야기 앨범(앨범 › 이야기 탭).
 
-원본: art/gpt/story/ (긴 변 1024px 로 줄여 보관 — 받은 그대로는 116장에 47 MB)
-  scene_<id>.webp  가로 장면 69장(4–19차 놀이 · 장소 · 직업 장면 + 엔딩)
-  card_<id>.webp   카드 26장(명절 · 계절 · 기념일 · 인생 이벤트)
-  sheet_<id>.webp  스티커 시트 22장(건물 · 소품 · 말풍선 · 표정 · 도장 · 배지 · 간판 · 헤어 · 안경 · 모자 · 신발 · 가방 · 장신구 · 시계 · 선글라스)
+원본: art/gpt/story/ (긴 변 1024px 로 줄여 보관 — 받은 그대로는 124장에 50 MB)
+  scene_<id>.webp  가로 장면 74장(4–20차 놀이 · 장소 · 직업 장면 + 엔딩)
+  card_<id>.webp   카드 28장(명절 · 계절 · 기념일 · 인생 이벤트)
+  sheet_<id>.webp  스티커 시트 23장(건물 · 소품 · 말풍선 · 표정 · 도장 · 배지 · 간판 · 헤어 · 안경 · 모자 · 신발 · 가방 · 장신구 · 시계 · 선글라스 · 머리띠)
   cover_album_cover.webp  앨범 표지(이야기 탭 머리 그림)
 결과: www/assets/img/story/{scene,card,sheet,cover}_<id>.webp + story.json(크기 · 용량)
 목록 · 제목 · 해금 조건은 www/js/data/story.js 가 기준이다(tools/gpt_story.test.mjs 가 파일과 맞춰 본다).
