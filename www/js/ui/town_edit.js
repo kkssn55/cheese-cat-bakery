@@ -20,6 +20,7 @@ import {
   storeDeco, sellDeco, sellPrice, placeProblem, snap, setItems, setDone, setBonus, townLevel, catalog, seasonNow, tokenWallet, weeklyItem,
   decoSnapshot, decoRestore, presetSlots, savePreset, loadPreset, addPresetSlot, PRESET_MAX, PRESET_SLOT_GEMS, dayNumber, TOWN_SHOPS,
 } from '../data/town_deco.js';
+import { emptyState } from './art_ui.js';
 import { h, $ } from './dom.js';
 import { toast, panel, closeLive, modal, confirmDialog } from './ui.js';
 import { shareImage, haptic } from '../platform/native.js';
@@ -118,7 +119,7 @@ export function decoShopBody(state, refresh, onTry) {
     : list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
   const wallet = h('div', { class: 'tdeco-wallet' }, coinI(), fmt(S.gold || 0), gemI(), fmt(S.gems || 0), tokI(), fmt(tok.n));
   return h('div', { class: 'tdeco-shop' }, h('div', { class: 'tdeco-shop-top' }, tabs, wallet), info, setLine(),
-    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [h('p', { class: 'tdeco-empty' }, state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요')])));
+    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })])));
 }
 
 /** 마을 화면 '상점' 창 */
@@ -225,7 +226,7 @@ function drawTray(t) {
     h('button', { class: 'btn tdeco-done', id: 'tdeco-done', onTap: () => { sfx.tap(); exitEdit(t); } }, '완료'));
   const list = tabItems(e.tab);
   const row = list.length ? list.map((d) => decoCard(d, { mode: 'tray', onPick: (id) => pickItem(t, id) }))
-    : [h('p', { class: 'tdeco-empty' }, '보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요')];
+    : [emptyState('보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요', { cls: 'tdeco-empty', small: true })];
   e.tray.replaceChildren(h('div', { class: 'tdeco-head' }, tabs, side), h('div', { class: 'tdeco-row' }, ...row));
 }
 

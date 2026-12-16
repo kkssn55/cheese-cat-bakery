@@ -93,7 +93,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   let accGroup = null;
   function setAccessory(id) {
     if (accGroup) { accGroup.parent.remove(accGroup); accGroup = null; }
-    const made = makeAccessory(THREE, kit, id, rig.face, coat, id === 'glasses' ? faceSurface() : null);
+    const made = makeAccessory(THREE, kit, id, rig.face, coat, id === 'glasses' || id === 'star_glasses' ? faceSurface() : null);
     if (!made) return;
     accGroup = made.group;
     rig.fitAccessory?.(id, accGroup); // GLB: 잰 겉면에 맞춰 자리만 옮긴다(머리 꼭대기 · 가슴 앞면)
@@ -746,7 +746,7 @@ export function applyLiveRig(THREE, model, live) {
 // 를 재 두고, 베레모 · 왕관은 꼭대기에 얹고 리본 · 별은 같은 높이 그대로 앞면 바로 앞으로 꺼낸다.
 // 기준점 좌표 = (월드 - 기준점 월드 자리) / headScale (기준점은 화면 축 그대로라 회전이 없다)
 const FIT_TOP = { beret: -0.05, crown: 0.02 }; // 꼭대기에서 띄우는 높이(머리 기준점 단위). 납작한 베레는 조금 덮어쓴다
-const FIT_FRONT = { ribbon: 0.06, star: 0.035 }; // 앞면에서 꺼내는 거리
+const FIT_FRONT = { ribbon: 0.06, ribbon_red: 0.06, star: 0.035 }; // 앞면에서 꺼내는 거리
 function fitter(THREE, meshes, headAt, chestAt, s) {
   const C = 0.06, X0 = -1.2, NX = 41, NY = 60, depth = new Float32Array(NX * NY).fill(-Infinity), v = new THREE.Vector3();
   let top = -Infinity;
@@ -867,8 +867,9 @@ function makeAccessory(THREE, kit, id, face, coat, surf = null) {
     return { group: g, anchor: 'head' };
   }
   if (id === 'glasses') return { group: makeGlasses(THREE, kit, g, face, GLASSES_FRAME[coat], surf), anchor: 'head' };
-  if (id === 'ribbon') {
-    const mat = kit.toon(COL.ribbon);
+  if (id === 'star_glasses') return { group: makeGlasses(THREE, kit, g, face, COL.gold, surf), anchor: 'head' }; // 별 안경(2D 손그림)은 3D 에서 노란 테 안경으로
+  if (id === 'ribbon' || id === 'ribbon_red') {
+    const mat = kit.toon(id === 'ribbon_red' ? 0xf26b6b : COL.ribbon);
     for (const sx of [-1, 1]) add(sphere, mat, [sx * 0.2, 0, 0], [0.2, 0.15, 0.09], [0, 0, sx * 0.25]);
     add(sphere, mat, [0, 0, 0.04], [0.085, 0.095, 0.085]);
     g.position.set(0, 0.2, 0.2);

@@ -32,7 +32,12 @@ export const staffCount = (S) => STAFF.filter((s) => S.staff[s.id]).length;
 
 // 직원 레벨
 export const staffLvCost = (S, def) => Math.round(def.cost * 0.6 * 1.6 ** (S.staffLv[def.id] - 1));
-export const staffEffect = (S, id, lv = S.staffLv[id]) => `수익 +${Math.round(I.staffBonus(id, lv) * 100)}%`;
+// 크림(perk 'love'): 쓰다듬을 때 호감도 +25%, 레벨당 +25%씩(직원 수익 배율과 같은 곡선). 골드와 무관 → 서버 이상 감지 한도와 무관
+export const CREAM_LOVE = 0.25;
+export const loveBonusAt = (lv) => CREAM_LOVE * (1 + 0.25 * (lv - 1));
+export const loveBonus = (S) => (S.staff.cream ? loveBonusAt(S.staffLv.cream || 1) : 0);
+export const staffEffect = (S, id, lv = S.staffLv[id]) => (STAFF.find((s) => s.id === id)?.perk === 'love'
+  ? `쓰다듬기 호감도 +${Math.round(loveBonusAt(lv) * 100)}%` : `수익 +${Math.round(I.staffBonus(id, lv) * 100)}%`);
 
 /** 접속 중 초당 코인 (팝업 · 미니게임 보상 기준) */
 export const offlineRate = (S) => I.coinsPerSec(S, { live: false });

@@ -40,7 +40,7 @@ export const cleanMult = (clean) => 0.75 + 0.25 * Math.max(0, Math.min(CLEAN_FUL
 /** 고양이 배율: 호감도 Lv 당 +5%, 기분이 좋으면(70+) +10% */
 export const catMult = (S, mood = S.cat.mood) => (1 + 0.05 * (S.cat.level - 1)) * (mood >= MOOD_HAPPY ? 1.1 : 1);
 
-const STAFF_BONUS = { milk: 0.2, calico: 0.25, choco: 0.3 };
+const STAFF_BONUS = { milk: 0.2, calico: 0.25, choco: 0.3 }; // 크림은 수익이 아니라 호감도(core/rules.js loveBonus)
 const HELPER_BONUS = { latte: 0.15, mocha: 0.2, berry: 0.1, mint: 0.25, star: 0.35 };
 export const staffBonus = (id, lv) => STAFF_BONUS[id] * (1 + 0.25 * (lv - 1));
 export const helperBonus = (id) => HELPER_BONUS[id] || 0;

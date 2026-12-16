@@ -61,7 +61,7 @@ export function initWorld() {
 }
 
 function addStaffActor(id) {
-  const home = { milk: [150, 545], calico: [1062, 492], choco: [455, 550] }[id];
+  const home = { milk: [150, 545], calico: [1112, 492], choco: [455, 550], cream: CREAM_HOME }[id];
   world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: rand(1, 3), home });
 }
 
@@ -246,6 +246,7 @@ export function hireStaff(id) {
   const a = world.staff[id];
   fxSparkle(a.x, a.y - 60, 12);
   say(a, '잘 부탁해요!', 2.5);
+  creamFace(a, 'joy', 3);
   sfx.meow();
   saveState();
   return true;
@@ -260,6 +261,7 @@ export function levelUpStaff(id) {
   a.hop = 0.3;
   fxSparkle(a.x, a.y - 70, 10);
   fxText(a.x, a.y - 160, 'LEVEL UP!', '#e0803c');
+  creamFace(a, 'love', 2.5);
   sfx.ding();
   saveState();
   return true;
@@ -350,7 +352,7 @@ export function petCat() {
   S.stats.pets++;
   emit('progress', 'pet', 1);
   addMood(2);
-  addLove(R.PET_LOVE);
+  addLove(Math.round(R.PET_LOVE * (1 + R.loveBonus(S)))); // 크림을 데려오면 더 많이(4 → 5, Lv.10 은 7)
   return true;
 }
 
@@ -493,9 +495,17 @@ export function greetCustomer(c) {
 
 // ───────── 직원 / 내 고양이 ─────────
 // 직원은 자기 자리 근처에서 일하는 시늉만 한다 (수익은 배율로 들어온다)
+// 크림은 표정 그림 9종을 갈아 낀다(render.js drawStaff): 쉴 때는 평소 얼굴을 번갈아, 일이 생기면 그 표정을 잠깐
+export const CREAM_HOME = [1012, 466]; // 계산대 뒤 왼쪽(삼색이 옆). 손님 셋째 자리(840) 몸 상자와 닿지 않는 x
+const CREAM_IDLE = ['happy', 'calm', 'joy', 'wink', 'tongue'];
+export function creamFace(a, face, sec = 2.4) { if (a && a.id === 'cream') { a.face = face; a.faceT = sec; } }
 function updateStaff(a, dt) {
   a.t -= dt;
-  if (a.state === 'idle' && a.t <= 0) { a.state = 'walk'; a.tx = a.home[0] + rand(-24, 6); } // 손님 자리 쪽(오른쪽)으로는 거의 가지 않는다
+  if (a.id === 'cream' && (a.faceT = (a.faceT || 0) - dt) <= -(a.faceGap ||= rand(3, 6))) { // 표정 사이 3~6초는 기본 얼굴
+    a.faceGap = rand(3, 6);
+    creamFace(a, dayState().isNight ? 'sleepy' : CREAM_IDLE[(Math.random() * CREAM_IDLE.length) | 0], rand(2, 4));
+  }
+  if (a.state === 'idle' && a.t <= 0) { a.state = 'walk'; a.tx = a.home[0] + (a.id === 'cream' ? rand(-8, 8) : rand(-24, 6)); } // 손님 자리 쪽으로는 거의 가지 않는다(크림은 손님 자리 왼쪽이라 오른쪽으로만)
   if (a.state === 'walk' && moveTo(a, a.tx, a.home[1], 60, dt)) {
     a.state = 'idle'; a.t = rand(2.5, 5); a.hop = 0.25;
     if (Math.random() < 0.3) a.joy = JOY * 0.8; // 일을 마치면 가끔 뿌듯한 웃는 눈

@@ -23,6 +23,7 @@ import * as G from '../game/world.js';
 import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
+import { emptyState } from './art_ui.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
@@ -346,6 +347,7 @@ export function openUnlock(bread) {
 /** 씬의 직원을 탭 → 레벨업 말풍선 */
 export function openStaff(id) {
   const def = STAFF_BY_ID[id], a = G.world.staff[id];
+  G.creamFace(a, 'surprised', 1.6); // 크림을 톡 치면 깜짝 표정
   popover(a.x, a.y - 330, () => {
     const lv = S.staffLv[id], max = lv >= R.STAFF_MAX_LV, cost = R.staffLvCost(S, def);
     return h('div', {},
@@ -478,7 +480,7 @@ export function openCatRoom() {
         h('button', {
           class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
           onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
-        }, h('i', { style: { background: co.swatch.length > 2 ? `conic-gradient(${co.swatch[0]} 0 50%, ${co.swatch[1]} 0 75%, ${co.swatch[2]} 0)` : `linear-gradient(135deg, ${co.swatch[0]} 55%, ${co.swatch[1]} 0)` } }), h('span', {}, co.short)))),
+        }, h('img', { class: 'coat-pic', src: `assets/img/coats/coat_${co.id}.webp`, alt: '' }), h('span', {}, co.short)))), // 털색 손그림(몸통 색 시트)
       h('div', { class: 'love' },
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
@@ -593,7 +595,7 @@ export function openCards(tab = 'cards') {
         ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
-        : h('div', { class: 'center' }, h('p', { class: 'modal-msg' }, '아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!'),
+        : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
           h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
 }
 
