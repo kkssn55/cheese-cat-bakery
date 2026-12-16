@@ -115,3 +115,31 @@
 /* 밤에 마을 여는 동안 */
 .town-loading.night { background-image: url('../assets/img/ui/town_square_night.webp'); }
 #pass-banner { object-position: center 30%; }
+
+/* 이야기 앨범(앨범 › 이야기, data/story.js): 표지 머리 · 장면/카드/스티커 칸 · 크게 보기 */
+.story-head { display: flex; align-items: center; gap: 18px; margin: 4px 4px 10px; padding: 10px 16px; background: #fff8ec; border: 3px solid var(--line); border-radius: 20px; }
+.story-head img { width: 150px; height: 150px; object-fit: cover; border-radius: 14px; flex: none; }
+.story-head p { margin: 0; font-size: 20px; line-height: 1.45; white-space: pre-line; word-break: keep-all; }
+.story-sec h3 { margin: 14px 6px 8px; font-weight: normal; font-size: 22px; }
+.story-grid { display: grid; gap: 12px; padding: 4px; }
+.story-grid > * { min-width: 0; }
+.story-grid.k-scene { grid-template-columns: repeat(4, 1fr); }
+.story-grid.k-card { grid-template-columns: repeat(6, 1fr); }
+.story-grid.k-sheet { grid-template-columns: repeat(4, 1fr); }
+.story-it { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font: inherit; color: inherit; background: #fff; border: 3px solid var(--line); border-radius: 16px; text-align: center; }
+.story-it img { width: 100%; border-radius: 10px; object-fit: cover; }
+.story-grid.k-scene .story-it img { aspect-ratio: 16 / 9; }
+.story-grid.k-card .story-it img { aspect-ratio: 3 / 4; object-fit: contain; background: #fdf3e6; }
+.story-grid.k-sheet .story-it img { aspect-ratio: 3 / 2; object-fit: contain; background: #fdf3e6; }
+.story-it b { font-weight: normal; font-size: 17px; }
+.story-it.off { justify-content: center; background: #f3ebe2; border-style: dashed; color: #a9836b; }
+.story-grid.k-scene .story-it.off { aspect-ratio: 16 / 11; }
+.story-grid.k-card .story-it.off { aspect-ratio: 3 / 5; }
+.story-grid.k-sheet .story-it.off { aspect-ratio: 3 / 2.4; }
+.story-it.off i { font-style: normal; font-size: 34px; }
+.story-it.off small { font-size: 14px; word-break: keep-all; }
+.story-view .modal { max-width: 92vw; }
+.story-big { display: block; margin: 4px auto 14px; max-width: 100%; max-height: 60vh; border: 3px solid var(--line); border-radius: 16px; }
+.story-big.sheet { background: #fdf3e6; }
+.story-it img.noart, .story-big.noart { min-height: 80px; background: #f3ebe2; }
+.story-it img:not([src]) { background: #f6eee4; }

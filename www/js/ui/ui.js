@@ -39,6 +39,7 @@ export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
 import { dayState } from '../game/daynight.js';
+import { STORY_SECTIONS, STORY_ALL, STORY_COVER, checkStory, storyOpen, storyCount } from '../data/story.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
@@ -583,20 +584,63 @@ function cardEl(card, got) {
 
 export function openCards(tab = 'cards') {
   const n = CARDS.filter((c) => S.cards[c.id]).length;
+  checkStory(S);
+  storyView = null; // 새 패널: 스크롤 상자가 바뀌니 앨범 칸도 새로
   const tabs = () => h('div', { class: 'tabs' },
     h('button', { class: 'chip' + (tab === 'cards' ? ' on' : ''), onTap: () => openCards('cards') }, `포토카드 ${n}/${CARDS.length}`),
     h('button', { class: 'chip' + (tab === 'dex' ? ' on' : ''), id: 'tab-dex', onTap: () => openCards('dex') }, `손님 도감 ${CUSTOMERS.filter((c) => S.dex[c.id]).length}/${CUSTOMERS.length}`),
-    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`));
+    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`),
+    h('button', { class: 'chip' + (tab === 'story' ? ' on' : ''), id: 'tab-story', onTap: () => openCards('story') }, `이야기 ${storyCount(S)}/${STORY_ALL.length}`));
   panel('앨범', () => h('div', {}, tabs(),
     tab === 'cards'
       ? h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id])))
       : tab === 'dex' ? dexGrid()
+      : tab === 'story' ? storyAlbum()
       : S.photos.length
         ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
         : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
           h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
+}
+
+// 이야기 앨범(GPT 4–21차 장면 · 카드 · 스티커 시트): 열린 것은 그림 · 제목, 아직이면 ? 와 조건(그림은 안 불러온다).
+// 패널은 300ms 마다 다시 그리므로 앨범 칸은 열린 수가 같으면 그대로 다시 쓴다(그림을 새로 만들지 않게).
+// 그림은 패널 스크롤 안에서 보일 즈음(위아래 한 화면 반)에만 불러온다 — loading=lazy 는 스크롤 상자 안에서 다 불러 버린다.
+let storyView = null; // { key, el }
+function storyAlbum() {
+  const key = storyCount(S);
+  if (storyView?.key === key) return storyView.el;
+  const el = h('div', { class: 'story' },
+    h('div', { class: 'story-head' }, h('img', { src: STORY_COVER, alt: '' }), h('p', {}, '손님을 맞이하고 계절을 보내면\n치즈의 이야기가 한 장씩 채워져요')),
+    STORY_SECTIONS.map((sec) => h('section', { class: 'story-sec', 'data-sec': sec.id },
+      h('h3', {}, `${sec.title} ${sec.items.filter((it) => storyOpen(S, it)).length}/${sec.items.length}`),
+      h('div', { class: `story-grid k-${sec.id}` }, sec.items.map((it) => storyOpen(S, it)
+        ? h('button', { class: 'story-it', 'data-story': it.id, onTap: () => openStory(it) }, h('img', { 'data-src': it.src, alt: '', decoding: 'async', onerror: noStoryArt }), h('b', {}, it.title))
+        : h('div', { class: 'story-it off', 'data-story': it.id }, h('i', {}, '?'), h('small', {}, it.hint)))))));
+  storyView = { key, el };
+  setTimeout(() => watchStoryArt(el), 0); // 패널에 붙은 뒤 스크롤 상자를 찾는다
+  return el;
+}
+
+function watchStoryArt(el) {
+  const imgs = [...el.querySelectorAll('img[data-src]')];
+  const show = (im) => { im.src = im.dataset.src; im.removeAttribute('data-src'); };
+  const root = el.closest('.panel-body');
+  if (!root || !('IntersectionObserver' in window)) return imgs.forEach(show);
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }),
+    { root, rootMargin: `${Math.round(root.clientHeight * 1.5)}px 0px` });
+  imgs.forEach((im) => io.observe(im));
+}
+
+// 앨범 그림은 AVIF(용량 절반) — 못 읽는 옛 WebView 에서는 깨진 그림 대신 빈 칸
+function noStoryArt() { this.removeAttribute('src'); this.classList.add('noart'); }
+
+function openStory(it) {
+  sfx.pop();
+  const el = modal(h('h2', {}, it.title), h('img', { class: `story-big ${it.kind}`, src: it.src, alt: it.title, onerror: noStoryArt }),
+    h('button', { class: 'btn', id: 'story-ok', onTap: () => el.remove() }, '닫기'));
+  el.classList.add('story-view');
 }
 
 /** 고양이의 '놀자' 말풍선을 탭: 행동력을 쓰고 미니게임 한 판을 바로 시작 */
