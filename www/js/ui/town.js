@@ -31,7 +31,7 @@ import { TOWN_WALK, walkSpots, walkReward } from '../data/town_walk.js';
 import { h, $ } from './dom.js';
 import {
   TOWN, PITCH, YAW, ZONES, NODES, ORIGINS, LEISURE, ROADS, ROAD_W, ROAD_X, ROAD_Z, MAIN_NODES, SPURS, mainRoadLine, southRoadLine,
-  zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
+  townFrame, zoneById, zoneAt, route, clampPan, project, unproject, viewSpan, isTap, pinchCam, dragDelta, cameraPos, walkerFlip, screenDX,
 } from '../data/town.js';
 import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.js';
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
@@ -40,7 +40,6 @@ import { rivalLive } from './rival_ui.js';
 import { rivalNeighbor, currentRivalEvent } from '../core/rival_event.js';
 
 const EXITS = ['west', 'east', 'southEnd', 'station', 'homes'];
-const FRICTION = 6;          // 관성 감속 (1/초)
 const LABEL_Y = 3.2;         // 이름표를 띄우는 높이
 let cur = null;              // 열려 있는 마을
 
@@ -671,12 +670,12 @@ function loop(t, now) {
     return;
   }
   t.deferDraw = 0;
-  const dt = Math.max(0, Math.min(0.05, (now - t.last) / 1000));
+  const { dt, follow, decay, travel } = townFrame(t.last, now);
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성
   // 로딩을 걷은 첫 화면은 문 앞의 원래 구도다. 느린 기기에서도 첫 두 렌더가 이동 시간을 소비하지 않게 한다.
   const holdDoor = t.from === 'door' && t.goal && !t.closing && t.frames <= 2;
-  const k = holdDoor ? 0 : 1 - Math.exp(-dt * 7);
+  const k = holdDoor ? 0 : follow;
   if (t.cam.zoom !== t.zoomTo) {
     t.cam.zoom += (t.zoomTo - t.cam.zoom) * k;
     if (Math.abs(t.zoomTo - t.cam.zoom) < 0.002) t.cam.zoom = t.zoomTo;
@@ -686,13 +685,12 @@ function loop(t, now) {
     t.cam.cx += (t.goal.cx - t.cam.cx) * k; t.cam.cz += (t.goal.cz - t.cam.cz) * k;
     if (Math.abs(t.goal.cx - t.cam.cx) + Math.abs(t.goal.cz - t.cam.cz) < 0.002) { t.cam.cx = t.goal.cx; t.cam.cz = t.goal.cz; if (!t.closing) t.goal = null; }
   } else if (!t.root.classList.contains('dragging') && (t.vel.x || t.vel.z)) { // 누르고 있는 동안은 관성 없음(지도가 손가락만큼만)
-    t.cam.cx += t.vel.x * dt; t.cam.cz += t.vel.z * dt;
+    t.cam.cx += t.vel.x * travel; t.cam.cz += t.vel.z * travel;
     const before = { ...t.cam };
     clampCam(t, t.cam);
     if (before.cx !== t.cam.cx) t.vel.x = 0;
     if (before.cz !== t.cam.cz) t.vel.z = 0;
-    const f = Math.exp(-dt * FRICTION);
-    t.vel.x *= f; t.vel.z *= f;
+    t.vel.x *= decay; t.vel.z *= decay;
     if (Math.hypot(t.vel.x, t.vel.z) < 0.05) t.vel.x = t.vel.z = 0;
   }
   for (const w of t.walkers) stepWalker(w, dt);

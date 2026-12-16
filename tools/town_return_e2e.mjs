@@ -7,6 +7,7 @@
 //  ⑤ 뒤로 가기(안드로이드 뒤로 · 웹 Esc)는 한 단계씩: 창이 떠 있으면 그대로 → 꾸미기 모드 끝 → 구역 카드 닫기 → 마을 닫기 → 베이커리
 //   node tools/town_return_e2e.mjs        (TOWN_RETURN_SHOTS=폴더 → 스크린샷 3장)
 import assert from 'node:assert/strict';
+import { townFrame } from '../www/js/data/town.js';
 import { createRequire } from 'node:module';
 import { serve, newGame } from './deco_harness.mjs';
 
@@ -50,6 +51,21 @@ const closed = () => p.waitForFunction(() => !document.querySelector('#town') &&
 const lastView = () => p.evaluate(async () => (await import('./js/ui/town.js')).townLastView());
 
 try {
+  // #145. 시작 직후 GLB를 올리며 프레임이 드물어져도 카메라 이동은 초 단위다.
+  for (const hz of [2, 4, 15, 30, 60, 120]) {
+    let zoom = 1.9, distance = 0, velocity = 6;
+    for (let i = 1; i <= hz * 2; i++) {
+      const f = townFrame((i - 1) * 1000 / hz, i * 1000 / hz);
+      assert.ok(f.dt <= .05 && f.dt >= 0, '보행은 50ms 이하');
+      zoom += (1 - zoom) * f.follow;
+      distance += velocity * f.travel;
+      velocity *= f.decay;
+    }
+    assert.ok(Math.abs(zoom - 1) < .002, hz + ' fps에서 줌 복귀');
+    assert.ok(Math.abs(distance - (1 - Math.exp(-12))) < 1e-8, hz + ' fps에서 관성 이동량');
+  }
+  assert.deepEqual(townFrame(30, 15), { dt: 0, follow: 0, decay: 1, travel: 0 });
+  step('2~120fps 카메라 줌·관성, 보행 시간 제한, 역순 시각', 4);
   await newGame(p, url);
   // ① 가게 문
   const start = await firstDoorFrame();
