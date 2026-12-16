@@ -2,6 +2,14 @@
    그림은 tools/gpt_art_import.py 가 art/gpt/ 원본에서 만든다(www/assets/img/ui · coats).
    style.css(핫스팟) 뒤에 읽혀 같은 선택자를 덮는다. 좌표 %는 16:9 그림 = 1280×720 스테이지 기준. */
 
+/* 배경은 화면을 채우고 조작부와 무대는 노치·홈 영역 안에 둔다. */
+#stage #title .title-art.intro-stage.bare {
+  left: calc(var(--sl, 0px) + 4px);
+  bottom: var(--sb, 0px);
+}
+#title .title-text > .title-start { bottom: max(18px, calc(var(--sb, 0px) + 6px)); }
+#title .title-text > h1:has(.title-logo) { top: calc(var(--st, 0px) + 6px); }
+
 /* 배경 흐림(스테이지 바깥 여백): 키비주얼 */
 #backdrop { background-image: url('../assets/img/ui/title_kv.webp'); }
 
