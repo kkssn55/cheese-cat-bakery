@@ -1,11 +1,11 @@
-// 이야기 앨범(앨범 › 이야기 탭): GPT 에셋 4–26차 중 기능 화면에 쓰지 않은 그림 149장 + 표지.
+// 이야기 앨범(앨범 › 이야기 탭): GPT 에셋 4–29차 중 기능 화면에 쓰지 않은 그림 173장 + 표지.
 // 그림은 www/assets/img/story/<kind>_<id>.avif (tools/gpt_story_import.py), 이 파일이 목록 · 제목 · 해금 조건의 기준이다.
 // 해금: 장면 · 스티커는 맞이한 손님 수(S.stats.visits)로 차례차례, 명절 · 계절 카드는 그 달에 게임을 하면,
 // 인생 카드는 진행(호감도 · 가게 단계 · 직원)으로. 한 번 열린 것은 S.story[id] 에 시각을 남겨 계속 열려 있다.
 
 const DIR = 'assets/img/story/';
 
-// 장면 89장: 순서대로 손님 30마리마다 하나씩(첫 장면은 손님 10마리). 엔딩은 마지막.
+// 장면 104장: 순서대로 손님 30마리마다 하나씩(첫 장면은 손님 10마리). 엔딩은 마지막.
 const SCENE_LIST = [
   ['rainy_day', '비 오는 날'], ['bread_parade', '빵 축제 행진'], ['bubble_bath', '거품 목욕'], ['birthday_party', '생일 파티'],
   ['town_map', '마을 지도'], ['expansion', '가게 넓히기'], ['nap_time', '다 같이 낮잠'], ['delivery', '빵 배달'],
@@ -32,7 +32,13 @@ const SCENE_LIST = [
   ['library_inside', '도서관 안'], ['teacher', '선생님'], ['jump_rope', '줄넘기'], ['pancake', '팬케이크'],
   ['subway_trip', '지하철 여행'],
   ['cafe_inside', '카페 안'], ['nurse', '간호사'], ['badminton', '배드민턴'], ['waffle', '와플'],
-  ['bus_trip', '버스 여행'], ['ending', '모두 모여 엔딩'],
+  ['bus_trip', '버스 여행'],
+  ['flower_shop_inside', '꽃집 안'], ['pharmacist', '약사'], ['table_tennis', '탁구'], ['donut', '도넛'],
+  ['taxi_trip', '택시 여행'],
+  ['bookstore_inside', '서점 안'], ['vet', '수의사'], ['bowling', '볼링'], ['cake_decorating', '케이크 장식'],
+  ['flower_train', '꽃길 기차'],
+  ['pharmacy_inside', '약국 안'], ['mail_carrier', '우체부'], ['golf', '골프'], ['macaron', '마카롱'],
+  ['sky_flight', '구름 위 비행'], ['ending', '모두 모여 엔딩'],
 ];
 export const sceneVisits = (i) => (i === 0 ? 10 : i * 30);
 export const SCENES = SCENE_LIST.map(([id, title], i) => {
@@ -40,7 +46,7 @@ export const SCENES = SCENE_LIST.map(([id, title], i) => {
   return { id, title, kind: 'scene', src: `${DIR}scene_${id}.avif`, hint: `손님 ${n}마리`, cond: (S) => S.stats.visits >= n };
 });
 
-// 카드 34장: 명절 · 계절(month: 열리는 달 1–12) · 인생 이벤트(cond)
+// 카드 40장: 명절 · 계절(month: 열리는 달 1–12) · 인생 이벤트(cond)
 const inMonth = (...ms) => (S, now) => ms.includes(now.getMonth() + 1);
 const CARD_LIST = [
   ['opening', '개업', '첫 손님 맞이', (S) => S.stats.visits >= 1],
@@ -48,7 +54,9 @@ const CARD_LIST = [
   ['moving', '이사', '가게 2단계', (S) => S.shopLv >= 2],
   ['job', '취업', '정직원 고용', (S) => Object.values(S.staff).some(Boolean)],
   ['entrance', '입학', '호감도 Lv.2', (S) => S.cat.level >= 2],
+  ['entrance_school', '입학 첫날', '호감도 Lv.2', (S) => S.cat.level >= 2],
   ['graduation', '졸업', '호감도 Lv.5', (S) => S.cat.level >= 5],
+  ['graduation_cap', '졸업 학사모', '호감도 Lv.5', (S) => S.cat.level >= 5],
   ['promotion', '승진', '가게 3단계', (S) => S.shopLv >= 3],
   ['bread_festival', '빵 축제 포스터', '손님 300마리', (S) => S.stats.visits >= 300],
   ['wedding', '결혼', '호감도 Lv.8', (S) => S.cat.level >= 8],
@@ -62,6 +70,7 @@ const CARD_LIST = [
   ['valentine_choco', '발렌타인 초콜릿', '2월에 열려요', inMonth(2)],
   ['white_day', '화이트데이', '3월에 열려요', inMonth(3)],
   ['spring', '봄', '3–5월에 열려요', inMonth(3, 4, 5)],
+  ['spring_garden', '봄 꽃밭', '3–5월에 열려요', inMonth(3, 4, 5)],
   ['childrens_day', '어린이날', '5월에 열려요', inMonth(5)],
   ['childrens_balloons', '어린이날 풍선', '5월에 열려요', inMonth(5)],
   ['parents_day', '어버이날', '5월에 열려요', inMonth(5)],
@@ -69,18 +78,21 @@ const CARD_LIST = [
   ['teachers_day', '스승의 날', '5월에 열려요', inMonth(5)],
   ['teachers_letter', '스승의 날 편지', '5월에 열려요', inMonth(5)],
   ['summer', '여름', '7–8월에 열려요', inMonth(7, 8)],
+  ['summer_watermelon', '여름 수박', '7–8월에 열려요', inMonth(7, 8)],
   ['chuseok', '추석', '9월에 열려요', inMonth(9)],
   ['exam', '수능 응원', '11월에 열려요', inMonth(11)],
   ['autumn', '가을', '9–11월에 열려요', inMonth(9, 10, 11)],
+  ['autumn_tea', '가을 찻자리', '9–11월에 열려요', inMonth(9, 10, 11)],
   ['halloween', '할로윈', '10월에 열려요', inMonth(10)],
   ['halloween_costume', '할로윈 분장', '10월에 열려요', inMonth(10)],
   ['winter', '겨울', '12–2월에 열려요', inMonth(12, 1, 2)],
+  ['winter_snowman', '겨울 눈사람', '12–2월에 열려요', inMonth(12, 1, 2)],
   ['xmas', '크리스마스', '12월에 열려요', inMonth(12)],
   ['xmas_party', '크리스마스 파티', '12월에 열려요', inMonth(12)],
 ];
 export const STORY_CARDS = CARD_LIST.map(([id, title, hint, cond]) => ({ id, title, hint, cond, kind: 'card', src: `${DIR}card_${id}.avif` }));
 
-// 스티커 시트 26장: 손님 15마리부터 40마리마다 한 장
+// 스티커 시트 29장: 손님 15마리부터 40마리마다 한 장
 const SHEET_LIST = [
   ['buildings', '마을 건물'], ['props', '마을 소품'], ['frames', '말풍선 · 틀'], ['orders', '주문 말풍선'],
   ['staff_faces', '직원 표정'], ['regulars', '단골손님'], ['recipe_cards', '레시피 카드'], ['wardrobe', '옷장'],
@@ -88,7 +100,8 @@ const SHEET_LIST = [
   ['glasses', '안경'], ['hats', '모자'], ['shoes', '신발'], ['bags', '가방'],
   ['necklaces', '목걸이'], ['earrings', '귀걸이'], ['bracelets', '팔찌'], ['rings', '반지'],
   ['watches', '시계'], ['sunglasses', '선글라스'], ['headbands', '머리띠'], ['scarves', '스카프'],
-  ['gloves', '장갑'], ['socks', '양말'],
+  ['gloves', '장갑'], ['socks', '양말'], ['umbrellas', '우산'], ['fans', '부채'],
+  ['handkerchiefs', '손수건'],
 ];
 export const sheetVisits = (i) => 15 + i * 40;
 export const STICKER_SHEETS = SHEET_LIST.map(([id, title], i) => {
