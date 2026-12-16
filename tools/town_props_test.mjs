@@ -511,7 +511,7 @@ try {
     const ready = new Set(JSON.parse(fs.readFileSync(new URL('../www/assets/models/town.json', import.meta.url), 'utf8')).ready);
     // 'before:N' 자리 지킴이는 구역 단계가 N 이 되면 물러난다 — 후반 상태는 모든 구역이 마지막 단계(N ≤ 마지막 단계는 tools/town_layout.test.mjs 가 본다)
     const gone = (c) => c === 'emptyLot' || c === 'rival' || (c === 'noFountain' && ready.has('plaza_fountain')) || (c === 'noMilkShop' && ready.has('shops_milk_shop')) || !!c?.startsWith('before:');
-    assert.equal(r.borders, 13, '외곽 언덕 셋과 그 위의 숲 열 군데');
+    assert.equal(r.borders, 21, '외곽 언덕 3개 + 숲 10개 + 아래쪽 잔디 경사 8곳');
     assert.equal(r.converted, 24, '기존 스티커를 대신하는 실제 나무·소품 GLB');
     assert.equal(r.accents - r.borders - r.converted, Pl.PLOT_GLB.filter((e) => !gone(e[6])).length, '후반 상태: 땅 설계 GLB 가 다 선다(빈 확장지 · GLB 로 선 분수 · 우유 가게 대신 놓는 것 · 라이벌 이벤트 가판(기간 밖)만 빠짐)');
     assert.equal(r.items, r.props + r.bases + r.accents, '예산 계획 대상 = GLB 소품 + 바닥 교체 + 땅 설계 GLB (예전 지면 장식 · 이웃 동네는 재설계로 빠짐)');
@@ -662,6 +662,7 @@ try {
       sc.add(new THREE.HemisphereLight(0xffffff, 0xd8c7a8, 1.6)); const sun = new THREE.DirectionalLight(0xfff2e0, 1.4); sun.position.set(-8, 20, 12); sc.add(sun);
       const lodOf = (o) => L5.lod.items.find((it) => it.obj === o);
       const hills = border(g5).filter(o => o.userData.townGround === 'ground_hill_mound');
+      for (const m of g5.group.children) if (m.name === 'plateauSide') hills.push(m);
       sc.updateMatrixWorld(true);
       const glb = g5.objects.map(o => {
         const b = new THREE.Box3().setFromObject(o, true), it = lodOf(o);
@@ -674,6 +675,23 @@ try {
         }
         return { id: o.userData.townGround, y0: b.min.y, floor, y: o.position.y, key: it?.key, fixed: !!it?.fixed, tris: it?.tris[0] };
       });
+      // 실물 지형을 향해 아래로 광선을 쏜다. 북서쪽 하늘은 남기고, 화면 하단 양쪽에는 흙 단면이나 틈이 없어야 한다.
+      const terrain = g5.group.children.filter(m => m.name === 'plateauTop' || m.name === 'plateauSide');
+      const probe = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+      const misses = [];
+      for (const [w, h] of [[640, 360], [852, 393], [915, 412], [1024, 768], [2100, 900]]) {
+        for (const zoom of [T.ZOOM_MIN, 1, 1.35, T.ZOOM_MAX]) {
+          for (const cx of [-99, 99]) for (const cz of [-99, 99]) {
+            const cam = { ...T.clampPan(cx, cz, w, h, zoom, Pl.ownedBox(C.TOWN_ZONE_IDS)), zoom };
+            for (const v of [.79, .9, .999]) for (let i = 0; i <= 10; i++) {
+              const p = T.unproject(w * i / 10, h * v, cam, w, h);
+              probe.ray.origin.set(p.x, 20, p.z);
+              const hit = probe.intersectObjects(terrain, false)[0];
+              if (!hit || hit.point.y < -.001) misses.push([w, h, zoom, cx, cz, i, v]);
+            }
+          }
+        }
+      }
       const plateau = []; g5.group.traverse((o) => { if (o.isMesh && (o.name === 'plateauTop' || o.name === 'plateauSide')) plateau.push(o.material.isMeshLambertMaterial); });
       const canvas = document.getElementById('c'), W = 1280, H = 720;
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xe6f4fb); renderer.setSize(W, H, false);
@@ -706,7 +724,7 @@ try {
       const flat = new THREE.Mesh(new THREE.PlaneGeometry(124, 94).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xbfe09a })); flatS.add(flat);
       const before = { grass: draw(flatS, 22, 12, 3) }; flat.material.color.set(0xd8c4a2); before.road = draw(flatS, -28, T.roadZAt(-28), 7);
       L5.dispose(); renderer.dispose();
-      return { life, glb, expectedModels: wanted(S5), models: converted(g5), border: border(g5).length, plateau, after, before, lods: L5.lods, want5: Pl.plotGLBState(C.TOWN_ZONE_IDS, plotState(S5)).length };
+      return { life, glb, expectedModels: wanted(S5), models: converted(g5), border: border(g5).length, plateau, misses, after, before, lods: L5.lods, want5: Pl.plotGLBState(C.TOWN_ZONE_IDS, plotState(S5)).length };
     });
     assert.deepEqual(real.errors, []); await real.p.close();
     const l = r.life;
@@ -718,6 +736,7 @@ try {
     assert.equal(l.items[1] - l.items[0], l.all, '땅 설계 GLB(+ 잠긴 땅 미리보기)는 lod 예산 계획에 들어간다'); assert.equal(l.items[2], l.items[1], '다시 지어도 lod 항목이 쌓이지 않는다');
     assert.equal(l.itemsAfterDispose, l.items[0], 'layer.dispose 뒤 지면 lod 항목은 빠진다'); assert.equal(l.afterDispose, null, 'layer.dispose 뒤 ground() 는 null');
     assert.ok(l.clouds === 0 && l.puffs === 0, `잠긴 땅 ${l.locked}곳은 땅 그림(덤불숲 + 안개, #104 town_paint lockedHedge)으로만 덮는다 — 같은 구름 판을 되풀이하지 않는다`);
+    assert.deepEqual(r.misses, [], '화면 하단의 지형이 끊어진 해상도·줌·카메라·표본');
     assert.ok(r.plateau.length === 5 && r.plateau.every(Boolean), '섬 윗면 · 옆면 넷은 마을과 같은 램버트 재질');
     assert.deepEqual(l.models, l.expectedModels, '새 게임 그림을 대체한 GLB 종류와 자리');
     assert.deepEqual(r.models, r.expectedModels, '후반 그림을 대체한 GLB 종류와 자리');

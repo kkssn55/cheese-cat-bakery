@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATEAU, PLOTS, LAYOUT, PLOT_GLB, PLOT_TREES, PLOT_BB, plotGLBState, plotBBState, ownedBox } from '../www/js/data/town_plots.js';
-import { NODES, ROADS, MAIN_NODES, onMainRoad, toView, viewSpan, ZOOM_MIN } from '../www/js/data/town.js';
+import { NODES, ROADS, MAIN_NODES, onMainRoad, toView, viewSpan, ZOOM_MIN, ZOOM_MAX, ZONES, zoneFraming, clampPan, project } from '../www/js/data/town.js';
 import { segDist } from '../www/js/data/town_plots.js';
 import { LAND_ORDER, LAND_START } from '../www/js/data/town_land.js';
 
@@ -59,5 +59,27 @@ test('크기 위계 · 홀로 선 소품 없음', () => {
   for (const it of [...PLOT_TREES, ...PLOT_BB]) {
     const near = all.some((o) => o !== it && Math.hypot(o[2] - it[2], o[3] - it[3]) < 4.5);
     assert.ok(near, `${it[1]} (${it[2]}, ${it[3]}) 가 홀로 서 있다`);
+  }
+});
+
+test('정류장과 구역 카드가 초점을 가리지 않는다 · 가로 안전선과 확대/축소 양끝', () => {
+  const screens = [
+    [1280, 720, 0, 0, 0], [1561, 720, 108, 108, 39], [1280, 960, 0, 0, 25],
+    [1599, 720, 84, 0, 42], [1280, 720, 0, 82, 35],
+  ];
+  for (const [w, h, sl, sr, sb] of screens) for (const zoom of [ZOOM_MIN, 1, 1.35, 1.9, ZOOM_MAX]) {
+    const width = Math.round(Math.min(515, (w - sl - sr) * .43));
+    for (const owned of [LAND_START, ALL]) {
+      const box = ownedBox(owned);
+      for (const zone of ZONES.filter(z => owned.includes(z.id) || z.id === 'station')) {
+        const { side, goal } = zoneFraming(zone.at, zoom, { w, h, sl, sr, sb }, width, box);
+        const p = project(zone.at[0], 0, zone.at[1], goal, w, h);
+        const min = sl + 18 + (side === 'left' ? width : 0), max = w - sr - 18 - (side === 'right' ? width : 0);
+        const label = `${zone.id} ${w}×${h} zoom=${zoom} ${side} → ${p.x.toFixed(0)},${p.y.toFixed(0)}`;
+        assert.ok(p.x > min + 12 && p.x < max - 12 && p.y > 55 && p.y < h - sb - 24, label);
+        assert.ok(goal.zoom >= ZOOM_MIN && goal.zoom <= zoom, label);
+        assert.deepEqual(clampPan(goal.cx, goal.cz, w, h, goal.zoom, box), { cx: goal.cx, cz: goal.cz }, label);
+      }
+    }
   }
 });

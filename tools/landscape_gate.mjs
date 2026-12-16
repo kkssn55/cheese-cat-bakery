@@ -24,6 +24,7 @@ const frames = {
   menu: '#hud button',
   photo: '.photo-ui button,.photo-tip',
   town: '.town-top button,.town-actions button,.town-tag,.town-wallet',
+  station: '.town-top button,.town-wallet,.town-card button,.town-card h3,.town-card .use,.town-card .move,.town-card .zone-status',
 };
 const out = process.env.LANDSCAPE_SHOTS;
 if (out) mkdirSync(out, { recursive: true });
@@ -46,12 +47,13 @@ const audit = async key => {
       const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
       const hit = document.elementFromPoint(left + width / 2, top + height / 2);
       const touch = el.matches('button,input,.town-tag:not(.cat),.title-start');
-      return [{ id: el.id || el.dataset.zone || el.textContent.trim().slice(0, 15) || el.className, left, top, right, bottom,
+      return [{ id: el.id || el.getAttribute('aria-label') || el.dataset.zone || el.textContent.trim().slice(0, 15) || el.className, left, top, right, bottom,
         width, height, touch, hit: !touch || el.contains(hit) || el.classList.contains('title-start') && !!hit?.closest('#title'),
         zone: !!el.dataset.zone, overflow: el.scrollWidth - el.clientWidth }];
     }), frames[key]);
     const at = key + ' ' + width + 'x' + height + ' (' + l + ',' + r + ')';
-    const ids = key === 'menu' ? required : key === 'town' ? ['town-back', 'town-lv', 'town-deco', 'town-shop', 'town-quest']
+    const ids = key === 'station' ? ['town-back', 'town-lv', '닫기', '정류장', 'town-buy']
+      : key === 'menu' ? required : key === 'town' ? ['town-back', 'town-lv', 'town-deco', 'town-shop', 'town-quest']
       : key === 'name' ? ['name-input', 'name-ok'] : key === 'photo' ? ['photo-shutter', 'photo-exit', 'photo-zoom-in'] : [];
     for (const id of ids) if (!boxes.some(a => a.id === id)) errors.push(at + ' missing ' + id);
     if (key === 'town' && !boxes.some(a => a.zone)) errors.push(at + ' 지도 이름표 누락');
@@ -104,6 +106,24 @@ try {
   await page.waitForFunction(() => __game.Town.townState()?.loading === false);
   await page.waitForTimeout(1500);
   await audit('town');
+  // 남서쪽 한계에서 상단 레벨 표시와 겹쳤던 잠긴 정류장. 실제 탭 후 회전까지 확인.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.evaluate(() => {
+    for (const k of 'lrtb') document.documentElement.style.setProperty('--sa' + k, '0px');
+    window.dispatchEvent(new Event('resize'));
+    __game.Town.townLook(-26, 9.5, 1.35);
+  });
+  await page.tap('.town-tag[data-zone="station"]', { timeout: 5000 });
+  await page.waitForSelector('#town-buy');
+  await audit('station');
+  const locked = page.locator('#town-buy');
+  assert.ok(await locked.isDisabled());
+  const { x, y, width, height } = await locked.boundingBox();
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  assert.equal(await page.locator('.town-card h3').textContent(), '정류장');
+  assert.ok(await locked.isDisabled());
+  await page.tap('.town-card .x');
+  await page.waitForSelector('.town-card', { state: 'hidden' });
   assert.deepEqual(errors, []);
   console.log('landscape_gate PASS');
 } finally {

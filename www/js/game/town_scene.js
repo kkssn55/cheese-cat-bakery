@@ -1,9 +1,9 @@
-// 마을 섬 장면(12-15 아이소메트릭 · 땅 넓히기): 잔디 섬(윗면 그림 + 흙 옆면) · 잠긴 땅 위 구름 · 땅마다 설계한 건물/소품(GLB) · 나무/소품(2D 스티커 판).
+// 마을 섬 장면(12-15 아이소메트릭 · 땅 넓히기): 잔디 언덕 · 잠긴 땅 위 구름 · 땅마다 설계한 건물/소품(GLB) · 나무/소품(2D 스티커 판).
 // 그리는 데이터는 data/town_plots.js, 땅 그림은 game/town_paint.js. 브라우저 전용.
 import { PLATEAU, PLOTS, PLOT_GLB, PLOT_TREES, PLOT_BB, plotItems, propAt } from '../data/town_plots.js';
 import { TOWN_HAMLET_GLB, TOWN_GROUND_GLB, TOWN_PROPS } from '../data/town_content.js';
 import { preferModels, OUTSKIRTS } from '../data/town_scenery.js';
-import { paintPlateau, paintCliff } from './town_paint.js';
+import { paintPlateau } from './town_paint.js';
 import { buildTownGroundGLB } from './town_props.js';
 import { buildTownBillboards } from './town_billboards.js';
 import { TOWN_PITCH, TOWN_YAW, attachTownLOD } from './town_lod.js';
@@ -18,8 +18,8 @@ export function sceneShadows(owned, propIds = [], extra = [], glbList = plotItem
 }
 
 // 검사용 원본 32px/단위의 표본 밀도는 유지한다. GPU에 넘기는 지면만 긴 변 1024 이내로 줄인다.
-export function mapTexture(src) {
-  const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
+export function mapTexture(src, limit = 1024) {
+  const scale = Math.min(1, limit / Math.max(src.width, src.height));
   if (scale === 1) return src;
   const out = document.createElement('canvas');
   out.width = Math.round(src.width * scale); out.height = Math.round(src.height * scale);
@@ -27,6 +27,41 @@ export function mapTexture(src) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(src, 0, 0, out.width, out.height);
   return out;
+}
+
+// 안쪽 정점은 평지와 정확히 공유하고 바깥 정점은 이웃 면과 공유한다.
+// 남동쪽은 카메라 앞이라 최대로 물러나도 화면 아래까지, 북서쪽은 하늘이 보이는 능선까지만 잇는다.
+function meadowSides(THREE, texture, keep) {
+  const { x0, z0, x1, z1 } = PLATEAU;
+  const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
+  const mat = keep(new THREE.MeshLambertMaterial({ map: texture }));
+  texture.wrapS = texture.wrapT = THREE.MirroredRepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return corners.map(([ax, az], k) => {
+    const [bx, bz] = corners[(k + 1) % 4];
+    const cols = k % 2 ? 20 : 32, rows = 10;
+    const geo = keep(new THREE.PlaneGeometry(1, 1, cols, rows));
+    const { position, uv } = geo.attributes;
+    for (let i = 0; i <= cols; i++) {
+      const t = i / cols, px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
+      const dx = -6 + 38 * (px - x0) / (x1 - x0);
+      const dz = -6 + 38 * (pz - z0) / (z1 - z0);
+      for (let j = 0; j <= rows; j++) {
+        const v = (j / rows) ** 1.55;
+        const x = px + dx * v, z = pz + dz * v;
+        const distance = Math.max(x0 - x, z0 - z, x - x1, z - z1, 0);
+        const ridge = 1.8 + .8 * Math.sin(.29 * x + .13 * z) + .65 * Math.sin(.39 * z - .11 * x);
+        const height = ridge * (1 - Math.exp(-.03 * distance ** 2));
+        const index = j * (cols + 1) + i;
+        position.setXYZ(index, x, height, z);
+        uv.setXY(index, (x - x0) / (x1 - x0), (z1 - z) / (z1 - z0));
+      }
+    }
+    geo.computeVertexNormals();
+    const slope = new THREE.Mesh(geo, mat);
+    slope.name = 'plateauSide';
+    return slope;
+  });
 }
 
 /**
@@ -39,21 +74,16 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const disp = [];
   const keep = (o) => (disp.push(o), o);
   const P = PLATEAU, W = P.x1 - P.x0, D = P.z1 - P.z0;
-  // 섬 윗면(그림 한 장)
-  const paint = paintPlateau(map), topTex = keep(new THREE.CanvasTexture(mapTexture(paint)));
+  // 같은 들판 원본을 길과 구역을 칠하기 전에 한 번만 축소한다. 새 다운로드가 없다.
+  let meadow;
+  const paint = paintPlateau(map, 1215, src => { meadow = keep(new THREE.CanvasTexture(mapTexture(src, 512))); });
+  const topTex = keep(new THREE.CanvasTexture(mapTexture(paint)));
   topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
   const topGeo = keep(new THREE.PlaneGeometry(W, D)); topGeo.rotateX(-Math.PI / 2);
   const top = new THREE.Mesh(topGeo, keep(new THREE.MeshLambertMaterial({ map: topTex })));
   top.position.set((P.x0 + P.x1) / 2, 0, (P.z0 + P.z1) / 2); top.name = 'plateauTop'; group.add(top);
-  // 옆면(흙 · 잔디 입술): 동 · 서 · 남 · 북
-  const cliffTex = keep(new THREE.CanvasTexture(paintCliff())); cliffTex.colorSpace = THREE.SRGBColorSpace; cliffTex.wrapS = THREE.RepeatWrapping;
-  const side = (len, x, z, ry) => {
-    const t = cliffTex.clone(); t.repeat.set(len / 6, 1); t.needsUpdate = true; keep(t);
-    const geo = keep(new THREE.PlaneGeometry(len, P.h)), m = new THREE.Mesh(geo, keep(new THREE.MeshLambertMaterial({ map: t })));
-    m.position.set(x, -P.h / 2, z); m.rotation.y = ry; m.name = 'plateauSide'; group.add(m);
-  };
-  side(W, (P.x0 + P.x1) / 2, P.z1, 0); side(D, P.x1, (P.z0 + P.z1) / 2, Math.PI / 2);
-  side(W, (P.x0 + P.x1) / 2, P.z0, Math.PI); side(D, P.x0, (P.z0 + P.z1) / 2, -Math.PI / 2);
+  const slopes = meadowSides(THREE, meadow, keep);
+  group.add(...slopes);
 
   // 땅마다 설계한 GLB
   const objects = [];
@@ -89,7 +119,7 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   }
   // 검수된 지형과 나무도 같은 LOD 예산과 폐기 수명에 둔다.
   // 언덕의 실제 윗면에만 심는다. 모델이 누락된 경우 빈 하늘에 나무가 떠 있지 않는다.
-  const hills = [], ray = new THREE.Raycaster();
+  const hills = [...slopes], ray = new THREE.Raycaster();
   ray.ray.direction.set(0, -1, 0);
   for (const [id, x, z, rotation, size, y, wide = 1, high = 1] of OUTSKIRTS) {
     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rotation, size);
