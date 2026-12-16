@@ -39,6 +39,16 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
   c2.className = 'intro-25d'; c2.width = W; c2.height = H;
   stageEl.append(c2);
   host.replaceWith(stageEl);
+  // 전체 배경과 시즌 연출은 그대로 두고, 가장자리에 붙은 UI만 안전 영역에 맞춘다.
+  if (bare) {
+    const title = stageEl.closest('#title');
+    stageEl.style.left = 'calc(var(--sl, 0px) + 4px)';
+    stageEl.style.bottom = 'var(--sb, 0px)';
+    const start = title?.querySelector('.title-start');
+    if (start) start.style.bottom = 'max(18px, calc(var(--sb, 0px) + 5px))';
+    const heading = title?.querySelector('.title-text h1');
+    if (heading) heading.style.top = 'calc(var(--st, 0px) + 6px)';
+  }
   const flat = await intro25D(c2, keyartSrc);
   const ctl = { mode: '2.5d', reason: 'pending', dead: false, late: false, three: null, stop() {} };
   const gone = () => ctl.dead || ctl.late; // 타이틀이 닫혔거나 시간이 넘었다 → 읽던 모델은 버린다
