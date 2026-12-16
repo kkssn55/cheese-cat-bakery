@@ -11,9 +11,9 @@ const WWW = path.join(ROOT, 'www');
 const DIR = path.join(WWW, 'assets/img/story');
 const fresh = (o = {}) => ({ stats: { visits: 0 }, cat: { level: 1 }, shopLv: 1, staff: { milk: false }, ...o });
 
-test('133장 + 표지: 장면 79 · 카드 30 · 스티커 24, id 가 겹치지 않는다', () => {
-  assert.equal(SCENES.length, 79); assert.equal(STORY_CARDS.length, 30); assert.equal(STICKER_SHEETS.length, 24);
-  assert.equal(new Set(STORY_ALL.map((it) => it.kind + it.id)).size, 133);
+test('149장 + 표지: 장면 89 · 카드 34 · 스티커 26, id 가 겹치지 않는다', () => {
+  assert.equal(SCENES.length, 89); assert.equal(STORY_CARDS.length, 34); assert.equal(STICKER_SHEETS.length, 26);
+  assert.equal(new Set(STORY_ALL.map((it) => it.kind + it.id)).size, 149);
   assert.equal(SCENES.at(-1).id, 'ending');
 });
 
