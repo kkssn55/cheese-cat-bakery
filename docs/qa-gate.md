@@ -170,3 +170,17 @@ CI는 앞뒤 9프레임의 이동이 같은 방향일 때 전방과 비교한다
 | 1280 | [1280](screenshots/m1_station/before-sw-1280.webp) | [1280](screenshots/m1_station/pass1-sw-1280.webp) | [1280](screenshots/m1_station/before-panel-1280.webp) | [1280](screenshots/m1_station/pass1-panel-1280.webp) |
 
 열린 정류장 5종은 지형과 화면 오른쪽에 배치한 패널의 1차 확인용이다. [잠긴 정류장 852](screenshots/m1_station/locked-852.webp)도 확인했다. 신규 저장에서 640·1280의 잠긴 핀이 상단 바와 닿아 사라져 별도 보류했다. 이후 재검사가 필요하다.
+
+### #151 합류 뒤 2차 화면 확인 · 이름 먼저
+
+#151 승인 범위는 가격 버튼까지다. 아래 화면은 동일한 트리 `ef0777b` 위에 따로 적용한 후속 시안이다. 이름을 장식 아래 첫 줄로 옮기고 무대 기준 19px에서 24px로 키웠다. 긴 이름은 두 줄을 허용한다. 카드 37종과 보유·미보유 두 상태에서 첫 줄 5장이 통째로 보이고 버튼 크기, 이름→그림→가격 순서가 유지되는지 `mobile_qa_test.mjs`에서 7개 환경 모두 통과했다.
+
+| 가로 | 가구 | 보유·교체 | 잠긴 정류장 |
+|---|---|---|---|
+| 640 | [640](screenshots/m1_station/decor-top-640.webp) | [640](screenshots/m1_station/decor-owned-top-640.webp) | [640](screenshots/m1_station/panel-locked-640.webp) |
+| 852 | [852](screenshots/m1_station/decor-top-852.webp) | [852](screenshots/m1_station/decor-owned-top-852.webp) | [852](screenshots/m1_station/panel-locked-852.webp) |
+| 915 | [915](screenshots/m1_station/decor-top-915.webp) | [915](screenshots/m1_station/decor-owned-top-915.webp) | [915](screenshots/m1_station/panel-locked-915.webp) |
+| 1024 | [1024](screenshots/m1_station/decor-top-1024.webp) | [1024](screenshots/m1_station/decor-owned-top-1024.webp) | [1024](screenshots/m1_station/panel-locked-1024.webp) |
+| 1280 | [1280](screenshots/m1_station/decor-top-1280.webp) | [1280](screenshots/m1_station/decor-owned-top-1280.webp) | [1280](screenshots/m1_station/panel-locked-1280.webp) |
+
+정류장은 640·1280에서 마을 레벨 표시 뒤에 가려지던 이름표를 다시 배치했다. 마을 레벨 5로 카메라를 정류장 쪽으로 옮겨 이름표를 누르고 패널이 열리는지 5종 모두 확인했다. 위 캡처는 브라우저 터치 모사 결과이며 실제 기기와 최종 미술 판정은 남아 있다.
