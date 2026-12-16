@@ -156,3 +156,17 @@ CI는 앞뒤 9프레임의 이동이 같은 방향일 때 전방과 비교한다
 | 마을 | 148 | [640](screenshots/m1_149_safe/town-640.webp) | [852](screenshots/m1_149_safe/town-852.webp) | [1280](screenshots/m1_149_safe/town-1280.webp) | [393](screenshots/m1_149_safe/town-393.webp) |
 
 이 판정은 지정된 화면과 고정 조작부에 한한다. 마을 좌하단 지면 절단, 정류장 선택 패널, 본점 동물·빵 원화, 실기기 제스처와 애착·재미 검수는 별도 보류한다.
+
+## 정류장 패널과 왼쪽 하단 지형 · 수정 중
+
+#151과 같은 트리에서 정류장 앞에 이전 패널이 겹치고 최저 배율 화면에 흙 단면이 보였다. 후반 세이브로 구역명 중앙을 실제 탭한 다음과 좌하단으로 끝까지 당긴 화면을 비교했다.
+
+| 화면 | 좌하단 이전 | 좌하단 수정 | 정류장 이전 | 정류장 수정 |
+|---|---|---|---|---|
+| 640 | [640](screenshots/m1_station/before-sw-640.webp) | [640](screenshots/m1_station/pass1-sw-640.webp) | [640](screenshots/m1_station/before-panel-640.webp) | [640](screenshots/m1_station/pass1-panel-640.webp) |
+| 852 | [852](screenshots/m1_station/before-sw-852.webp) | [852](screenshots/m1_station/pass1-sw-852.webp) | [852](screenshots/m1_station/before-panel-852.webp) | [852](screenshots/m1_station/pass1-panel-852.webp) |
+| 915 | [915](screenshots/m1_station/before-sw-915.webp) | [915](screenshots/m1_station/pass1-sw-915.webp) | [915](screenshots/m1_station/before-panel-915.webp) | [915](screenshots/m1_station/pass1-panel-915.webp) |
+| 1024 | [1024](screenshots/m1_station/before-sw-1024.webp) | [1024](screenshots/m1_station/pass1-sw-1024.webp) | [1024](screenshots/m1_station/before-panel-1024.webp) | [1024](screenshots/m1_station/pass1-panel-1024.webp) |
+| 1280 | [1280](screenshots/m1_station/before-sw-1280.webp) | [1280](screenshots/m1_station/pass1-sw-1280.webp) | [1280](screenshots/m1_station/before-panel-1280.webp) | [1280](screenshots/m1_station/pass1-panel-1280.webp) |
+
+열린 정류장 5종은 지형과 화면 오른쪽에 배치한 패널의 1차 확인용이다. [잠긴 정류장 852](screenshots/m1_station/locked-852.webp)도 확인했다. 신규 저장에서 640·1280의 잠긴 핀이 상단 바와 닿아 사라져 별도 보류했다. 이후 재검사가 필요하다.
