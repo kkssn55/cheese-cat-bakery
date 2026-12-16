@@ -58,8 +58,8 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
     const b = box();
     x.clearRect(0, 0, W, H);
     const hop = Math.sin(st.hop * Math.PI) * 46, tremble = Math.sin(st.t * 42) * st.purr * 1.3;
-    x.fillStyle = 'rgba(150,100,74,0.16)';
-    x.beginPath(); x.ellipse(W / 2, H - 22, b.w * 0.36 * (1 - hop / 300), 14, 0, 0, 7); x.fill();
+    // 발은 고정된 그림자에서 떼었다가 같은 자리로 돌아온다.
+    if (img.pet_shadow) x.drawImage(img.pet_shadow, W * .16, H - 44, W * .68, 42);
     x.save();
     x.translate(W / 2 + tremble, H - 18 - hop);
     x.scale(1 + st.press * 0.025, 1 - st.press * 0.035); // 손에 눌려 살짝 납작해진다
@@ -76,7 +76,7 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
    *  drawPuppet 이 머리 띠를 미는 양(lean) · 숨쉬기 배율(br)을 그대로 따라 그려 볼에서 벗어나지 않는다 */
   function blush(b) {
     const rig = b.im.rig, a = st.blush * BLUSH_MAX;
-    if (!rig?.eyeL?.length || a < 0.01) return;
+    if (!rig?.eyeL?.length || !img.pet_blush || a < 0.01) return;
     const k = b.w / b.im.width, neck = rig.neck + rig.dy, idle = 1 - st.press;
     const sway = st.sway * 9 + Math.sin(st.t * 1.3) * 1.6 * idle, lean = (sy) => (sy >= neck ? 0 : sway * ((neck - sy) / neck) ** 1.2);
     const br = 1 + Math.sin(st.t * 2.1) * 0.012 * 1.8, c = Math.cos(rig.tilt), s = Math.sin(rig.tilt);
@@ -87,10 +87,11 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
       const out = e.x < mid ? -1 : 1, ox = out * e.rd * 3.1, oy = e.rd * 2.4;
       const cx = e.x + ox * c - oy * s, cy = e.y + ox * s + oy * c;
       const px = -b.w / 2 + (cx + lean(cy)) * k, py = -b.h + cy * k, rx = e.rd * 2.6 * k, ry = e.rd * 1.5 * k;
-      x.save(); x.translate(px, py); x.rotate(rig.tilt); x.scale(1, ry / rx);
-      const g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
-      g.addColorStop(0, `rgba(255,120,140,${a})`); g.addColorStop(0.6, `rgba(255,135,150,${a * 0.6})`); g.addColorStop(1, 'rgba(255,150,160,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, 7); x.fill();
+      x.save(); x.translate(px, py); x.rotate(rig.tilt);
+      // 원화에 인쇄된 분홍 볼을 흰색으로 덮지 않고 종이결을 살려 겹친다.
+      x.globalCompositeOperation = 'multiply';
+      x.globalAlpha *= a;
+      x.drawImage(img.pet_blush, -rx, -ry, rx * 2, ry * 2);
       x.restore();
     }
     x.restore();

@@ -212,7 +212,20 @@ try {
         c.release(); run('rest3', 2);
         c.cheer(); runE('cheer', 1.2);
         darkAt.min = Math.min(...eyes.map((e) => e[1])); darkAt.minAt = eyes.find((e) => e[1] === darkAt.min)[0];
-        return { log, darkAt, info: c.rigInfo.live, found: !!(headL && headR && body) };
+        // 정지·골골 뒤 서로 다른 시간에 뛰어도 꼬리 동작이 사라지지 않아야 한다.
+        // GPU에 제출하지 않고 같은 리그의 관절 각을 직접 읽는다.
+        const peaks = [];
+        for (const fps of [24, 30, 60]) for (const delay of [17, 39, 83, 156]) {
+          for (let i = 0; i < delay; i++) c.step(1 / fps, false);
+          c.cheer();
+          let high = 0;
+          for (let i = 0; i < fps; i++) {
+            c.step(1 / fps, false);
+            high = Math.max(high, c.liveState().tail[2]);
+          }
+          peaks.push(high);
+        }
+        return { log, darkAt, peaks, info: c.rigInfo.live, found: !!(headL && headR && body) };
       });
       assert.ok(r.found, `${coat}: 머리 왼쪽 · 오른쪽 · 몸 자리를 찾았다`);
       const { info, log, darkAt } = r;
@@ -235,6 +248,9 @@ try {
       }
       assert.ok(mx(log.body, (e) => e.tail[0]) >= 0.12 && mx(log.body, (e) => e.tail[0]) > mx(idle, (e) => e.tail[0]), `${coat}: 몸 쓰다듬기: 꼬리 뿌리가 들린다 (${mx(log.body, (e) => e.tail[0])})`);
       assert.ok(mx(log.cheer, (e) => e.tail[2]) >= Math.max(0.2, 2.5 * mx(idle, (e) => e.tail[2])), `${coat}: 폴짝: 꼬리 끝이 쉴 때보다 크게 (${mx(log.cheer, (e) => e.tail[2])} vs 쉴 때 ${mx(idle, (e) => e.tail[2])} — 흔드는 위상에 따라 0.26 ~ 0.45)`);
+      const minimum = Math.min(...r.peaks);
+      assert.ok(minimum >= Math.max(0.2, 2.5 * mx(idle, e => e.tail[2])),
+        `${coat}: 24·30·60fps, 12번 폴짝 중 최저 꼬리 반응 ${minimum}`);
       const f = (n) => n.toFixed(2);
       rows.push(`${{ cheese: '치즈', grey: '회색' }[coat]} — 쉬는 자세 원본 그대로(${info.restDelta}) · 숨 배 ${f(mn(idle, (e) => e.belly))}~${f(mx(idle, (e) => e.belly))} 머리 1 · 쓰다듬으면 손 쪽 귀 눕힘(${f(mx(log.petL, (e) => e.earL))}/${f(mx(log.petR, (e) => e.earR))}) · 눈 감기 없음(눈동자 픽셀 ${darkAt.open} → 가장 적을 때 ${darkAt.min}) · 몸 → 꼬리 들림 ${f(mx(log.body, (e) => e.tail[0]))} · 폴짝 꼬리 ${f(mx(log.cheer, (e) => e.tail[2]))}`);
     }
