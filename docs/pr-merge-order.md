@@ -22,7 +22,8 @@
 | 12 | #150 | [cancelled](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869415853) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869416051) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869415807) | 57094725 / 52272200 |
 | 13 | #139 | [cancelled](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49872079793) | 미대상 | 미대상 | 미대상 |
 | 14 | #152 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448410) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448353) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448416) | 57096421 / 52273749 |
-| 15 | #153 | 대기 | 대기 | 대기 | 미확인 |
+| 15 | #155 | [실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142855) | [실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142862) | [실행](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49883142692) | 결과 대기 |
+| 16 | #153 | 대기 | 대기 | 대기 | 미확인 |
 
 테스트 빌드는 각 묶음의 마지막 merge commit으로 확인한다. 같은 브랜치에서 연속 실행하면 이전 빌드는 GitHub Actions의 동시 실행 설정으로 취소될 수 있다. Android 수치는 산출물 ZIP 안의 디버그 APK와 릴리스 AAB 파일 크기다. 기기에 설치한 뒤의 용량과 다르다. TestFlight 업로드 성공은 기기 QA 통과를 뜻하지 않는다. 심사 제출과 공개 배포는 이 작업에서 제외한다.
 
@@ -64,7 +65,8 @@
 | [#150](https://github.com/kkssn55/cheese-cat-bakery/pull/150) | 가게 꾸미기 카드 잘림: 틀 비율 5열로 첫 줄이 통째로 보이게  | main | `ef0777b` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49866745146) | [626d4e2](https://github.com/kkssn55/cheese-cat-bakery/commit/626d4e2d249b2a5b7f0db89f965d27282335984f) |
 | [#139](https://github.com/kkssn55/cheese-cat-bakery/pull/139) | M1 병합 기록 · #130 화면 불합격 목록과 성능 측정 | main | `45e6f90` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869267553) | [62fa3fe](https://github.com/kkssn55/cheese-cat-bakery/commit/62fa3fe430d0ef41eea8cb743f1a61d85ff3cb1b) |
 | [#152](https://github.com/kkssn55/cheese-cat-bakery/pull/152) | 마을 좌하단 잔디 경사와 정류장 정보 패널 · 회전·노치 회귀 | main | `6f30715` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49870235863) | [5640a09](https://github.com/kkssn55/cheese-cat-bakery/commit/5640a09a4406661a3fe96a64df8c8d6dbfc26398) |
-| [#153](https://github.com/kkssn55/cheese-cat-bakery/pull/153) | 정류장 제목 여백과 가구·마을 장식 이름 우선 배치 | main | `3edf0c9` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49874671513) | 대기 |
+| [#155](https://github.com/kkssn55/cheese-cat-bakery/pull/155) | 첫 목표 40골드와 즉시 화분 구매 | main | `a43dc62` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49880392767) | [d9f9df0](https://github.com/kkssn55/cheese-cat-bakery/commit/d9f9df0d836cf5dd5856ac4f665e46da16edb24d) |
+| [#153](https://github.com/kkssn55/cheese-cat-bakery/pull/153) | 정류장 제목 여백과 가구·장식 이름 첫 줄, 건물 탭 대비 | main | `b648762` | [재검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153718164322) | 대기 |
 
 
 ## 대상 PR에 먼저 합치는 보완 PR
@@ -115,5 +117,8 @@
 - #150 카드 잘림 수정과 #151 가격 버튼 높이를 두 단계로 승인받았다. [#151 CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49863790491)가 통과해 #150에 합친 다음, `ef0777b`의 [검사 21개 및 단위 282개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49866745146)가 통과했다. main `626d4e2`의 파일 트리 `62198bb`와 대조했다.
 - #150의 Android 산출물과 TestFlight 업로드는 성공했다. 문서 PR #139가 main에 합쳐지며 진행 중이던 #150의 main 테스트가 취소됐다. 새 main은 `62fa3fe`다. `docs/` 133개 외 변경이 없고 #152와의 모의 병합 트리는 `59b11c4`다.
 - #139 문서 변경의 PR 검사는 통과했다. 후속 #152가 반영돼 #139의 main CI는 취소됐다. #152는 지형·정류장 위치 승인 후 `5640a09`로 병합했다. [병합본 검사 21개와 단위 283개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448410/job/153689951545)가 통과했고 Android 산출물과 TestFlight 서명·업로드 성공을 확인했다. 테스트 기기 설치는 미확인이다.
+
+- #155의 첫 실행 화면 승인 후 [검사 21개와 단위 286개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49880392767/job/153714092395)가 통과했다. #153의 탭 대비 재검사 중 먼저 병합하고 [첫 3분 동선](first-three-minutes.md)을 맞췄다. 구매 직후 3골드와 꾸미기 보상 수령 후 33골드를 구분한다.
+- #153은 [최초 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49874671513)에서 건물 글자 대비 3.80 대 1로 실패했다. 수정 뒤 브라우저 의존성 36.3MB 다운로드가 4분 41초 걸려 [15분 제한](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49878222486/job/153706457360)에 걸렸다. 검사 범위와 시간 제한을 유지해 동일 커밋의 취소 작업만 다시 실행했다. #155가 먼저 반영된 main과의 모의 병합 파일 트리는 `f75fa0e`다.
 
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
