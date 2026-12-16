@@ -8,6 +8,9 @@ import { handleTap } from './game/input.js';
 import * as UI from './ui/ui.js';
 import { $ } from './ui/dom.js';
 import { OFFLINE_MIN_SEC } from './core/rules.js';
+import { OFFLINE_POPUP_SEC } from './core/idle.js';
+import { fmt } from './game/render.js';
+import { sfx } from './core/sfx.js';
 import { initNative, hideSplash, onLifecycle, safeInsets } from './platform/native.js';
 import { initProps3D, updateProps3D } from './game/props3d.js';
 import { inPhotoMode, exitPhoto } from './ui/photo.js';
@@ -72,8 +75,17 @@ function startGame() {
   $('#hud').hidden = false;
   last = performance.now();
   requestAnimationFrame(frame);
-  if (off.gold > 0) UI.showOffline(off);
+  offlineReward(off);
   saveState();
+}
+
+/** 오프라인 보상: 30분(OFFLINE_POPUP_SEC) 이상이면 '다녀오셨어요!' 창(받기 · 광고 2배), 그보다 짧으면 창 없이 바로 넣고 알림 한 줄 */
+function offlineReward(off) {
+  if (!(off.gold > 0)) return;
+  if (off.sec >= OFFLINE_POPUP_SEC) return UI.showOffline(off);
+  S.gold += off.gold; S.stats.earned += off.gold;
+  sfx.coin();
+  UI.toast(`잠깐 비운 사이에도 손님이 왔어요 · ${fmt(off.gold)} 골드`);
 }
 
 // 앱이 백그라운드로 가면 저장, 돌아오면 오프라인 보상 계산. 안드로이드 뒤로 가기는 열린 창부터 닫는다.
@@ -82,8 +94,7 @@ onLifecycle({
   onResume: () => {
     if (!running) return;
     if (Date.now() - S.lastSeen >= OFFLINE_MIN_SEC * 1000) {
-      const off = G.applyOffline();
-      if (off.gold > 0) UI.showOffline(off);
+      offlineReward(G.applyOffline());
     }
     last = performance.now();
     saveState();

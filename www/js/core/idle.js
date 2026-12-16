@@ -10,6 +10,9 @@ export const TICK_SEC = 8;           // 수익 틱 간격
 export const TICK_BASE = 1;          // 초기: 8초당 1코인
 export const OFFLINE_MAX_SEC = 8 * 60 * 60;
 export const OFFLINE_MIN_SEC = 60;
+/** 이보다 짧게 비웠으면 '다녀오셨어요!' 창 없이 바로 받는다(12-16 QA: 잠깐 나갔다 와도 매번 창이 떠 흐름이 끊겼다).
+ *  광고 2배는 이 시간 이상일 때만 권한다 — 몇십 코인을 위해 광고를 권하지 않는다 */
+export const OFFLINE_POPUP_SEC = 30 * 60;
 export const CLEAN_DECAY_SEC = 3 * 60 * 60; // 청결도 100 → 0 걸리는 시간 (베리가 있으면 2배 느리게)
 export const CLEAN_PER_DUST = 15;    // 먼지 하나 치우면 오르는 청결도
 export const MOOD_HAPPY = 70;

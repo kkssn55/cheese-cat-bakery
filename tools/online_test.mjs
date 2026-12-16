@@ -83,6 +83,26 @@ try {
 
   await p.evaluate(() => { __game.Online.log('error', 'test_error', { a: 1 }); }); await p.waitForTimeout(300);
   assert.ok(calls.includes('add:logs:error')); step('오류 로그 전송');
+  // 오프라인 보상(12-16 QA): 30분 미만 자리 비움은 '다녀오셨어요!' 창 없이 바로 받고 알림 한 줄, 30분 이상은 창(받기 · 광고 2배)
+  const reenter = async (min) => {
+    const sv = await p.evaluate((m) => { const d = JSON.parse(JSON.stringify(__game.S)); d.lastSeen = Date.now() - m * 60000; return JSON.stringify(d); }, min);
+    const expect = await p.evaluate(([a, m]) => import('./js/core/idle.js').then((I) => I.offlineIncome(JSON.parse(a), m * 60).coins), [sv, min]);
+    await p.goto('about:blank'); await p.goto(url);
+    await p.evaluate((x) => localStorage.setItem('cheesecat.save.v1', x), sv);
+    await p.reload(); await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
+    await p.waitForFunction(() => !document.querySelector('#title') && !document.querySelector('#hud').hidden);
+    await p.waitForTimeout(500);
+    return { expect, got: await p.evaluate((g) => __game.S.gold - g, JSON.parse(sv).gold), popup: !!(await p.$('#offline-double')),
+      toast: await p.evaluate(() => document.querySelector('#toasts .toast')?.textContent || '') };
+  };
+  const short = await reenter(10);
+  // 알림은 줄 서서 하나씩 뜬다(포토카드 알림이 먼저 뜰 수 있다) → 10초 안에 한 번 보이면 된다
+  await p.waitForFunction(() => /잠깐 비운 사이에도 손님이 왔어요/.test(document.querySelector('#toasts')?.textContent || ''), null, { timeout: 10000 });
+  const long = await reenter(45);
+  assert.ok(short.expect > 0 && !short.popup, `10분: 창 없이 (${JSON.stringify(short)})`);
+  assert.ok(short.got >= short.expect && short.got < short.expect + 30, `10분: 정산 ${short.expect} 골드가 바로 들어온다 (${short.got})`);
+  assert.ok(long.popup && long.got < long.expect, `45분: '다녀오셨어요!' 창이 뜨고 누르기 전엔 들어오지 않는다 (${JSON.stringify(long)})`);
+  step(`오프라인 보상: 10분 → 창 없이 ${short.expect} 골드 바로 · 45분 → '다녀오셨어요!' 창(${long.expect} 골드 · 광고 2배)`);
   assert.deepEqual(errors, []); step('콘솔 오류 없음');
   console.log('PASS');
 } catch (e) {
