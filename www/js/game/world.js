@@ -20,6 +20,7 @@ import { spinProp, propPerch } from './props3d.js';
 import { W, FLYER, ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
 import { bubbleRect, wideWidth, rectsHit } from './bubbles.js';
 import { checkStory } from '../data/story.js';
+import { kstDayNo } from '../core/rival_event.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -399,8 +400,9 @@ export function moveTo(a, tx, ty, speed, dt) {
 /** 지금 조건이 맞는 손님 중에서 고른다. 비밀 고양이는 조건이 맞아도 가끔만 온다 (한 번에 한 마리) */
 function pickCustomer() {
   const env = { night: dayState().isNight };
-  const ok = CUSTOMERS.filter((c) => !c.cond || c.cond(S, env));
-  const secrets = ok.filter((c) => c.secret && !world.customers.some((o) => o.kind === c.id));
+  const here = (c) => world.customers.some((o) => o.kind === c.id);
+  const ok = CUSTOMERS.filter((c) => (!c.cond || c.cond(S, env)) && !(c.solo && here(c)));
+  const secrets = ok.filter((c) => c.secret && !here(c));
   if (secrets.length && Math.random() < SECRET_CHANCE) return pick(secrets).id;
   return pick(ok.filter((c) => !c.secret)).id;
 }
@@ -418,7 +420,18 @@ export function spawnCustomer(forceKind) {
   const un = R.unlockedBreads(S);
   const c = actor(doorX(), LANE_Y, { kind: forceKind || pickCustomer(), state: 'in', spot, want: pick(un).id, has: false, t: 0, dir: -1, greeted: false });
   world.customers.push(c);
+  if (c.kind === 'marong') marongVisit(c);
   return c;
+}
+
+/** 이웃 마롱이 손님으로 왔다: 그날(KST) 첫 방문이면 알림 한 번 + 인사 */
+const MARONG_HI = ['이웃끼리 빵 사러 왔어!', '오늘 빵도 반짝반짝하네~', '마카롱이랑 바꿔 먹을래?', '라이벌 말고 단골이야!'];
+function marongVisit(c) {
+  say(c, pick(MARONG_HI), 2.2);
+  const day = kstDayNo(Date.now());
+  if (S.events.marongDay === day) return;
+  S.events.marongDay = day;
+  sfx.ding(); emit('toast', '🥐 이웃 마롱이 빵 사러 왔어요!');
 }
 
 /** 손님이 빵을 하나 골라 들고 나간다: 하트 하나가 내 고양이에게, 첫 방문이면 도감 등록 */
@@ -491,7 +504,7 @@ function updateCustomer(c, dt) {
 export function greetCustomer(c) {
   c.hop = 0.3; c.joy = JOY;
   fxHearts(c.x, c.y - 120, 1);
-  if (!c.greeted) { c.greeted = true; say(c, pick(['안녕하세요!', '냥냥~', '또 올게요!']), 1.5); giveHeart(c); }
+  if (!c.greeted) { c.greeted = true; say(c, pick(c.kind === 'marong' ? MARONG_HI : ['안녕하세요!', '냥냥~', '또 올게요!']), 1.5); giveHeart(c); }
   sfx.tap();
 }
 

@@ -53,9 +53,10 @@ test('자리: 모든 조각이 자기 무리(group)의 자리에 하나 이상 �
   for (let m = 1; m <= 12; m++) assert.ok(seasonSticker(new Date(2026, m - 1, 15)), `${m}월 계절 장식`);
 });
 
-test('손님: 스티커 손님 36(바꾼 4 + 새 26 + GPT 3차 6) · 이름 겹침 없음 · 파츠 시트 손님과 id 다름 · 비밀 고양이는 맨 뒤', () => {
+test('손님: 스티커 손님 37(바꾼 4 + 새 26 + GPT 3차 6 + 이웃 마롱) · 이름 겹침 없음 · 파츠 시트 손님과 id 다름 · 비밀 고양이는 맨 뒤', () => {
   const st = CUSTOMERS.filter((c) => c.sticker);
-  assert.equal(st.length, 36);
+  assert.equal(st.length, 37);
+  assert.deepEqual(st.filter((c) => c.sticker.startsWith('cats/')).map((c) => [c.id, c.sticker]), [['marong', 'cats/marong_4']]);
   assert.deepEqual(st.filter((c) => c.sticker.startsWith('guest_cats/')).map((c) => c.id), ['cat_baby', 'cat_student', 'cat_granny', 'cat_gentleman', 'cat_lady', 'cat_sporty']);
   assert.deepEqual(st.slice(0, 4).map((c) => c.id), ['bunny', 'puppy', 'chick', 'pig']);
   const ids = CUSTOMERS.map((c) => c.id);

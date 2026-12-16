@@ -7,6 +7,7 @@ import { RIGS, rigSprite, openBakedWink, CREAM_FACE_EYES } from './puppet.js';
 const CRITTER_EYES = RIGS.critter.eyes; // 동물 손님 눈 자리(3/4 얼굴) — 퍼펫 눈꺼풀과 같은 곳
 import { loadGuestArt } from './guest_art.js';
 import { loadStickers } from './stickers.js';
+import { loadMyCatParts } from './mycat_compose.js';
 
 export const LINE = '#96644a'; // 크레용 외곽선 색
 // 12-16 GPT 손그림(tools/gpt_art_import.py): 크림 표정 9종 · 액세서리 그림 8종
@@ -44,7 +45,7 @@ export async function loadArt() {
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
     load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
     // GPT 에셋 2차: 이웃 가게 배경 · 디저트(놀이) · 알바생 그림. 못 읽어도 게임은 지금 그림으로 간다
-    ...[['interior', 'assets/img/ui/interior.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
+    ...[['interior', 'assets/img/ui/interior.webp'], ['shop_bg', 'assets/img/ui/shop_bg.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
       ...HELPERS.filter((d) => d.art).map((d) => [d.art, `assets/img/cats/${d.art}.webp`])].map(([n, s]) => load(n, s).catch(() => {})),
     // GPT 에셋 3차: 밤 이웃 가게 · 재료 손그림(창고 선반 · 오븐 러시)
     ...[['interior_night', 'assets/img/ui/interior_night.webp'], ...['flour', 'milk', 'egg'].map((k) => ['ingart_' + k, `assets/img/ingredients/${k}.webp`])]
@@ -79,6 +80,7 @@ export async function loadArt() {
     const eyes = CREAM_FACE_EYES[f];
     img[`cream_${f}_pup`] = rigSprite(dressCream(img['cream_' + f]), eyes ? { ...RIGS.cream, eyes } : { ...RIGS.cream, eyes: [], glint: false, shut: true, look: RIGS.cream.eyes }, CREAM_PAD);
   }
+  await loadMyCatParts(); // 나만의 고양이 파츠(assets/img/mycat/mycat.json). ready 가 비어 있으면 아무것도 안 읽는다 → 원화 치즈 그대로
   composeMyCat('none');
 }
 
@@ -348,10 +350,8 @@ function coatSprite(coat) {
   return (coatCache[coat] = c);
 }
 
-/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리 · 털색으로 다시 합성 (털색을 안 주면 마지막 털색) */
-export function composeMyCat(accessory, coat = myCoat) {
-  myCoat = coat || 'cheese';
-  const src = coatSprite(myCoat);
+function myCatLayers(accessory, coat) {
+  const src = coatSprite(coat);
   const [base, bx] = canvas(src.width, src.height + CAT_PAD);
   bx.drawImage(src, 0, CAT_PAD);
   // 액세서리는 따로 그려 둔다: 눈을 감을 때 안경이 눈꺼풀 아래로 묻히지 않게 퍼펫이 맨 위에 다시 얹는다
@@ -361,7 +361,20 @@ export function composeMyCat(accessory, coat = myCoat) {
   (drawAccessory[accessory] || drawAccessory.none)(ox);
   const [c, x] = canvas(base.width, base.height);
   x.drawImage(base, 0, 0); x.drawImage(over, 0, 0);
-  const has = drawAccessory[accessory] && accessory !== 'none';
+  return { c, base, over, has: drawAccessory[accessory] && accessory !== 'none' };
+}
+/** 털색 · 액세서리를 입힌 원화 한 장(게임 안 고양이는 바꾸지 않는다): 나만의 고양이 만들기 화면 · 자랑 카드 미리보기 */
+export const previewMyCat = (accessory, coat = myCoat) => myCatLayers(accessory, coat || 'cheese').c;
+// 나만의 고양이 파츠 모드(game/mycat_compose.js): fn() 이 스프라이트를 주면 원화 대신 그 그림을 쓴다(null 이면 원화)
+let myCatOverride = null;
+export function setMyCatOverride(fn) { myCatOverride = fn; }
+
+/** 내 고양이 스프라이트(img.mycat)를 현재 액세서리 · 털색으로 다시 합성 (털색을 안 주면 마지막 털색) */
+export function composeMyCat(accessory, coat = myCoat) {
+  myCoat = coat || 'cheese';
+  const custom = myCatOverride?.();
+  if (custom) return (img.mycat = custom);
+  const { c, base, over, has } = myCatLayers(accessory, myCoat);
   img.mycat = rigSprite(c, myCoat === 'choco' ? { ...RIGS.cheese, eyeShine: true, glint: false } : RIGS.cheese, CAT_PAD, has ? { base, over } : {});
   return img.mycat;
 }

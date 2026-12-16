@@ -49,6 +49,7 @@ export const townOpen = () => !!cur;
 /** 측정용: 보이는 텍스처 크기 목록(큰 것부터) */
 export const texList = () => { if (!cur?.scene) return null; const m = new Map(); cur.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; for (const mt of [].concat(o.material || [])) for (const [k, v] of Object.entries(mt)) if (v?.isTexture && v.image?.width) m.set(v, `${v.image.width}x${v.image.height} ${k} ${o.name || o.parent?.name || ''}`); }); return [...m.values()].sort((a, b) => parseInt(b) - parseInt(a)).slice(0, 25).join('\n'); };
 export const townState = () => cur && {
+  camSettled: !cur.goal && cur.cam.zoom === cur.zoomTo && !cur.vel.x && !cur.vel.z,
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
@@ -502,7 +503,7 @@ const rivalKey = () => `${rivalLive()}|${rivalNeighbor(S)}`;
 function marongSays() { const L = currentRivalEvent().rival.lines; toast(`마롱: ${L[(Math.random() * L.length) | 0]}`); }
 /** 이웃 마롱: 엔딩 뒤 · 가판이 서는 땅(확장 예정지)을 가졌을 때 */
 const marongHere = () => rivalNeighbor(S) && !!RIVAL_STALL_AT && landOwned(S, 'lot');
-const MARONG_STICKER = 'persian_white';
+const MARONG_STICKER = 'cats/marong_4'; // 가게 손님 마롱(data/customers.js)과 같은 그림
 
 // ───────── 손님 · 내 고양이 · 수레 ─────────
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -673,7 +674,9 @@ function loop(t, now) {
   const dt = Math.max(0, Math.min(0.05, (now - t.last) / 1000));
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성
-  const k = 1 - Math.exp(-dt * 7);
+  // 로딩을 걷은 첫 화면은 문 앞의 원래 구도다. 느린 기기에서도 첫 두 렌더가 이동 시간을 소비하지 않게 한다.
+  const holdDoor = t.from === 'door' && t.goal && !t.closing && t.frames <= 2;
+  const k = holdDoor ? 0 : 1 - Math.exp(-dt * 7);
   if (t.cam.zoom !== t.zoomTo) {
     t.cam.zoom += (t.zoomTo - t.cam.zoom) * k;
     if (Math.abs(t.zoomTo - t.cam.zoom) < 0.002) t.cam.zoom = t.zoomTo;
@@ -1031,14 +1034,13 @@ function buildWalkerMeshes(t) {
   const spriteMat = (name) => {
     if (!mats.has(name)) {
       const m = new THREE.SpriteMaterial({ alphaTest: 0.35 });
-      loader.load(STICKER_DIR + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
+      loader.load((name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp', (tex) => { tex.colorSpace = THREE.SRGBColorSpace; m.map = tex; m.needsUpdate = true; m.userData.ar = tex.image.width / tex.image.height; t.kit.texs.push(tex); for (const w of t.walkers) if (w.sprite?.material === m) fitSprite(w); });
       mats.set(name, m); t.kit.texs.push({ dispose: () => m.dispose() });
     }
     return mats.get(name);
   };
   const fitSprite = (w) => { const ar = w.sprite.material.userData.ar || 0.8; w.spriteH = w.kind === 'cat' ? 1.7 : w.kind === 'neighbor' ? 1.55 : 1.35; w.sprite.scale.set(w.spriteH * ar, w.spriteH, 1); };
-  // 이웃 마롱(흰 페르시안)이 있으면 손님 중 흰 페르시안은 빼서 헷갈리지 않게
-  const guestStickers = t.walkers.some((w) => w.kind === 'neighbor') ? WALKER_STICKERS.filter((s) => s !== MARONG_STICKER) : WALKER_STICKERS;
+  const guestStickers = WALKER_STICKERS; // 이웃 마롱은 자기 그림(cats/marong_4) — 손님 스티커와 겹치지 않는다
   const walkers = t.walkers;
   stickerManifest().then((m) => { for (const w of walkers) if (w.sticker) { w.face = m.items?.[w.sticker]?.face ?? 1; w.faceKnown = true; } });
   t.walkers.forEach((w, i) => {
