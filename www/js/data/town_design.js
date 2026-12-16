@@ -77,7 +77,7 @@ export const DESIGN = {
     center: { g: g('hamlet_butter_bridge', 1.4, 0), at: [-8.0, 15.4] },
     fixed: [['p:park_duck_boat', [-12.6, 14.8]], ['p:park_lemon_boat', [-10.6, 16.2]], ['p:park_paw_bridge', [-15.0, 15.3]]],
     clusters: [
-      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_pudding_trampoline', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 3.8)] },
+      { at: [-4.0, 9.4], m: ['p:park_roll_cake_swing', g('hamlet_hydrangea_pink', 1.3, 0, 'before:1'), 'p:park_cheese_slide', 'p:park_sandbox', 'p:park_seesaw', 'p:park_croissant_swing', 'p:park_roll_tunnel', 'p:park_mushroom_stools', t('ground_maple_tree', 3.8)] },
       { at: [-4.0, 20.6], m: ['p:park_milk_fountain', 'p:park_strawberry_fountain', 'p:park_cat_statue', 'p:park_paw_stones', 'p:park_flowerfield', 'p:park_picnic_set', t('cherry_blossom_tree', 3.4), g('hamlet_picnic_blanket', 1.1), b('sandbox', 1.0)] },
       { at: [-17.6, 8.6], m: ['p:park_waffle_wheel', g('hamlet_honey_well', 1.2), 'p:park_lighthouse', 'p:park_cat_ear_arch', 'p:park_cinnamon_lookout', g('hamlet_clover_plant', 1.0)] },
       { at: [-18.2, 21.6], m: ['p:park_acorn_library', g('hamlet_birdhouse', 1.2, 0, 'before:1'), 'p:park_jam_greenhouse', 'p:park_stone_well', 'p:park_pudding_pond', t('apple_tree', 3.4)] },
