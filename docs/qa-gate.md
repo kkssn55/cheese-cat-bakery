@@ -142,3 +142,17 @@
 | 우체통 | [선택](screenshots/m1_living/tray.webp) · [미리보기](screenshots/m1_living/ghost.webp) · [배치](screenshots/m1_living/mailbox.webp) · [8.28초](screenshots/m1_living/deco.mp4) | 실제 탭에서 배치와 저장 상태 검사. 페이지 오류 0 | 배치 성공. 입력 지연 시간과 실기기 감각은 별도 판정 |
 
 CI는 앞뒤 9프레임의 이동이 같은 방향일 때 전방과 비교한다. 추가 촬영에서는 앞뒤 각 1프레임의 이동이 0.025 이상이고 방향 차가 45° 이내인 구간에서 방금 걸어온 방향과 모델 정면을 대조했다. 짧은 선회에서 9프레임 누적 방향이 늦을 수 있어 두 기준을 함께 유지한다.
+
+## 1. 가로 안전영역 재확인 · main 7a42ca0
+
+`LANDSCAPE_SHOTS=... node tools/landscape_gate.mjs` 실행. Chromium 가로 9개와 세로 입력을 가로로 회전하는 4개 프로필에서 화면 5종을 확인했다. 655개 표시 요소 중 안전선 침범, 중앙 터치 차단, 가로 넘침, 겹침, 터치 크기 미달 0건. 측정한 조작부의 최소 크기 44 CSS px. 세로 캡처는 회전 상태를 그대로 보존했다.
+
+| 화면 | 표시 요소 | 640×360 | 852×393 (좌우 59·하단 21) | 1280×720 | 393×852 |
+|---|---:|---|---|---|---|
+| 타이틀 | 26 | [640](screenshots/m1_149_safe/title-640.webp) | [852](screenshots/m1_149_safe/title-852.webp) | [1280](screenshots/m1_149_safe/title-1280.webp) | [393](screenshots/m1_149_safe/title-393.webp) |
+| 이름 짓기 | 26 | [640](screenshots/m1_149_safe/name-640.webp) | [852](screenshots/m1_149_safe/name-852.webp) | [1280](screenshots/m1_149_safe/name-1280.webp) | [393](screenshots/m1_149_safe/name-393.webp) |
+| 본점 | 286 | [640](screenshots/m1_149_safe/menu-640.webp) | [852](screenshots/m1_149_safe/menu-852.webp) | [1280](screenshots/m1_149_safe/menu-1280.webp) | [393](screenshots/m1_149_safe/menu-393.webp) |
+| 사진 모드 | 169 | [640](screenshots/m1_149_safe/photo-640.webp) | [852](screenshots/m1_149_safe/photo-852.webp) | [1280](screenshots/m1_149_safe/photo-1280.webp) | [393](screenshots/m1_149_safe/photo-393.webp) |
+| 마을 | 148 | [640](screenshots/m1_149_safe/town-640.webp) | [852](screenshots/m1_149_safe/town-852.webp) | [1280](screenshots/m1_149_safe/town-1280.webp) | [393](screenshots/m1_149_safe/town-393.webp) |
+
+이 판정은 지정된 화면과 고정 조작부에 한한다. 마을 좌하단 지면 절단, 정류장 선택 패널, 본점 동물·빵 원화, 실기기 제스처와 애착·재미 검수는 별도 보류한다.
