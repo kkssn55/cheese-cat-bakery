@@ -6,6 +6,8 @@
 //  ④ 내 고양이 카드: 미리보기 이미지 1200×675 · 이름 보이기 기본 끔 · 세로 전환 1080×1350 · 공유 버튼 3개
 //  ⑥ HUD 메뉴 '마을 꾸미기' → 마을이 열리고 마을 꾸미기 상점(#104 town_edit, 산 장식을 마을에 바로 놓는 상점)이 뜬다
 //  ⑤ 유입: ?c=profile&coat=calico&utm_source=x 로 새로 시작 → S.growth 기록 · 환영 장식(삼색 → p_cat_calico) 1개 · 클라우드 세이브(exportSave)에는 growth 없음
+//  ⑦ 마롱의 리턴 매치(2회차): 1회차 3승 4무로 끝남 → 이벤트 카드에 짧은 우정 엔딩('3승 — 1승만 더') → 2회차 시작 → 마을 이름표 '마롱의 리턴 매치'
+//     · 카드 제목 · '지난 대결 3승 이어 옴' · 1회차에 받은 장식은 '받음'
 //   node tools/rival_e2e.mjs            (RIVAL_SHOTS=폴더 → 이벤트 카드 · 공유 카드 창 스크린샷)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -201,6 +203,43 @@ try {
   assert.equal(inb.g.welcome, true); assert.equal(inb.inv.p_cat_calico, 1, '환영 장식 1개');
   assert.equal(inb.cloud, undefined, '클라우드 세이브에 유입 기록 없음');
   step('유입 링크: S.growth 첫 경로 기록 · 환영 장식 1개 · 클라우드 세이브에서 빠짐', 5);
+  // ⑦ 리턴 매치(2회차) — ⑤ 는 새 문맥(q)이라 원래 페이지(p)로 돌아와 이어 간다
+  await p.evaluate(async () => {
+    const d = await import('./js/data/rival_event.js'), S = __game.S;
+    const ymd = (k) => new Date(Date.now() + 9 * 3600e3 + k * 86400e3).toISOString().slice(0, 10);
+    d.RIVAL_EVENT.start = ymd(-9); d.RIVAL_REMATCH.start = null; // 1회차는 이틀 전에 끝남(여운)
+    const day = (result, n) => ({ picks: ['sell', 'serve', 'bake'], done: [n > 0, n > 1, false], result });
+    S.events.neighbors = [];
+    S.events.rival = { id: d.RIVAL_EVENT.id, day: 7, base: {}, days: [day('win', 2), day('win', 2), day('win', 2), day('draw', 1), day('draw', 1), day('draw', 1), day('draw', 1)],
+      stamps: 23, spent: 8, owned: { rv_pastry_counter: true }, ending: false, bundle: false };
+  });
+  await closeAll();
+  await p.evaluate(() => import('./js/ui/meta_ui.js').then((m) => m.openEvents('event')));
+  await p.waitForSelector('#rival-card');
+  const fe = await p.evaluate(() => ({ end: document.querySelector('#rival-friend-end')?.textContent || '', rec: document.querySelector('#rival-card .rival-record')?.textContent }));
+  assert.match(fe.end, /우정 엔딩/); assert.match(fe.end, /3승/); assert.match(fe.end, /1승만 더/, fe.end);
+  assert.equal(fe.rec, '3승 4무 0패');
+  await shot('rival_rematch_1_friend_end');
+  step('1회차 3승 4무로 끝남 → 짧은 우정 엔딩 · 리턴 매치 때 1승만 더(이어 오기 안내)', 4);
+  await closeAll();
+  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_REMATCH.start = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); });
+  await p.evaluate(() => import('./js/ui/town.js').then((m) => { m.closeTown?.(); m.openTown(); }));
+  await p.waitForFunction(() => { const t = document.querySelector('#town-rival-tag'); return t && !t.hidden && /리턴 매치/.test(t.textContent) && !window.__T.townState()?.loading; }, null, { timeout: 15000 });
+  assert.equal(await p.$eval('#town-rival-tag', (e) => e.textContent), '🍬 마롱의 리턴 매치');
+  await tap('#town-rival');
+  await p.waitForSelector('#rival-card');
+  const rm = await p.evaluate(() => {
+    const c = document.querySelector('#rival-card');
+    return { title: c.querySelector('.rival-head b')?.textContent, rec: c.querySelector('.rival-record')?.textContent, rows: c.querySelectorAll('.list .list-row').length,
+      got: c.querySelectorAll('.rival-item.got').length, end: !!c.querySelector('#rival-friend-end'), id: __game.S.events.rival.id, carry: __game.S.events.rival.carry };
+  });
+  assert.equal(rm.title, "'마카롱 살롱' 리턴 매치"); assert.equal(rm.id, 'rival_macaron_2'); assert.equal(rm.carry, 3);
+  assert.match(rm.rec, /지난 대결 3승 이어 옴/); assert.equal(rm.rows, 3, '오늘 과제 3개'); assert.equal(rm.got, 1, '1회차에 받은 장식은 받음'); assert.equal(rm.end, false);
+  await shot('rival_rematch_2_card');
+  step("2회차 시작 → 마을 이름표 '마롱의 리턴 매치' · 카드 제목 · 3승 이어 옴 · 받은 장식 표시", 8);
+  await closeAll();
+  await p.evaluate(async () => { const d = await import('./js/data/rival_event.js'); d.RIVAL_EVENT.start = null; d.RIVAL_REMATCH.start = null; });
+
   assert.deepEqual(errors, [], errors.join('\n'));
   step('페이지 오류 0');
   console.log(`rival_e2e: ${checks} checks OK`);

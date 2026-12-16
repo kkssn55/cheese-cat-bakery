@@ -6,8 +6,8 @@
 // 규칙 · 계산은 core/rival_event.js · core/share_card.js · data/growth.js. 이 파일은 그리기와 연결만.
 import { S, saveState } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
-import { RIVAL_EVENT, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING } from '../data/rival_event.js';
-import { updateRival, rivalShopBuy, rivalState, canBuyBundle, grantBundle, eventPhase, rivalOpen } from '../core/rival_event.js';
+import { RIVAL_EVENTS, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_FRIEND_END } from '../data/rival_event.js';
+import { updateRival, rivalShopBuy, rivalState, canBuyBundle, grantBundle, eventPhase, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
 import { buildCardModel, renderCard, shareCard, CARD_SIZES } from '../core/share_card.js';
 import { parseInbound, recordInbound, claimWelcome } from '../data/growth.js';
 import { DECO_BY_ID, giveDeco } from '../data/town_deco.js';
@@ -19,10 +19,10 @@ import { toast, modal, confirmDialog } from './ui.js';
 
 const DECO_IMG = 'assets/img/deco/';
 /** 이벤트가 열려 있는가(시작 전 · 닫힘이면 화면에 아무것도 없다) */
-export const rivalLive = (now = Date.now(), ev = RIVAL_EVENT) => rivalOpen(now, ev);
+export const rivalLive = (now = Date.now(), ev = currentRivalEvent(now)) => rivalOpen(now, ev);
 
 /** 메인 루프(main.js 저장 주기)에서 부른다: 새 날 기준값 · 과제 달성 · 지난 날 결과. 새로 끝낸 과제가 있으면 알려 준다 */
-export function tickRival(now = Date.now(), ev = RIVAL_EVENT) {
+export function tickRival(now = Date.now(), ev = currentRivalEvent(now)) {
   if (!rivalLive(now, ev)) return null;
   const r = updateRival(S, now, ev);
   for (const id of r.newly || []) { const p = r.picks.find((x) => x.id === id); if (p) toast(`옆 가게 대결: '${p.name}' 완료! 도장 +1`); }
@@ -30,12 +30,17 @@ export function tickRival(now = Date.now(), ev = RIVAL_EVENT) {
 }
 
 /** '선물 › 이벤트' 탭 맨 위 카드. 이벤트가 닫혀 있으면 null */
-export function rivalSection(now = Date.now(), ev = RIVAL_EVENT) {
+export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
   if (!rivalLive(now, ev)) return null;
   const r = updateRival(S, now, ev), R = rivalState(S, ev), rv = ev.rival;
   const active = r.phase === 'active';
-  const line = active ? rv.lines[Math.min(rv.lines.length - 1, Math.max(0, r.day))] : (r.ending ? '……다음엔 같이 마카롱 구워 볼래?' : '다음 대결 때 보자!');
+  const line = active ? rv.lines[Math.min(rv.lines.length - 1, Math.max(0, r.day))] : (r.ending ? '……다음엔 같이 마카롱 구워 볼래?' : RIVAL_FRIEND_END.line);
   const rec = r.record;
+  // 4승을 못 하고 끝남 → 짧은 우정 엔딩(포토카드 · 이웃 없음). 다음 개최(리턴 매치)가 이 개최를 이어 오면 남은 승리를 알려 준다
+  const next = RIVAL_EVENTS.find((e) => e.carryFrom === ev.id);
+  const wins = rec.win + r.carry, left = Math.max(1, ev.winsForEnding - Math.min(ev.winsForEnding - 1, wins));
+  const friendEnd = r.phase === 'after' && !r.ending && h('div', { class: 'rival-bundle rival-friend-end', id: 'rival-friend-end' },
+    h('b', {}, '우정 엔딩'), h('small', {}, next ? (wins > 0 ? RIVAL_FRIEND_END.carry(Math.min(ev.winsForEnding - 1, wins), left) : RIVAL_FRIEND_END.none) : '다음 대결 때 보자!'));
   const shopRow = (it) => {
     const got = !!R.owned[it.id], d = DECO_BY_ID[it.id];
     return h('div', { class: 'rival-item' + (got ? ' got' : '') },
@@ -49,7 +54,7 @@ export function rivalSection(now = Date.now(), ev = RIVAL_EVENT) {
         } }, `도장 ${it.cost}`));
   };
   // 기념 세트: 스토어 등록(RIVAL_BUNDLE.registered) 전에는 보이지 않는다. 내용물은 미리 전부 보여 준다
-  const bundle = canBuyBundle(ev, RIVAL_BUNDLE) && h('div', { class: 'rival-bundle' },
+  const bundle = canBuyBundle(S, ev, RIVAL_BUNDLE) && h('div', { class: 'rival-bundle' },
     h('b', {}, RIVAL_BUNDLE.name), h('small', {}, '외형만 · 능력치 · 재화 없음 · 1회'),
     h('div', { class: 'rival-items' }, RIVAL_BUNDLE.items.map((it) => h('div', { class: 'rival-item' }, h('img', { src: DECO_IMG + it.id + '.webp', alt: '' }), h('b', {}, it.name)))),
     R.bundle || owns(RIVAL_BUNDLE.productId) ? h('div', { class: 'tag' }, '받음')
@@ -58,9 +63,11 @@ export function rivalSection(now = Date.now(), ev = RIVAL_EVENT) {
       } }, priceLabel(RIVAL_BUNDLE.productId)));
   return h('div', { class: 'rival-card', id: 'rival-card' },
     h('div', { class: 'rival-head' },
-      h('div', {}, h('b', {}, `옆 가게 '${rv.shop}' 오픈 대결`), h('small', {}, active ? `${r.day + 1}일째 / ${ev.days}일` : '대결이 끝났어요')),
-      h('div', { class: 'rival-record' }, `${rec.win}승 ${rec.draw}무 ${rec.lose}패`)),
+      h('div', {}, h('b', {}, ev.title), h('small', {}, active ? `${r.day + 1}일째 / ${ev.days}일` : '대결이 끝났어요')),
+      h('div', { class: 'rival-record' }, `${rec.win}승 ${rec.draw}무 ${rec.lose}패`, r.carry ? h('small', { class: 'rival-carry' }, `지난 대결 ${r.carry}승 이어 옴`) : null)),
     h('p', { class: 'rival-line' }, `${rv.name}: “${line}”`),
+    friendEnd || null,
+    active && r.carry > 0 && h('small', { class: 'fx-line center' }, `엔딩까지 ${Math.max(0, ev.winsForEnding - wins)}승 남았어요 — 지난 대결의 ${r.carry}승을 이어 왔어요`),
     active && h('div', { class: 'list' }, r.picks.map((p) => h('div', { class: 'list-row' + (p.done ? ' done' : '') },
       h('div', {}, h('b', {}, p.name), h('div', { class: 'bar' }, h('i', { style: { width: Math.min(100, (p.have / p.target) * 100) + '%' } })), h('small', {}, `${Math.min(p.have, p.target)}/${p.target}`)),
       h('div', { class: p.done ? 'tag' : 'tag off' }, p.done ? '완료' : '오늘')))),

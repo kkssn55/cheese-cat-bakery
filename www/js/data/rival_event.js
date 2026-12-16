@@ -9,6 +9,7 @@ export const RIVAL_EVENT = {
   // 개최 시작일(KST 'YYYY-MM-DD'). 일정은 사람이 정한다(needs:human) — null 이면 열리지 않는다
   start: null,
   winsForEnding: 4,
+  title: "옆 가게 '마카롱 살롱' 오픈 대결", tag: '🍬 마롱의 마카롱 살롱',
   rival: {
     id: 'marong', name: '마롱', breed: '페르시안', shop: '마카롱 살롱',
     // 날마다 마롱이 하는 말(판정 뒤 결과 화면). 놀리거나 겁주지 않는다 — 다음 날 기대만
@@ -67,4 +68,35 @@ export const RIVAL_BUNDLE = {
   ],
   // 세트는 도장 · 골드 · 젤리 · 진행을 주지 않는다(돈으로 대결을 살 수 없다)
   grants: {},
+};
+
+// 2회차 — 마롱의 리턴 매치(복각, 기획 2장 '다음 개최 때 이어서 이길 수 있다' · 4장 '6개월 뒤 복각'). 개최일은 사람이 정한다(start null).
+// 규칙 · 과제 · 도장 · 상점은 1회차와 같다. 1회차 상태가 남아 있으면 이어 온다(core/rival_event.js rivalState):
+//   · 4승을 못 한 사람: 그 승리를 이어 온다(최대 winsForEnding − 1 — 2회차에서 1승은 해야 엔딩)
+//   · 모두: 받은 도장 상점 장식 · 기념 세트 표시(두 번 받지 않게) · 쓰지 않은 도장
+//   · 이미 이웃이 된 사람(1회차 엔딩): 승리는 0부터 — 이웃 · 가판은 그대로, 다시 엔딩을 보면 도장만 받는다
+export const RIVAL_REMATCH = {
+  ...RIVAL_EVENT,
+  id: 'rival_macaron_2', name: '마롱의 리턴 매치', start: null, carryFrom: RIVAL_EVENT.id,
+  title: "'마카롱 살롱' 리턴 매치", tag: '🍬 마롱의 리턴 매치',
+  rival: {
+    ...RIVAL_EVENT.rival,
+    lines: [
+      '다시 왔어! 이번엔 새 마카롱 맛을 들고 왔다구.',
+      '지난번보다 손님이 많네… 너희 가게도 컸구나.',
+      '오늘은 피스타치오 마카롱이 제일 잘 팔렸어.',
+      '어제 네 빵 하나 사 먹었어. 비밀이야.',
+      '대결이 끝나도 가끔 놀러 와도 돼?',
+      '내일이 마지막이네. 끝까지 즐겁게 하자!',
+      '역시 라이벌은 너뿐이야. 또 보자!',
+    ],
+  },
+};
+// 개최 순서. 지금 화면이 쓰는 개최는 core/rival_event.js currentRivalEvent(시작한 것 중 가장 늦게 시작한 것)
+export const RIVAL_EVENTS = [RIVAL_EVENT, RIVAL_REMATCH];
+// 4승을 못 하고 끝난 개최의 짧은 우정 엔딩(포토카드 · 이웃 없음, 기획 2장). 다음 개최가 있으면 이어 온다고 알려 준다
+export const RIVAL_FRIEND_END = {
+  line: '이번엔 비겼다고 해 두자. 다음에 또 겨뤄!',
+  carry: (n, left) => `지금까지 ${n}승 — 리턴 매치 때 이어서 ${left}승만 더 하면 마롱이 이웃이 돼요`,
+  none: '리턴 매치 때 다시 겨룰 수 있어요',
 };

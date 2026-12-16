@@ -37,8 +37,7 @@ import { toast, openCards, openHire, openUpgrade, closeLive, modal } from './ui.
 import { openShop, openExpand, openEvents, openMini } from './meta_ui.js';
 import { openSocial } from './social_ui.js';
 import { rivalLive } from './rival_ui.js';
-import { rivalNeighbor } from '../core/rival_event.js';
-import { RIVAL_EVENT } from '../data/rival_event.js';
+import { rivalNeighbor, currentRivalEvent } from '../core/rival_event.js';
 
 const EXITS = ['west', 'east', 'southEnd', 'station', 'homes'];
 const FRICTION = 6;          // 관성 감속 (1/초)
@@ -420,7 +419,7 @@ function hud(t) {
   const rv = q('#town-rival'); if (rv) rv.hidden = !live; // 이벤트 기간(+여운 기간)에만
   if (t.rivalTag) {
     t.rivalTag.hidden = !(live || friend) || !RIVAL_STALL_AT || !landOwned(S, 'lot');
-    t.rivalTag.textContent = live ? '🍬 마롱의 마카롱 살롱' : '🍬 마카롱 살롱 · 이웃';
+    t.rivalTag.textContent = live ? currentRivalEvent().tag : '🍬 마카롱 살롱 · 이웃'; // 개최마다 이름표(1회차 '마롱의 마카롱 살롱' · 2회차 '마롱의 리턴 매치')
   }
   const key = rivalKey();
   if (t.rivalOn !== key) { t.rivalOn = key; if (!t.loading) rebuild(t, null); } // 이벤트가 열리고 닫힐 때 · 이웃이 됐을 때 가판을 세우고 걷는다
@@ -499,7 +498,7 @@ function clampCam(t, c) {
 /** 가판이 서는 조건이 바뀌었나(이벤트 기간 · 이웃) */
 const rivalKey = () => `${rivalLive()}|${rivalNeighbor(S)}`;
 /** 이웃 마롱이 하는 말(이벤트 결과 화면과 같은 말 중 하나) */
-function marongSays() { const L = RIVAL_EVENT.rival.lines; toast(`마롱: ${L[(Math.random() * L.length) | 0]}`); }
+function marongSays() { const L = currentRivalEvent().rival.lines; toast(`마롱: ${L[(Math.random() * L.length) | 0]}`); }
 /** 이웃 마롱: 엔딩 뒤 · 가판이 서는 땅(확장 예정지)을 가졌을 때 */
 const marongHere = () => rivalNeighbor(S) && !!RIVAL_STALL_AT && landOwned(S, 'lot');
 const MARONG_STICKER = 'persian_white';
