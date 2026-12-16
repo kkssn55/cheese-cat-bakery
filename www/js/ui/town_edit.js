@@ -171,6 +171,30 @@ export function exitEdit(t) {
   e.api.hud?.();
 }
 
+/**
+ * 마을을 다시 세운 뒤(마을 레벨 업 · 땅 넓히기 · 이벤트 가판 · 보관/판매): 다시 세우기는 장면을 비우므로
+ * 꾸미기 중이면 놓을 자리 격자와 고른 것을 다시 붙인다. 예전에는 꾸미다가 레벨이 오르면 그 뒤로 격자(초록/빨강)가 안 보였다.
+ *  - 새로 놓는 고스트(idx < 0): 옛 모형은 레이어와 함께 버려졌다 → 새 레이어에서 다시 만든다(없으면 받아 온다).
+ *  - 놓인 것을 옮기는 중(idx ≥ 0): 새로 선 같은 번호 물체로 바꿔 쥐고, 옮기던 자리 · 방향을 그대로 보인다.
+ */
+export async function reattachEdit(t) {
+  const e = t.edit;
+  if (!e) return;
+  if (!e.grid.parent) e.api.scene.add(e.grid);
+  const s = e.sel;
+  if (s && s.idx >= 0) {
+    let obj = null;
+    e.api.scene.traverse((o) => { if (!obj && o.userData.decoIdx === s.idx) obj = o; });
+    if (obj) s.obj = obj; else e.sel = null;
+  } else if (s) {
+    const d = DECO_BY_ID[s.id];
+    let obj = e.api.glbObj(d.glb, d.s);
+    if (!obj) { await e.api.loadExtra([d.glb]); if (t.edit !== e || e.sel !== s) return; obj = e.api.glbObj(d.glb, d.s); }
+    if (obj) { obj.userData.dyn = true; s.obj = obj; e.api.scene.add(obj); } else e.sel = null;
+  }
+  showSel(t);
+}
+
 function drawTray(t) {
   const e = t.edit;
   if (!e) return;
