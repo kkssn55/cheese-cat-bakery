@@ -58,8 +58,10 @@ export function openShop(tab = 'pack') {
       h('button', { class: 'btn', disabled: left <= 0, 'data-ad': kind, onTap: () => Meta.adReward(kind) },
         owns('removeAds') ? '바로 받기' : '광고 보기', h('small', {}, ` ${left}/${M.AD_LIMIT[kind]}`)));
   };
+  // 분류·페이지를 넘길 때는 본문만 교체한다. 창을 다시 열면 탭 뒤로 본점이 비친다.
+  let redrawDeco;
   const live = panel(tab === 'deco' ? '꾸미기 상점' : '상점', () => tab === 'deco'
-    ? decoShopBody(decoTab, () => openShop('deco'), null, () => openShop('pack'))
+    ? decoShopBody(decoTab, () => redrawDeco(), null, () => openShop('pack'))
     : h('div', {}, tabs(),
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
       : tab === 'gems' ? h('div', {}, h('img', { class: 'shop-banner', id: 'jelly-banner', src: 'assets/img/ui/jelly_shop.webp', alt: '' }), h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
@@ -74,9 +76,10 @@ export function openShop(tab = 'pack') {
       h('span', {}, '구성품과 가격을 먼저 확인해요')),
   ), 'shop-panel');
   if (tab === 'deco') { // 장식 카드는 지갑이 바뀔 때만 다시 그린다(0.3초마다 갈아엎으면 가로 스크롤 · 버튼이 튄다)
-    const redraw = live.update, key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
+    redrawDeco = live.update;
+    const key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
     let last = key();
-    live.update = () => { const k = key(); if (k !== last) { last = k; redraw(); } };
+    live.update = () => { const k = key(); if (k !== last) { last = k; redrawDeco(); } };
   }
 }
 

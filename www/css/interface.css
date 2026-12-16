@@ -454,6 +454,8 @@
 
 /* 여섯 칸 그림에 1:1로 정렬. 눌러 물건을 집으면 트레이 전체가 접혀 배치 공간을 돌려준다. */
 #town .town-edit, #town .tdeco-tools { border: 0; padding: 0; border-radius: 0; box-shadow: none; background: none; }
+/* 바로 누를 수 있는 분류 버튼은 첫 프레임부터 제자리에서 불투명한 종이에 인쇄한다. */
+#stage .panel:has(.tdeco-shop), #town .town-edit { animation: none; }
 #town .tdeco-head { justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto -5px; gap: 17px; }
 #town .tdeco-tabs { gap: 7px; flex: 0 1 auto; }
 #town .tdeco-tabs .tab { color: var(--tab-ink); }
