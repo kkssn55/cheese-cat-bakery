@@ -23,7 +23,7 @@ import * as G from '../game/world.js';
 import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
-import { emptyState } from './art_ui.js';
+import { emptyState, cheesePose, menuIcon, howToStrip } from './art_ui.js';
 import { h, $, coin } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
@@ -72,7 +72,7 @@ export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length
 export function initHud() {
   // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
   // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
-  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
+  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, menuIcon(id), label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
   $('#hud').append(
     h('div', { class: 'hud-left' },
       // 골드 알약을 누르면 반자동 수입 창(간격 · 금액 · 가게 단계별 증가). 알약 밑 막대 = 다음 수입까지 남은 시간(8초)
@@ -528,7 +528,7 @@ export function askName(initial = '') {
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
     const el = modal(
-      h('img', { class: 'name-cat', src: img.cheese.src }),
+      cheesePose('wave', img.cheese.src),
       h('h2', {}, initial ? '새 이름을 지어 주세요' : '고양이의 이름을 지어 주세요'),
       input,
       h('button', { class: 'btn', id: 'name-ok', onTap: done }, '이 이름으로!'),
@@ -603,11 +603,20 @@ export function openSettings() {
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
     h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
       `낮밤: ${S.settings.clock === 'real' ? '실제 시간' : '게임 시간 (하루 10분)'}`),
+    h('button', { class: 'btn ghost', id: 'btn-howto', onTap: () => openHowTo() }, '게임 방법'),
     h('button', { class: 'btn ghost', onTap: async () => {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
     h('p', { class: 'fx-line' }, `손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
   ), 'narrow');
+}
+
+/** 게임 방법(GPT 3차 튜토리얼 3컷): 설정에서 연다 */
+export function openHowTo() {
+  const el = modal(h('h2', {}, '게임 방법'), howToStrip(),
+    h('p', { class: 'modal-msg' }, '손님이 많아지면 가게를 넓히고, 고양이와 교감해 호감도를 올려요'),
+    h('button', { class: 'btn', id: 'howto-ok', onTap: () => el.remove() }, '알겠어요!'));
+  return el;
 }
 
 // ───────── 오프라인 보상 ─────────
@@ -619,7 +628,7 @@ export function showOffline({ gold, sec, visits = 0, love = 0, clean = 100 }) {
     toast(`${fmt(gold * mult)} 골드를 받았어요!`);
   };
   const el = modal(
-    h('img', { class: 'name-cat', src: img.cheese.src }),
+    cheesePose('run', img.cheese.src),
     h('h2', {}, '다녀오셨어요!'),
     h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
     h('div', { class: 'offline-lines' },

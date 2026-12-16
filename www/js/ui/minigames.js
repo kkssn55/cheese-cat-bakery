@@ -11,6 +11,7 @@ import { fmt } from '../game/render.js';
 import { miniReward } from '../game/meta.js';
 import { h, coin } from './dom.js';
 import { modal } from './ui.js';
+import { cheesePose } from './art_ui.js';
 
 export const MINIGAMES = [
   { id: 'catch',  name: '빵 받기',     desc: '떨어지는 빵을 바구니로 쏙!', icon: 'cheese_bread', unit: '개' },
@@ -33,7 +34,7 @@ export function playMini(id) {
     const r = miniReward(id, Math.max(0, Math.min(1, score)), raw);
     sfx.ding(); haptic('MEDIUM');
     body.replaceChildren(
-      h('img', { class: 'name-cat', src: img.cheese.src }),
+      cheesePose('joy', img.cheese.src),
       h('p', { class: 'modal-msg' }, `${raw}${MINIGAMES.find((g) => g.id === id).unit}${r.best ? ' · 최고 기록!' : ''}`),
       h('div', { class: 'offline-gold' }, coin(fmt(r.gold)), r.gems ? h('span', { class: 'cost' }, h('i', { class: 'gem' }), r.gems) : null),
       h('button', { class: 'btn', id: 'mini-done', onTap: () => el.remove() }, '좋아요'));

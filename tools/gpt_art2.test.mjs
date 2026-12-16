@@ -49,7 +49,7 @@ test('알바생 손그림: 그림이 있는 알바생은 보는 쪽(face ±1)을
 });
 
 test('타이틀 시즌: 12월만 크리스마스', () => {
-  for (let m = 0; m < 12; m++) assert.equal(titleSeason(new Date(2026, m, 15)), m === 11 ? 'xmas' : null);
+  for (let m = 0; m < 12; m++) assert.equal(titleSeason(new Date(2026, m, 15)), m === 11 ? 'xmas' : m >= 2 && m <= 4 ? 'spring' : null); // 3–5월 봄은 GPT 3차
 });
 
 test('뽑기 기계 그림은 게임(www)에 없다 — 뽑기 없음(AGENTS.md 10)', () => {

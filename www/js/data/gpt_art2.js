@@ -12,5 +12,5 @@ export const DESSERTS = [
 ];
 /** 짝 맞추기 한 판에 쓰는 디저트 수(카드 = 2배). 점수식(ui/minigames.js)은 빵 6종일 때와 같다 */
 export const MATCH_PAIRS = 6;
-/** 그 날짜의 타이틀 시즌: 12월 = 크리스마스 키비주얼 */
-export const titleSeason = (d = new Date()) => (d.getMonth() === 11 ? 'xmas' : null);
+/** 그 날짜의 타이틀 시즌: 12월 = 크리스마스 키비주얼 · 3–5월 = 봄 벚꽃 피크닉(GPT 3차) */
+export const titleSeason = (d = new Date()) => (d.getMonth() === 11 ? 'xmas' : d.getMonth() >= 2 && d.getMonth() <= 4 ? 'spring' : null);

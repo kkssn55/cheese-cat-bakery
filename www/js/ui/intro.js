@@ -32,7 +32,7 @@ export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS
   if (bare) keyartSrc = null;
   // 시즌 타이틀(12월 크리스마스 키비주얼, css/art.css #title.xmas)
   const season = titleSeason();
-  host.closest?.('#title')?.classList.toggle('xmas', season === 'xmas');
+  for (const k of ['xmas', 'spring']) host.closest?.('#title')?.classList.toggle(k, season === k);
   const stageEl = document.createElement('div');
   stageEl.className = 'title-art intro-stage' + (bare ? ' bare' : '');
   const c2 = document.createElement('canvas');
