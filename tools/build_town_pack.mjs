@@ -11,6 +11,8 @@ import { weld, simplify, dedup, prune, textureCompress, meshopt, join, flatten, 
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { PACK_TRIS, PACK_TEX, LITE_TRIS, LITE_TEX, PACK_SCHEMA, PACK_MANIFEST, packFileVersion } from '../www/js/game/town_pack_spec.js';
+import os from 'node:os';
+import { lightenHyper3D } from './hyper3d_import.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const MODELS = path.join(ROOT, 'www/assets/models');
@@ -31,12 +33,32 @@ async function lighten(src, maxTris, tex, { normals = true } = {}) {
     await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error: err }));
     ratio = Math.min(1, maxTris / tris(doc)); err *= 2.2;
   }
-  // 솔기 · 떨어진 조각이 많아 일반 단순화가 멈춘 모형(예: 털 결이 잘게 나뉜 고양이)은 꼭짓점 위치만 보는 sloppy 단순화로 마무리
+  // UV 솔기가 많아 일반 단순화가 멈춘 모형(Hyper3D 건물 — tools/hyper3d_import.mjs)은 솔기 너머로도 접는 Permissive 단순화(UV 오차 함께)로 먼저 줄인다
+  if (tris(doc) > maxTris * 1.05) permissive(doc, maxTris);
+  // 그래도 남는 것(떨어진 조각이 많은 모형, 예: 털 결이 잘게 나뉜 고양이)은 꼭짓점 위치만 보는 sloppy 단순화로 마무리
   if (tris(doc) > maxTris * 1.05) sloppy(doc, maxTris);
   if (!normals) for (const m of doc.getRoot().listMaterials()) m.setNormalTexture(null);
   await doc.transform(prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [tex, tex], quality: 82 }));
   await doc.transform(quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   return { bin: Buffer.from(await io.writeBinary(doc)), tris: tris(doc) };
+}
+
+function permissive(doc, maxTris) {
+  const total = tris(doc);
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const idx = p.getIndices(), pos = p.getAttribute('POSITION'), uv = p.getAttribute('TEXCOORD_0'); if (!idx || !pos) continue;
+    const ia = new Uint32Array(idx.getArray()), n = ia.length / 3, want = Math.floor(Math.min(n, (maxTris * n) / total)) * 3;
+    if (want >= ia.length) continue;
+    const v = new Float32Array(pos.getCount() * 3); for (let i = 0; i < pos.getCount(); i++) pos.getElement(i, v.subarray(i * 3, i * 3 + 3));
+    const t = new Float32Array(pos.getCount() * 2); if (uv) for (let i = 0; i < pos.getCount(); i++) uv.getElement(i, t.subarray(i * 2, i * 2 + 2));
+    const [r] = MeshoptSimplifier.simplifyWithAttributes(ia, v, 3, t, 2, [0.5, 0.5], null, want, 1, ['Permissive']);
+    idx.setArray(pos.getCount() > 65535 ? r : new Uint16Array(r));
+  }
+}
+
+async function rebake(buf, tris) {
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'h3dpack-')), 'src.glb');
+  try { fs.writeFileSync(tmp, buf); return (await lightenHyper3D(tmp, { tris, tex: 512 })).bin; } finally { fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); }
 }
 
 function sloppy(doc, maxTris) {
@@ -64,7 +86,10 @@ for (const id of ready) {
   // 다시 만들지 않는 것(이전 결과 유지): --only 밖 · 원본이 그대로 · HD 로 만든 것인데 이번에 HD 원본이 없음(HD 원본은 저장소에 없다)
   if (have && ((only && !only.has(id)) || (prev.src === key && !(only && 'force' in args)) || (!hd && prev.src?.startsWith('hd:')))) { files[name] = prev; continue; }
   const pack = await lighten(srcBuf, PACK_TRIS, PACK_TEX);
-  const lite = await lighten(srcBuf, LITE_TRIS, LITE_TEX, { normals: false });
+  // Hyper3D 건물(h3d_*): 원본이 새 UV 아틀라스에 구운 8,000 삼각형이라 그대로 2,500 으로 줄이면 아틀라스 솔기에서 텍스처가 찢어진다 →
+  // 원본을 높은 폴리곤 삼아 같은 굽기(tools/hyper3d_import.mjs)로 2,500 을 다시 구운 뒤 소형본 규격으로 누른다(python3 · xatlas 필요)
+  const liteSrc = id.startsWith('h3d_') ? await rebake(srcBuf, LITE_TRIS) : srcBuf;
+  const lite = await lighten(liteSrc, LITE_TRIS, LITE_TEX, { normals: false });
   fs.writeFileSync(path.join(MODELS, 'pack', name), pack.bin);
   fs.writeFileSync(path.join(MODELS, 'lite', name), lite.bin);
   files[name] = { sha256: sha(pack.bin), bytes: pack.bin.length, tris: pack.tris, lite: { bytes: lite.bin.length, tris: lite.tris },
