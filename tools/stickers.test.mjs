@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { CUSTOMERS } from '../www/js/data/customers.js';
 import { GUEST_SHEETS } from '../www/js/data/guest_sheets.js';
 import { DECOR } from '../www/js/data/decor.js';
-import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
+import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, FACE_FOODS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
 import { GROUND_HAMLET, hamletBox, HAMLET_LANES_Z } from '../www/js/data/town_ground.js';
 import { TOWN_BILLBOARD_FILL } from '../www/js/data/town_billboard_fill.js';
 
@@ -47,7 +47,8 @@ test('자리: 모든 조각이 자기 무리(group)의 자리에 하나 이상 �
   const all = Object.values(used).flat();
   for (const n of all) assert.ok(man[n], `${n}: 그림 있음`);
   for (const [g, list] of Object.entries(used)) for (const n of list) assert.equal(man[n].group, g, `${n}: ${g} 자리`);
-  const missing = Object.keys(man).filter((n) => !all.includes(n));
+  for (const n of FACE_FOODS) assert.ok(man[n] && !all.includes(n), `${n}: 얼굴 있는 빵 · 디저트는 어디에도 안 쓴다`);
+  const missing = Object.keys(man).filter((n) => !all.includes(n) && !FACE_FOODS.includes(n));
   assert.deepEqual(missing, [], '자리 없는 조각');
   assert.equal(new Set(SIDE_SNACKS).size, SIDE_SNACKS.length);
   for (let m = 1; m <= 12; m++) assert.ok(seasonSticker(new Date(2026, m - 1, 15)), `${m}월 계절 장식`);

@@ -2054,7 +2054,8 @@ test('이웃 동네 14종 + 바깥 띠 27종 + 셋째 띠 63종(Drive HD 경량�
     assert.ok(manifest._intake[id].includes(`(${size.toLocaleString('en-US')} B)`), `${id}: 기록 크기 = 파일 크기`);
     assert.equal(manifest._intake4.placed_new[Object.keys(manifest._intake4.placed_new).find((n) => manifest._intake4.placed_new[n] === id)], id, `${id}: _intake4 대조표`);
     assert.ok(!TOWN_PROPS[id] && !TOWN_GROUND_GLB[id] && !TOWN_SHAPES[id] && !TOWN_BASE[id], `${id}: 다른 슬롯과 안 겹침`);
-    assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
+    if (G.HAMLET_FACE_FOODS.includes(id)) assert.ok(!G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 얼굴 있는 빵 · 디저트 → 안 놓음`);
+    else assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
   }
   // 같은 모양 중복(079 · 114 · 148 · 156)은 기존 슬롯을 한 자리 더
   for (const id of ['hamlet_cat_roof_well', 'hamlet_pot_lamp', 'hamlet_fruit_tree', 'hamlet_cream_windmill']) assert.equal(G.GROUND_HAMLET.filter(([k]) => k === id).length, 2, `${id}: 두 곳`);
@@ -2065,7 +2066,8 @@ test('이웃 동네 14종 + 바깥 띠 27종 + 셋째 띠 63종(Drive HD 경량�
     assert.ok(manifest._intake[id].includes(`(${size.toLocaleString('en-US')} B)`), `${id}: 기록 크기 = 파일 크기`);
     assert.match(manifest._intake[id], /글자 없음/);
     assert.ok(!TOWN_PROPS[id] && !TOWN_GROUND_GLB[id] && !TOWN_SHAPES[id] && !TOWN_BASE[id], `${id}: 다른 슬롯과 안 겹침`);
-    assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
+    if (G.HAMLET_FACE_FOODS.includes(id)) assert.ok(!G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 얼굴 있는 빵 · 디저트 → 안 놓음`);
+    else assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
   }
   for (const id of first) {
     const f = path.join(dir, townPropFile(id)), size = fs.statSync(f).size;
@@ -2073,13 +2075,14 @@ test('이웃 동네 14종 + 바깥 띠 27종 + 셋째 띠 63종(Drive HD 경량�
     assert.ok(new RegExp(`Drive [a-z_]+\\.glb.*\\(${size.toLocaleString('en-US')} B, 바이트 그대로`).test(manifest._intake[id]), `${id}: 반입 기록(Drive 원래 이름 · 받은 크기 그대로)`);
     assert.match(manifest._intake[id], /얼굴 · 글자 없음/);
     assert.ok(!TOWN_PROPS[id] && !TOWN_GROUND_GLB[id] && !TOWN_SHAPES[id] && !TOWN_BASE[id], `${id}: 다른 슬롯과 안 겹침`);
-    assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
+    if (G.HAMLET_FACE_FOODS.includes(id)) assert.ok(!G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 얼굴 있는 빵 · 디저트 → 안 놓음`);
+    else assert.ok(G.GROUND_HAMLET.some(([k]) => k === id), `${id}: 한 곳 이상 놓임`);
   }
   // 금속 텍스처가 있던 10종은 무광 보정(받은 파일은 그대로)
   for (const id of first) assert.equal(!!manifest.matte[id], !['hamlet_jam_cottage', 'hamlet_croissant_bench', 'hamlet_teacup_planter', 'hamlet_baguette_lamp'].includes(id), `${id}: matte`);
   // 자리: 띠 안 · 흙길에서 0.6 비킴 · 서로 0.4 띄움 · 높이 상한 · 둘레 숲 갓과 안 겹침
   const B = G.HAMLET_BAND, boxes = G.GROUND_HAMLET.map((a) => [a, G.hamletBox(a)]);
-  assert.equal(boxes.length, 145);
+  assert.equal(boxes.length, 142, '145곳 − 얼굴 있는 빵 · 디저트 3D 3곳(12-16)');
   for (const [a, b] of boxes) {
     const tag = `${a[0]} (${a[1]}, ${a[2]})`, ax = [Math.abs(b[0]), Math.abs(b[2])];
     assert.ok(Math.min(...ax) >= B.xIn - 1e-9 && Math.max(...ax) <= B.xOut + 1e-9 && b[1] >= B.z0 && b[3] <= B.z1 && Math.sign(b[0]) === Math.sign(b[2]), `${tag}: 띠 안`);
@@ -2095,14 +2098,14 @@ test('이웃 동네 14종 + 바깥 띠 27종 + 셋째 띠 63종(Drive HD 경량�
   const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
   const seen = (m) => boxes.filter(([, b]) => Math.abs(b[0]) < TOWN.x1 + m && Math.abs(b[2]) < TOWN.x1 + m).length;
   assert.equal(seen(2.5), 0, 'PAN_MARGIN 2.5 그대로면 안 보임');
-  assert.equal(seen(G.HAMLET_PAN_MARGIN_X), 145, '넓힌 동서 패닝에서 모두 보임');
+  assert.equal(seen(G.HAMLET_PAN_MARGIN_X), 142, '넓힌 동서 패닝에서 모두 보임');
   assert.equal(seen(28), 118, '넷째 띠 30곳은 12-15 4차에 넓힌 34 에서(28 이면 셋째 띠까지 118곳)');
   assert.equal(seen(20), 55, '셋째 띠 63곳은 12-15 3차에 넓힌 28 에서(예전 20 이면 안 띠 · 바깥 띠 55곳만)');
   assert.equal(seen(13), 19, '안 띠 19곳은 예전 여유 13 으로도 보임 · 바깥 띠는 넓힌 20 에서');
   for (const [a, b] of boxes) assert.ok(b[1] >= TOWN.z0 - 2.5 && b[3] <= TOWN.z1 + 2.5, `${a[0]}: z 패닝 안`);
   assert.ok(TOWN.x1 + G.HAMLET_PAN_MARGIN_X <= G.GROUND_EXTENT.x1 - 10, '보이는 끝 너머까지 땅이 깔림');
   // 가게 단계 연동: 새 게임 49 → 가게 2단계 52 → 3단계부터 55 (안 띠 17 → 18 → 19 + 바깥 띠 32 → 34 → 36)
-  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.hamletShown({ ...fresh(), shopLv: lv }).length), [139, 142, 145, 145, 145]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((lv) => G.hamletShown({ ...fresh(), shopLv: lv }).length), [136, 139, 142, 142, 142], '얼굴 있는 빵 · 디저트 3D 3곳 뺌(12-16)');
   assert.deepEqual(G.hamletShown(late()), G.GROUND_HAMLET);
   // 실물(받은 GLB): 바닥이 땅(떠 있지 않음) · 위는 선언 높이 안 · 바닥 자리는 상자 안
   const THREE = await import('../www/vendor/three/three.module.js');
