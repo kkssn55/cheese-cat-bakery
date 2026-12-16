@@ -15,8 +15,14 @@
 | 5 | #118 → #119 → #120 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299164) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299358) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49808299046) | 42083074 / 37255039 |
 | 6 | #121 → #122 → #140 → #141 → #123 → #124 → #125 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49825929521) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49825929606) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49825929459) | 50868781 / 46048939 |
 | 7 | #126 → #127 → #128 → #129 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49828875911) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49828875808) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49828875793) | 52802821 / 47981262 |
-| 8 | #143 → #145 | [in_progress](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429605) | [in_progress](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429356) | [in_progress](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429553) | 미확인 |
-| 9 | #147 | 대기 | 대기 | 대기 | 미확인 |
+| 8 | #143 → #145 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429605) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429356) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49842429553) | 52809368 / 47987708 |
+| 9 | #147 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49846264043) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49846263982) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49846263871) | 52809724 / 47988011 |
+| 10 | #148 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49849568438) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49849568310) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49849568415) | 56643926 / 51822868 |
+| 11 | #149 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49860165138) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49860164939) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49860165179) | 57094181 / 52271770 |
+| 12 | #150 | [cancelled](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869415853) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869416051) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869415807) | 57094725 / 52272200 |
+| 13 | #139 | [cancelled](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49872079793) | 미대상 | 미대상 | 미대상 |
+| 14 | #152 | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448410) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448353) | [success](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448416) | 57096421 / 52273749 |
+| 15 | #153 | 대기 | 대기 | 대기 | 미확인 |
 
 테스트 빌드는 각 묶음의 마지막 merge commit으로 확인한다. 같은 브랜치에서 연속 실행하면 이전 빌드는 GitHub Actions의 동시 실행 설정으로 취소될 수 있다. Android 수치는 산출물 ZIP 안의 디버그 APK와 릴리스 AAB 파일 크기다. 기기에 설치한 뒤의 용량과 다르다. TestFlight 업로드 성공은 기기 QA 통과를 뜻하지 않는다. 심사 제출과 공개 배포는 이 작업에서 제외한다.
 
@@ -52,7 +58,13 @@
 | [#129](https://github.com/kkssn55/cheese-cat-bakery/pull/129) | 얼굴 있는 빵 제외: 진열대 빵 6종 · 얼굴 디저트 스티커 10 | #128 | `98979da` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49788373038) | [61d8693](https://github.com/kkssn55/cheese-cat-bakery/commit/61d8693d63d94500f49c46cce6d8e2241ada0db8) |
 | [#143](https://github.com/kkssn55/cheese-cat-bakery/pull/143) | 교감: 눈·귀·꼬리·볼터치 부위별 모션 | main | `5b979ce` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49837388263) | [9c9635a](https://github.com/kkssn55/cheese-cat-bakery/commit/9c9635a82cdae6345de7d282d7bf27096d1f1f0b) |
 | [#145](https://github.com/kkssn55/cheese-cat-bakery/pull/145) | 오프라인 보상: 30분 미만은 창 없이 바로 지급 · 청결도 0  | main | `7cb1c7d` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49838399162) | [461a56c](https://github.com/kkssn55/cheese-cat-bakery/commit/461a56ce7afa5bd32ebf6875970f74c6d0f0bd79) |
-| [#147](https://github.com/kkssn55/cheese-cat-bakery/pull/147) | 고양이 상세 창: 쓰다듬어 주세요 겹침 · 털색 줄 넘침 · Lv | main | `f0063d5` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49838201351) | 기존 main에서 시작해 카메라 복귀 15초 초과. #145 반영 후 재검증 |
+| [#147](https://github.com/kkssn55/cheese-cat-bakery/pull/147) | 고양이 상세 창: 쓰다듬어 주세요 겹침 · 털색 줄 넘침 · Lv | main | `4a07281` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49843052527) | [3e4ba0d](https://github.com/kkssn55/cheese-cat-bakery/commit/3e4ba0da158a9de0601f1cd917022e1928f6bdde) |
+| [#148](https://github.com/kkssn55/cheese-cat-bakery/pull/148) | 손그림 UI · 치즈의 오븐과 첫 화면 분리 · 마을 구역 로딩 | main | `10a3bc4` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49846805293) | [12ffb1a](https://github.com/kkssn55/cheese-cat-bakery/commit/12ffb1ad87cefb68cd655a8c39cafc1d86b85d8e) |
+| [#149](https://github.com/kkssn55/cheese-cat-bakery/pull/149) | 살아 움직이는 타이틀·산책·배달 고양이와 마을 구역별 로딩 | main | `89ec4bb` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49857530404) | [7a42ca0](https://github.com/kkssn55/cheese-cat-bakery/commit/7a42ca0bf065d7e04af87ee491b8f274c6459da1) |
+| [#150](https://github.com/kkssn55/cheese-cat-bakery/pull/150) | 가게 꾸미기 카드 잘림: 틀 비율 5열로 첫 줄이 통째로 보이게  | main | `ef0777b` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49866745146) | [626d4e2](https://github.com/kkssn55/cheese-cat-bakery/commit/626d4e2d249b2a5b7f0db89f965d27282335984f) |
+| [#139](https://github.com/kkssn55/cheese-cat-bakery/pull/139) | M1 병합 기록 · #130 화면 불합격 목록과 성능 측정 | main | `45e6f90` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49869267553) | [62fa3fe](https://github.com/kkssn55/cheese-cat-bakery/commit/62fa3fe430d0ef41eea8cb743f1a61d85ff3cb1b) |
+| [#152](https://github.com/kkssn55/cheese-cat-bakery/pull/152) | 마을 좌하단 잔디 경사와 정류장 정보 패널 · 회전·노치 회귀 | main | `6f30715` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49870235863) | [5640a09](https://github.com/kkssn55/cheese-cat-bakery/commit/5640a09a4406661a3fe96a64df8c8d6dbfc26398) |
+| [#153](https://github.com/kkssn55/cheese-cat-bakery/pull/153) | 정류장 제목 여백과 가구·마을 장식 이름 우선 배치 | main | `3edf0c9` | [CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49874671513) | 대기 |
 
 
 ## 대상 PR에 먼저 합치는 보완 PR
@@ -73,6 +85,7 @@
 | [#142](https://github.com/kkssn55/cheese-cat-bakery/pull/142) | [#123](https://github.com/kkssn55/cheese-cat-bakery/pull/123) | 우체통 선택 우선 처리와 구역 청크 | [f5094f3](https://github.com/kkssn55/cheese-cat-bakery/commit/f5094f357f45239a7396a0350eb1cb5e285e22b0) |
 | [#144](https://github.com/kkssn55/cheese-cat-bakery/pull/144) | [#143](https://github.com/kkssn55/cheese-cat-bakery/pull/143) | 교감 볼터치와 꼬리 위상 | [5b979ce](https://github.com/kkssn55/cheese-cat-bakery/commit/5b979cea60cbdb4a6b415725ea625a943d470d19) |
 | [#146](https://github.com/kkssn55/cheese-cat-bakery/pull/146) | [#145](https://github.com/kkssn55/cheese-cat-bakery/pull/145) | 느린 프레임의 재입장 카메라 | [7cb1c7d](https://github.com/kkssn55/cheese-cat-bakery/commit/7cb1c7dbfe95bef97d6c3fed4734d82dc2ebe782) |
+| [#151](https://github.com/kkssn55/cheese-cat-bakery/pull/151) | [#150](https://github.com/kkssn55/cheese-cat-bakery/pull/150) | 가구 가격 버튼 최소 44 CSS px와 보유 상태 | [ef0777b](https://github.com/kkssn55/cheese-cat-bakery/commit/ef0777b0914a676e455c21fcd47a0ad0fa90dd25) |
 
 ## 충돌과 보존 조건
 
@@ -98,5 +111,9 @@
 - #145의 첫 CI에서 마을 복귀 시 15초를 초과했다. #146은 카메라 이동 시간을 보행 시뮬레이션의 프레임 제한과 분리했다. #145 재검사 도중 취소가 발생해 같은 커밋의 취소 작업을 재실행했고 통과했다.
 - #143을 먼저 병합했다. Android·iOS 빌드는 성공했고 #145 병합 시점에 #143의 main CI는 취소됐다. 같은 파일 트리에서 두 부모와 병합 결과를 대조한 뒤 묶음 마지막 커밋을 검증한다.
 - #147의 첫 CI는 `tools/town_return_e2e.mjs` 57행에서 실패했다. #146 이전 카메라 코드였다. #145가 반영된 main과 통합한 뒤 교감 Lv.1·5와 기존 15초 제한을 함께 검사한다.
+- #147의 복귀 시점과 마을 교감 재검사를 통과한 후 #148·#149를 차례로 합쳤다. #149는 양쪽 귀와 꼬리 세 마디를 추가했다. 보행 전환 직후의 자세는 [영상 검수](qa-gate.md)에 따로 기록한다.
+- #150 카드 잘림 수정과 #151 가격 버튼 높이를 두 단계로 승인받았다. [#151 CI](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49863790491)가 통과해 #150에 합친 다음, `ef0777b`의 [검사 21개 및 단위 282개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49866745146)가 통과했다. main `626d4e2`의 파일 트리 `62198bb`와 대조했다.
+- #150의 Android 산출물과 TestFlight 업로드는 성공했다. 문서 PR #139가 main에 합쳐지며 진행 중이던 #150의 main 테스트가 취소됐다. 새 main은 `62fa3fe`다. `docs/` 133개 외 변경이 없고 #152와의 모의 병합 트리는 `59b11c4`다.
+- #139 문서 변경의 PR 검사는 통과했다. 후속 #152가 반영돼 #139의 main CI는 취소됐다. #152는 지형·정류장 위치 승인 후 `5640a09`로 병합했다. [병합본 검사 21개와 단위 283개](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49873448410/job/153689951545)가 통과했고 Android 산출물과 TestFlight 서명·업로드 성공을 확인했다. 테스트 기기 설치는 미확인이다.
 
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
