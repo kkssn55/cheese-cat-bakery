@@ -414,11 +414,38 @@ def check_app_codebase(target_root: Path, expected_id: str, audit_only: bool, er
         mtxt = main_js.read_text(encoding="utf-8")
         ltxt = layout_js.read_text(encoding="utf-8")
         rtxt = render_js.read_text(encoding="utf-8")
-        has_fit = "Math.min(innerWidth / W, innerHeight / H)" in mtxt and "VIEW.ox" in mtxt and "'--sl'" in mtxt and "'--sr'" in mtxt
+        viewport = www_dir / "js/platform/viewport.js"
+        if viewport.exists():
+            # 제목과 게임 양쪽에서 공유하는 가로 무대. 화면 회전 시 입력과 노치도 회전해야 한다.
+            view = viewport.read_text(encoding="utf-8")
+            boot = www_dir / "js/boot.js"
+            has_fit = (
+                boot.is_file() and "fitStage(stage)" in boot.read_text(encoding="utf-8")
+                and "fitStage(stage)" in mtxt and "clientPoint(" in mtxt
+                and all(part in view for part in (
+                    "innerHeight > innerWidth", "clockwise ? innerHeight : innerWidth",
+                    "clockwise ? innerWidth : innerHeight", "Math.min(w / W, h / H)",
+                    "VIEW.ox = (VIEW.w - W) / 2", "VIEW.oy = (VIEW.h - H) / 2",
+                    "'--sl'", "'--sr'", "'--st'", "'--sb'", "44 / scale",
+                    "rotate(90deg)", "x: v, y: 1 - u",
+                ))
+            )
+            # 바닥선 위·아래를 각각 채우고 16:9 바깥쪽까지 같은 실내 원화를 연장한다.
+            has_side_fill = (
+                (www_dir / "assets/img/interface/bakery.webp").is_file()
+                and all(part in rtxt for part in (
+                    "drawArtBackground(x, img.shop_bg)", "Math.max(VIEW.w / im.width",
+                    "FLOOR_Y + VIEW.oy", "H + VIEW.oy - FLOOR_Y", "dx = (W - w) / 2",
+                    "x.drawImage(im, dx, dy, w, h)", "x.drawImage(bg, -VIEW.ox, -VIEW.oy, VIEW.w, VIEW.h)",
+                ))
+            )
+        else:
+            # --repo-dir로 이전 버전을 점검할 때의 원래 조건
+            has_fit = "Math.min(innerWidth / W, innerHeight / H)" in mtxt and "VIEW.ox" in mtxt and "'--sl'" in mtxt and "'--sr'" in mtxt
+            has_side_fill = "VIEW.ox" in rtxt and "drawSideDecor" in rtxt
         has_safe_bottom = "safeBottom" in ltxt and "catFloorMax" in ltxt
-        has_side_fill = "VIEW.ox" in rtxt and "drawSideDecor" in rtxt
         if has_fit and has_safe_bottom and has_side_fill:
-            ok("풀스크린 양옆 잘림 방지 검증 통과 (16:9 중앙 fit · 좌우 배경 확장 drawSideDecor · 하단 세이프 바운드)")
+            ok("풀스크린 양옆 잘림 방지 검증 통과 (16:9 중앙 fit · 좌우 배경 확장 · 하단 세이프 바운드)")
         else:
             report(f"풀스크린/양옆 잘림 방어 미흡: fit={has_fit}, safeBottom={has_safe_bottom}, sideFill={has_side_fill}")
 

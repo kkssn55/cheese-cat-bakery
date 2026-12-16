@@ -48,6 +48,16 @@ export function walkSpots(day, owned = Object.keys(PLOTS)) {
   return pile.slice(0, TOWN_WALK.perDay).map(([x, z]) => ({ id: `town:${x},${z}`, x, z }));
 }
 
+/** 세 상자가 있는 곳에 한 개씩 노출한다. 땅 확장으로 자리가 바뀌어도 그날 연 개수는 그대로 차감한다. */
+export function remainingGifts(walk, owned) {
+  const pile = walkSpots(walk.day, owned);
+  if (!pile.length) return [];
+  const center = pile[Math.floor(pile.length / 2)];
+  return pile.filter(p => !walk.got.includes(p.id))
+    .slice(0, Math.max(0, TOWN_WALK.perDay - walk.got.length))
+    .map(({ id }) => ({ id, x: center.x, z: center.z }));
+}
+
 /** 선물 하나 열 때 보상: 코인(수익 30틱 어치, 최소 20), 그날 마지막 상자면 젤리도 */
 export function walkReward(coinsPerTick, gotBefore) {
   const r = { gold: Math.max(TOWN_WALK.minCoins, Math.round(coinsPerTick * TOWN_WALK.coinTicks)) };

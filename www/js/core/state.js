@@ -1,7 +1,9 @@
 // 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
 import { BREADS } from '../data/breads.js';
+import { newRecipeBook, restoreRecipeBook } from './recipes.js';
 import { landFromOldSave } from '../data/town_land.js';
 import { updateRival } from './rival_event.js';
+import { OFFLINE_MAX_SEC, OFFLINE_POPUP_SEC } from './idle.js';
 import { advanceOnboarding } from './onboarding.js';
 
 const KEY = 'cheesecat.save.v1';
@@ -15,6 +17,7 @@ export function defaultState() {
     createdAt: now,
     onboarding: { open: 0 }, // 이 기기에서 새로 시작한 가게의 단계별 경과 초
     lastSeen: now,
+    pendingAway: null,
     gold: 0,
     gems: 0,            // 유료 재화(젤리)
     energy: 30, energyAt: now, // 행동력 (미니게임)
@@ -40,6 +43,7 @@ export function defaultState() {
     stats: { sold: 0, served: 0, earned: 0, lost: 0, baked: 0, shelved: 0, pets: 0, visits: 0, cleans: 0, ticks: 0, rush: 0 },
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
+    recipes: newRecipeBook(), // 시식 반죽 · 발견한 조합 · 진행 중인 오븐 한 칸
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
     staff: { milk: false, calico: false, choco: false, cream: false },
     staffLv: { milk: 1, calico: 1, choco: 1, cream: 1 },
@@ -64,7 +68,7 @@ function merge(base, saved) {
   return base;
 }
 
-export function loadState() {
+export function loadState(openedAt) {
   S = defaultState();
   let fresh = false;
   try {
@@ -79,6 +83,9 @@ export function loadState() {
     console.warn('세이브 로드 실패, 새 게임으로 시작', e);
     S = defaultState();
   }
+  // 동적 모듈보다 먼저 도착한 시작 링크도 실제 수신 시각으로 검증한다.
+  // 기존 세이브의 생성 시각과 오프라인 수입 시각은 건드리지 않는다.
+  if (fresh && Number.isSafeInteger(openedAt) && openedAt > 0 && openedAt <= S.createdAt) S.createdAt = openedAt;
   // 타이틀에서 곧바로 종료해도 복구한 카드를 다시 지급하지 않는다.
   // 오프라인 수입 계산 전이므로 이때는 lastSeen을 갱신하지 않는다.
   const rivalSave = () => S.events && JSON.stringify([S.events, S.cards]);
@@ -91,7 +98,12 @@ export function loadState() {
 
 // 예전 세이브 보정
 function migrate(s) {
+  if (!Number.isFinite(s.care?.clean)) s.care = { clean: 100 };
+  s.care.clean = Math.max(0, Math.min(100, s.care.clean));
+  const pending = s.pendingAway;
+  if (!Number.isSafeInteger(pending?.gold) || pending.gold <= 0 || !Number.isFinite(pending.sec) || pending.sec < OFFLINE_POPUP_SEC || pending.sec > OFFLINE_MAX_SEC) s.pendingAway = null;
   s.dex ||= {};
+  restoreRecipeBook(s);
   if ((s.v || 1) < 2) { // 주문 처리 시절 세이브: 가격표가 새 경제(8초당 1코인)에 맞게 줄었으니 골드도 같은 비율로 줄인다
     s.gold = Math.round(s.gold / 20);
     s.ovenSlots = [];

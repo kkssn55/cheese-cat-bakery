@@ -1,11 +1,11 @@
-# 모바일 가로형 QA 체크리스트 (Safe Area · HUD 최소 · 겹침 · 터치 타깃 · 가독성)
+# 모바일 가로 화면 QA
 
 - **대상 앱**: 치즈냥 베이커리 (`com.studioashbell.cheesecatbakery`) — iOS/Android 가로 전용(`sensorLandscape` / `UIInterfaceOrientationLandscapeLeft|Right`)
 - **핵심 방향**: 차분한 매장 꾸미기·경영 시뮬(반자동 수입 초기 8초당 1코인 · 오프라인 8시간 상한 · 손님 분위기 연출 전용) + 선택형 1분 오븐 러시 미니게임, 메인 2.5D · 교감 3D 리깅 쓰다듬기, **장면 중심 최소 HUD**, 자연스러운 선택형 보상광고만.
 - **스타일 규칙**: 전체 파스텔 고정 금지(**앱 아이콘만 파스텔**), 아기 비율 귀여움, 점눈·작은 동공(큰 눈알 금지), 매끈한 텍스처(쇠맛/AI티 금지), 반려된 Tripo GLB 제외.
 - **자동 검증**은 [Playwright 모바일 검사](../tools/mobile_qa_test.mjs)로 가로 모바일 6종과 데스크톱 1종에서 진행한다. `npm test`에도 포함된다.
 
----
+## 1. 메뉴, 터치, 사진 모드
 
 ## 1. 메뉴 · 터치 · 사진 모드 실측
 
@@ -74,10 +74,8 @@ Draft #120 `6535711`과 #121 `517780d`에서 각각 해당 커밋의 기존 검�
 ```bash
 # 1) 모바일 가로 6종과 데스크톱 QA (Playwright)
 node tools/mobile_qa_test.mjs
-
-# 2) 손님 겹침 0 · 바닥 동선 불변식
-node tools/customer_test.mjs
-
-# 3) 설정·문서·세이프에어리어 정적 감사 (strict)
+node tools/interface_test.mjs
+node tools/smoke_test.mjs
 python3 docs/scripts/verify-mobile-setup.py
+npm test
 ```

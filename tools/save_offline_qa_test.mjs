@@ -41,7 +41,8 @@ test('main 코드 정적 검사: 상수·폴백·복귀·버튼 분리', () => {
   // main: core/rules.js, PR #14(반자동 코어) 이후: core/idle.js 로 이동(rules.js 는 재수출)
   const rules = ['www/js/core/rules.js', 'www/js/core/idle.js'].filter((f) => fs.existsSync(path.join(root, f))).map(rd).join('\n');
   assert.match(rules, /OFFLINE_MAX_SEC\s*=\s*8\s*\*\s*60\s*\*\s*60/);
-  assert.match(rules, /OFFLINE_MIN_SEC\s*=\s*60/);
+  assert.match(rules, /OFFLINE_MIN_SEC\s*=\s*TICK_SEC/);
+  assert.match(rules, /OFFLINE_POPUP_SEC\s*=\s*30\s*\*\s*60/);
   const st = rd('www/js/core/state.js');
   assert.match(st, /try\s*\{[\s\S]*JSON\.parse\(raw\)[\s\S]*\}\s*catch/);
   assert.match(st, /defaultState\(\)/);

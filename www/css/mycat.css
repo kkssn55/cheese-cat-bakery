@@ -77,7 +77,8 @@
 
 /* ───────── 자랑 카드 ───────── */
 .mycat[data-view="card"] { display: grid; grid-template-columns: minmax(0, 1fr) 640px; gap: 14px; }
-.mc-cardbox { display: grid; place-items: center; min-height: 0; min-width: 0; }
+.mc-cardbox { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; place-items: center; min-height: 0; min-width: 0; }
+.mc-guide { color: #603725; text-align: center; margin: 0; font-size: 20px; line-height: 1.25; text-shadow: 0 1px 2px #fff9df, 1px 0 3px #fffbeb; text-wrap: balance; }
 .mc-cardbox canvas { filter: drop-shadow(0 6px 10px rgba(122,78,54,.3)); }
 .mc-wait { font-size: 24px; }
 .mc-cside { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 0; }

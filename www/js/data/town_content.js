@@ -6,7 +6,7 @@
 // - 구역 단계는 이미 하고 있는 진행(가게 단계 · 꾸미기 · 포토카드 · 손님 수 · 재료 창고 · 알바생 · 놀이 · 쓰다듬기)에서
 //   저절로 정해진다. 새 재화 · 새 세이브 필드 · 서버 데이터가 없다. 단계는 줄지 않는다(줄지 않는 값만 쓴다).
 // - 단계가 올라도 수익 배율은 그대로다(보기만 바뀐다) → 반자동 수익 · 오븐 러시 보상표(docs/DESIGN.md)가 그대로 맞다.
-// - 광고 · 결제 · 뽑기와 묶지 않는다.
+// - 광고나 결제와 묶지 않는다.
 //
 // 좌표는 마을 땅(XZ, 1 단위 ≈ 고양이 한 마리 폭). 구역 사각형은 data/town.js 의 ZONES.rect 와 같아야 한다
 // (통합 뒤에는 그쪽을 import 하고 여기 사본을 지운다 — tools/town_content.test.mjs 가 사본끼리 대조).
@@ -585,8 +585,8 @@ export function zoneSign(S, id) {
     const L = landState(S, id), cost = L.cost.toLocaleString();
     const by = {
       level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 이 땅을 넓힐 수 있어요 (지금 Lv.${L.lvNow}) — 할 일을 끝내고 세트 · 구역 꾸미기를 완성하면 레벨이 올라요`, progress: 0 },
-      gold: { tag: `땅 넓히기 🪙${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
-      buy: { tag: `땅 넓히기 🪙${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
+      gold: { tag: `땅 넓히기 골드 ${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
+      buy: { tag: `땅 넓히기 골드 ${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
     }[L.state];
     return { id, state: 'locked', land: L.state, cost: L.cost, stage: '', next: '', need: '', ...by };
   }

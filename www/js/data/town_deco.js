@@ -2,7 +2,7 @@
 //
 // 장르(마을 꾸미기 게임) 관례를 따른 진행 · BM — 그림 · UI 는 우리 것:
 //  - 재화는 셋까지만: 골드(기본 장식 · 땅) · 냥젤리(고급 3D 장식 · 편의, 무과금으로도 모인다) · 시즌 토큰(이벤트 전용).
-//    배치 · 이동 · 회전 · 뒤집기 · 보관은 언제나 공짜. 확률 상자(뽑기) 장식은 없다 — 값과 물건이 늘 미리 보인다.
+//    배치 · 이동 · 회전 · 뒤집기 · 보관은 언제나 공짜. 살 장식과 가격을 언제나 미리 볼 수 있다.
 //  - 상점 카탈로그(지금 파는 것): 약 70% 골드 / 20% 냥젤리 / 10% 시즌 한정. 매일 추천 3종(할인) · 주간 한정 1종.
 //  - 값 티어: 골드 100 ~ 2,000 · 냥젤리 일반 15 ~ 30 · 고급 · 랜드마크 60 ~ 120 · 시즌 한정은 냥젤리 또는 토큰(종료일까지, 사면 영구 소장).
 //  - 세트를 모두 놓으면 한 번 보상 + 마을 수입 +1 ~ 3%(전체 상한 SET_BONUS_MAX). 꾸미기 점수 = 세트 완성 + 구역 완성.
@@ -435,11 +435,13 @@ const layoutBlock = () => (LAYOUT_BLOCK ||= LAYOUT.filter((i) => i.kind !== 'bb'
 // 연못 · 밀밭: 그 위에는 못 놓는다(물 위 다리 · 오리배는 설계가 따로 놓는다)
 let WET = null;
 const wet = () => (WET ||= { ponds: PAINT.ponds.map(pondShape), fields: PAINT.wheat.map(fieldShape) });
-function blockers(S, skip = -1) {
+// 장식끼리는 아치의 폭 전체를 비우고, 보행자는 기둥 사이를 통과한다.
+export function blockers(S, skip = -1, walking = false) {
   // 2D 세움 그림(정자 · 회전목마 · 벤치 · 미끄럼틀 · 해바라기 밭 …, data/town_plots.js PLOT_BB): 그린 폭(높이 × 0.6)의 반.
   //   12-16 전에는 빠져 있어 그 위에 장식을 겹쳐 놓을 수 있었다. 빈터 소품(emptyLot)은 화면처럼 가게 1단계일 때만 막는다
   const bb = PLOT_BB.filter(([, , , , , cond]) => !cond || (cond === 'emptyLot' && (S.shopLv || 1) <= 1)).map(([, , x, z, h]) => [x, z, 0.3 * h]);
-  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]), layoutBlock(), bb);
+  const out = PLOT_GLB.map(([, , x, z, , s]) => [x, z, 0.9 * s]).concat(PLOT_TREES.map(([, , x, z]) => [x, z, 0.8]), walking ? LAYOUT.filter(i => i.kind !== 'bb' && i.r && i.id !== 'front_arch')
+    .map(i => [i.x, i.z, i.r * .85]) : layoutBlock(), bb);
   D(S).placed.forEach((p, i) => { if (i !== skip) out.push([p.x, p.z, DECO_BY_ID[p.id]?.r || 0.8]); });
   return out;
 }

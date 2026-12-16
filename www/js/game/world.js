@@ -58,12 +58,13 @@ export function initWorld() {
   HELPERS.filter((d) => S.helpers[d.id]).sort(() => Math.random() - 0.5).slice(0, HELPER_SLOTS.length).forEach((d) => addHelperActor(d.id));
   world.shiftT = rand(60, 90);
   const cy = Math.min(665, catFloorMax());
-  world.cat = actor(300, cy, { state: 'idle', t: 1, tx: 300, ty: cy });
+  const cx = (CAT_ZONE.l + CAT_ZONE.r) / 2;
+  world.cat = actor(cx, cy, { state: 'idle', t: 1, tx: cx, ty: cy });
   syncDust();
 }
 
 function addStaffActor(id) {
-  const home = { milk: [150, 545], calico: [1112, 492], choco: [455, 550], cream: CREAM_HOME }[id];
+  const home = { milk: [145, 539], calico: [1112, 545], choco: [391, 405], cream: CREAM_HOME }[id];
   world.staff[id] = actor(home[0], home[1], { id, state: 'idle', t: rand(1, 3), home });
 }
 
@@ -683,7 +684,7 @@ export function applyOffline() {
   }
   const visits = Math.floor(r.sec / 40);
   S.stats.visits += visits; S.stats.served += visits; S.stats.sold += visits;
-  return { gold: r.coins, sec: r.sec, visits, love, clean: Math.round(r.clean), staff: R.staffCount(S) };
+  return { gold: r.coins, sec: r.sec, visits, love, clean: r.clean, ratePerTick: r.ratePerTick, staff: R.staffCount(S) };
 }
 
 export function tapActor(a) {

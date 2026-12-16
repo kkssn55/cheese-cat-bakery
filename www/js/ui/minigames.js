@@ -2,6 +2,7 @@
 //   catch  빵 받기      : 떨어지는 빵을 고양이 바구니로 받는다 (20초)
 //   match  짝 맞추기    : 빵 카드 12장의 짝을 찾는다
 //   timing 타이밍 굽기  : 게이지가 노릇한 구간에 왔을 때 오븐에서 꺼낸다 (5번)
+import { clientPoint } from '../platform/viewport.js';
 import { BREADS } from '../data/breads.js';
 import { DESSERTS, MATCH_PAIRS } from '../data/gpt_art2.js';
 import { sfx } from '../core/sfx.js';
@@ -57,7 +58,7 @@ function catchGame(body, finish) {
   // 떨어지는 것: 우리 빵 + 디저트 손그림(12-16 GPT). 받은 개수 · 점수는 그대로
   const drop = [...BREADS.map((b) => img[b.id]), ...DESSERTS.map((d) => img['ds_' + d.id])].filter(Boolean);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  const move = (e) => { const r = cv.getBoundingClientRect(); catX = Math.max(50, Math.min(CW - 50, ((e.clientX - r.left) / r.width) * CW)); };
+  const move = e => { catX = Math.max(50, Math.min(CW - 50, clientPoint(cv, e.clientX, e.clientY).x * CW)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
   const loop = (now) => {
     if (!cv.isConnected) return;

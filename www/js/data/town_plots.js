@@ -14,11 +14,11 @@
 import { TOWN_PROPS } from './town_content.js';
 import { PROP_SUPERSEDED_BY } from './town_supersede.js';
 import { SHOP_BUILDINGS, SHOP_OF_GLB } from './town_hyper3d.js';
-import { NODES, ROADS, MAIN_NODES } from './town.js';
+import { PLATEAU, NODES, ROADS, MAIN_NODES } from './town.js';
 import { LAYOUT_ITEMS, MEADOWS } from './town_layout_gen.js';
 
 /** 잔디 섬: 위 평면 y = 0, 옆면 흙 높이 h */
-export const PLATEAU = { x0: -35, z0: -18, x1: 35, z1: 24, h: 2.4 };
+export { PLATEAU };
 
 /** 땅 조각: 구역 id → [x0, z0, x1, z1] (곡선 큰길 띠 z 0 ~ 6 · 남쪽 길 띠 x 0 ~ 6 은 어느 땅에도 안 든다 — 늘 보임) */
 export const PLOTS = {

@@ -4,6 +4,7 @@
 //  부위별(12-16 QA '교감 파츠별 모션'): 머리 → 귀가 눕는다 · 몸 / 꼬리 → 귀는 서 있고 꼬리가 크게 살랑.
 //  골골이 오를수록 볼터치가 진해지고(행복 표정), 손을 떼면 잠깐 눈을 감은 채 있다가 한 번에(깜빡임처럼) 뜬다 —
 //  예전엔 눈이 0.4초 넘게 반쯤 감긴 채(갈색 덩어리처럼) 천천히 떠졌다.
+import { clientPoint } from '../platform/viewport.js';
 import { img } from '../game/art.js';
 import { drawPuppet } from '../game/puppet.js';
 
@@ -18,12 +19,12 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
   let raf = 0, last = performance.now(), dead = false, lastPurr = -1;
 
   const box = () => { // 고양이가 그려지는 사각형(캔버스 좌표)
-    const im = img.mycat, w = W * 0.9, h = w * im.height / im.width;
-    return { im, w, h, x: (W - w) / 2, y: H - 18 - h };
+    const im = img.mycat, w = Math.min(W * .89, (H - 116) * im.width / im.height), h = w * im.height / im.width;
+    return { im, w, h, x: (W - w) / 2, y: H - 28 - h };
   };
   const toLocal = (cx, cy) => {
-    const r = canvas.getBoundingClientRect(), b = box();
-    const px = ((cx - r.left) / r.width) * W, py = ((cy - r.top) / r.height) * H;
+    const p = clientPoint(canvas, cx, cy), b = box();
+    const px = p.x * W, py = p.y * H;
     return { nx: (px - b.x) / b.w, ny: (py - b.y) / b.h };
   };
 
@@ -59,15 +60,15 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
     x.clearRect(0, 0, W, H);
     const hop = Math.sin(st.hop * Math.PI) * 46, tremble = Math.sin(st.t * 42) * st.purr * 1.3;
     // 발은 고정된 그림자에서 떼었다가 같은 자리로 돌아온다.
-    if (img.pet_shadow) x.drawImage(img.pet_shadow, W * .16, H - 44, W * .68, 42);
+    if (img.pet_shadow) x.drawImage(img.pet_shadow, W * .16, H - 54, W * .68, 52);
     x.save();
-    x.translate(W / 2 + tremble, H - 18 - hop);
+    x.translate(W / 2 + tremble, H - 28 - hop);
     x.scale(1 + st.press * 0.025, 1 - st.press * 0.035); // 손에 눌려 살짝 납작해진다
     drawPuppet(x, b.im, -b.w / 2, -b.h, b.w, b.h, {
-      t: st.t, sway: st.sway, idle: 1 - st.press, closed: st.closed, smile: 1, ears: st.head, breathe: 1.8,
+      t: st.t, sway: st.sway, idle: 1 - st.press, closed: st.closed, smile: 1, blush: st.blush, ears: st.head, breathe: 1.8,
       tail: 1 + st.purr * 2.2 + (st.press - st.head) * 1.6, // 몸 · 꼬리를 쓰다듬으면 꼬리가 더 크게
     });
-    blush(b);
+    if (!b.im.drawParts) blush(b);
     x.restore();
   }
   raf = requestAnimationFrame(frame);
@@ -105,7 +106,8 @@ export function createCat25D(canvas, { onPurr = () => {} } = {}) {
       if (nx < 0.02 || nx > 0.98 || ny < 0.02 || ny > 1) return null;
       st.petting = true; st.lastPet = st.t;
       st.target = Math.max(-1, Math.min(1, (nx - 0.5) * 2.2));
-      return (st.zone = nx > 0.78 && ny > 0.68 ? 'tail' : ny < 0.58 ? 'head' : 'body');
+      const tailSide = img.mycat.drawParts ? nx < .25 : nx > .78;
+      return (st.zone = tailSide && ny > 0.68 ? 'tail' : ny < 0.58 ? 'head' : 'body');
     },
     look(cx, cy) { if (!st.petting) st.target = Math.max(-0.35, Math.min(0.35, (toLocal(cx, cy).nx - 0.5) * 0.7)); },
     release() { st.petting = false; },

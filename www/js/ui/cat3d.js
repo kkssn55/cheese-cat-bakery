@@ -8,6 +8,7 @@
 // 저장소에 실제 GLB 가 있는 털색: 치즈 태비(pet_cat.glb) · 회색 태비(pet_cat_grey.glb) — Tripo 자동 리깅(mixamo 본, 귀 · 꼬리 본 · 클립 없음 → 머리 기울임 · 몸 눌림만).
 // 슬롯에 리깅 GLB 가 등록돼 있으면 그 모델을 쓰고, 없으면 코드로 만든 "아기 비율" 고양이를 그 털색으로 칠한다 (docs/3D_PROPS.md).
 // WebGL 을 쓸 수 없거나 GLB 로드에 실패해도 화면은 멈추지 않는다 (코드 고양이 → 2D 그림 순으로 폴백).
+import { clientPoint } from '../platform/viewport.js';
 import { COAT_BY_ID, COAT_COLORS } from '../data/coats.js';
 
 const COL = {
@@ -137,8 +138,8 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   const qTmp = new THREE.Quaternion(), eTmp = new THREE.Euler();
 
   function toNdc(clientX, clientY) {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - r.top) / r.height) * 2 - 1));
+    const p = clientPoint(canvas, clientX, clientY);
+    ndc.set(p.x * 2 - 1, 1 - p.y * 2);
   }
 
   /** 쓰다듬기: 닿은 부위('head' | 'ear' | 'chin' | 'body' | 'tail' | 'paw')를 돌려준다. 고양이 밖이면 null. */

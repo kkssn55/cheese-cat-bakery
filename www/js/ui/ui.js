@@ -1,9 +1,14 @@
 // HUD, 말풍선 팝오버, 패널(직원 모집/내 고양이/포토카드/상점/설정), 토스트.
 // 메뉴는 최소한으로: 대부분의 조작은 씬의 오브젝트를 직접 탭해서 시작한다.
+import { stageScale, clientPoint } from '../platform/viewport.js';
+import { claimAway, cleanLabel } from '../core/offline_reward.js';
 import { S, saveState, resetState } from '../core/state.js';
 import { on } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import * as R from '../core/rules.js';
+import { finishBake } from '../core/recipes.js';
+import { openRecipes } from './recipes_ui.js';
+export { openRecipes };
 import { BREADS } from '../data/breads.js';
 import { STAFF, STAFF_BY_ID } from '../data/staff.js';
 import { TREATS, ACCESSORIES, CARDS } from '../data/cat.js';
@@ -24,7 +29,7 @@ import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { emptyState, cheesePose, menuIcon, howToStrip } from './art_ui.js';
-import { h, $, coin } from './dom.js';
+import { h, $, coin, walletAmount } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
@@ -33,7 +38,7 @@ import { APP_VERSION } from '../game/online.js';
 import { openTown, openTownDecoShop } from './town.js';
 import { ROOM_THEMES, POSES } from '../data/stickers.js';
 import { STICKER_DIR } from '../game/stickers.js';
-import { UNLOCK_AT } from '../data/goals.js';
+import { UNLOCK_AT, currentGoal } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
 import { openMyCat } from './mycat_ui.js';
 import { usesParts } from '../data/mycat.js';
@@ -53,18 +58,18 @@ const toastQ = [];
 let toastOn = null;
 function nextToast() {
   toastOn = null;
-  const msg = toastQ.shift();
-  if (msg == null) return;
+  const next = toastQ.shift();
+  if (!next) return;
   const box = $('#toasts');
   if (!box) return;
-  toastOn = h('div', { class: 'toast' }, msg);
+  toastOn = h('div', { class: 'toast ' + next.kind, role: 'status' }, next.msg);
   box.replaceChildren(toastOn);
   const el = toastOn;
   setTimeout(() => { el.remove(); if (toastOn === el) nextToast(); }, TOAST_MS);
 }
-export function toast(msg) {
-  if (toastOn?.textContent === msg || toastQ.includes(msg)) return;
-  toastQ.push(msg);
+export function toast(msg, kind = '') {
+  if (toastOn?.textContent === msg || toastQ.some((t) => t.msg === msg)) return;
+  toastQ.push({ msg, kind });
   while (toastQ.length > TOAST_MAX) toastQ.shift();
   if (!toastOn) nextToast();
 }
@@ -74,7 +79,8 @@ export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length
 // ───────── HUD ─────────
 // fit()이 적용한 배율을 되돌려 44 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
 function fitHud() {
-  const tap = Math.ceil(44 * VIEW.w / innerWidth);
+  live?.fit?.();
+  const tap = Math.ceil(44 / stageScale());
   $('#stage').style.setProperty('--min-tap', tap + 'px');
   const hud = $('#hud'), menu = $('#hud-menu');
   if (hud.hidden) return;
@@ -87,35 +93,42 @@ function fitHud() {
   const gap = parseFloat(css.rowGap);
   const height = Math.max(tap, parseFloat(getComputedStyle(menu.querySelector('.hud-btn')).height));
   const limit = Math.max(1, Math.floor((hud.clientHeight - top) / (height + gap)));
-  const columns = Math.ceil(rows / limit);
-  menu.style.display = columns > 1 ? 'grid' : '';
-  menu.style.gridTemplateRows = columns > 1 ? `repeat(${Math.ceil(rows / columns)}, max-content)` : '';
-  for (const btn of hud.querySelectorAll('button')) btn.style.minHeight = 'var(--min-tap)';
-  $('#btn-menu').style.minWidth = 'var(--min-tap)';
+  const columns = Math.max(2, Math.ceil(rows / limit));
+  menu.style.gridTemplateRows = `repeat(${Math.ceil(rows / columns)}, max-content)`;
 }
 
 export function initHud() {
-  // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
-  // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
-  const item = (id, label, fn, key) => h('button', { class: 'hud-btn', id, 'data-unlock': key || '', onTap: () => { $('#hud-menu').hidden = true; fn(); } }, menuIcon(id), label, id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
+  // 상점과 이벤트 바로가기도 메뉴와 같은 목표에서 열린다.
+  const item = (id, label, fn, key, shortcut = '') => h('button', {
+    class: shortcut ? 'hud-round' : 'hud-btn', id, 'data-unlock': key || '', hidden: !!key,
+    onTap: () => { $('#hud-menu').hidden = true; fn(); },
+  }, menuIcon(shortcut || ({ 'btn-expand': 'btn-town', 'btn-deco-shop': 'btn-decor' }[id] ?? id)), label,
+  id === 'btn-events' && h('i', { class: 'dot', id: 'dot-events', hidden: true }));
   $('#hud').append(
     h('div', { class: 'hud-left' },
       // 골드 알약을 누르면 반자동 수입 창(간격 · 금액 · 가게 단계별 증가). 알약 밑 막대 = 다음 수입까지 남은 시간(8초)
-      h('button', { class: 'pill tap gold', id: 'hud-gold-pill', 'aria-label': '반자동 수입 보기', onTap: () => openIncome() }, h('i', { class: 'coin' }), h('b', { id: 'hud-gold' }, '0'), h('small', { class: 'rate', id: 'hud-rate' }), h('i', { class: 'tick', id: 'hud-tick' })),
-      h('button', { class: 'pill tap', id: 'hud-gems-pill', hidden: true, onTap: () => openShop('gems') }, h('i', { class: 'gem' }), h('b', { id: 'hud-gems' }, '0')),
+      h('button', { class: 'pill tap gold', id: 'hud-gold-pill', onTap: () => openIncome() },
+        h('b', { id: 'hud-gold' }, '0'), h('small', { class: 'rate', id: 'hud-rate' }),
+        h('span', { class: 'bar oven-meter' }, h('i', { id: 'hud-tick' }))),
+      h('button', { class: 'pill tap', id: 'hud-gems-pill', hidden: true, onTap: () => openShop('gems') }, h('b', { id: 'hud-gems' }, '0')),
+      h('button', { class: 'pill tap', id: 'hud-heart-pill', hidden: true, onTap: openCatRoom }, h('b', { id: 'hud-heart' })),
     ),
     h('div', { class: 'hud-right' },
-      // 가게 확장은 따로 버튼(문 OPEN 은 마을로 나간다)
-      h('button', { class: 'hud-round label expand', id: 'btn-expand-quick', 'aria-label': '가게 확장', onTap: () => { sfx.tap(); openExpand(); } }, '확장'),
-      h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
+      item('hud-shop', '상점', () => openShop(), 'shop', 'btn-shop'),
+      item('hud-events', '이벤트', () => openEvents('event'), 'events', 'btn-events'),
+      item('btn-expand-quick', '확장', () => { sfx.tap(); openExpand(); }, '', 'btn-town'),
+      h('button', { class: 'hud-round', id: 'btn-menu', 'aria-controls': 'hud-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, menuIcon('btn-settings'), '메뉴', h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
       h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true, style: { gridAutoFlow: 'column', justifyItems: 'end' } },
         item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
+        h('button', { class: 'hud-btn', id: 'btn-recipes', onTap: openRecipes },
+          h('img', { class: 'mi-ico', src: 'assets/img/desserts/croissant.webp', alt: '' }),
+          h('span', { id: 'recipe-label' }, '치즈의 오븐')),
         item('btn-photo', '사진', startPhoto),
         item('btn-mycat', '내 고양이 자랑', () => openMyCat()), // 나만의 고양이 만들기 · 자랑 카드(ui/mycat_ui.js)
         item('btn-cards', '앨범', () => openCards()),
         item('btn-shop', '상점', () => openShop(), 'shop'),
-        item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'), // 마을 꾸미기 상점(#104) — 산 장식을 바로 마을에 놓는다
+        item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'),
         item('btn-events', '선물', () => openEvents(), 'events'),
         item('btn-mini', '놀이', () => openMini(), 'mini'),
         item('btn-social', '이웃', () => openSocial(), 'social'),
@@ -125,14 +138,19 @@ export function initHud() {
     ),
     // 지금 할 일 (목표)
     h('button', { class: 'goal', id: 'goal', onTap: () => {
-      const r = Meta.claimGoal();
-      if (!r) return;
-      const el = $('#goal'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-      const opened = Object.entries(UNLOCK_AT).filter(([, at]) => at === S.goal.i).map(([k]) => ({ shop: '상점', events: '선물', mini: '놀이', social: '이웃', expand: '가게 확장', helpers: '알바생' }[k]));
-      if (opened.length) toast(`메뉴에 '${opened.join(' · ')}'이(가) 열렸어요`);
-      lastHud = '';
-    } }, h('span', { class: 'goal-tag' }, '할 일'), h('b', { id: 'goal-text' }), h('div', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }), h('span', { class: 'reward', id: 'goal-reward' })),
+      if (Meta.goalState().done) claimTask();
+      else openTasks();
+    } }, h('b', { id: 'goal-text' }),
+      h('span', { class: 'goal-progress' }, h('span', { class: 'goal-tag' }, '퀘스트'),
+        h('span', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }),
+        h('span', { class: 'reward', id: 'goal-reward' }))),
   );
+  // 종이는 그대로 두고 조작 표시만 잦아든다. 배경의 진한 선이 잔액에 비치지 않는다.
+  for (const button of document.querySelectorAll('#hud .pill, #hud .hud-round')) {
+    const paper = h('span', { class: 'hud-paper' });
+    button.before(paper);
+    paper.append(button);
+  }
   // 같은 종횡비로 크기만 바뀌면 논리 높이는 그대로다. 반대로 HUD 복귀나 안전 영역만
   // 바뀌는 경우에는 window.resize 없이도 다시 맞춘다.
   fitHud();
@@ -146,7 +164,7 @@ export function initHud() {
   on('toast', toast);
   on('dex', (c, gems) => { sfx.ding(); toast(`${c.secret ? '비밀 고양이 ' : '새 손님 '}'${c.name}' 도감 등록! 젤리 +${gems}`); });
   on('card', (card) => { sfx.ding(); toast(`포토카드 '${card.title}' 획득! 앨범에서 볼 수 있어요`); });
-  on('catLevel', (lv, acc) => { if (acc) composeMyCat(acc.id); toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 +5%'}`); });
+  on('catLevel', (lv, acc) => { if (acc) composeMyCat(acc.id); toast(`${S.cat.name}의 호감도가 Lv.${lv}! ${acc ? `'${acc.name}' 해금!` : '판매가 +5%'}`, 'level-up'); });
   on('purchased', (p) => { toast(`${p.name} 구매 완료!`); live?.update?.(); });
   // 원격 설정(config/live): 점검이면 화면을 막고, 공지는 한 줄로 알린다
   on('remote', (r) => {
@@ -157,31 +175,42 @@ export function initHud() {
     } else if (r.notice) toast(r.notice);
   });
   on('needGems', (n) => { toast(`젤리가 ${n}개 부족해요`); openShop('gems'); });
-  setInterval(() => live?.update?.(), 300);
+  // 누르는 중인 목록은 pointerup 전에 새 DOM으로 바꾸지 않는다.
+  setInterval(() => { if (live && !live.el.querySelector('[data-touching]')) live.update?.(); }, 300);
 }
 
 let lastHud = '', hudTick = -1, menuGoal = -1;
 export function updateHud() {
   Meta.tickMeta();
+  if (S.recipes.batch && finishBake(S)) saveState();
+  const oven = S.recipes.batch ? (S.recipes.batch.done ? '완성 확인' : '굽는 중') : '치즈의 오븐';
   // '할 일' 바는 위쪽 가운데에 있어 장면(고양이 · 이름표)을 가리지 않는다 (VIEW.goal = null)
   const claim = S.goal.i >= UNLOCK_AT.events && Meta.hasClaimable();
   const g = Meta.goalState();
   const rate = I.coinsPerTick(S);
   const tick = Math.round(I.tickProgress(S) * 100); // 매 프레임: 막대 너비만(값이 바뀔 때만 쓴다)
   if (tick !== hudTick) { hudTick = tick; $('#hud-tick').style.width = tick + '%'; }
-  const key = `${Math.floor(S.gold)}|${S.gems}|${claim}|${R.boosted(S)}|${S.goal.i}|${g.now}|${rate.toFixed(1)}`;
+  const pet = g.def.id === 'pet';
+  const key = `${Math.floor(S.gold)}|${S.gems}|${pet && S.cat.petEnergy}|${claim}|${R.boosted(S)}|${S.goal.i}|${g.now}|${rate.toFixed(1)}|${oven}`;
   if (key === lastHud) return;
   lastHud = key;
-  $('#hud-rate').textContent = `+${rate < 10 ? rate.toFixed(1) : fmt(rate)}/${I.TICK_SEC}초`;
-  $('#hud-gold').textContent = fmt(S.gold);
-  $('#hud-gems').textContent = fmt(S.gems);
-  $('#hud-gems-pill').hidden = !(S.gems > 0);
+  $('#hud-rate').textContent = `+${rate < 10 ? rate.toFixed(1) : walletAmount(rate)}/${I.TICK_SEC}초`;
+  $('#hud-gold').textContent = walletAmount(S.gold);
+  $('#hud-gold-pill').setAttribute('aria-label', `골드 ${Math.floor(S.gold).toLocaleString('ko-KR')} · 반자동 수입 보기`);
+  $('#hud-gems').textContent = walletAmount(S.gems);
+  $('#hud-gems-pill').setAttribute('aria-label', `냥젤리 ${S.gems.toLocaleString('ko-KR')} · 상점 보기`);
+  // 두 번째 칸은 쓰다듬기 목표일 때만 잔여 하트와 교감 화면으로 연결한다.
+  $('#hud-gems-pill').hidden = pet || !(S.gems > 0);
+  $('#hud-heart-pill').hidden = !pet;
+  $('#hud-heart').textContent = S.cat.petEnergy;
+  $('#hud-heart-pill').setAttribute('aria-label', `하트 ${S.cat.petEnergy}개 · 고양이 쓰다듬기`);
   $('#dot-events').hidden = !claim;
-  $('#dot-menu').hidden = !claim;
+  $('#dot-menu').hidden = !claim && !S.recipes.batch?.done;
+  $('#recipe-label').textContent = oven;
   $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
   if (menuGoal !== S.goal.i) {
     menuGoal = S.goal.i;
-    document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => {
+    document.querySelectorAll('#hud [data-unlock]').forEach((el) => {
       const key = el.dataset.unlock;
       el.hidden = !!key && menuGoal < UNLOCK_AT[key];
     });
@@ -190,10 +219,69 @@ export function updateHud() {
   // 지금 할 일
   const el = $('#goal');
   el.classList.toggle('done', g.done);
-  $('#goal-text').textContent = g.done ? '완료! 톡해서 보상 받기' : g.def.text;
+  $('#goal-text').textContent = g.done ? '완료! 보상 받기' : g.def.text;
   $('#goal-bar').style.width = (g.now / g.def.goal) * 100 + '%';
   $('#goal-num').textContent = g.def.goal > 1 ? `${g.now}/${g.def.goal}` : '';
-  $('#goal-reward').replaceChildren(...[g.def.reward.gold && coin(fmt(g.def.reward.gold)), g.def.reward.gems && h('span', { class: 'cost' }, h('i', { class: 'gem' }), g.def.reward.gems)].filter(Boolean));
+  $('#goal-reward').replaceChildren(taskReward(g.def.reward));
+}
+
+// 퀘스트 판과 메인에서 같은 경로로만 보상을 받는다.
+function claimTask() {
+  if (!Meta.claimGoal()) return;
+  const names = { shop: '상점', events: '선물', mini: '놀이', social: '이웃', expand: '가게 확장', helpers: '알바생' };
+  const opened = Object.keys(UNLOCK_AT).filter((k) => UNLOCK_AT[k] === S.goal.i);
+  if (opened.length) toast(`메뉴에 '${opened.map((k) => names[k]).join(' · ')}'이(가) 열렸어요`);
+  lastHud = '';
+  updateHud();
+}
+
+function openTasks() {
+  const i = S.goal.i, first = i - i % 4;
+  const recipe = (id) => ['레시피 보기', () => openUnlock(BREADS.find(b => b.id === id))];
+  const routes = {
+    watch: ['수입 보기', openIncome],
+    milk: ['직원 모집', openHire], calico: ['직원 모집', openHire], choco: ['직원 모집', openHire],
+    tower: ['캣타워 보기', openTower],
+    crois: recipe('croissant'), melon: recipe('melon_pan'), bagu: recipe('baguette'),
+    decor1: ['화분 보러 가기', () => openDecor('plant')], decor3: ['가게 꾸미기', openDecor],
+    decor6: ['가게 꾸미기', openDecor], pet: ['쓰다듬으러 가기', openCatRoom],
+    love2: ['내 고양이 보기', openCatRoom], love3: ['내 고양이 보기', openCatRoom],
+    upgrade: ['계산대 보기', () => openUpgrade('counter')], rush: ['오븐 보기', openOvenRush],
+    expand: ['확장 보기', openExpand],
+  };
+  const view = panel('가게 퀘스트', () => {
+    const { def, done, now } = Meta.goalState();
+    const [action, go] = routes[def.id] ?? ['가게로', null];
+    const rows = Array.from({ length: 4 }, (_, j) => {
+      const n = first + j, active = n === i;
+      const task = active ? def : currentGoal({ ...S, goal: { ...S.goal, i: n } });
+      const checked = n < i || (active && done);
+      return h('li', { class: active ? 'current' : '', 'aria-current': active ? 'step' : null },
+        checked && h('img', { class: 'task-check', src: 'assets/img/interface/checked.webp', alt: '완료' }),
+        h('span', {}, task.text), active && h('small', {}, `${now}/${task.goal}`),
+        h('span', { class: 'task-prize' }, n < i ? '받음' : !active ? '다음' : taskReward(task.reward)));
+    });
+    return h('div', { class: 'tasks' }, h('ol', {}, rows),
+      h('button', { id: 'quest-action', onTap: () => {
+        closeLive();
+        if (S.goal.i !== i) return;
+        if (done) claimTask();
+        else go?.();
+      } }, done ? '보상 받기' : action));
+  }, 'task-board');
+  const redraw = view.update;
+  let last = Meta.goalState().now;
+  view.update = () => {
+    if (S.goal.i !== i) return closeLive();
+    const { now } = Meta.goalState();
+    if (now !== last) { last = now; redraw(); }
+  };
+}
+
+function taskReward(r) {
+  return h('span', { class: 'reward' }, r.gold && coin(fmt(r.gold)),
+    r.gems && h('span', { class: 'cost' }, h('i', { class: 'gem' }), r.gems),
+    r.energy && h('span', { class: 'cost' }, h('i', { class: 'bolt' }), r.energy));
 }
 
 // ───────── 공통: 닫기 / 팝오버 / 패널 ─────────
@@ -220,10 +308,15 @@ function popover(x, y, build) {
   const update = () => el.replaceChildren(build());
   update();
   $('#layer-pop').append(el);
-  const w = el.offsetWidth, ht = el.offsetHeight;
-  el.style.left = Math.max(12, Math.min(W - w - 12, x - w / 2)) + 'px';
-  el.style.top = Math.max(70, Math.min(H - ht - 12, y)) + 'px';
-  live = { el, update };
+  const fit = () => {
+    const left = Math.max(0, VIEW.sl - VIEW.ox) + 12;
+    const right = W - Math.max(0, VIEW.sr - VIEW.ox) - 12;
+    const bottom = H - Math.max(0, VIEW.sb - VIEW.oy) - 12;
+    el.style.left = Math.max(left, Math.min(right - el.offsetWidth, x - el.offsetWidth / 2)) + 'px';
+    el.style.top = Math.max(105, Math.min(bottom - el.offsetHeight, y)) + 'px';
+  };
+  fit();
+  live = { el, update, fit };
 }
 
 export function panel(title, build, cls = '') {
@@ -231,7 +324,7 @@ export function panel(title, build, cls = '') {
   const body = h('div', { class: 'panel-body' });
   const el = h('div', { class: 'panel-wrap', onTap: closeLive },
     h('div', { class: 'panel ' + cls, onTap: () => {} },
-      h('div', { class: 'panel-head' }, h('h2', {}, title), h('button', { class: 'x', onTap: closeLive }, '×')),
+      h('div', { class: 'panel-head' }, h('h2', {}, title), h('button', { class: 'x', 'aria-label': '닫기', onTap: closeLive }, '×')),
       body));
   const update = () => body.replaceChildren(build());
   update();
@@ -268,6 +361,9 @@ export function openUpgrade(st) {
       h('h3', {}, `${R.STATION_NAMES[st]} Lv.${lv}`),
       h('p', { class: 'fx-line' }, R.STATION_ROLE[st]),
       max ? h('p', {}, '최고 레벨이에요!') : h('p', { class: 'fx-line' }, `레벨 배율 ×${now.toFixed(2)} → ×${next.toFixed(2)}`),
+      (st === 'pantry' || st === 'shelf') && h('div', {},
+        h('button', { class: 'btn ok', id: 'recipe-enter', onTap: openRecipes },
+          S.recipes.batch ? (S.recipes.batch.done ? '완성 확인' : '오븐 보기') : '재료를 골라 담기')),
       capped ? h('button', { class: 'btn', onTap: () => openExpand() }, '가게를 넓혀야 해요')
         : !max && h('button', { class: 'btn', disabled: S.gold < cost, 'data-upgrade': st, onTap: () => G.upgradeStation(st) }, '업그레이드 ', coin(fmt(cost))),
     );
@@ -276,6 +372,15 @@ export function openUpgrade(st) {
 
 // ───────── 꾸미기 ─────────
 const SLOT_NAMES = { plant: '화분', rug: '러그', frame: '액자', menu: '메뉴판', cushion: '방석', vase: '꽃병', garland: '가랜드', lamp: '조명' };
+// 가구 종류를 찾기 위한 작은 그림. 실제 배치·가격·효과는 DECOR의 값을 그대로 사용한다.
+const DECOR_ICONS = {
+  plant: 'furniture/flower_pot', rug: 'stickers/paw_runner_rug', frame: 'desserts/bread_loaf',
+  menu: 'stickers/chalk_easel', cushion: 'stickers/cushion_stack', vase: 'stickers/flower_bouquet',
+  garland: 'stickers/balloon_arch', lamp: 'furniture/pendant_lamp', register: 'icons/coin',
+  jar: 'desserts/cookie', donut: 'desserts/choco_donut', dome: 'desserts/fruit_tart', cake: 'desserts/shortcake',
+  pin: 'ingredients/flour', chalk: 'stickers/chalk_easel', jam: 'furniture/jam_shelf',
+  tray: 'desserts/croissant', bowl: 'stickers/rice_soup_bowl', stand: 'desserts/cupcake', eggs: 'ingredients/egg',
+};
 /** 수익 내역: 무엇이 배율을 올리는지 한눈에 */
 function incomeLines() {
   const b = I.breakdown(S);
@@ -304,14 +409,16 @@ export function openIncome() {
     S.goal.i >= UNLOCK_AT.expand && R.nextShop(S) && h('button', { class: 'btn', id: 'income-expand', onTap: () => openExpand() }, '가게 확장 보기')), 'narrow');
 }
 export function openDecor(focus) {
-  panel('가게 꾸미기', () => h('div', {},
+  const { el } = panel('가게 꾸미기', () => h('div', {},
     incomeLines(),
     h('div', { class: 'decor-list' }, DECOR_SLOTS.map((slot) => {
       const items = DECOR.filter((d) => d.slot === slot);
       const nextD = items.find((d) => !S.decor[d.id]), have = items.filter((d) => S.decor[d.id]).pop();
       const show = nextD || have;
       return h('div', { class: 'decor-card' + (focus === slot ? ' focus' : '') + (!nextD ? ' owned' : ''), 'data-slot': slot },
-        h('small', {}, SLOT_NAMES[slot]),
+        h('img', { class: 'decor-icon', alt: '', src: show.sticker
+          ? STICKER_DIR + show.sticker + '.webp' : `assets/img/${DECOR_ICONS[slot]}.webp` }),
+        SLOT_NAMES[slot] && h('small', {}, SLOT_NAMES[slot]),
         h('b', {}, show.name),
         h('span', { class: 'bonus' }, show.bonus ? `수익 +${Math.round(show.bonus * 100)}%` : '꾸미기'),
         have && nextD && h('em', {}, `지금: ${have.name}`),
@@ -320,6 +427,8 @@ export function openDecor(focus) {
             : h('button', { class: 'btn', 'data-decor': nextD.id, disabled: S.gold < nextD.cost, onTap: () => G.buyDecor(nextD.id) }, have ? '바꾸기 ' : '놓기 ', coin(fmt(nextD.cost))));
     })),
   ));
+  // 가게에서 누른 가구가 긴 목록 아래쪽에 있어도 바로 보인다.
+  el.querySelector('.decor-card.focus')?.scrollIntoView({ block: 'nearest' });
 }
 
 /** 희귀 손님 초대: 문 앞 전단지를 탭했을 때만 열리는 선택형 보상 광고 */
@@ -406,15 +515,19 @@ export function openCatRoom() {
     x.clearRect(0, 0, cv.width, cv.height);
     x.drawImage(c, 0, 0, c.width, c.height, 0, 0, cv.width, cv.width * c.height / c.width);
   };
-  const tip = h('p', { class: 'cat-tip' }, '쓰다듬어 주세요');
+  const tip = h('p', { class: 'cat-tip', role: 'status' }, '쓰다듬어 주세요');
   // 교감 방 테마(파스텔 스티커 131 · 149 · 157 · 184): 3D 고양이 뒤 무대에 가구 그림. 호감도 단계로 열리고 고른 것은 S.cat.room
   const roomBack = h('div', { class: 'room-back' });
   const themeOf = () => ROOM_THEMES.find((t) => t.id === S.cat.room && S.cat.level >= t.lv) || ROOM_THEMES[0];
   const drawRoom = () => {
     const t = themeOf();
     roomBack.dataset.theme = t.id;
-    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: (t.dir ? `assets/img/${t.dir}/` : STICKER_DIR) + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
-      style: { left: it.x * 100 + '%', top: it.y * 100 + '%', height: it.h * 100 + '%' }, onerror: (e) => e.target.remove() })));
+    // 가구는 좌우 벽면 한 쌍과 선반 하나만. 발밑과 안내 문구는 모든 테마에서 비운다.
+    const wall = t.items.filter((it) => it.y < .74);
+    const furniture = [wall[0] || t.items[0], wall[1] || t.items[1], wall[2] || t.items[2]].filter(Boolean);
+    const corners = [[.16, .23, .14], [.84, .25, .15], [.14, .56, .175]];
+    roomBack.replaceChildren(...furniture.map((it, i) => h('img', { class: 'room-item', src: (t.dir ? `assets/img/${t.dir}/` : STICKER_DIR) + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
+      style: { left: corners[i][0] * 100 + '%', top: corners[i][1] * 100 + '%', height: corners[i][2] * 100 + '%' }, onerror: (e) => e.target.remove() })));
   };
   drawRoom();
   const stage = h('div', { class: 'cat-stage' }, roomBack, cv3, cv, tip);
@@ -428,7 +541,7 @@ export function openCatRoom() {
   const onPurr25 = (lv) => {
     sfx.purr(lv);
     const now = lv > 0.45;
-    if (now !== purring) { purring = now; tip.textContent = now ? '골골골… ♪' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
+    if (now !== purring) { purring = now; tip.textContent = now ? '골골골…' : '쓰다듬어 주세요'; tip.classList.toggle('purr', now); }
   };
   const mount = () => { // 털색을 바꾸면 모델을 새로 올린다 (WebGL 캔버스도 새로)
     const coat = coatOf(S).id;
@@ -449,10 +562,12 @@ export function openCatRoom() {
     const now = performance.now();
     if (now - lastPet < 220) return;
     lastPet = now;
-    const r = stage.getBoundingClientRect(), k = stage.offsetWidth / r.width;
-    const heart = h('span', { class: 'pet-heart' }, G.petCat() ? '♥' : '…');
-    heart.style.left = (e.clientX - r.left) * k + 'px';
-    heart.style.top = (e.clientY - r.top) * k + 'px';
+    const p = clientPoint(stage, e.clientX, e.clientY);
+    G.petCat();
+    // 친밀도 지급과 시각 반응을 분리한다. 일일 상한에 닿아도 쓰다듬기를 느낄 수 있다.
+    const heart = h('img', { class: 'pet-heart', src: 'assets/img/pet/heart.webp', alt: '', draggable: false });
+    heart.style.left = p.x * stage.offsetWidth + 'px';
+    heart.style.top = p.y * stage.offsetHeight + 'px';
     stage.append(heart);
     setTimeout(() => heart.remove(), 800);
     if (!cat3d) sfx.tap();
@@ -485,14 +600,14 @@ export function openCatRoom() {
       // 파츠로 만든 고양이를 쓰는 중이면 털색 · 꾸미기는 '나만의 고양이'에서 고른다
       !usesParts(S) && h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
         h('button', {
-          class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
+          class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name, 'aria-pressed': String(coatOf(S).id === co.id),
           onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
         }, h('img', { class: 'coat-pic', src: `assets/img/coats/coat_${co.id}.webp`, alt: '' }), h('span', {}, co.short)))), // 털색 손그림(몸통 색 시트)
       h('div', { class: 'love' },
         h('b', {}, `호감도 Lv.${c.level}`),
         h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
         h('span', {}, max ? 'MAX' : `${c.love}/${need}`)),
-      // 기분: 쓰다듬을수록 좋아진다. 좋으면 팁 확률이 오르고 비밀 손님도 찾아온다
+      // 기분은 쓰다듬을수록 좋아진다. 좋으면 팁을 더 자주 받고 비밀 손님도 찾아온다
       h('div', { class: 'love mood' },
         h('b', {}, '기분'),
         h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
@@ -543,7 +658,7 @@ export function openCatRoom() {
   update();
   const el = h('div', { class: 'panel-wrap', onTap: closeLive },
     h('div', { class: 'panel cat-room', onTap: () => {} },
-      h('button', { class: 'x', onTap: closeLive }, '×'), stage, side));
+      h('button', { class: 'x', 'aria-label': '닫기', onTap: closeLive }, '×'), stage, side));
   $('#layer-pop').append(el);
   mount();
   live = {
@@ -559,21 +674,33 @@ export function openCatRoom() {
   };
 }
 
-export function askName(initial = '') {
-  return new Promise((resolve) => {
-    const input = h('input', { type: 'text', maxlength: 8, placeholder: '치즈', value: initial, id: 'name-input' });
-    const done = () => {
+export function askName(initial = '', ready) {
+  return new Promise((resolve, reject) => {
+    const input = h('input', { type: 'text', maxlength: 8, placeholder: '치즈', value: initial, id: 'name-input', 'aria-label': '고양이 이름' });
+    let submitting = false;
+    const done = async () => {
+      if (submitting) return;
+      submitting = true;
       const name = input.value.trim() || '치즈';
+      if (ready) {
+        const ok = el.querySelector('#name-ok');
+        ok.disabled = true;
+        ok.textContent = '문 여는 중…';
+        input.blur();
+        el.querySelectorAll('input, button').forEach(c => { c.disabled = true; });
+        try { await ready; } catch (error) { el.remove(); reject(error); return; }
+      }
       el.remove();
       resolve(name);
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });
     const el = modal(
-      cheesePose('wave', img.cheese.src),
+      h('div', { class: 'profile-frame' }, cheesePose('wave', img.cheese?.src || 'assets/img/cats/cheese.png')),
       h('h2', {}, initial ? '새 이름을 지어 주세요' : '고양이의 이름을 지어 주세요'),
       input,
       h('button', { class: 'btn', id: 'name-ok', onTap: done }, '이 이름으로!'),
     );
+    el.classList.add('name-dialog');
   });
 }
 
@@ -581,7 +708,7 @@ export function askName(initial = '') {
 function cardEl(card, got) {
   if (!got) return h('div', { class: 'card locked' }, h('b', {}, '?'), h('span', {}, card.hint));
   const d = new Date(got);
-  return h('div', { class: 'card', style: { background: `linear-gradient(160deg, ${card.bg[0]}, ${card.bg[1]})` } },
+  return h('div', { class: 'card' },
     h('img', { class: 'c-cat', src: card.cat === 'cheese' ? img.cheese.src : img[card.cat].src }),
     h('img', { class: 'c-bread', src: img[card.bread].src }),
     h('b', {}, card.title),
@@ -607,7 +734,7 @@ export function openCards(tab = 'cards') {
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
         : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
-          h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
+          h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))), 'album-panel');
 }
 
 // 이야기 앨범(GPT 4–21차 장면 · 카드 · 스티커 시트): 열린 것은 그림 · 제목, 아직이면 ? 와 조건(그림은 안 불러온다).
@@ -681,58 +808,68 @@ function showCardGet(card) {
 
 // ───────── 상점 (인앱결제 자리) / 설정 ─────────
 export function openSettings() {
+  const toggle = (id, label, value, change) => h('button', {
+    class: 'setting-switch', id, role: 'switch', 'aria-checked': String(value),
+    onTap: () => { change(); saveState(); live.update(); },
+  }, label, h('i', { 'aria-hidden': 'true' }));
   panel('설정', () => h('div', { class: 'settings' },
-    h('div', { class: 'set-head' }, h('img', { src: 'assets/img/logo/logo_horizontal.webp', alt: '치즈냥 베이커리' }), h('small', {}, `v${APP_VERSION}`)),
+    h('div', { class: 'setting-options' },
+      toggle('set-sound', '효과음', S.settings.sound, () => { S.settings.sound = !S.settings.sound; }),
+      toggle('set-clock', '실제 시간에 맞춘 낮밤', S.settings.clock === 'real', () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; })),
+    h('small', {}, S.settings.clock === 'real' ? '기기의 시간을 따라가요' : '게임 속 하루는 10분이에요'),
     accountRow(),
-    h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
-    h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
-      `낮밤: ${S.settings.clock === 'real' ? '실제 시간' : '게임 시간 (하루 10분)'}`),
-    h('button', { class: 'btn ghost', id: 'btn-howto', onTap: () => openHowTo() }, '게임 방법'),
-    h('button', { class: 'btn ghost', onTap: async () => {
-      if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
-    } }, '데이터 초기화'),
-    h('p', { class: 'fx-line' }, `손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-  ), 'narrow');
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', id: 'btn-howto', onTap: () => openHowTo() }, '게임 방법'),
+      h('button', { class: 'btn ghost', onTap: async () => {
+        if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
+      } }, '데이터 초기화')),
+    h('p', { class: 'fx-line' }, `v${APP_VERSION} · 손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
+  ), 'settings-panel');
 }
 
 /** 게임 방법(GPT 3차 튜토리얼 3컷): 설정에서 연다 */
 export function openHowTo() {
   const el = modal(h('h2', {}, '게임 방법'), howToStrip(),
-    h('p', { class: 'modal-msg' }, '손님이 많아지면 가게를 넓히고, 고양이와 교감해 호감도를 올려요'),
-    h('button', { class: 'btn', id: 'howto-ok', onTap: () => el.remove() }, '알겠어요!'));
+    h('p', { class: 'modal-msg' }, '가게를 넓히고, 고양이와 교감해 호감도를 올려요'),
+    h('button', { id: 'howto-ok', 'aria-label': '게임 방법 닫기', onTap: () => el.remove() }));
+  el.classList.add('guide-dialog');
   return el;
 }
 
 // ───────── 오프라인 보상 ─────────
-/** 자리 비운 동안의 가게 상태 한 줄. 숫자('평균 청결도 0')는 오류처럼 읽혀서(12-16 QA) 말로 바꾸고, 지저분했으면 치우는 법을 알려 준다 */
 export function offlineCleanNote(clean) {
-  if (!Number.isFinite(clean) || clean >= 70) return '가게가 깨끗했어요';
+  if (!Number.isFinite(clean)) return cleanLabel(clean);
+  if (clean >= 70) return '가게가 깨끗했어요';
   if (clean >= 30) return '먼지가 조금 쌓였어요';
   return '먼지가 많이 쌓였어요';
 }
 
-export function showOffline({ gold, sec, visits = 0, love = 0, clean = 100 }) {
-  if (!Number.isFinite(clean)) clean = 100;
+export function showOffline(reward) {
+  if (reward !== S.pendingAway || reward.sec < I.OFFLINE_POPUP_SEC || $('#offline-claim')) return;
+  const { gold, sec, visits = 0, love = 0, clean, ratePerTick } = reward;
   const hrs = Math.floor(sec / 3600), min = Math.floor((sec % 3600) / 60);
   const give = (mult) => {
-    S.gold += gold * mult; S.stats.earned += gold * mult;
+    if (!claimAway(S, reward, mult)) return;
     saveState(); sfx.coin(); el.remove();
     toast(`${fmt(gold * mult)} 골드를 받았어요!`);
   };
   const el = modal(
-    cheesePose('run', img.cheese.src),
     h('h2', {}, '다녀오셨어요!'),
-    h('p', { class: 'modal-msg' }, `${hrs ? hrs + '시간 ' : ''}${min}분 동안 고양이들이 가게를 지켰어요`),
+    h('div', { class: 'away-summary' },
+      h('p', { class: 'away-time' }, `${hrs ? hrs + '시간 ' : ''}${min}분`),
+      h('div', { class: 'away-stats' },
+        h('span', {}, '손님', h('b', {}, `${fmt(visits)}마리`)),
+        h('span', {}, '골드', h('b', {}, fmt(gold))),
+        h('span', {}, '호감도', h('b', {}, `+${love}`)))),
     h('div', { class: 'offline-lines' },
-      h('span', {}, `손님 ${fmt(visits)}마리 다녀감`),
-      h('span', {}, `8초마다 ${I.coinsPerTick(S, { live: false, clean }).toFixed(1)}코인 · ${offlineCleanNote(clean)}`),
-      clean < 30 && h('span', { class: 'dim' }, '바닥 먼지를 톡 누르면 치워져요'),
-      love ? h('span', {}, `캣타워 낮잠 ♥+${love}`) : (!S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
-      h('span', { class: 'dim' }, sec >= R.OFFLINE_MAX_SEC ? '최대 8시간까지만 쌓여요' : '최대 8시간까지 쌓여요')),
-    h('div', { class: 'offline-gold' }, coin(fmt(gold))),
+      cheesePose('run', img.cheese.src),
+      h('span', {}, `${I.TICK_SEC}초마다 ${ratePerTick.toFixed(1)}코인 · ${offlineCleanNote(clean)} · 최대 ${R.OFFLINE_MAX_SEC / 3600}시간`),
+      clean < 30 ? h('span', { class: 'dim' }, '바닥 먼지를 톡 누르면 치워져요') :
+        !S.tower && h('span', { class: 'dim' }, '캣타워가 있으면 호감도도 올라요')),
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', id: 'offline-claim', onTap: () => give(1) }, '받기'),
       h('button', { class: 'btn', id: 'offline-double', onTap: async () => { if (await showRewarded('offline_double')) give(2); } },
         owns('removeAds') ? '2배로 받기' : '광고 보고 2배')),
   );
+  el.classList.add('offline-dialog');
 }

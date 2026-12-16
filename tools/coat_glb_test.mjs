@@ -352,10 +352,13 @@ try {
   // 4) 2.5D 교감 퍼펫(ui/cat25d.js → game/puppet.js): 귀에 꽂힌 리본 · 꽃핀은 귀와 한 몸으로 움직인다(12-16 QA '교감 파츠 모션').
   //    예전엔 액세서리가 몸에 붙어 있어 귀가 쫑긋하거나 눕을 때 귀만 3~5 px 미끄러져 귀 끝이 리본 밖으로 삐져나왔다.
   //    얼굴에 걸친 안경 · 별 안경과 머리 위 왕관 · 베레모 · 별은 몸에 남는다(귀를 따라가지 않는다)
-  {
+  for (const parts of [true, false]) {
     const { p, errors } = await open({ milk: null });
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async (parts) => {
       const A = await import('/js/game/art.js'), P = await import('/js/game/puppet.js');
+      if (!parts) A.setMyCatOverride(null);
+      A.composeMyCat('none', 'cheese');
+      const assembled = !!A.img.mycat.drawParts;
       const W = 290, H = 350, poses = [{ ears: 0 }, { ears: 1 }, { ears: 1, sway: 0.9 }, { ears: 1, sway: -0.9 }];
       const draw = (acc, ps) => {
         A.composeMyCat(acc, 'cheese'); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -375,8 +378,9 @@ try {
         out.slip[acc] = poses.map((_, i) => +Math.abs(cen(ds[i], base[i]) - c0 - shift(base[i], cy - 10, cy + 10)).toFixed(2));
         out.moved[acc] = poses.map((_, i) => +(cen(ds[i], base[i]) - c0).toFixed(2));
       }
-      return out;
-    });
+      return { ...out, assembled };
+    }, parts);
+    assert.equal(r.assembled, parts);
     assert.deepEqual(Object.keys(r.ear).sort(), ['flower', 'ribbon', 'ribbon_red'], `귀에 꽂힌 액세서리만 귀 조각으로 뗀다 (${JSON.stringify(r)})`);
     for (const [acc, s] of Object.entries(r.slip)) {
       assert.ok(Math.max(...s) <= 2, `${acc}: 귀와 액세서리가 같이 움직인다 — 자세별 어긋남 ${s.join(' / ')} px (≤ 2)`);
@@ -384,7 +388,7 @@ try {
     }
     assert.deepEqual(errors, []);
     await p.close();
-    step(`2.5D 퍼펫 귀 액세서리: 리본 · 꽃핀 · 빨간 리본이 귀와 함께 움직임(쫑긋 · 좌우 기울기 어긋남 ≤ 2 px: ${Object.entries(r.slip).map(([a, s]) => `${a} ${Math.max(...s)}`).join(' · ')}), 안경 · 별 안경 · 왕관 · 베레모 · 별은 몸에 남음`);
+    step(`2.5D ${parts ? '조립형' : '원화'} 퍼펫 귀 액세서리: 리본 · 꽃핀 · 빨간 리본이 귀와 함께 움직임(쫑긋 · 좌우 기울기 어긋남 ≤ 2 px: ${Object.entries(r.slip).map(([a, s]) => `${a} ${Math.max(...s)}`).join(' · ')}), 안경 · 별 안경 · 왕관 · 베레모 · 별은 몸에 남음`);
   }
 
   console.log('PASS');

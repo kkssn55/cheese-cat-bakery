@@ -49,6 +49,7 @@ async function open(files, viewport = { width: 1280, height: 720 }) {
   }
   await p.goto(URL0);
   await p.waitForSelector('#title:not([hidden])');
+  await p.waitForFunction(() => performance.getEntriesByName('bakery-ready').length);
   return { p, errors, warns, asked };
 }
 const state = (p) => p.evaluate(async () => {

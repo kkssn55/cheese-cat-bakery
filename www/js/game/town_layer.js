@@ -13,6 +13,7 @@ import { plotGLBState, plotBBState, plotPreview, lockedPlots, PROP_AT } from '..
 import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
 import { attachTownLOD } from './town_lod.js';
+import { SCENERY_MODELS, PROP_REPLACEMENTS } from '../data/town_scenery.js';
 import { buildTownScene, sceneShadows } from './town_scene.js';
 import { townHaze } from './town_haze.js';
 import { catalog, decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
@@ -64,12 +65,31 @@ export const starterDecorGLB = () => catalog()
   .filter(d => d.cat === 'decor' && d.line === 'base' && d.gold)
   .sort((a, b) => a.gold - b.gold).slice(0, 4).map(d => d.glb);
 
-export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false } = {}) {
-  // lean: 지금 상태 S 에서 그릴 GLB 만 받는다(구역 소품 · 바닥 교체 · 모양 교체 · 지금 깔 지면 장식 · 이웃 동네) — 마을 화면이 쓴다
-  const only = lean ? new Set([...shownProps(TOWN_ZONE_IDS.flatMap((z) => zoneProps(S, z))), ...TOWN_ZONE_IDS.flatMap((z) => zoneBase(S, z)), ...Object.keys(TOWN_SHAPES),
-    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S), ...starterDecorGLB(), WALKER_GLB.cart]) : null; // 대체 건물도 받아 둔다(바닥 교체 GLB 가 없을 수 있다)
-  // (잠긴 땅 미리보기 GLB 는 여기서 받지 않는다 — 새 게임은 마을 GLB 가 7 → 50 개 넘게 늘어 처음 열기가 두 배로 늦어졌다 → 마을을 보인 뒤 loadPreview)
-  const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim });
+// 첫 화면에서 보이는 물체, 보관함 첫 줄과 바로 고르는 기본 장식만 받는다.
+// 잠긴 땅과 다른 탭은 사용자가 볼 때 소형본 또는 기기 캐시에서 읽는다.
+export function entryModels(S) {
+  return new Set([
+    ...shownProps(TOWN_ZONE_IDS.flatMap(z => zoneProps(S, z))),
+    ...TOWN_ZONE_IDS.flatMap(z => zoneBase(S, z)), ...Object.keys(TOWN_SHAPES),
+    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S).slice(0, 6),
+    ...starterDecorGLB(), ...(landOwned(S, 'farm') ? [WALKER_GLB.cart] : []), ...SCENERY_MODELS,
+    ...plotBBState(ownedOf(S), plotState(S, new Set())).map(a => PROP_REPLACEMENTS[a[1]]).filter(Boolean),
+  ]);
+}
+
+export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false, retained = null } = {}) {
+  const only = lean ? entryModels(S) : null;
+  if (only && retained) for (const id of retained.glbs.keys()) only.delete(id);
+  const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim, manifest: retained?.manifest });
+  // 같은 WebGL 장면의 재배치에서만 이미 디코딩한 모델을 인계한다. 장면을 닫으면 모두 해제한다.
+  if (retained) {
+    for (const [id, scene] of retained.glbs) {
+      loaded.glbs.set(id, scene);
+      loaded.loaded.push(id);
+    }
+    loaded.skipped = loaded.skipped.filter(id => !loaded.glbs.has(id));
+    Object.assign(loaded.lods, retained.lods);
+  }
   shownGLB = new Set(loaded.glbs.keys());
   const kit = townPropKit(THREE, mat ? { mat } : {});
   // 12-15 재설계: 코드 도형 소품(상자 · 원기둥 — '찰흙')은 그리지 않고 GLB 소품만 단계대로 선다
@@ -95,6 +115,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       const more = await loadTownGLBs(THREE, { base, only: new Set(ids), maxTex, url, slim, manifest: loaded.manifest });
       if (gone) return disposeTownGLBs(more.glbs);
       for (const [id, g] of more.glbs) loaded.glbs.set(id, g);
+      Object.assign(loaded.lods, more.lods);
     },
   });
   const accents = []; // 지금 지면에 얹은 장식 GLB (다시 지을 때 예산 계획에서 뺀다)
@@ -135,6 +156,12 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
     lod,
     info: (z) => zoneInfo(S, z),
     open: (z) => zoneOpen(S, z),
-    dispose() { if (gone) return; gone = true; dropGround(); haze.dispose(); kit.dispose(); disposeTownGLBs(loaded.glbs); },
+    dispose({ retain = false } = {}) {
+      if (gone) return;
+      gone = true;
+      dropGround(); haze.dispose(); kit.dispose();
+      if (retain) return loaded;
+      disposeTownGLBs(loaded.glbs);
+    },
   };
 }

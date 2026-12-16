@@ -391,6 +391,7 @@ export function blinkAt(t, seed = 0, eyes = 2) {
  *         tail 꼬리 세기, breathe 숨 세기 }
  */
 export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
+  if (im.drawParts) return im.drawParts(x, dx, dy, w, h, pose);
   const rig = im.rig;
   if (!rig) return void x.drawImage(im, dx, dy, w, h);
   const k = w / im.width, t = pose.t || 0;
@@ -488,7 +489,9 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
     const bend = Math.abs(eo.a * eo.len) >= 0.05, n = Math.ceil(ac.h / EAR_STRIP);
     x.save();
     x.translate(eo.tx, eo.ty); x.transform(1, 0, eo.sk, 1, 0, 0);
-    for (let i = 0; i < n; i++) {
+    // 움직이지 않는 순간에는 반투명한 크레용 가장자리에 띠가 두 번 겹치지 않게 원본 한 장으로 합성한다.
+    if (!bend) x.drawImage(ac.img, (ac.x - e.px) * k, (ac.y - e.py) * k, ac.w * k, ac.h * k);
+    else for (let i = 0; i < n; i++) {
       const sy = i * EAR_STRIP, hs = Math.min(EAR_STRIP, ac.h - sy), up = Math.max(0, (e.py - (ac.y + sy + hs / 2)) / eo.len);
       const off = bend ? eo.a * eo.len * up ** 1.4 : 0, hh = Math.min(hs + (i < n - 1 ? 0.6 : 0), ac.h - sy);
       x.drawImage(ac.img, 0, sy, ac.w, hh, (ac.x - e.px + off) * k, (ac.y + sy - e.py) * k, ac.w * k, hh * k);

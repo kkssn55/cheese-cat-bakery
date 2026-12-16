@@ -1,0 +1,84 @@
+/* 레시피와 빵 그림은 기존 recipe_cards 네 칸과 디저트 시트를 쓴다. */
+#hud-menu #btn-recipes { --face: var(--btn-mint); --down: var(--mint-down); }
+#stage .recipe-panel {
+  --paper: url('../assets/img/interface/album.webp');
+  padding: 125px 80px 74px; text-align: center;
+}
+#stage .recipe-panel[data-recipe-view=result] { --paper: url('../assets/img/interface/panel.webp'); }
+#stage .recipe-panel .panel-body { flex: 1; }
+#stage .recipe-panel .panel-head { height: 48px; }
+#stage .recipe-panel #recipe-jump {
+  position: absolute; left: 90px; top: 84px; width: 203px; height: max(78px, var(--tap));
+}
+#stage .recipe-panel :is(.btn, .mix-step):disabled { filter: grayscale(.75); color: #755647; }
+.recipe-body { height: 100%; }
+.recipe-body img { object-fit: contain; pointer-events: none; }
+.recipe-body small { font-size: 19px; color: #74432d; }
+.recipe-mix, .recipe-bake, .recipe-result { display: grid; align-items: center; height: 100%; gap: 30px; }
+.recipe-mix { grid-template-columns: 1.64fr 1fr; }
+.mix-heading, .mix-count, .book-controls, .bread-formula, .result-actions, .bread-grade, .bread-price {
+  display: flex; align-items: center; justify-content: center;
+}
+.mix-heading { gap: 46px; font-size: 24px; }
+.mix-rack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 6px; }
+.mix-ingredient {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 201px; padding: 66px 14px 23px; font-size: 22px;
+  background: var(--slot) center / 100% 100% no-repeat;
+}
+.mix-ingredient.added { background-image: var(--mint-slot); }
+.mix-ingredient img { width: 104px; height: 80px; }
+.mix-count { justify-content: center; gap: 7px; padding-top: 3px; }
+.mix-step { width: max(80px, var(--tap)); height: max(75px, var(--tap)); padding: 5px 0 0; font-size: 36px; background: var(--tab) center / 92% 83% no-repeat; }
+.mix-step:active { background-image: var(--selected); }
+.mix-ingredient:active, .book-card:active { transform: translateY(2px); }
+.mix-preview, .recipe-info, .book-card, .recipe-book {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.recipe-print {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 4px; padding: 0; background: url('../assets/img/story/sheet_recipe_cards.avif') left top / 200% 200% no-repeat;
+}
+.print-1 { background-position: right top; }
+.print-2 { background-position: left bottom; }
+.print-3 { background-position: right bottom; }
+.recipe-print b { font-size: 24px; line-height: 1.16; }
+.mix-preview .recipe-print { width: 327px; height: 257px; padding-top: 26px; gap: 1px; }
+.mix-preview .recipe-print img { width: 136px; height: 60px; }
+#mix-help { font-size: 20px; min-height: 31px; padding-top: 3px; white-space: nowrap; }
+#stage .recipe-panel #bake-start { width: 217px; height: 92px; padding-top: 32px; font-size: 25px; }
+
+.recipe-bake, .recipe-result { grid-template-columns: 1fr 1.12fr; }
+.recipe-oven { justify-self: center; width: 310px; height: 301px; }
+.recipe-info { gap: 17px; font-size: 22px; }
+.recipe-info > b, #bake-time { font-size: 30px; }
+#stage .recipe-bake .bar { --meter-width: 324px; height: 71px; }
+#stage #bake-leave { width: 190px; min-height: max(80px, var(--tap)); }
+.recipe-result .recipe-print { width: 400px; height: 355px; padding-top: 39px; gap: 2px; justify-self: center; }
+.recipe-result .recipe-print b { font-size: 32px; }
+.recipe-result .recipe-print img { width: 194px; height: 87px; }
+.bread-grade, .bread-price { gap: 14px; font-size: 26px; }
+#stage .bread-price .cost { font-size: 29px; color: var(--ink); }
+.bread-stars, .bread-formula span { display: inline-flex; align-items: center; gap: 6px; }
+.bread-stars img { width: 42px; height: 42px; }
+.bread-formula { gap: 24px; }
+.bread-formula img { width: 53px; height: 53px; }
+.result-actions { gap: 22px; }
+#stage .result-actions .btn { min-height: max(80px, var(--tap)); min-width: 142px; }
+
+.recipe-book { height: 100%; gap: 3px; }
+.book-total { position: absolute; right: 134px; top: 131px; font-size: 22px; }
+.book-grid { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+.book-card { padding: 0; gap: 1px; }
+.book-card .recipe-print { width: 100%; height: 226px; padding-top: 22px; gap: 0; }
+.book-card .recipe-print img { width: 110px; height: 50px; }
+.book-card .recipe-print b { font-size: 21px; }
+.book-notes { display: grid; align-items: center; height: 47px; max-width: 194px; font-size: 19px; word-break: keep-all; }
+.book-card strong {
+  display: grid; place-items: center; width: 156px; height: 48px;
+  font-size: 20px; padding: 1px 17px 0 25px; color: #702d1b;
+  background: url('../assets/img/interface/ticket.webp') center / 100% 100% no-repeat;
+}
+#stage .book-notes .cost { font-size: 19px; color: var(--ink); }
+.book-controls { gap: 22px; font-size: 22px; }
+#stage .book-controls .btn { min-width: 127px; min-height: max(70px, var(--tap)); }

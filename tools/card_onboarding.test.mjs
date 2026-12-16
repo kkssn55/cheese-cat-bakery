@@ -28,6 +28,23 @@ function device(t, initial) {
   return (elapsed) => { now = start + elapsed; };
 }
 
+test('콜드 스타트 수신 시각이 저장 생성보다 이르면 이번 첫 실행 안에서만 인정한다', t => {
+  let disk;
+  stub(t, 'localStorage', { getItem: () => disk, setItem: (_, raw) => { disk = raw; } });
+  t.mock.method(Date, 'now', () => start + 792);
+  loadState(start);
+  assert.equal(S.createdAt, start);
+  assert.equal(S.lastSeen, start + 792);
+  assert.equal(receiveCard(S, deep, start - 1), null);
+  assert.equal(receiveCard(S, deep, start + 12).coat, 'milk');
+  assert.equal(S.growth.first.at, start + 12);
+  writeLocal();
+  loadState(start - HOUR);
+  assert.equal(S.createdAt, start);
+  assert.equal(receiveCard(S, deep, start + 20), null);
+  assert.equal(S.deco.inv[WELCOME_DECO.milk], 1);
+});
+
 test('공개 코드: 3종 × 전 채널 × 모든 털색이 문구 · HTTPS · 딥링크에서 같은 경로로 돌아온다', () => {
   const seen = new Set();
   for (const kind of CARD_KINDS) for (const source of SHARE_CHANNELS) for (const { id: coat } of COATS) {

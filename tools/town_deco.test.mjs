@@ -208,18 +208,21 @@ test('진행: 마을 레벨 → 땅 넓히기 · 가게 해금(꽃집 → 잡화
 });
 
 test('BM 상품: 상품 ID 와 가격(원) 분리 · 초안 가격 · 확률 상자 없음', () => {
-  // 정본: docs/DESIGN.md 170행 · docs/monetization-auth-integration-spec.md 1.1 표(12-16 결정, 이슈 #103). 월간 냥젤리 · 라이벌 세트는 문서에 아직 없다
-  assert.deepEqual(PRICE_KRW, { starterPack: 5500, monthlyJelly: 4500, nyanPass: 4400, removeAds: 3300, costumeBerry: 3300, themePack: 4400, gems_s: 1200, gems_m: 5900, gems_l: 12000, rivalSet: 3300 });
+  assert.deepEqual(PRICE_KRW, { starterPack: 2200, monthlyJelly: 4900, nyanPass: 10900, removeAds: 3300, costumeBerry: 3300, themePack: 4400,
+    gems_60: 1100, gems_165: 2900, gems_420: 6900, gems_780: 12000, gems_2800: 39000, gems_6000: 79000, rivalSet: 3300 });
+  assert.equal(PRODUCTS.filter(p => p.tab === 'pack')[0].id, 'starterPack');
+  assert.deepEqual(PRODUCTS.filter(p => p.tab === 'gems').map(p => [p.grant.gems, PRICE_KRW[p.id]]), [[60,1100],[165,2900],[420,6900],[780,12000],[2800,39000],[6000,79000]]);
+  assert.equal(new Set(PRODUCTS.map(p => p.storeId)).size, PRODUCTS.length);
   const spec = fs.readFileSync(path.join(ROOT, 'docs/monetization-auth-integration-spec.md'), 'utf8');
   for (const p of PRODUCTS) {
     const row = spec.split('\n').find((l) => l.startsWith(`| \`${p.id}\``));
-    if (!row) { assert.ok(['monthlyJelly', 'rivalSet'].includes(p.id), `${p.id}: 결제 스펙 표에 없다`); continue; }
+    if (!row) { assert.ok(p.id === 'rivalSet', `${p.id}: 결제 스펙 표에 없다`); continue; }
     assert.ok(row.includes(`\`${p.storeId}\``), `${p.id}: storeId = 문서 (${p.storeId})`);
     assert.ok(row.includes(`₩${PRICE_KRW[p.id].toLocaleString('en-US')}`), `${p.id}: 가격 = 문서`);
     if (p.id.startsWith('gems_')) assert.ok(row.includes(`젤리 ${p.grant.gems.toLocaleString('en-US')}`), `${p.id}: 젤리 수 = 문서`);
   }
-  const gl = ['gems_s', 'gems_m', 'gems_l'].map((id) => PRODUCTS.find((p) => p.id === id).grant.gems / PRICE_KRW[id]);
-  assert.ok(gl[0] < gl[1] && gl[1] < gl[2], '젤리는 큰 묶음일수록 1원당 많다');
+  const gl = PRODUCTS.filter(p => p.tab === 'gems').map(p => p.grant.gems / PRICE_KRW[p.id]);
+  assert.ok(gl.every((v, i) => !i || v > gl[i - 1]), '젤리 여섯 묶음의 원당 수량은 증가한다');
   for (const p of PRODUCTS) assert.ok(PRICE_KRW[p.id], `${p.id}: 가격은 PRICE_KRW 한곳`);
   assert.equal(PRODUCTS.find((p) => p.id === 'monthlyJelly').days, 30);
   assert.ok(!PRODUCTS.some((p) => /random|gacha|box/i.test(p.id + (p.type || ''))), '확률 상자 상품 없음');

@@ -55,10 +55,12 @@ let hourCoins;
   ok('관리 배율 (먼지 안 보이는 청결 90+ ×1.00 · 0 ×0.75) · 먼지 0~5개');
 }
 
-// 4) 오프라인 정산: 8시간 상한, 1분 미만은 없음, 평균 청결도 반영, 이벤트·부스트 제외
+// 4) 오프라인 정산: 8시간 상한, 온전한 8초부터 자동 정산, 평균 청결도 반영, 이벤트·부스트 제외
 {
   const S = fresh();
-  assert.equal(I.offlineIncome(S, 30).coins, 0, '1분 미만은 정산하지 않는다');
+  assert.equal(I.offlineIncome(S, 7.999).coins, 0, '한 틱 미만');
+  assert.equal(I.offlineIncome(S, 8).coins, 1, '첫 틱');
+  assert.equal(I.offlineIncome(S, 30).coins, 3, '완료한 3틱을 조용히 정산한다');
   const h1 = I.offlineIncome(S, 3600), h8 = I.offlineIncome(S, 8 * 3600), h20 = I.offlineIncome(S, 20 * 3600);
   assert.equal(h8.coins, h20.coins, '8시간이 넘어도 8시간까지만'); assert.equal(h20.sec, I.OFFLINE_MAX_SEC); assert.equal(h8.ticks, 3600);
   assert.ok(Math.abs(h1.coins - hourCoins) <= 10, `오프라인 1시간(${h1.coins}) ≈ 접속 1시간(${hourCoins})`);

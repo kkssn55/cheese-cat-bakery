@@ -4,6 +4,8 @@
 // 좌표: 땅은 XZ 평면(1 단위 ≈ 고양이 한 마리 폭). +X 는 동쪽(화면 오른쪽), +Z 는 남쪽(화면 아래), Y 는 높이.
 // 가게 문은 남쪽(큰길)을 보고 있어서, 2D 베이커리 화면의 오른쪽 문으로 나가면 '문 앞 마당'에 선다.
 
+// 섬의 실제 끝. 패닝과 렌더러가 같은 값을 쓴다.
+export const PLATEAU = Object.freeze({ x0: -35, z0: -18, x1: 35, z1: 24, h: 2.4 });
 export const TOWN = { x0: -32, x1: 32, z0: -22, z1: 22 };
 // 12-15 아이소메트릭: 카메라를 45° 돌려(남동쪽 위) 땅이 마름모로 보이게, 35° 로 낮게 내려다봐 건물 정면 · 옆면이 함께 보인다
 export const PITCH = (35 * Math.PI) / 180; // 내려다보는 각도 (90° = 완전한 탑뷰)
@@ -164,9 +166,24 @@ export function walkerFlip(side, face = 1, prevRight = true, min = 0.2) {
 /** 화면 축 성분(a, b) → 땅 위 변위 */
 export const fromView = (a, b) => ({ dx: a * CY + b * SY, dz: -a * SY + b * CY });
 
-/** 카메라 중심(cx, cz)을 내 땅 상자(box = {x0, z0, x1, z1}) 안 + margin 으로 제한한다 */
+/** 회전된 직교 화면의 네 꼭짓점을 땅에 투영한다. 먼 쪽 모서리만 배경으로 남겨 외곽을 보면서도 길을 잃지 않게 한다. */
+export function panLimits(w, h, zoom = 1, box = TOWN, margin = PAN_MARGIN) {
+  const { vw, vd } = viewSpan(Math.max(w, 1), Math.max(h, 1), Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom)));
+  function axis(a, b, lo, hi, reach, coverage) {
+    const inset = Math.min(reach * coverage, (hi - lo) * .42);
+    const left = Math.max(a - margin, lo + inset), right = Math.min(b + margin, hi - inset);
+    if (left <= right) return [left, right];
+    // 양 끝 구역 하나만 소유하는 복원 세이브에서도 땅을 볼 수 있어야 한다.
+    const center = Math.min(b + margin, Math.max(a - margin, (lo + hi) * .5));
+    return [center, center];
+  }
+  const [x0, x1] = axis(box.x0, box.x1, PLATEAU.x0, PLATEAU.x1, (vw * CY + vd * SY) * .5, .66);
+  const [z0, z1] = axis(box.z0, box.z1, PLATEAU.z0, PLATEAU.z1, (vw * SY + vd * CY) * .5, .53);
+  return { x0, x1, z0, z1 };
+}
 export function clampPan(cx, cz, w, h, zoom = 1, box = TOWN, margin = PAN_MARGIN) {
-  return { cx: Math.max(box.x0 - margin, Math.min(box.x1 + margin, cx)), cz: Math.max(box.z0 - margin, Math.min(box.z1 + margin, cz)) };
+  const { x0, x1, z0, z1 } = panLimits(w, h, zoom, box, margin);
+  return { cx: Math.max(x0, Math.min(x1, cx)), cz: Math.max(z0, Math.min(z1, cz)) };
 }
 
 /** 핀치 줌: 두 손가락 거리 비율로 줌을 바꾸고, 손가락 가운데(mx, my) 아래 땅 지점(anchor)이 그대로 손가락 아래 남게 카메라를 옮긴다 */
