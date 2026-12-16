@@ -51,6 +51,15 @@ export function h(tag, props = {}, ...children) {
   }
   return el;
 }
+// 화면 배율이 바뀌는 프레임에도 글자와 같은 페인트에서 종이를 그린다.
+// 선택용 그림도 컨트롤이 만들어질 때 요청한다. 실제 텍스트와 터치는 부모 버튼이 맡는다.
+export function buttonPaper(normal, pressed) {
+  return [normal, pressed].map((name, i) => h('img', {
+    class: i ? 'button-paper pressed' : 'button-paper', src: 'assets/img/interface/' + name + '.webp',
+    alt: '', decoding: 'sync', draggable: 'false',
+  }));
+}
+
 export const $ = (sel) => document.querySelector(sel);
 export const coin = (n) => h('span', { class: 'cost' }, h('i', { class: 'coin' }), n);
 

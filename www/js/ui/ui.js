@@ -29,7 +29,7 @@ import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { emptyState, cheesePose, menuIcon, howToStrip } from './art_ui.js';
-import { h, $, coin, walletAmount } from './dom.js';
+import { h, $, coin, walletAmount, buttonPaper } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
@@ -267,7 +267,7 @@ function openTasks() {
         if (S.goal.i !== i) return;
         if (done) claimTask();
         else go?.();
-      } }, done ? '보상 받기' : action));
+      } }, done ? '보상 받기' : action, buttonPaper('button_mint', 'button_mint_press')));
   }, 'task-board');
   const redraw = view.update;
   let last = Meta.goalState().now;

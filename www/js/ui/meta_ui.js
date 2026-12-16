@@ -13,8 +13,7 @@ import { h, coin } from './dom.js';
 import { panel, toast, confirmDialog, shopLadder } from './ui.js';
 import * as I from '../core/idle.js';
 import { playMini, MINIGAMES } from './minigames.js';
-import { decoShopBody } from './town_edit.js';
-import { tokenWallet } from '../data/town_deco.js';
+import { decoShopPanel } from './town_edit.js';
 import { rivalSection } from './rival_ui.js';
 
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
@@ -32,6 +31,7 @@ const productArt = {
   removeAds: 'icons/check', costumeBerry: 'icons/heart', themePack: 'furniture/flower_pot',
 };
 export function openShop(tab = 'pack') {
+  if (tab === 'deco') return decoShopPanel(decoTab, { onBack: () => openShop('pack') });
   const tabs = () => tabsEl([['pack', '추천'], ['gems', '냥젤리'], ['deco', '마을 꾸미기'], ['theme', '테마'], ['free', '무료']], tab, openShop);
   const product = (p) => h('div', { class: 'shop-card product' + (owns(p.id) ? ' owned' : '') },
     h('div', { class: 'product-head' },
@@ -58,11 +58,7 @@ export function openShop(tab = 'pack') {
       h('button', { class: 'btn', disabled: left <= 0, 'data-ad': kind, onTap: () => Meta.adReward(kind) },
         owns('removeAds') ? '바로 받기' : '광고 보기', h('small', {}, ` ${left}/${M.AD_LIMIT[kind]}`)));
   };
-  // 분류·페이지를 넘길 때는 본문만 교체한다. 창을 다시 열면 탭 뒤로 본점이 비친다.
-  let redrawDeco;
-  const live = panel(tab === 'deco' ? '꾸미기 상점' : '상점', () => tab === 'deco'
-    ? decoShopBody(decoTab, () => redrawDeco(), null, () => openShop('pack'))
-    : h('div', {}, tabs(),
+  panel('상점', () => h('div', {}, tabs(),
     tab === 'pack' ? h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'pack').map(product))
       : tab === 'gems' ? h('div', {}, h('img', { class: 'shop-banner', id: 'jelly-banner', src: 'assets/img/ui/jelly_shop.webp', alt: '' }), h('div', { class: 'shop-grid' }, PRODUCTS.filter((p) => p.tab === 'gems').map(product)),
         h('p', { class: 'fx-line center' }, '냥젤리는 무료로도 모여요: 출석 7일 · 일일 미션 · 냥패스 무료 트랙 · 꾸미기 세트 완성 · 보상형 광고(선택)'))
@@ -75,12 +71,6 @@ export function openShop(tab = 'pack') {
       h('button', { class: 'mini', onTap: async () => toast(`복원된 구매 ${await restore()}건`) }, '구매 복원'),
       h('span', {}, '구성품과 가격을 먼저 확인해요')),
   ), 'shop-panel');
-  if (tab === 'deco') { // 장식 카드는 지갑이 바뀔 때만 다시 그린다(0.3초마다 갈아엎으면 가로 스크롤 · 버튼이 튄다)
-    redrawDeco = live.update;
-    const key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
-    let last = key();
-    live.update = () => { const k = key(); if (k !== last) { last = k; redrawDeco(); } };
-  }
 }
 
 // ───────── 가게 확장 ─────────
