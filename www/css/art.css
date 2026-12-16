@@ -69,7 +69,12 @@
 #title.xmas .kv-fit { display: none; }
 /* GPT 3차: 3–5월 봄 타이틀(벚꽃 피크닉) — 그림 속 간판 자리가 달라 엠블럼은 숨긴다 */
 #title.spring .title-bg { background-image: url('../assets/img/ui/title_spring.webp'); }
-#title.spring .kv-fit { display: none; }
+/* GPT 4차: 1–2월 겨울 · 6–8월 여름 · 9 · 11월 가을 · 10월 할로윈 */
+#title.winter .title-bg { background-image: url('../assets/img/ui/title_winter.webp'); }
+#title.summer .title-bg { background-image: url('../assets/img/ui/title_summer.webp'); }
+#title.autumn .title-bg { background-image: url('../assets/img/ui/title_autumn.webp'); }
+#title.halloween .title-bg { background-image: url('../assets/img/ui/title_halloween.webp'); }
+#title:is(.spring, .winter, .summer, .autumn, .halloween) .kv-fit { display: none; }
 /* 마을 여는 동안: 마을 광장 그림 + 치즈 셰프 */
 .town-loading { background: #bfe09a url('../assets/img/ui/town_square.webp') center / cover; }
 .town-loading-cat { height: 150px; filter: drop-shadow(0 4px 0 rgba(150,100,74,.2)); animation: pop .3s both; }
@@ -91,3 +96,14 @@
 .howto-step img { width: 100%; height: 170px; object-fit: contain; }
 .howto-step figcaption { font-size: 19px; word-break: keep-all; line-height: 1.25; color: #7a5240; display: flex; gap: 6px; align-items: center; justify-content: center; }
 .howto-step figcaption b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffc57e; color: #fff; font-size: 17px; }
+/* ── GPT 4차 ── */
+/* 라이벌 대결 카드: 마롱 대사 옆 마롱 그림(rival_ui.js 는 공유 카드 레인이라 건드리지 않고 CSS 로만) */
+.rival-line { display: flex; align-items: center; gap: 10px; }
+.rival-line::before { content: ''; flex: none; width: 84px; height: 96px; background: url('../assets/img/cats/marong_1.webp') center / contain no-repeat; }
+/* 오븐 러시 창: 오븐 세 대 그림을 옅게 */
+:is(.rush-modal, .rush-intro) .modal { background: linear-gradient(rgba(255, 250, 240, .78), rgba(255, 250, 240, .78)), url('../assets/img/ui/oven_rush.webp') center / cover; }
+/* 상점 머리 그림 */
+.shop-banner { display: block; width: 100%; height: 150px; object-fit: cover; border: 4px solid var(--line); border-radius: 20px; margin: 4px 0 10px; }
+/* 밤에 마을 여는 동안 */
+.town-loading.night { background-image: url('../assets/img/ui/town_square_night.webp'); }
+#pass-banner { object-position: center 30%; }
