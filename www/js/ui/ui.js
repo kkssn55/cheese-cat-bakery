@@ -35,6 +35,8 @@ import { ROOM_THEMES, POSES } from '../data/stickers.js';
 import { STICKER_DIR } from '../game/stickers.js';
 import { UNLOCK_AT } from '../data/goals.js';
 import { openShop, openExpand, openEvents, openMini, openHelpers } from './meta_ui.js';
+import { openMyCat } from './mycat_ui.js';
+import { usesParts } from '../data/mycat.js';
 export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
@@ -110,6 +112,7 @@ export function initHud() {
         item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
         item('btn-photo', '사진', startPhoto),
+        item('btn-mycat', '내 고양이 자랑', () => openMyCat()), // 나만의 고양이 만들기 · 자랑 카드(ui/mycat_ui.js)
         item('btn-cards', '앨범', () => openCards()),
         item('btn-shop', '상점', () => openShop(), 'shop'),
         item('btn-deco-shop', '마을 꾸미기', () => openTownDecoShop(), 'shop'), // 마을 꾸미기 상점(#104) — 산 장식을 바로 마을에 놓는다
@@ -475,9 +478,12 @@ export function openCatRoom() {
     const nextAcc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
     side.replaceChildren(...[
       h('div', { class: 'cat-name' }, h('h2', {}, c.name),
-        h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경')),
+        h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경'),
+        h('button', { class: 'mini mc-entry', id: 'btn-mycat-room', onTap: () => openMyCat({ onDone: (saved) => { if (saved) { composeMyCat(c.accessory, coatOf(S).id); mount(); } update(); } }) },
+          '나만의 고양이', !S.mycat?.seen && h('i', { class: 'mc-new' }, 'NEW'))),
       // 털색: 언제든 무료로 바꿀 수 있다 (내 고양이의 모습이라 잠그지 않는다)
-      h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
+      // 파츠로 만든 고양이를 쓰는 중이면 털색 · 꾸미기는 '나만의 고양이'에서 고른다
+      !usesParts(S) && h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
         h('button', {
           class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name,
           onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
@@ -514,8 +520,8 @@ export function openCatRoom() {
       c.level >= 2 && h('div', { class: 'row' }, TREATS.map((t) =>
         h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
           h('b', {}, t.name), h('span', {}, `♥+${t.love}`), coin(fmt(t.cost))))),
-      c.level >= 2 && h('h3', {}, '꾸미기'),
-      c.level >= 2 && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
+      c.level >= 2 && !usesParts(S) && h('h3', {}, '꾸미기'),
+      c.level >= 2 && !usesParts(S) && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
         const ok = G.accessoryUnlocked(a);
         return h('button', {
           class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,

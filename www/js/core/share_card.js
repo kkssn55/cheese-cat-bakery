@@ -1,6 +1,7 @@
 // 내 고양이 공유 카드 (기획: docs/rival-share-growth/README.md 5장)
 // 기기 안에서 캔버스로 그리고 OS 공유 시트로 보낸다. 서버로 올리지 않고, 자동으로 게시하지 않으며, 공유해도 보상이 없다.
 // 개인정보 없음: 카드 모델은 허용 목록으로 새로 만든다 — 계정 · UID · 결제 · 재화 · 판매량 · 시각 · 위치 필드가 아예 없다.
+import { SHARE_TAGS } from '../data/share_tags.js';
 import { COAT_BY_ID, COATS } from '../data/coats.js';
 import { ACCESSORIES, CARDS } from '../data/cat.js';
 import { RIVAL_EVENT, RIVAL_SHOP, RIVAL_BUNDLE } from '../data/rival_event.js';
@@ -11,7 +12,7 @@ export const CARD_KINDS = INBOUND_KINDS;
 export const CARD_SIZES = { x: [1200, 675], threads: [1080, 1350] };
 export const SHARE_CHANNELS = INBOUND_SOURCES;
 export { SHARE_LINK_BASE };
-export const HASHTAGS = ['치즈냥베이커리', '고양이게임'];
+export { SHARE_TAGS as HASHTAGS };
 
 const ACC_NAME = Object.fromEntries([...ACCESSORIES, ...RIVAL_SHOP, ...RIVAL_BUNDLE.items].map((a) => [a.id, a.name]));
 
@@ -62,7 +63,7 @@ export const MODEL_KEYS = ['kind', 'coat', 'coatName', 'name', 'accessory', 'lev
 const who = (m) => (m.name ? m.name : `우리 ${m.coatName}`);
 /** 공유 문구(템플릿에서만, 자유 입력 없음) */
 export function shareText(m) {
-  const tags = HASHTAGS.map((t) => `#${t}`).join(' ');
+  const tags = SHARE_TAGS.map((t) => `#${t}`).join(' ');
   if (m.kind === 'rival_win' && m.record) {
     const r = m.record;
     const head = m.ending ? `${who(m)}랑 옆 가게 라이벌을 이겼어요! 이제 친구래요` : `${who(m)}랑 옆 가게 라이벌과 맛 대결 중!`;
@@ -185,7 +186,7 @@ export function drawCard(ctx, m, w, h, imgs = {}) {
   }
   // 해시태그
   ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#c99a72'; ctx.font = `${Math.round(30 * s)}px ${FONT}`;
-  ctx.fillText(HASHTAGS.map((t) => `#${t}`).join('  '), tx, tagBase);
+  ctx.fillText(SHARE_TAGS.slice(0, 2).map((t) => `#${t}`).join('  '), tx, tagBase);
 }
 
 /**

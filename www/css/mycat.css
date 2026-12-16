@@ -1,0 +1,133 @@
+/* 나만의 고양이 만들기 · 자랑 카드 화면 (ui/mycat_ui.js 가 처음 열 때 불러온다 — index.html · style.css 는 그대로)
+   판 · 버튼 · 칸 · 탭은 전용 UI 그림(assets/img/mycat/ui/*.webp, tools/mycat_ui_import.py). 여기서는 자리 · 크기 · 글자만 정한다.
+   단색 상자 · CSS 테두리 판 없음. 크기는 무대 px(1280×720 기준), 누르는 칸은 80 이상(아이폰 가로 ≈ 44pt) */
+#layer-pop > .mycat-wrap { position: absolute; inset: calc(-1 * var(--oy, 0px)) calc(-1 * var(--ox, 0px)); z-index: 5; overflow: hidden; background: #f6e3cf; }
+/* 배경: 빵집 안(GPT 배경) — 살짝 흐리고 밝게 덮어 고양이 · 액자가 먼저 보이게 */
+.mycat-wrap::before { content: ''; position: absolute; inset: -12px; background: url('../assets/img/mycat/ui/bg_room.webp') center 40% / cover no-repeat; filter: blur(3px) saturate(.9); }
+.mycat-wrap::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 45% 42%, rgba(255,249,240,.2) 0 35%, rgba(255,244,228,.55) 80%); }
+.mycat { position: absolute; z-index: 1; inset: calc(var(--st, 0px) + 8px) calc(var(--sr, 0px) + 12px) calc(var(--sb, 0px) + 8px) calc(var(--sl, 0px) + 12px); animation: pop .18s both; }
+.mycat img { display: block; pointer-events: none; -webkit-user-drag: none; }
+.mycat button { padding: 0; color: var(--ink); }
+/* 그림 위 글자: 흰 테두리(판 없이 읽히게) */
+.mc-tab span, .mc-slot b, .mc-code, .mc-row > em, .mc-fmt b, .mc-th b, .mc-msg, .mc-wait, .mc-lock, .mc-price {
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff, 0 0 1px #fff; }
+.mc-gem { display: inline-flex; align-items: center; gap: 3px; } .mc-gem .gem { width: 20px; height: 20px; border-width: 2px; }
+
+/* 알약 버튼 · 동그란 아이콘 버튼(그림 + 글자) */
+.mc-pill { position: relative; display: grid; place-items: center; width: 220px; height: 80px; flex: none; }
+.mc-pill > img { grid-area: 1 / 1; width: 100%; height: auto; transition: transform .08s; }
+.mc-pill > span { grid-area: 1 / 1; z-index: 1; width: 100%; padding: 0 7% 0 21%; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 24px; white-space: nowrap; }
+.mc-pill:active > img, .mc-pill:active > span { transform: translateY(2px); }
+.mc-pill:disabled { opacity: .5; filter: grayscale(.4); }
+.mc-pill.big { width: 246px; height: 84px; } .mc-pill.big > span { font-size: 28px; }
+.mc-icon { position: relative; display: grid; place-items: center; width: 84px; height: 84px; flex: none; }
+.mc-icon img { width: 76px; height: 76px; }
+.mc-icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ───────── 만들기 ───────── */
+.mycat[data-view="make"] { display: grid; grid-template-columns: 208px minmax(0, 1fr) 252px; grid-template-rows: minmax(0, 1fr) 236px; gap: 6px 12px; }
+/* 왼쪽: 발도장 탭 2열 */
+.mc-tabs { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(2, 100px); grid-auto-rows: 100px; gap: 4px 8px; align-content: center; justify-content: center; min-height: 0; }
+.mc-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; }
+.mc-tab .paw { width: 78px; height: 66px; object-fit: contain; opacity: .88; filter: saturate(.8); transition: transform .12s; }
+.mc-tab.on .paw { opacity: 1; filter: none; transform: scale(1.14) translateY(-3px); }
+.mc-tab span { min-width: 96px; height: 30px; line-height: 30px; font-size: 19px; text-align: center; }
+.mc-tab.on span { background: url('../assets/img/mycat/ui/tag_yellow.webp') center / 100% 100% no-repeat; text-shadow: none; }
+/* 가운데: 액자 속 고양이 */
+.mc-preview { grid-area: 1 / 2; display: grid; grid-template-columns: minmax(0, 1fr) 206px; gap: 4px; min-height: 0; min-width: 0; }
+.mc-stagebox { display: grid; place-items: center; min-height: 0; min-width: 0; }
+.mc-frame { position: relative; width: 440px; height: 440px; }
+.mc-frame > .fr { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mc-cat { position: absolute; object-fit: contain; object-position: 50% 100%; }
+.mc-notes { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding-top: 6px; }
+.mc-trying { position: relative; width: 200px; height: 143px; }
+.mc-trying .bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mc-trying p { position: absolute; left: 12%; right: 12%; top: 10%; bottom: 28%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }
+.mc-trying b { font-weight: normal; font-size: 19px; color: var(--rose); } .mc-trying span { font-size: 16px; }
+.mc-offer { width: 200px; }
+.mc-offer > span { padding-left: 25%; font-size: 18px; gap: 3px; }
+.mc-offer .gift { position: absolute; left: -12px; top: 50%; width: 58px; height: 58px; transform: translateY(-50%); }
+.mc-offer b { font-weight: normal; } .mc-offer s { font-size: 14px; color: #a47a60; }
+/* 오른쪽: 나가기 · 이름표 · 버튼 */
+.mc-side { grid-area: 1 / 3 / 3 / 4; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.mc-side > .mc-icon { align-self: flex-end; }
+.mc-name { position: relative; display: grid; place-items: center; width: 236px; height: 69px; margin-top: -6px; }
+.mc-name img { grid-area: 1 / 1; width: 100%; height: 100%; }
+.mc-name b { grid-area: 1 / 1; font-weight: normal; font-size: 32px; margin-top: -12px; }
+.mc-code { font-size: 16px; margin: 2px 0 6px; } .mc-code b { font-weight: normal; font-size: 20px; letter-spacing: 1px; }
+.mc-tools { display: flex; flex-direction: column; align-items: center; }
+.mc-main { margin-top: auto; display: flex; flex-direction: column; align-items: center; }
+/* 아래: 빵집 차양 트레이 + 칸 */
+.mc-tray { grid-area: 2 / 1 / 3 / 3; position: relative; justify-self: center; width: min(100%, 1160px); height: 236px; background: url('../assets/img/mycat/ui/tray.webp') center / 100% 100% no-repeat; }
+.mc-slots { position: absolute; left: 9.6%; right: 7.4%; top: 38.5%; bottom: 7%; display: flex; align-items: center; gap: 4px; padding: 0 6px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.mc-slots::-webkit-scrollbar { display: none; }
+.mc-slot { position: relative; flex: none; width: 100px; height: 122px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.mc-slot .bg { width: 94px; height: 94px; object-fit: contain; transition: transform .1s; }
+.mc-slot .th { position: absolute; left: 50%; top: 52px; width: 66px; height: 66px; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.mc-slot.jelly .th { top: 43px; width: 58px; height: 58px; }
+.mc-slot .th img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mc-slot b { font-weight: normal; font-size: 15px; line-height: 22px; max-width: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-slot.on .bg { transform: scale(1.07); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 3px 2px rgba(150,100,74,.35)); }
+.mc-slot.on b { color: var(--rose); }
+.mc-slot .ck { position: absolute; right: -2px; top: -4px; width: 34px; height: 34px; }
+.mc-slot.locked .th img { opacity: .8; }
+.mc-price, .mc-lock { position: absolute; right: -4px; top: 62px; white-space: nowrap; }
+.mc-slot.jelly .mc-price, .mc-slot.jelly .mc-lock { top: 56px; }
+.mc-price { font-size: 17px; color: #c0607c; } .mc-lock { font-size: 13px; color: #8f6a55; }
+
+/* ───────── 자랑 카드 ───────── */
+.mycat[data-view="card"] { display: grid; grid-template-columns: minmax(0, 1fr) 640px; gap: 14px; }
+.mc-cardbox { display: grid; place-items: center; min-height: 0; min-width: 0; }
+.mc-cardbox canvas { filter: drop-shadow(0 6px 10px rgba(122,78,54,.3)); }
+.mc-wait { font-size: 24px; }
+.mc-cside { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 0; }
+.mc-ctop { display: flex; justify-content: space-between; align-items: center; }
+.mc-ctop .mc-pill { width: 236px; }
+.mc-row { display: flex; align-items: center; gap: 8px; }
+.mc-row > em { flex: none; width: 44px; font-style: normal; font-size: 19px; text-align: center; }
+.mc-fmts { display: flex; align-items: flex-end; gap: 12px; }
+.mc-fmt { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 100px; height: 120px; }
+.mc-fmt .mc-mini { position: relative; display: grid; place-items: center; height: 90px; }
+.mc-fmt .mc-mini canvas { max-height: 86px; max-width: 160px; filter: drop-shadow(0 2px 3px rgba(122,78,54,.3)); }
+.mc-fmt:not(.on) .mc-mini canvas { opacity: .8; }
+.mc-fmt .ck { position: absolute; right: -14px; top: -6px; width: 32px; height: 32px; }
+.mc-fmt b { font-weight: normal; font-size: 17px; height: 28px; line-height: 28px; min-width: 100px; text-align: center; }
+.mc-fmt.on b { background: url('../assets/img/mycat/ui/tag_yellow.webp') center / 100% 100% no-repeat; text-shadow: none; }
+.mc-themes { display: grid; grid-template-columns: repeat(5, 100px); grid-auto-rows: 86px; gap: 2px 6px; }
+.mc-th { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.mc-th .fr { width: 62px; height: 62px; object-fit: contain; transition: transform .1s; }
+.mc-th.on .fr { transform: scale(1.1); filter: drop-shadow(0 0 3px #fff); }
+.mc-th b { font-weight: normal; font-size: 15px; line-height: 20px; }
+.mc-th.on b { color: var(--rose); }
+.mc-th .ck { position: absolute; right: 8px; top: -2px; width: 28px; height: 28px; }
+.mc-th .mc-price, .mc-th .mc-lock { top: auto; right: auto; left: 50%; bottom: 18px; transform: translateX(-50%); }
+.mc-field { position: relative; display: grid; place-items: center; width: 270px; height: 80px; }
+.mc-field img { grid-area: 1 / 1; width: 100%; height: auto; }
+.mc-field input { grid-area: 1 / 1; z-index: 1; width: 62%; margin-top: -8%; padding: 2px 0; border: 0; outline: 0; background: transparent; font-size: 20px; text-align: center; color: var(--ink); user-select: text; -webkit-user-select: text; }
+.mc-field input::placeholder { color: #b89a84; }
+.mc-says { display: flex; gap: 4px; padding-left: 52px; }
+.mc-say { position: relative; width: 134px; height: 80px; }
+.mc-say .bg { position: absolute; inset: 4px 6px; width: calc(100% - 12px); height: calc(100% - 8px); }
+.mc-say span { position: absolute; left: 16%; right: 13%; top: 12%; bottom: 30%; display: grid; place-items: center; font-size: 15px; line-height: 1.1; text-align: center; word-break: keep-all; text-wrap: balance; }
+.mc-say.on .bg { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 2px 2px rgba(150,100,74,.35)); }
+.mc-say.on span { color: var(--rose); }
+.mc-share { display: flex; justify-content: center; gap: 6px; }
+.mc-share .mc-pill { width: 204px; } .mc-share .mc-pill.wide { width: 280px; }
+.mc-share.locked { flex-wrap: wrap; } .mc-msg { width: 100%; text-align: center; font-size: 18px; color: var(--rose); }
+
+/* 창(리본 액자 판): 견적 · 친구 코드 */
+.mc-dlg-wrap { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(90,60,40,.28); }
+.mc-dlg { position: relative; width: 720px; aspect-ratio: 467 / 322; padding: 18.6% 6.6% 6.4% 7.6%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  background: url('../assets/img/mycat/ui/dialog.webp') center / 100% 100% no-repeat; animation: pop .18s both; }
+.mc-dlg h2 { font-size: 30px; line-height: 1.1; font-weight: normal; }
+.mc-dlg-msg { font-size: 18px; color: #a47a60; } .mc-dlg-msg.small { font-size: 16px; }
+.mc-quote { list-style: none; margin: 2px 0; padding: 0; width: 86%; max-height: 132px; overflow-y: auto; text-align: left; }
+.mc-quote li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 3px 6px; font-size: 20px; }
+.mc-quote li b { font-weight: normal; } .mc-quote li span { color: #a47a60; font-size: 17px; }
+.mc-quote-btns { display: flex; justify-content: center; gap: 4px; margin-top: auto; }
+.mc-quote-btns .mc-pill { width: 200px; } .mc-quote-btns .mc-pill > span { font-size: 21px; }
+.mc-dlg .mc-field { width: 330px; height: 96px; } .mc-dlg .mc-field input { font-size: 26px; letter-spacing: 1px; }
+
+/* 교감 화면 · 메뉴 진입 버튼 */
+.mc-entry { position: relative; }
+.mc-entry .mc-new { position: absolute; right: -6px; top: -8px; padding: 0 6px; font-size: 12px; color: #fff; background: var(--rose); border-radius: 8px; }

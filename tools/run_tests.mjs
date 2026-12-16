@@ -32,13 +32,14 @@ const TESTS = [
   ['town_return_e2e', [W, 'tools/town_return_e2e.mjs'], 20],
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 30],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],
+  ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
     'tools/town_chunks.test.mjs',
     'tools/town_content.test.mjs', 'tools/stickers.test.mjs', 'tools/town_walk.test.mjs',
     'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs',
     'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
-    'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs'], 45],
+    'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs', 'tools/mycat.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
