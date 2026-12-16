@@ -598,6 +598,7 @@ function showCardGet(card) {
 // ───────── 상점 (인앱결제 자리) / 설정 ─────────
 export function openSettings() {
   panel('설정', () => h('div', { class: 'settings' },
+    h('div', { class: 'set-head' }, h('img', { src: 'assets/img/logo/logo_horizontal.webp', alt: '치즈냥 베이커리' }), h('small', {}, `v${APP_VERSION}`)),
     accountRow(),
     h('button', { class: 'btn ghost', onTap: () => { S.settings.sound = !S.settings.sound; saveState(); live.update(); } }, `효과음: ${S.settings.sound ? '켜짐' : '꺼짐'}`),
     h('button', { class: 'btn ghost', id: 'set-clock', onTap: () => { S.settings.clock = S.settings.clock === 'real' ? 'game' : 'real'; saveState(); live.update(); } },
@@ -606,7 +607,6 @@ export function openSettings() {
       if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
     } }, '데이터 초기화'),
     h('p', { class: 'fx-line' }, `손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-    h('p', { class: 'fx-line' }, `치즈냥 베이커리 v${APP_VERSION}`),
   ), 'narrow');
 }
 

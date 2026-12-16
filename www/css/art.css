@@ -7,7 +7,6 @@
 
 /* ── 로딩: 부엌 그림 + 오른쪽 위 빈 간판에 이름 + 아래 크림색 띠에 진행 막대 ── */
 #loading { display: block; background: var(--peach) url('../assets/img/ui/loading.webp') center / cover; font-size: 30px; }
-#loading .ld-sign { position: absolute; left: 67.4%; top: 8.4%; width: 18.2%; text-align: center; font-size: 27px; color: #c8743f; white-space: nowrap; }
 #loading .ld-foot { position: absolute; left: 0; right: 0; top: 79%; display: grid; justify-items: center; gap: 14px; }
 #loading .ld-foot b { font-weight: normal; color: #96644a; }
 #loading .ld-bar { width: 420px; height: 22px; border: 4px solid var(--line); border-radius: 14px; background: #fffaf0; overflow: hidden; }
@@ -16,13 +15,24 @@
 
 /* ── 타이틀: 키비주얼 전체 + 가운데 빈 간판에 제목 + 아래 시작 단추 + 왼쪽 아래 울타리 앞에 내 고양이(인트로 퍼펫, 투명 무대) ── */
 #title { display: block; }
+/* 로고 CI (tools/logo_import.py): 세로형 = 타이틀 주 로고 · 가로형 = 간판 · 헤더 · 엠블럼 = 배지
+   .kv-fit 은 배경 그림(cover)과 똑같은 상자라 그 안의 % 가 그림 속 간판 자리에 붙는다(화면 비율이 달라도) */
+#title, #loading { container-type: size; }
+.kv-fit { position: absolute; left: 50%; top: 50%; width: max(100cqw, calc(100cqh * var(--ar))); aspect-ratio: var(--ar); transform: translate(-50%, -50%); pointer-events: none; }
+#title .kv-fit { --ar: 1672 / 941; }
+#loading .kv-fit { --ar: 16 / 9; }
+#title .kv-sign { position: absolute; left: 53.3%; top: 30.2%; width: 7.6%; transform: translate(-50%, -50%); }
+#loading .ld-sign { position: absolute; left: 75.5%; top: 11.9%; width: 17.4%; transform: translate(-50%, -50%); }
+#title h1 { position: absolute; left: calc(16px + var(--sl, 0px)); top: 6px; margin: 0; z-index: 1; }
+#title .title-logo { display: block; height: 340px; filter: drop-shadow(0 4px 0 rgba(150,100,74,.18)); }
+.set-head { display: grid; justify-items: center; gap: 2px; margin: -4px 0 6px; }
+.set-head img { width: 300px; }
+.set-head small { font-size: 15px; color: #a07a62; }
+.town-tag .zt-emblem { width: 38px; height: 38px; margin: -22px 0 1px; filter: drop-shadow(0 2px 0 rgba(150,100,74,.25)); }
 #title .title-bg { inset: 0; background: url('../assets/img/ui/title_kv.webp') center / cover; filter: none; opacity: 1; }
 #title .title-bg::after { display: none; }
 #title .title-text { position: static; }
 #title .title-icon, #title .title-sub { display: none; }
-#title h1 { position: absolute; left: 41.8%; width: 23.4%; top: 27%; margin: 0; text-align: center; white-space: nowrap;
-  font-size: 37px; line-height: 1; color: #f08a4c; -webkit-text-stroke: 7px #fffaf0; text-shadow: 0 3px 0 rgba(150,100,74,.25); }
-#title h1 br { display: none; }
 #title .title-start { position: absolute; left: 0; right: 0; bottom: 18px; width: max-content; margin: 0 auto; font-size: 28px; box-shadow: 0 5px 0 rgba(150,100,74,.25); }
 #title .title-art.intro-stage.bare { position: absolute; left: 4px; bottom: 0; width: 228px; height: 304px; border: 0; border-radius: 0; box-shadow: none; transform: none; background: transparent; overflow: visible; }
 
