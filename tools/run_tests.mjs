@@ -34,7 +34,8 @@ const TESTS = [
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
     'tools/town_content.test.mjs', 'tools/stickers.test.mjs', 'tools/town_walk.test.mjs',
-    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/rival_share_growth.test.mjs'], 45],
+    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/rival_share_growth.test.mjs',
+    'tools/card_onboarding.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
