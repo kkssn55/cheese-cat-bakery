@@ -99,7 +99,7 @@ export const LAYOUT_ITEMS = [
   { zone: "park", kind: "prop", id: "park_duck_boat", x: -12.6, z: 14.8, r: 0.585, h: 1, rot: 0.5, mount: "water", fixed: true },
   { zone: "park", kind: "prop", id: "park_lemon_boat", x: -10.6, z: 16.2, r: 0.675, h: 1.24, rot: -0.6, mount: "water", fixed: true },
   { zone: "park", kind: "prop", id: "park_paw_bridge", x: -15, z: 15.3, r: 1.431, h: 1.05, rot: 0.2, mount: "water", fixed: true },
-  { zone: "park", kind: "glb", id: "hamlet_pudding_trampoline", x: -4, z: 9.4, r: 0.696, h: 1.04, s: 1.3, cond: "before:1", cluster: 0 },
+  { zone: "park", kind: "glb", id: "hamlet_hydrangea_pink", x: -4, z: 9.4, r: 0.655, h: 0.91, s: 1.3, cond: "before:1", cluster: 0 },
   { zone: "park", kind: "tree", id: "ground_maple_tree", x: -6.4, z: 9.28, r: 1.574, h: 3.8, s: 2, cluster: 0 },
   { zone: "park", kind: "prop", id: "park_roll_cake_swing", x: -2.2, z: 9.49, r: 0.911, h: 1.38, mount: "ground", cluster: 0 },
   { zone: "park", kind: "prop", id: "park_cheese_slide", x: -3.53, z: 11.14, r: 0.946, h: 1.22, rot: 1.571, mount: "ground", cluster: 0 },

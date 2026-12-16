@@ -303,6 +303,8 @@ export const HAMLET_LANES_Z = [-6.5, 10.5];
  * 회전목마 · 도넛 분수, 흙길 가에 바게트 가로등 · 크루아상 벤치, 사이사이 클로버 둔덕. 정면(+Z, 카메라 쪽)을 본다(회전 0).
  * 가게 단계(ACCENT_SHOW_LV 와 같은 문턱 — 1~3 은 1단계부터, 4 는 가게 2단계, 5 는 3단계): 새 게임 17곳 → 가게 2단계 18곳 → 3단계부터 19곳 모두
  */
+/** 얼굴(눈 · 입 · 볼터치)이 그려진 빵 · 디저트 3D — 받은 파일과 반입 기록은 두되 마을 · 상점 어디에도 놓지 않는다(사용자 12-16 "얼굴 있는 빵은 빼줘") */
+export const HAMLET_FACE_FOODS = ['hamlet_macaron_ferris_wheel', 'hamlet_pudding_trampoline', 'hamlet_caramel_pudding'];
 export const GROUND_HAMLET = [
   // 동쪽
   ['hamlet_strawberry_windmill', 40.5, -15, 0, 1, 1], ['hamlet_jam_cottage', 43, -10, 0, 1, 1], ['hamlet_honey_well', 39.8, -9.6, 0, 1, 2],
@@ -354,10 +356,10 @@ export const GROUND_HAMLET = [
   ['hamlet_cat_ginger_tabby', -53.95, 9.55, 0, 1, 1], ['hamlet_cat_water_bowl', -56.2, 11.8, 0, 1, 1], ['hamlet_crescent_bed', -58.45, 12.3, 0, 1, 2],
   ['hamlet_sunflower_patch', -53.95, 13.55, 0, 1, 1], ['hamlet_curved_path', -56.2, 14.8, 0, 1, 1],
   // 넷째 띠 동쪽(12-15 4차 — x 60.2 ~ 65.5, 같은 배치 규칙): 놀이터 · 장터(사람 캐릭터 여행자 3은 테마 밖이라 12-15 정정으로 뺌), 같은 모양 중복(114 화분 가로등 · 079 고양이 지붕 우물)은 한 자리 더
-  ['hamlet_cookie_clock_tower', 61.25, -18.7, 0, 1, 1], ['hamlet_macaron_ferris_wheel', 63.25, -16.7, 0, 1, 1], ['hamlet_pretzel_arch', 64.25, -13.95, 0, 1, 1],
+  ['hamlet_cookie_clock_tower', 61.25, -18.7, 0, 1, 1], ['hamlet_pretzel_arch', 64.25, -13.95, 0, 1, 1],
   ['hamlet_pot_lamp', 61.0, -12.45, 0, 1, 1], ['hamlet_egg_carton_greenhouse', 63.0, -10.45, 0, 1, 1], ['hamlet_pie_sign', 64.75, -8.2, 0, 1, 1],
   ['hamlet_cat_roof_well', 61.0, 0.05, 0, 1, 1], ['hamlet_cheese_slide', 63.25, 2.3, 0, 1, 1], ['hamlet_flower_cart', 64.25, 4.8, 0, 1, 1],
-  ['hamlet_butter_bridge', 61.25, 6.3, 0, 1, 1], ['hamlet_pudding_trampoline', 63.0, 8.55, 0, 1, 1], ['hamlet_caramel_pudding', 64.5, 12.05, 0, 1, 1],
+  ['hamlet_butter_bridge', 61.25, 6.3, 0, 1, 1],
   ['hamlet_wheat_plot', 61.5, 12.8, 0, 1, 1], ['hamlet_picnic_blanket', 63.25, 14.8, 0, 1, 1],
   // 넷째 띠 서쪽(정원 — 등대 · 수국 · 점토 고양이), 같은 모양 중복(156 크림 풍차 · 148 열매 나무)은 한 자리 더
   ['hamlet_cream_windmill', -61.5, -18.45, 0, 1, 1], ['hamlet_fruit_tree', -64.25, -15.2, 0, 1, 1], ['hamlet_cat_lighthouse', -64.5, -11.7, 0, 1, 1],

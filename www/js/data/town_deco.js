@@ -123,12 +123,12 @@ export const SEASONS = [
     ['s_rose_cat_arch', 'hamlet_rose_cat_arch', '꽃 고양이 아치', 'building', 'g60|t1200', 2.6],
     ['s_tulip_meadow', 'ground_tulip_meadow', '튤립 들판', 'nature', 't300', 0.9],
   ], landmarks: [['l_h3d_blossom_bakery', 'h3d_cherry_blossom_bakery', '벚꽃 빵집', 3.2], ['l_h3d_blossom_kiosk', 'h3d_blossom_kiosk', '벚꽃 고양이 빵 노점', 3.2], ['l_h3d_lavender_bakery', 'h3d_lavender_blossom_bakery', '라벤더 벚꽃 빵집', 3.2]] },
-  { id: 'summer', name: '푸딩 여름 놀이터', token: '조개 사탕', months: [6, 7, 8], items: [
-    ['s_trampoline', 'hamlet_pudding_trampoline', '푸딩 트램펄린', 'decor', 't500', 1.2],
+  { id: 'summer', name: '여름 놀이터', token: '조개 사탕', months: [6, 7, 8], items: [
     ['s_cheese_slide', 'hamlet_cheese_slide', '치즈 미끄럼틀', 'building', 't700', 2.0],
     ['s_lily_pond', 'ground_lily_pond', '연잎 작은 연못', 'nature', 't400', -2.2],
-    ['s_caramel_pudding', 'hamlet_caramel_pudding', '카라멜 푸딩 조형', 'decor', 'g40|t800', 1.2],
     ['s_swing', 'ground_wooden_swing', '나무 그네', 'decor', 't400', 1.6],
+    ['s_picnic_umbrella', 'hamlet_picnic_umbrella', '여름 파라솔', 'decor', 't500', 1.35],
+    ['s_sunflower_tall', 'hamlet_sunflower_tall', '키 큰 해바라기', 'nature', 'g40|t800', 1.4],
   ], landmarks: [['l_h3d_beach_kiosk', 'h3d_beach_kiosk', '바닷가 고양이 빵 노점', 3.2], ['l_h3d_matcha', 'h3d_matcha_ice_cream', '말차 아이스크림 가게', 3.4], ['l_h3d_orange_cafe', 'h3d_orange_mint_cafe', '오렌지 민트 지붕 카페', 3.4]] },
   { id: 'autumn', name: '단풍 수확제', token: '도토리', months: [9, 10, 11], items: [
     ['s_maple_tree', 'ground_maple_tree', '단풍나무', 'nature', 't700', 3.2],
