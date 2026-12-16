@@ -12,12 +12,13 @@ import { TOWN_ZONE_IDS, TOWN_BASE, TOWN_SHAPES, TOWN_GROUND_GLB, TOWN_HAMLET_GLB
 import { plotGLBState, plotBBState, plotPreview, lockedPlots, PROP_AT } from '../data/town_plots.js';
 import { landOwned } from '../data/town_land.js';
 import { townPropKit, loadTownGLBs, buildTownProps, buildTownBase, buildTownShape, buildTownGroundGLB, disposeTownGLBs } from './town_props.js';
-import { attachTownLOD } from './town_lod.js';
+import { attachTownLOD, townBoxVisible } from './town_lod.js';
+import { WALK_CATS } from './town_cats.js';
 import { SCENERY_MODELS, PROP_REPLACEMENTS } from '../data/town_scenery.js';
 import { buildTownScene, sceneShadows } from './town_scene.js';
 import { townHaze } from './town_haze.js';
 import { catalog, decoGLBList, DECO_BY_ID, TOWN_SHOPS, shopOpen } from '../data/town_deco.js';
-import { townChunks } from './town_chunks.js';
+import { townChunks, zoneQueue } from './town_chunks.js';
 import { rivalOpen, rivalNeighbor } from '../core/rival_event.js';
 
 /**
@@ -67,18 +68,30 @@ export const starterDecorGLB = () => catalog()
 
 // 첫 화면에서 보이는 물체, 보관함 첫 줄과 바로 고르는 기본 장식만 받는다.
 // 잠긴 땅과 다른 탭은 사용자가 볼 때 소형본 또는 기기 캐시에서 읽는다.
-export function entryModels(S) {
+// 방문 경로 양 끝(문 앞·저장된 카메라)에 조금이라도 걸치는 모형은 첫 프레임에 있어야 한다.
+// 배치된 내 물건은 편집 인덱스를 유지하므로 화면 밖에서도 최초 묶음으로 둔다.
+export function inEntryView([zone, id, x, z, , s = 1], views) {
+  if (zone == null || !views?.length) return true;
+  const spec = TOWN_HAMLET_GLB[id] || TOWN_GROUND_GLB[id];
+  if (!spec) return true;
+  const r = Math.hypot(...spec.foot) * s / 2 + 1;
+  const bounds = [x - r, x + r, -1, spec.h * s + 1, z - r, z + r];
+  return views.some(v => townBoxVisible(bounds, v));
+}
+
+export function entryModels(S, views) {
   return new Set([
     ...shownProps(TOWN_ZONE_IDS.flatMap(z => zoneProps(S, z))),
     ...TOWN_ZONE_IDS.flatMap(z => zoneBase(S, z)), ...Object.keys(TOWN_SHAPES),
-    ...plotGLBList(S, new Set()).map(([, id]) => id), ...decoInvGLB(S).slice(0, 6),
-    ...starterDecorGLB(), ...(landOwned(S, 'farm') ? [WALKER_GLB.cart] : []), ...SCENERY_MODELS,
+    ...plotGLBList(S, new Set()).filter(row => inEntryView(row, views)).map(([, id]) => id), ...decoInvGLB(S).slice(0, 6),
+    ...starterDecorGLB(), ...WALK_CATS, ...(landOwned(S, 'farm') ? [WALKER_GLB.cart] : []), ...SCENERY_MODELS,
     ...plotBBState(ownedOf(S), plotState(S, new Set())).map(a => PROP_REPLACEMENTS[a[1]]).filter(Boolean),
   ]);
 }
 
-export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false, retained = null } = {}) {
-  const only = lean ? entryModels(S) : null;
+export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', lean = false, maxTex = 0, url = null, slim = false, retained = null, views } = {}) {
+  const only = lean ? entryModels(S, views) : null;
+  const later = lean && views ? plotGLBList(S, new Set()).filter(row => !only.has(row[1])) : [];
   if (only && retained) for (const id of retained.glbs.keys()) only.delete(id);
   const loaded = await loadTownGLBs(THREE, { base, only, maxTex, url, slim, manifest: retained?.manifest });
   // 같은 WebGL 장면의 재배치에서만 이미 디코딩한 모델을 인계한다. 장면을 닫으면 모두 해제한다.
@@ -131,15 +144,22 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
     update: (cam, w, h, opts) => lod.update(cam, w, h, opts),
     /** 꾸미기: 아직 안 읽은 장식 GLB 를 더 읽는다(사기 전에 놓아 보기). 읽은 id 목록 */
     loadExtra: chunks.pick,
-    /** 잠긴 땅은 한꺼번에 디코딩하지 않는다. 이전 지면에 뒤늦게 모델이 붙지 않도록 확인한다. */
-    loadPreview: async () => {
+    /** 화면 밖 내 땅과 잠긴 땅을 카메라에 가까운 구역부터 받는다. */
+    loadPreview: async (camera = () => ({ cx: 0, cz: 0 })) => {
       if (gone || !ground?.preview) return 0;
       const g0 = ground;
-      return chunks.preview(g0.preview.ids, () => ground === g0, () => {
+      const rows = g0.preview.rows;
+      const order = zoneQueue(later, rows, camera);
+      const ids = [...later, ...rows].map(row => row[1]);
+      let previews = 0;
+      await chunks.preview(ids, () => ground === g0, () => {
+        for (const o of g0.fillDistant()) { accents.push(o); lod.add(o); }
         const fresh = g0.preview.fill();
         for (const o of fresh) { accents.push(o); lod.add(o, haze); }
+        previews += fresh.length;
         return fresh.length;
-      });
+      }, order);
+      return previews;
     },
     /** GLB 하나를 원점에 세운 복제(없으면 null) — 걷는 수레 등 */
     glbObj: (id, s = 1) => (gone ? null : buildTownGroundGLB(THREE, id, loaded.glbs, 0, 0, 0, s)),
@@ -148,7 +168,7 @@ export async function createTownLayer(THREE, S, { mat, base = 'assets/models/', 
       dropGround();
       // 12-15 아이소메트릭 · 땅 넓히기: 잔디 섬 + 땅마다 설계한 건물 · 나무 · 소품, 잠긴 땅은 구름(game/town_scene.js)
       const pv = plotPreviewState(S), locked = lockedPlots(ownedOf(S));
-      ground = buildTownScene(THREE, { ...map, owned: ownedOf(S), glbList: plotGLBList(S), bbList: plotBBState(ownedOf(S), plotState(S)),
+      ground = buildTownScene(THREE, { ...map, deferredIds: new Set(later.map(row => row[1])), owned: ownedOf(S), glbList: plotGLBList(S), bbList: plotBBState(ownedOf(S), plotState(S)),
         preview: { ...pv, haze }, shadows: [...(map.shadows || []), ...sceneShadows(locked, [], [], pv.glb)] }, loaded.glbs);
       for (const o of ground.objects) { accents.push(o); lod.add(o, o.userData.preview ? haze : null); }
       return ground;

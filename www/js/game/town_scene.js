@@ -17,6 +17,18 @@ export function sceneShadows(owned, propIds = [], extra = [], glbList = plotItem
   return out;
 }
 
+// 검사용 원본 32px/단위의 표본 밀도는 유지한다. GPU에 넘기는 지면만 긴 변 1024 이내로 줄인다.
+export function mapTexture(src) {
+  const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
+  if (scale === 1) return src;
+  const out = document.createElement('canvas');
+  out.width = Math.round(src.width * scale); out.height = Math.round(src.height * scale);
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, out.width, out.height);
+  return out;
+}
+
 /**
  * @param map { owned, roads, cross, shadows } (town_paint paintPlateau 입력)
  * @param glbs 읽어 둔 GLB(town_props loadTownGLBs 의 glbs)
@@ -28,7 +40,7 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const keep = (o) => (disp.push(o), o);
   const P = PLATEAU, W = P.x1 - P.x0, D = P.z1 - P.z0;
   // 섬 윗면(그림 한 장)
-  const paint = paintPlateau(map), topTex = keep(new THREE.CanvasTexture(paint));
+  const paint = paintPlateau(map), topTex = keep(new THREE.CanvasTexture(mapTexture(paint)));
   topTex.colorSpace = THREE.SRGBColorSpace; topTex.anisotropy = 8;
   const topGeo = keep(new THREE.PlaneGeometry(W, D)); topGeo.rotateX(-Math.PI / 2);
   const top = new THREE.Mesh(topGeo, keep(new THREE.MeshLambertMaterial({ map: topTex })));
@@ -47,11 +59,13 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const objects = [];
   const glbGroup = new THREE.Group(); glbGroup.name = 'plotGLB'; group.add(glbGroup);
   let deco = 0;
+  const distant = new Map();
   const source = [...plotItems(PLOT_TREES, map.owned), ...(map.bbList || plotItems(PLOT_BB, map.owned))];
   const local = preferModels(source, glbs);
   const planned = map.glbList || plotItems(PLOT_GLB, map.owned);
   for (const [i, [zone, id, x, z, rot, s, flip]] of [...planned, ...local.models].entries()) {
     const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, s);
+    if (!o && zone != null && map.deferredIds?.has(id)) distant.set(i, planned[i]);
     if (o) o.userData.glbId = id;
     if (o && i >= planned.length) o.userData.fromSticker = true;
     if (o && zone == null && flip === true) o.scale.x *= -1; // 꾸미기 '뒤집기'(좌우 거울) — 땅 설계 GLB 의 7번째 값은 조건 글자(cond)라 장식만 본다
@@ -59,6 +73,19 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
     if (o && zone == null) Object.assign(o.userData, { dyn: true, decoIdx: deco });
     if (zone == null) deco++;
     if (o) { glbGroup.add(o); objects.push(o); }
+  }
+  // 나중에 불러온 내 땅의 물건은 안개를 씌우지 않는다. 같은 자리에 두 번 세우지 않는다.
+  function fillDistant() {
+    const fresh = [];
+    for (const [i, [, id, x, z, rot, size]] of distant) {
+      if (!glbs.has(id)) continue;
+      const o = buildTownGroundGLB(THREE, id, glbs, x, z, rot, size);
+      if (!o) continue;
+      o.userData.glbId = id;
+      glbGroup.add(o); objects.push(o); fresh.push(o);
+      distant.delete(i);
+    }
+    return fresh;
   }
   // 검수된 지형과 나무도 같은 LOD 예산과 폐기 수명에 둔다.
   // 언덕의 실제 윗면에만 심는다. 모델이 누락된 경우 빈 하늘에 나무가 떠 있지 않는다.
@@ -122,7 +149,7 @@ export function buildTownScene(THREE, map, glbs, { pitch = TOWN_PITCH, yaw = TOW
   const puffs = [], clouds = null;
   const update = () => {};
   return {
-    group, objects, billboards, clouds, puffs, paint, shadows: map.shadows || [], preview: { objects: previewObjs, billboards: previewBB, fill: fillPreview, ids: [...new Set((pv?.glb || []).map((e) => e[1]))] },
+    group, objects, fillDistant, billboards, clouds, puffs, paint, shadows: map.shadows || [], preview: { objects: previewObjs, billboards: previewBB, fill: fillPreview, rows: pv?.glb || [], ids: [...new Set((pv?.glb || []).map((e) => e[1]))] },
     update,
     dispose() { group.removeFromParent(); billboards?.dispose(); previewBB?.dispose(); disp.forEach((d) => d.dispose()); },
   };

@@ -8,6 +8,13 @@ const stage = document.getElementById('stage'), title = document.getElementById(
 const start = title.querySelector('.title-start');
 const openedAt = Date.now();
 let game, ready, intro, entering = false, errorShown = false;
+const loader = new AbortController(), greeting = new AbortController();
+function animate(host, season, signal) {
+  if (host && season && !signal.aborted) {
+    import('./ui/greeting.js').then(m => m.mountGreeting(host, season, signal))
+      .catch(() => {}); // 네트워크가 끊겨도 원래의 정지 그림과 시작 단추가 남는다.
+  }
+}
 const fit = () => fitStage(stage);
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
@@ -23,6 +30,7 @@ function prepare() {
 function failed(error) {
   if (errorShown) return;
   errorShown = entering = true;
+  loader.abort(); greeting.abort();
   console.error(error);
   const loading = document.getElementById('loading');
   loading?.remove();
@@ -38,6 +46,7 @@ function failed(error) {
 async function enter() {
   if (entering) return;
   entering = true;
+  greeting.abort();
   start.textContent = '문 여는 중…';
   start.setAttribute('aria-busy', 'true');
   try {
@@ -50,6 +59,7 @@ async function enter() {
 async function reveal() {
   initNative();
   fit();
+  animate(document.querySelector('#loading .ld-runner'), 'loading', loader.signal);
   addEventListener('resize', fit);
   const host = title.querySelector('.title-art');
   // 선택형 컷씬을 사용하는 별도 빌드에서만 무대와 모델 로더를 요청한다.
@@ -77,12 +87,14 @@ async function reveal() {
   title.addEventListener('pointerdown', enter);
   start.addEventListener('click', enter);
   title.hidden = false;
+  loader.abort();
   document.getElementById('loading').remove();
   hideSplash();
   // 화면에 그리기 전 미리 가져온 게임 리소스가 첫 프레임과 경쟁하지 않게 한다.
   await nextFrame();
   await nextFrame();
   performance.mark('bakery-title');
+  if (!host) animate(art, bg.src.match(/\/title_(\w+)\.webp/)?.[1], greeting.signal);
   idle(() => prepare().catch(failed));
 }
 reveal().catch(failed);

@@ -289,6 +289,12 @@ export function disposeTownLODs(scene) {
   });
 }
 
+/** 같은 정점·UV에 대응하는 인덱스만 허용한다. 색으로 구운 판은 스킨 가중치를 재사용할 수 없다. */
+export function skinLevels(geometry) {
+  return (LODS.get(geometry) || [geometry])
+    .filter(g => g.attributes.position === geometry.attributes.position && g.index).slice(0, 3);
+}
+
 /** 단계 k 에 쓸 재질: 굽기 판이면 꼭짓점 색 재질, 아니면 받은 재질 */
 const levelMaterial = (src, geo) => (geo.userData?.townBake && BAKED.get(src)) || src;
 
