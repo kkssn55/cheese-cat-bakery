@@ -114,14 +114,16 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
 .cat-canvas[hidden], .cat-canvas3d[hidden] { display: none; }
 .cat-tip.purr { color: #ff8fa0; }
 @keyframes breathe { 50% { transform: scale(1.03, .975); } }
-.cat-tip { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 18px; color: #c79a80; }
+/* 12-16 QA: 글자가 방 바닥 소품(침대 · 러그 · 의자) 위에 그대로 겹쳐 읽히지 않았다 → 크림색 이름표 위에 얹는다 */
+.cat-tip { position: absolute; left: 50%; bottom: 10px; z-index: 2; transform: translateX(-50%); margin: 0; padding: 4px 16px; white-space: nowrap; text-align: center; font-size: 18px; color: #a47a60;
+  background: rgba(255, 250, 242, .95); border: 3px solid var(--line); border-radius: 18px; pointer-events: none; box-shadow: 0 2px 0 rgba(150, 100, 74, .18); }
 .pet-heart { position: absolute; font-size: 38px; color: #ff8fa0; pointer-events: none; animation: heart .8s both; text-shadow: 0 0 0 #fff; }
 @keyframes heart { from { transform: translate(-50%, -50%) scale(.5); opacity: 1; } to { transform: translate(-50%, -190%) scale(1.3); opacity: 0; } }
 .cat-side { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 50px; }
 .cat-side h3 { margin: 8px 0 0; }
 .cat-name { display: flex; align-items: center; gap: 12px; } .cat-name h2 { margin: 0; font-size: 36px; }
-.coat-row { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; white-space: nowrap; } .coat-row > b { flex: none; font-weight: normal; color: #a47a60; font-size: 18px; margin-right: 2px; }
-.coat { flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px 0 5px; white-space: nowrap; border: 3px solid var(--line); border-radius: 22px; background: var(--cream); font-size: 17px; }
+.coat-row { display: flex; align-items: center; gap: 3px; margin: 2px 0 4px; white-space: nowrap; } .coat-row > b { flex: none; font-weight: normal; color: #a47a60; font-size: 18px; margin-right: 2px; }
+.coat { flex: none; display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 6px 0 3px; white-space: nowrap; border: 3px solid var(--line); border-radius: 22px; background: var(--cream); font-size: 17px; }
 .coat i { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
 .coat.on { background: var(--pink); color: #fff; }
 .love { display: flex; align-items: center; gap: 10px; font-size: 20px; } .love b { font-weight: normal; color: var(--rose); }
@@ -353,6 +355,9 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 
 /* ── 넘침 방지: 교감 창은 세이프 에어리어 안쪽에, 긴 이름 · 긴 글은 줄이고, 내용이 많으면 안에서 스크롤 ── */
 .panel-wrap, .modal-wrap { padding: var(--st, 0px) var(--sr, 0px) var(--sb, 0px) var(--sl, 0px); box-sizing: border-box; }
+/* 12-16 QA: 행이 내용 높이만큼 늘면(교감 창 Lv.5 · 간식 줄) 창이 그 가운데로 밀려 화면 아래가 잘렸다 → 행을 화면 높이로 고정, 넘치는 내용은 창 안에서 스크롤 */
+.panel-wrap, .modal-wrap { grid-template-rows: minmax(0, 1fr); }
+#stage:has(#layer-pop .panel-wrap) #toasts { padding-top: 2px; } /* 창(패널)이 열려 있으면 알림은 맨 위 · 창 테두리 높이에: 창 제목(고양이 이름 등)을 덮지 않게 */
 .panel.cat-room { max-width: calc(100% - 40px); max-height: min(640px, 100% - 24px); box-sizing: border-box; }
 .cat-side { min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; }
 .cat-side::-webkit-scrollbar { display: none; }

@@ -294,6 +294,8 @@ try {
 
     // 4) 패널 (상점 · 내 고양이 교감 창) 세이프에어리어 넘침 확인
     const panelAudit = {};
+    // 교감 창은 호감도 Lv.5(방 5개 · 간식 줄)로 연다: 내용이 길어도 창이 화면 안에 있어야 한다(12-16 QA: 아래가 잘렸다)
+    const keepLv = await page.evaluate(() => { const c = window.__game.S.cat, k = [c.level, c.room]; c.level = 5; c.room = 'cafe'; return k; });
     for (const [label, openFn] of [['shop', 'openShop'], ['catRoom', 'openCatRoom']]) {
       await page.evaluate((fn) => window.__game.UI[fn](), openFn);
       await page.waitForTimeout(80);
@@ -308,11 +310,20 @@ try {
           safe: r.left >= insets.l - 1.5 && r.right <= w - insets.r + 1.5 && r.top >= insets.t - 1.5 && r.bottom <= h - insets.b + 1.5,
           w: +r.width.toFixed(1), h: +r.height.toFixed(1),
           closeBtnPx: cr ? +cr.width.toFixed(1) : null,
+          ...(() => { // 교감 창: '쓰다듬어 주세요'는 바탕이 있는 이름표 · 무대 안, 털색 줄은 넘치지 않음
+            const tip = document.querySelector('.cat-tip'), st = document.querySelector('.cat-stage'), row = document.querySelector('.coat-row');
+            if (!tip || !st) return {};
+            const t = tip.getBoundingClientRect(), s = st.getBoundingClientRect(), bg = getComputedStyle(tip).backgroundColor.match(/[\d.]+/g).map(Number);
+            const last = row?.lastElementChild?.getBoundingClientRect(), rr = row?.getBoundingClientRect();
+            return { tipOk: (bg[3] ?? 1) >= 0.85 && t.left >= s.left && t.right <= s.right && t.bottom <= s.bottom && tip.scrollWidth <= tip.clientWidth + 1,
+              coatOk: !row || last.right <= rr.right + 0.5 };
+          })(),
         };
       }, prof);
       await page.evaluate(() => window.__game.UI.closeLive());
       await page.waitForTimeout(40);
     }
+    await page.evaluate(([lv, room]) => { const c = window.__game.S.cat; c.level = lv; c.room = room; }, keepLv);
 
     // 5) 씬 말풍선/고양이 이름표 겹침 확인 (CAT_ZONE + 0-overlap; PR #16 배열 · PR #14 {l,r} 양쪽 호환)
     const sceneAudit = await page.evaluate(async () => {
@@ -369,6 +380,7 @@ try {
     check(prof.name, photoAudit.noOverlap, '사진 모드 UI 요소 겹침');
     check(prof.name, panelAudit.shop.safe, `상점 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.shop)}`);
     check(prof.name, panelAudit.catRoom.safe, `교감 패널 세이프에어리어 초과: ${JSON.stringify(panelAudit.catRoom)}`);
+    check(prof.name, panelAudit.catRoom.tipOk && panelAudit.catRoom.coatOk, `교감 창 '쓰다듬어 주세요' 이름표 · 털색 줄: ${JSON.stringify(panelAudit.catRoom)}`);
     check(prof.name, !sceneAudit.dupSpot && sceneAudit.catInZone, `씬 겹침/존 이탈: ${JSON.stringify(sceneAudit)}`);
     check(prof.name, hudAudit.targets.every((t) => !t.overflow), `HUD 텍스트 넘침: ${JSON.stringify(hudAudit.targets)}`);
     check(prof.name, row.minTouchPx >= 26, `HUD/메뉴 터치 타깃 과소 (${row.minTouchPx}px < 26px)`);
