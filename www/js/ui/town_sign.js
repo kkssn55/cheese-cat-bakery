@@ -17,7 +17,8 @@ export function zoneCardStatus(z, sign) {
   return h('div', { class: `zone-status ${sign.state}`, 'data-zone-state': sign.state },
     h('p', { class: 'badge' }, badge),
     sign.state === 'locked' ? h('p', { class: 'next' }, sign.lock)
-      : sign.state === 'grow' ? h('p', { class: 'next' }, h('b', {}, '다음 '), `${sign.next} `, h('small', {}, `(${sign.need})`))
+      : sign.state === 'grow' ? h('p', { class: 'next', title: sign.next },
+        h('b', {}, '다음 '), `${sign.nextName} `, h('small', {}, `(${sign.need})`))
         : h('p', { class: 'next' }, '이 구역은 다 꾸며졌어요'),
     sign.state !== 'done' && h('div', { class: 'bar' }, h('i', { style: { width: `${Math.round(sign.progress * 100)}%` } })));
 }

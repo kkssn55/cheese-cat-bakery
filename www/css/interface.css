@@ -418,10 +418,17 @@
 #stage { --town-sheet: min(515px, (100% - var(--sl) - var(--sr)) * .43); }
 #town .town-card {
   width: var(--town-sheet);
-  padding: 103px 54px 55px; border: 0; border-radius: 0;
+  /* 원화 852 × 709. 윗장식 180px을 별도 칸에 고정하고 종이 가운데만 늘린다. */
+  --ribbon-height: 109px;
+  padding: calc(var(--ribbon-height) + 5px) 52px 45px;
+  border: 0; border-radius: 0;
   max-height: calc(100% - var(--st) - var(--sb) - 165px);
-  box-shadow: none; background: var(--dialog) center / 100% 100% no-repeat;
-  animation: none; text-align: center; word-break: keep-all;
+  box-shadow: none; background: none; animation: none; text-align: center; word-break: keep-all;
+}
+#town .town-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border: solid transparent; border-width: var(--ribbon-height) 52px 45px;
+  border-image: var(--dialog) 180 86 76 86 fill stretch;
 }
 #town .town-card[data-side=right] { left: auto; right: calc(var(--sr) + 18px); }
 /* 새 손님 알림도 닫기나 구역 행동 위에 걸치지 않게 남은 쪽의 안전선 안에 둔다. */
@@ -431,9 +438,9 @@
 /* 구매 조건이 잠긴 때도 손가락이 뒤 지도까지 전달되지 않는다. disabled 검사는 그대로 둔다. */
 #town .town-card #town-buy:disabled { pointer-events: auto; cursor: default; }
 #town .town-card .x { top: 10px; right: 3px; }
-#town .town-card h3 { font-size: 30px; padding: 0; }
+#town .town-card h3 { font-size: 30px; padding: 0; line-height: 1.14; }
 #town .town-card .use { padding: 0; }
-#town .town-card p { font-size: 21px; line-height: 1.2; margin-bottom: 7px; }
+#town .town-card p { font-size: 21px; line-height: 1.18; margin-bottom: 5px; }
 #town .town-card .move { opacity: 1; color: #754533; }
 #town .town-card .move b, #town .zone-status .next b { color: #994221; }
 #town .town-card .badge { color: #3d6b32; }

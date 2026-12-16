@@ -584,7 +584,7 @@ export function zoneSign(S, id) {
   if (!zoneOpen(S, id)) {
     const L = landState(S, id), cost = L.cost.toLocaleString();
     const by = {
-      level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 이 땅을 넓힐 수 있어요 (지금 Lv.${L.lvNow}) — 할 일을 끝내고 세트 · 구역 꾸미기를 완성하면 레벨이 올라요`, progress: 0 },
+      level: { tag: `마을 Lv.${L.lv}`, lock: `마을 Lv.${L.lv}에 이르면 넓힐 수 있어요 (지금 Lv.${L.lvNow}). 할 일과 꾸미기로 레벨을 올려요.`, progress: 0 },
       gold: { tag: `땅 넓히기 골드 ${cost}`, lock: `골드 ${cost}개로 이 땅을 넓혀요 (지금 ${(S.gold || 0).toLocaleString()})`, progress: Math.min(1, (S.gold || 0) / L.cost) },
       buy: { tag: `땅 넓히기 골드 ${cost}`, lock: `코인 ${cost}개로 이 땅을 넓혀요`, progress: 1 },
     }[L.state];
@@ -592,5 +592,5 @@ export function zoneSign(S, id) {
   }
   const i = zoneInfo(S, id), stage = `${i.stage + 1}/${i.max + 1}단계`;
   if (!i.next) return { id, state: 'done', tag: '다 자랐어요', stage, next: '', need: '', progress: 1, lock: '' };
-  return { id, state: 'grow', tag: stage, stage, next: i.next.hint, need: `${i.next.label} ${i.next.have}/${i.next.need}`, progress: i.next.have / i.next.need, lock: '' };
+  return { id, state: 'grow', tag: stage, stage, next: i.next.hint, nextName: i.next.name, need: `${i.next.label} ${i.next.have}/${i.next.need}`, progress: i.next.have / i.next.need, lock: '' };
 }
