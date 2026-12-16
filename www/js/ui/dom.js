@@ -41,10 +41,12 @@ export function h(tag, props = {}, ...children) {
   for (const [k, v] of Object.entries(props || {})) {
     if (k === 'class') el.className = v;
     else if (k === 'style') Object.assign(el.style, v);
-    else if (k === 'onTap') bindTap(el, v);
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    // 처리기는 노드에 두고 거쳐 부른다: patch 가 노드를 그대로 두고 새로 만든 처리기로 바꿔 끼울 수 있게
+    else if (k === 'onTap') { el._tap = v; bindTap(el, (ev) => el._tap(ev)); }
+    else if (k.startsWith('on')) { const type = k.slice(2).toLowerCase(); (el._on ||= {})[type] = v; el.addEventListener(type, (ev) => el._on[type](ev)); }
     else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
   }
+  el._h = true;
   for (const c of children.flat()) {
     if (c == null || c === false) continue;
     el.append(c.nodeType ? c : document.createTextNode(String(c)));
@@ -74,4 +76,54 @@ export function walletAmount(value) {
       return (v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)) + word;
     }
   }
+}
+
+/**
+ * 주기 갱신용(12-17 QA '공통 패널'): cur 의 자식을 새로 만든 next 의 자식과 같게 맞추되, 같은 자리 · 같은 모양의 노드는 그대로 둔다.
+ * 글자 · 속성 · 처리기만 새 것으로 바꿔 누르던 버튼 · 포커스 · 스크롤 · 그림이 남는다. 모양이 다르면 그 노드만 새 것으로 바꾼다.
+ * h() 로 만든 노드만 맞춘다(그 밖의 노드는 처리기를 옮길 수 없어 바꾼다). data-key 가 다르면 다른 내용으로 본다.
+ */
+export function patch(cur, next) {
+  // 앞에서부터 같은 모양(태그 · 클래스)의 옛 노드를 짝짓는다. 새 내용을 만들 때 옮겨 간 노드(탭 줄처럼 다시 쓰는 것)가 빠져도 뒤 노드가 한 칸씩 밀려 엉키지 않는다.
+  const old = [...cur.childNodes], now = [...next.childNodes], used = new Set();
+  let from = 0;
+  const plan = now.map((n) => {
+    for (let j = from; j < old.length; j++) {
+      const o = old[j];
+      if (o === n || keepCanvas(o, n) || (sameShape(o, n) && o.className === n.className)) { from = j + 1; used.add(o); return [o, n]; }
+    }
+    return [null, n];
+  });
+  // 짝이 없는 옛 노드를 먼저 뺀다 → 남은 옛 노드는 이미 제자리 순서라 옮기지 않는다(옮기면 포커스가 풀린다)
+  for (const o of old) if (!used.has(o)) o.remove();
+  let at = cur.firstChild;
+  for (const [o, n] of plan) {
+    const node = o || n;
+    if (o && o !== n && !keepCanvas(o, n)) {
+      if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+      else {
+        syncAttrs(o, n);
+        o._tap = n._tap;
+        if (n._on) Object.assign(o._on, n._on);
+        patch(o, n);
+      }
+    }
+    if (node === at) at = at.nextSibling;
+    else cur.insertBefore(node, at);
+  }
+}
+function sameShape(o, n) {
+  if (o.nodeType !== n.nodeType) return false;
+  if (o.nodeType !== 1) return o.nodeType === 3;
+  if (!o._h || !n._h || o.tagName !== n.tagName || !o._tap !== !n._tap) return false;
+  if (o.getAttribute('data-key') !== n.getAttribute('data-key') || o.getAttribute('type') !== n.getAttribute('type')) return false;
+  const a = Object.keys(o._on || {}).sort().join(), b = Object.keys(n._on || {}).sort().join();
+  return a === b;
+}
+// 직원 · 알바 퍼펫처럼 스스로 그리는 캔버스: 크기 · 모양이 같으면 그리던 것을 둔다(300ms 마다 숨쉬기가 처음으로 튀지 않게)
+const keepCanvas = (o, n) => o.tagName === 'CANVAS' && n.tagName === 'CANVAS' && o.className === n.className &&
+  o.width === n.width && o.height === n.height && o.getAttribute('style') === n.getAttribute('style');
+function syncAttrs(o, n) {
+  for (const { name } of [...o.attributes]) if (!n.hasAttribute(name) && name !== 'data-touching') o.removeAttribute(name);
+  for (const { name, value } of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
 }
