@@ -661,6 +661,15 @@ function step(w, dt) {
 // ───────── 루프 ─────────
 function loop(t, now) {
   if (cur !== t) return;
+  // 장식을 디코딩하는 동안 같은 지형을 매 프레임 다시 그리면 저사양 GPU에서 입력이 밀린다.
+  // 손가락으로 시점을 바꾸는 중에는 즉시 그리며 고스트가 준비되는 첫 프레임에서 제한을 푼다.
+  if (t.edit?.pending && (t.deferDraw || 0) < 2 && !t.closing && !t.goal && !t.vel.x && !t.vel.z &&
+      !t.root.classList.contains('dragging') && t.cam.zoom === t.zoomTo) {
+    t.deferDraw = (t.deferDraw || 0) + 1;
+    t.raf = requestAnimationFrame(n => loop(t, n));
+    return;
+  }
+  t.deferDraw = 0;
   const dt = Math.max(0, Math.min(0.05, (now - t.last) / 1000));
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성

@@ -49,9 +49,21 @@ const tap = (sel) => p.dispatchEvent(sel, 'pointerdown');
 const step = (name) => console.log('  ✓', name);
 
 try {
+  // 콜드 스타트(12-16 QA): 타이틀은 3D 소품을 기다리지 않고, 교감 · 마을 고양이 GLB(pet_cat*)는 가게까지 오는 동안 받지 않는다
+  const glbs = [], onReq = (r) => { if (/\.glb(\?|$)/.test(r.url())) glbs.push(r.url().replace(/^.*\/assets\/models\//, '')); };
+  p.on('request', onReq);
   await p.goto(url);
-  await p.waitForSelector('#title:not([hidden])'); await p.mouse.click(900, 400);
+  await p.waitForSelector('#title:not([hidden])');
+  const atTitle = await p.evaluate(async () => (await import('./js/game/props3d.js')).hasProp('cattower'));
+  await p.mouse.click(900, 400);
   await p.fill('#name-input', '모찌'); await tap('#name-ok');
+  await p.waitForFunction(() => !document.querySelector('#title'));
+  const shop3d = await p.evaluate(async () => { const m = await import('./js/game/props3d.js'); return ['cattower', 'decor_register', 'pet_cat', 'pet_cat_grey'].map((k) => m.hasProp(k)); });
+  p.off('request', onReq);
+  assert.equal(atTitle, false, '타이틀은 3D 소품 굽기를 기다리지 않는다');
+  assert.deepEqual(glbs.filter((f) => f.startsWith('pet_cat')), [], `가게까지 고양이 GLB 를 받지 않는다 (${glbs.join(', ')})`);
+  assert.deepEqual(shop3d, [true, true, false, false], '가게 첫 화면엔 캣타워 · 가구 3D 가 이미 있고 고양이 모델은 가게용으로 굽지 않는다');
+  step(`콜드 스타트: 타이틀이 3D 소품을 기다리지 않음 · 가게까지 받은 GLB ${glbs.length}개(고양이 0) · 가게 첫 화면 3D 소품 준비됨`);
   await p.waitForTimeout(1500); while (await p.$('.card-get .btn')) { await tap('.card-get .btn'); await p.waitForTimeout(1300); }
   assert.ok(calls.includes('signUp')); step('게스트(익명) 계정으로 조용히 시작');
 
