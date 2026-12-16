@@ -106,7 +106,8 @@ try {
   await p.waitForFunction(() => { const t = document.querySelector('#town-marong-tag'); return t && !t.hidden; }, null, { timeout: 8000 });
   await shot('rival_neighbor_1_marong');
   await tap('#town-marong-tag');
-  await p.waitForFunction(() => [...document.querySelectorAll('.toast, #toast, [class*=toast]')].some((e) => /^마롱:/.test(e.textContent.trim())), null, { timeout: 4000 });
+  // 알림은 한 번에 하나(2.6초)씩, 최대 3개 줄을 선다 — 앞에 판매 알림 등이 있으면 마롱의 말은 ~10초 뒤에 나온다
+  await p.waitForFunction(() => [...document.querySelectorAll('.toast, #toast, [class*=toast]')].some((e) => /^마롱:/.test(e.textContent.trim())), null, { timeout: 12000 });
   await shot('rival_neighbor_2_says');
   await p.evaluate(async ([x, z]) => (await import('./js/ui/town.js')).townLook(x + 4, z + 2, 0.9), [sx, sz]);
   await p.waitForTimeout(700);
