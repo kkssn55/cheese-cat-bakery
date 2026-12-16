@@ -24,10 +24,27 @@ const shot = (name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` });
 const step = (name, n = 1) => { checks += n; console.log('  ✓', name); };
 const town = () => p.evaluate(() => window.__game.Town.townState());
 const near = (a, b, e = 0.02) => Math.abs(a.cx - b.cx) < e && Math.abs(a.cz - b.cz) < e && Math.abs(a.zoom - b.zoom) < e;
+// 로딩을 감춘 직후 첫 실제 rAF에서 같은 페이지 안에서 구도를 읽는다.
+// 프로세스 경계를 두 번 건너는 사이에 줌이 3프레임 이상 진행되는 CI 경합을 피한다.
+const firstDoorFrame = () => p.evaluate(async () => {
+  const T = window.__game.Town;
+  await T.openTown('door');
+  await new Promise(requestAnimationFrame);
+  const s = T.townState();
+  return { zoom: s.cam.zoom, loading: s.loading, frames: s.frames };
+}).then(s => {
+  assert.equal(s.loading, false);
+  assert.equal(s.frames, 1);
+  assert.equal(s.zoom, 1.9);
+  return s;
+});
 const ready = () => p.waitForFunction(() => { const s = window.__game.Town.townState(); return s && !s.loading; }, null, { timeout: 20000 });
 const settled = () => p.waitForFunction(() => {
   const s = window.__game.Town.townState(); if (!s || s.loading) return false;
-  const k = JSON.stringify(s.cam), prev = window.__camPrev; window.__camPrev = k; return k === prev;
+  // 소프트웨어 WebGL에서는 같은 프레임을 두 번 관측할 수 있다. 실제 다른 두 프레임에서 멈춘 구도를 비교한다.
+  const k = JSON.stringify(s.cam), prev = window.__camPrev;
+  window.__camPrev = { key: k, frame: s.frames };
+  return s.camSettled && prev?.key === k && prev.frame < s.frames;
 }, null, { timeout: 15000, polling: 300 });
 const closed = () => p.waitForFunction(() => !document.querySelector('#town') && !window.__game.Town.townState(), null, { timeout: 5000 });
 const lastView = () => p.evaluate(async () => (await import('./js/ui/town.js')).townLastView());
@@ -35,9 +52,7 @@ const lastView = () => p.evaluate(async () => (await import('./js/ui/town.js')).
 try {
   await newGame(p, url);
   // ① 가게 문
-  await p.evaluate(() => { window.__game.Town.openTown('door'); });
-  await ready();
-  const start = (await town()).cam;
+  const start = await firstDoorFrame();
   assert.ok(start.zoom > 1.4, `문 앞에서 시작(줌 ${start.zoom})`);
   await settled();
   const first = (await town()).cam;
@@ -72,9 +87,7 @@ try {
 
   // ④ 가게 문으로 다시: 문 앞 → 기억한 구도
   await p.evaluate(() => window.__game.Town.closeTown()); await closed();
-  await p.evaluate(() => { window.__game.Town.openTown('door'); });
-  await ready();
-  const door2 = (await town()).cam;
+  const door2 = await firstDoorFrame();
   await settled();
   const out2 = (await town()).cam;
   assert.ok(door2.zoom > out2.zoom + 0.2, `문 앞에서 시작(줌 ${door2.zoom} → ${out2.zoom})`);
