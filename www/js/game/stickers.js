@@ -23,7 +23,7 @@ export function loadSticker(name) {
       im.face = m.items?.[name]?.face ?? 1; im.sticker = name; im.guestSheet = true; cache.set(name, im); stickerStatus.loaded++; ok(im);
     });
     im.onerror = () => { cache.set(name, null); stickerStatus.failed.push(name); ok(null); };
-    im.src = STICKER_DIR + name + '.webp';
+    im.src = (name.includes('/') ? 'assets/img/' : STICKER_DIR) + name + '.webp'; // 'guest_cats/<이름>' = GPT 3차 손님(stickers.json 밖)
   });
   cache.set(name, p);
   return p;

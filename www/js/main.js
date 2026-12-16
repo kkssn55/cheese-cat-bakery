@@ -8,6 +8,9 @@ import { handleTap } from './game/input.js';
 import * as UI from './ui/ui.js';
 import { $ } from './ui/dom.js';
 import { OFFLINE_MIN_SEC } from './core/rules.js';
+import { OFFLINE_POPUP_SEC } from './core/idle.js';
+import { fmt } from './game/render.js';
+import { sfx } from './core/sfx.js';
 import { initNative, hideSplash, onLifecycle, safeInsets } from './platform/native.js';
 import { initProps3D, updateProps3D } from './game/props3d.js';
 import { inPhotoMode, exitPhoto } from './ui/photo.js';
@@ -72,8 +75,17 @@ function startGame() {
   $('#hud').hidden = false;
   last = performance.now();
   requestAnimationFrame(frame);
-  if (off.gold > 0) UI.showOffline(off);
+  offlineReward(off);
   saveState();
+}
+
+/** 오프라인 보상: 30분(OFFLINE_POPUP_SEC) 이상이면 '다녀오셨어요!' 창(받기 · 광고 2배), 그보다 짧으면 창 없이 바로 넣고 알림 한 줄 */
+function offlineReward(off) {
+  if (!(off.gold > 0)) return;
+  if (off.sec >= OFFLINE_POPUP_SEC) return UI.showOffline(off);
+  S.gold += off.gold; S.stats.earned += off.gold;
+  sfx.coin();
+  UI.toast(`잠깐 비운 사이에도 손님이 왔어요 · ${fmt(off.gold)} 골드`);
 }
 
 // 앱이 백그라운드로 가면 저장, 돌아오면 오프라인 보상 계산. 안드로이드 뒤로 가기는 열린 창부터 닫는다.
@@ -82,8 +94,7 @@ onLifecycle({
   onResume: () => {
     if (!running) return;
     if (Date.now() - S.lastSeen >= OFFLINE_MIN_SEC * 1000) {
-      const off = G.applyOffline();
-      if (off.gold > 0) UI.showOffline(off);
+      offlineReward(G.applyOffline());
     }
     last = performance.now();
     saveState();
@@ -104,7 +115,8 @@ async function boot() {
   loadState();
   initInbound(); // 공유 카드 링크 · 딥링크로 들어온 첫 경로(기기 안에만) · 새로 시작한 사람 환영 장식
   await Promise.all([loadArt(), document.fonts.load('20px Jua').catch(() => {})]);
-  await initProps3D(); // 3D 소품(GLB). 실패해도 2D 로 진행
+  // 3D 소품(GLB, 실패해도 2D 로 진행): 타이틀을 막지 않고 뒤에서 읽는다(12-16 QA 콜드 스타트). 가게에 들어가기 직전에 기다린다
+  const props3d = initProps3D();
   Online.initOnline(); // Firebase(게스트 계정 · 원격 설정). 기다리지 않는다: 오프라인이어도 게임은 시작
   UI.initHud();
   $('#loading').remove();
@@ -117,6 +129,7 @@ async function boot() {
     if (title.dataset.busy) return;
     title.dataset.busy = '1';
     if (!S.cat.name) S.cat.name = await UI.askName();
+    await props3d; // 가게 첫 화면은 3D 소품이 다 구워진 뒤에 그린다(보통 이름을 적는 동안 끝난다)
     intro.then((s) => s.stop());
     title.remove();
     startGame();

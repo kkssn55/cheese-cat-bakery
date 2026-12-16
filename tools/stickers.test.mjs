@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { CUSTOMERS } from '../www/js/data/customers.js';
 import { GUEST_SHEETS } from '../www/js/data/guest_sheets.js';
 import { DECOR } from '../www/js/data/decor.js';
-import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
+import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, FACE_FOODS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
 import { GROUND_HAMLET, hamletBox, HAMLET_LANES_Z } from '../www/js/data/town_ground.js';
 import { TOWN_BILLBOARD_FILL } from '../www/js/data/town_billboard_fill.js';
 
@@ -36,26 +36,29 @@ test('조각: 164장 · 소문자 snake_case · webp · 긴 변 320 이하 · 20
 
 test('자리: 모든 조각이 자기 무리(group)의 자리에 하나 이상 — 빠진 것 0', () => {
   const used = {
-    guest: CUSTOMERS.filter((c) => c.sticker).map((c) => c.sticker),
+    guest: CUSTOMERS.filter((c) => c.sticker && !c.sticker.includes('/')).map((c) => c.sticker), // 'guest_cats/…'(GPT 3차 손님)는 stickers.json 밖 → gpt_art3.test.mjs
     shop: SHOP_STICKERS.map((t) => t.name),
     season: Object.values(SEASON_STICKERS).map((t) => t.name),
     food: SIDE_SNACKS.filter((n) => man[n]?.group === 'food'), drink: SIDE_SNACKS.filter((n) => man[n]?.group === 'drink'),
-    room: ROOM_THEMES.flatMap((t) => t.items.map((i) => i.name)),
+    room: ROOM_THEMES.filter((t) => !t.dir).flatMap((t) => t.items.map((i) => i.name)), // dir 이 있는 테마(GPT 가구)는 이 목록 밖 → gpt_art2.test.mjs
     pose: POSES.map((p) => p.name),
     town: TOWN_BILLBOARDS.map(([n]) => n),
   };
   const all = Object.values(used).flat();
   for (const n of all) assert.ok(man[n], `${n}: 그림 있음`);
   for (const [g, list] of Object.entries(used)) for (const n of list) assert.equal(man[n].group, g, `${n}: ${g} 자리`);
-  const missing = Object.keys(man).filter((n) => !all.includes(n));
+  for (const n of FACE_FOODS) assert.ok(man[n] && !all.includes(n), `${n}: 얼굴 있는 빵 · 디저트는 어디에도 안 쓴다`);
+  const missing = Object.keys(man).filter((n) => !all.includes(n) && !FACE_FOODS.includes(n));
   assert.deepEqual(missing, [], '자리 없는 조각');
   assert.equal(new Set(SIDE_SNACKS).size, SIDE_SNACKS.length);
   for (let m = 1; m <= 12; m++) assert.ok(seasonSticker(new Date(2026, m - 1, 15)), `${m}월 계절 장식`);
 });
 
-test('손님: 스티커 손님 30(바꾼 4 + 새 26) · 이름 겹침 없음 · 파츠 시트 손님과 id 다름 · 비밀 고양이는 맨 뒤', () => {
+test('손님: 스티커 손님 37(바꾼 4 + 새 26 + GPT 3차 6 + 이웃 마롱) · 이름 겹침 없음 · 파츠 시트 손님과 id 다름 · 비밀 고양이는 맨 뒤', () => {
   const st = CUSTOMERS.filter((c) => c.sticker);
-  assert.equal(st.length, 30);
+  assert.equal(st.length, 37);
+  assert.deepEqual(st.filter((c) => c.sticker.startsWith('cats/')).map((c) => [c.id, c.sticker]), [['marong', 'cats/marong_4']]);
+  assert.deepEqual(st.filter((c) => c.sticker.startsWith('guest_cats/')).map((c) => c.id), ['cat_baby', 'cat_student', 'cat_granny', 'cat_gentleman', 'cat_lady', 'cat_sporty']);
   assert.deepEqual(st.slice(0, 4).map((c) => c.id), ['bunny', 'puppy', 'chick', 'pig']);
   const ids = CUSTOMERS.map((c) => c.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -111,8 +114,8 @@ test('마을 빈 밭 채움 빌보드: 테마 맞는 나무 · 꽃 · 거리 소
   }
 });
 
-test('교감: 방 테마 4(호감도 1 ~ 4) · 포즈 12(쓰다듬기 횟수 순)', () => {
-  assert.deepEqual(ROOM_THEMES.map((t) => t.lv), [1, 2, 3, 4]);
+test('교감: 방 테마 5(호감도 1 ~ 5, 5 = 12-16 GPT 가구 \'빵집 카페\') · 포즈 12(쓰다듬기 횟수 순)', () => {
+  assert.deepEqual(ROOM_THEMES.map((t) => t.lv), [1, 2, 3, 4, 5]);
   for (const t of ROOM_THEMES) for (const i of t.items) assert.ok(i.x >= 0 && i.x <= 1 && i.y > i.h && i.y <= 1, `${t.id} ${i.name}`);
   assert.equal(POSES.length, 12); assert.equal(POSES[0].pets, 0);
   for (let i = 1; i < POSES.length; i++) assert.ok(POSES[i].pets > POSES[i - 1].pets);

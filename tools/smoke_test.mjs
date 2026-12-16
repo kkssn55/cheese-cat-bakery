@@ -142,7 +142,7 @@ try {
   await dismissCards();
   let s = await S();
   assert.equal(s.stations.counter, 2); assert.ok(s.breads.croissant.unlocked);
-  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true }); assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
+  assert.deepEqual(s.staff, { milk: true, calico: true, choco: true, cream: false }); // 크림(2000)은 이 흐름에서 고용하지 않는다 assert.equal(s.staffLv.milk, 2); assert.ok(s.tower);
   step('관리 업그레이드 · 메뉴 · 직원 고용/레벨업 · 캣타워');
 
   // 얼굴 방향 · 깜빡임 · 표정: 걷는 쪽을 보고, 두 눈이 함께 깜빡이고(윙크는 가끔만), 직원 모집 카드도 살아 있다
@@ -155,10 +155,12 @@ try {
       const src = im.rig.src, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
       const x = c.getContext('2d'); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
       let sx = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { sx += ((i - 3) / 4) % c.width; n++; }
-      const diff = im.rig.eyeL.reduce((a, e) => a + e.x, 0) / im.rig.eyeL.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
+      const ex = im.rig.shut ? im.rig.look.map(([x0, y0]) => ({ x: x0 })) : im.rig.eyeL; // 눈 감은 표정(rig.shut)은 같은 고양이의 뜬 눈 자리(look)로 방향을 잰다
+      const diff = ex.reduce((a, e) => a + e.x, 0) / ex.length - sx / n, art = Math.abs(diff) < 4 ? 0 : Math.sign(diff);
       if (art && im.rig.face !== art) bad.push(`${k}: 그림은 ${art > 0 ? '오른쪽' : '왼쪽'}을 보는데 face=${im.rig.face}`);
       for (const dir of [-1, 1]) if (art && Rd.actorScaleX({ dir }, im) * art !== dir) bad.push(`${k}: ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`);
-      if (im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (한쪽만 감기면 윙크처럼 보인다)`);
+      // 두 눈이 함께 깜빡여야 한다. 눈을 감고 그린 표정(크림 ^^ · 윙크 · 졸음, rig.shut)은 깜빡이지 않아야 한다(감은 눈 위에 눈꺼풀을 또 덮지 않게)
+      if (im.rig.shut ? im.rig.eyeL.length !== 0 : im.rig.eyeL.length !== 2) bad.push(`${k}: 깜빡이는 눈 ${im.rig.eyeL.length}개 (${im.rig.shut ? '감은 눈 표정은 0개' : '한쪽만 감기면 윙크처럼 보인다'})`);
       seen.push(k);
     }
     // 걷기: 왼쪽 · 오른쪽 · 대각선 네 방향 → a.dir = 가로로 가는 쪽
@@ -214,23 +216,28 @@ try {
       const q = Math.hypot(bx + (i / 4) % bw - fx.to[0], by + Math.floor(i / 4 / bw) - fx.to[1]);
       if (q <= fx.r) inEye++; else stray++;
     }
+    const { HELPERS } = await import('./js/data/meta.js'); // await 는 톡 앞에서(사이에 프레임이 돌면 기쁜 눈이 줄어든다)
     // 기쁜 눈: 톡 하면 잠깐 웃는 눈(⌒)
     const cat = __game.G.world.cat; Wd.tapActor(cat);
     // 파스텔 스티커 손님(12-15, 퍼펫 대신 납작한 스티커 — bunny · puppy · chick · pig + 새 손님 26): 그림이 보는 쪽(face) × 뒤집기 = 가는 쪽
     let stickers = 0;
     for (const c of CUSTOMERS) { const im = img[c.id]; if (!im?.sticker) continue; stickers++; for (const dir of [-1, 1]) if ((gaze[c.id + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${c.id}: 스티커가 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
-    return { bad, seen: seen.length, stickers, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
+    // 손그림 알바생(12-16 GPT 직원 시트, 퍼펫 아님): 스티커 손님과 같이 그림이 보는 쪽(face) × 뒤집기 = 가는 쪽
+    let helperArt = 0;
+    for (const d of HELPERS) { const k = 'h_' + d.id, im = img[k]; if (!d.art || im?.puppet) continue; helperArt++; for (const dir of [-1, 1]) if ((gaze[k + (dir > 0 ? '+' : '-')] = Rd.actorScaleX({ dir }, im) * (im.face || 1)) !== dir) bad.push(`${k}: 손그림 알바생이 ${dir > 0 ? '오른쪽' : '왼쪽'}으로 가면서 반대쪽을 봄`); }
+    return { bad, seen: seen.length, stickers, helperArt, moves, walkers: walkers.length, kinds: CUSTOMERS.length, look: Math.min(...look), ev, wink, stray, inEye, joy: cat.joy, JOY: Wd.JOY };
   });
-  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 30, '스티커 손님 30종(기존 4 교체 + 새 26)');
-  assert.equal(face.walkers, face.kinds - face.stickers + 3 + 5 + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 5 + 내 고양이`);
+  assert.deepEqual(face.bad, [], '퍼펫 그림마다 바라보는 쪽(face) · 두 눈 · 걷는 쪽으로 그린 얼굴'); assert.ok(face.seen >= 13, `퍼펫 ${face.seen}개`); assert.equal(face.stickers, 37, '스티커 손님 37종(기존 4 교체 + 새 26 + GPT 3차 손그림 6 + 이웃 마롱)');
+  assert.equal(face.helperArt, 3, '손그림 알바생 3(라떼 · 베리 · 모카)');
+  assert.equal(face.walkers, face.kinds - face.stickers + 3 + (5 - face.helperArt) + 1, `걷는 퍼펫 전부를 그려 봤다: 손님 ${face.kinds}(스티커 ${face.stickers} 빼고) + 직원 3 + 알바생 ${5 - face.helperArt}(손그림 ${face.helperArt} 빼고) + 내 고양이`);
   assert.deepEqual(face.moves, Array(8).fill(true), '왼쪽 · 오른쪽 · 대각선으로 걸을 때 a.dir = 가로로 가는 쪽, 거의 세로인 마지막 걸음은 가로로 안 미끄러짐');
   assert.ok(face.ev > 150 && face.wink / face.ev >= 0.015 && face.wink / face.ev <= 0.08, `윙크는 가끔만: ${face.wink}/${face.ev}`);
   assert.ok(face.stray <= 3 && face.inEye > 60, `밀크 윙크 자국 ${face.stray}px · 새 눈 ${face.inEye}px`);
   assert.equal(face.joy, face.JOY, '톡 하면 기쁜 눈');
   await p.evaluate(() => __game.UI.openHire('staff')); await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 3, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.hire-card canvas.pup').length), 4, '직원 모집 카드 = 숨 쉬고 깜빡이는 퍼펫(밀크 · 삼색이 · 초코 · 크림)');
   await p.evaluate(() => __game.UI.openHire('helpers')); await p.waitForTimeout(150);
-  assert.equal(await p.evaluate(() => document.querySelectorAll('.shop-card canvas.pup').length), 5, '알바생 카드도 퍼펫');
+  assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.shop-card canvas.pup').length, [...document.querySelectorAll('.shop-card img.helper-art')].filter((i) => /helper_(latte|mocha|berry)\.webp$/.test(i.src)).length]), [2, 3], '알바생 카드: 퍼펫 2(민트 · 별이) + 손그림 3(라떼 · 모카 · 베리)');
   await tap('.x');
   step(`얼굴 방향 · 깜빡임: 걷는 캐릭터 ${face.walkers}종 × 6방향(← → ↖ ↗ ↙ ↘) 그린 눈이 가는 쪽(최소 ${face.look.toFixed(1)}px) · 두 눈 깜빡임 ${face.ev}번 중 윙크 ${face.wink}번 · 밀크 박힌 윙크 고침 · 모집 카드 퍼펫`);
 

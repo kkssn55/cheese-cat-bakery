@@ -9,8 +9,10 @@ export const TREATS = [
 export const ACCESSORIES = [
   { id: 'none',    name: '기본',      needLv: 1 },
   { id: 'flower',  name: '꽃핀',      needLv: 2 },
+  { id: 'ribbon_red', name: '빨간 리본', needLv: 3 }, // 12-16 손그림 액세서리 시트
   { id: 'glasses', name: '동글 안경', needLv: 4 },
   { id: 'ribbon',  name: '분홍 리본', needLv: 6 },
+  { id: 'star_glasses', name: '별 안경', needLv: 7 }, // 12-16 손그림 액세서리 시트
   { id: 'star',    name: '별 브로치', needLv: 8 },
   { id: 'crown',   name: '왕관',      iap: 'starterPack', from: '스타터 팩' },
   { id: 'beret',   name: '딸기 베레모', iap: 'costumeBerry', from: '의상' },

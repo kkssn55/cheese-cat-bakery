@@ -1,6 +1,8 @@
 // 세이브 데이터(localStorage). S 는 게임 전체가 공유하는 단일 상태 객체.
 import { BREADS } from '../data/breads.js';
 import { landFromOldSave } from '../data/town_land.js';
+import { updateRival } from './rival_event.js';
+import { advanceOnboarding } from './onboarding.js';
 
 const KEY = 'cheesecat.save.v1';
 export const SAVE_VERSION = 2; // 2: 반자동 경영으로 전환 (주문 처리 코어 폐기)
@@ -11,6 +13,7 @@ export function defaultState() {
   return {
     v: SAVE_VERSION,
     createdAt: now,
+    onboarding: { open: 0 }, // 이 기기에서 새로 시작한 가게의 단계별 경과 초
     lastSeen: now,
     gold: 0,
     gems: 0,            // 유료 재화(젤리)
@@ -38,8 +41,8 @@ export function defaultState() {
     stations: { pantry: 1, oven: 1, shelf: 1, counter: 1 },
     breads: Object.fromEntries(BREADS.map((b) => [b.id, { unlocked: b.unlock === 0, stock: 0 }])),
     ovenSlots: [], // [{ breadId, count, remain, total } | null]
-    staff: { milk: false, calico: false, choco: false },
-    staffLv: { milk: 1, calico: 1, choco: 1 },
+    staff: { milk: false, calico: false, choco: false, cream: false },
+    staffLv: { milk: 1, calico: 1, choco: 1, cream: 1 },
     tower: false,       // 캣타워 보유
     cat: { name: '', level: 1, love: 0, petEnergy: 0, petEnergyAt: now, accessory: 'none', coat: 'cheese', mood: 60, moodAt: now }, // coat: 털색 (data/coats.js)
     cards: {}, // { cardId: 획득 시각 }
@@ -63,15 +66,26 @@ function merge(base, saved) {
 
 export function loadState() {
   S = defaultState();
+  let fresh = false;
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const o = JSON.parse(raw); merge(S, o); if (!o.land) S.land = landFromOldSave(o); }
+    if (raw) {
+      const o = JSON.parse(raw);
+      merge(S, o);
+      if (!o.land) S.land = landFromOldSave(o);
+      if (!o.onboarding) delete S.onboarding; // 기존 이용자를 신규로 편입하지 않는다
+    } else fresh = true;
   } catch (e) {
     console.warn('세이브 로드 실패, 새 게임으로 시작', e);
     S = defaultState();
   }
+  // 타이틀에서 곧바로 종료해도 복구한 카드를 다시 지급하지 않는다.
+  // 오프라인 수입 계산 전이므로 이때는 lastSeen을 갱신하지 않는다.
+  const rivalSave = () => S.events && JSON.stringify([S.events, S.cards]);
+  const before = rivalSave();
   migrate(S);
   S.v = SAVE_VERSION;
+  if (fresh || before !== rivalSave()) writeLocal();
   return S;
 }
 
@@ -89,21 +103,34 @@ function migrate(s) {
     delete s.ingredients;
     if (s.stats.served > 0) { s.goal.i = 3; s.stats.baked ||= 1; s.stats.shelved ||= 1; }
   }
+  // 로컬 복구 · 클라우드 가져오기 모두 첫 화면 전에 밀린 정산과 누락된 엔딩 카드를 반영한다.
+  if (s.events) updateRival(s);
+}
+
+// 타이틀 · 딥링크에서도 마지막 플레이 시각을 보전해야 한다.
+export function writeLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
 }
 
 export function saveState() {
   if (!S) return;
   S.lastSeen = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { console.warn('세이브 실패', e); }
+  advanceOnboarding(S, S.lastSeen);
+  writeLocal();
 }
 
-/** 클라우드 세이브용 직렬화 (사진 썸네일은 용량이 커서 뺀다 · 유입 기록 S.growth 는 기기 안에만 — data/growth.js) */
-export const exportSave = () => JSON.stringify({ ...S, photos: [], growth: undefined });
+/** 첫 유입 · 단계별 경과 시간은 기기 안에만 남긴다. */
+export const exportSave = () => JSON.stringify({ ...S, photos: [], growth: undefined, onboarding: undefined });
 /** 클라우드에서 받은 세이브로 교체 */
 export function importSave(json) {
   const photos = S?.photos || [], growth = S?.growth;
   const o = JSON.parse(json);
+  const onboarding = S && S.createdAt === o.createdAt ? S.onboarding : undefined;
+  delete o.growth;
+  delete o.onboarding;
   S = merge(defaultState(), o);
+  if (onboarding) S.onboarding = onboarding;
+  else delete S.onboarding; // 다른 가게를 복원한 기존 이용자
   if (!o.land) S.land = landFromOldSave(o);
   migrate(S);
   S.photos = photos;

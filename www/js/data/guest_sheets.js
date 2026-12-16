@@ -61,7 +61,7 @@ export const GUEST_SHEETS = [
   { sheet: 54, id: 'quokka',       name: '쿼카',       hint: '마을 구역 한 곳을 끝까지 키우면',  cond: (S) => fullZones(S) >= 1 },
   // 55~64: 캐릭터 · 재화 · 해금 · 수집 손님. 골드(또는 젤리)로 데려온 고양이 직원 · 알바생, 모은 골드, 해금한 빵, 도감 · 포토카드 수집이 문턱.
   // 젤리를 쓰라는 조건은 없다(젤리 전용 별이 없이 알바생 넷 가능 · 유료 포토카드 없이 열 장 가능). 첫 등록 젤리는 다른 손님과 같다(DEX_GEMS).
-  { sheet: 55, id: 'chinchilla',   name: '친칠라',     hint: '정직원 고양이 셋을 모두 맞이하면',   cond: (S) => staffCount(S) >= 3 },
+  { sheet: 55, id: 'chinchilla',   name: '친칠라',     hint: '정직원 고양이 셋을 맞이하면',   cond: (S) => staffCount(S) >= 3 },
   { sheet: 57, id: 'ferret',       name: '페럿',       hint: '알바생을 네 명 들이면',             cond: (S) => helperCount(S) >= 4 },
   { sheet: 60, id: 'kangaroo',     name: '캥거루',     hint: '골드를 모두 10만 벌면',             cond: (S) => (S.stats?.earned || 0) >= 100000 },
   { sheet: 61, id: 'armadillo',    name: '아르마딜로', hint: '손님을 스무 종류 맞이하면',          cond: (S) => Object.keys(S.dex || {}).length >= 20 },

@@ -13,10 +13,16 @@ let THREE = null, renderer = null, tmp = null;
 
 export const hasProp = (id) => !!props[id];
 
+/**
+ * props.json 슬롯 중 가게 장면이 그리지 않는 것(12-16 QA 콜드 스타트 불합격): 교감 · 마을 고양이(pet_cat*, ui/cat3d.js 가 필요할 때 따로 읽음),
+ *  인트로(intro, ui/intro.js), 마을 소품(town_*, 마을 팩). 예전엔 여기서 같이 받아 타이틀 전에 고양이 GLB 6.5 MB 를 받고 굽기까지 했다
+ */
+export const isShopProp = (id) => !/^(pet_cat|town_)/.test(id) && id !== 'intro';
+
 export async function initProps3D() {
   let manifest;
   try { manifest = await (await fetch('assets/models/props.json')).json(); } catch { return; }
-  const entries = Object.entries(manifest.props || {}).filter(([, p]) => p && p.file);
+  const entries = Object.entries(manifest.props || {}).filter(([id, p]) => p && p.file && isShopProp(id));
   if (!entries.length) return;
   try {
     THREE = await import('../../vendor/three/three.module.js');

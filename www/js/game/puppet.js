@@ -21,7 +21,16 @@ export const RIGS = {
   calico: { face: -1, glint: true, eyes: [[112, 98, 9], [180, 97, 9]],   neck: 138, ears: [[52, 8, 66, 62, 95, 68, -1], [172, 6, 66, 62, 200, 66, 1]], tail: { x: 264, y: 182, w: 56, h: 72, px: 270, py: 240 } },
   // 코드로 그린 동물 손님(art.js makeCritter, 140x160): 얼굴을 오른쪽으로 돌린 3/4 그림(CRITTER_TURN 11px — 가까운 눈 49→60, 먼 눈 91→99).
   // 예전 정면 대칭 그림은 어느 쪽으로 걸어도 앞만 봤다. 눈 없는 밑그림(base)으로 눈꺼풀을 뜬다. 눈 자리는 그림(art.js)도 여기 값을 쓴다
+  // 크림(12-16 GPT 몸통 시트 · 정면, 꼬리 왼쪽 → 오른쪽을 본다): 눈 자리는 tools/gpt_art_import.py 가 잰 값(gpt_art.json cream.eyes)
+  //  귀 · 꼬리는 몸과 붙어 그려져 떼지 않는다(숨쉬기 · 깜빡임 · 표정만). 표정 9종은 같은 크기 전신 그림을 통째로 바꾼다(art.js CREAM_FACES)
+  cream: { face: 1, glint: true, eyes: [[126.6, 117.5, 8], [212.3, 116.6, 8]], neck: 172 },
   critter: { face: 1, eyes: [[60, 92, 6], [99, 92, 5.5]], neck: 118 },
+};
+// 크림 표정 그림(cats/cream_<표정>.webp)의 뜬 점눈 자리(tools/gpt_art_import.py 가 잰 값 · gpt_art.json cream.faces.*.eyes).
+//  여기 없는 표정(joy · wink · sleepy)은 눈을 감고 그려져 깜빡이지 않는다 → 퍼펫 rig.shut(눈 조각 0개, 방향은 rig.look 로 잰다)
+export const CREAM_FACE_EYES = {
+  happy: [[120.3, 130.0, 8], [208.9, 129.9, 8.5]], surprised: [[134.4, 120.7, 8], [215.9, 120.6, 7.5]], worried: [[119.2, 127.0, 8], [208.0, 127.0, 8]],
+  love: [[120.3, 129.0, 8], [208.9, 129.1, 8]], tongue: [[118.7, 127.6, 8.5], [209.0, 127.6, 8.5]], calm: [[118.4, 127.1, 8], [207.6, 127.9, 8]],
 };
 const STRIPS = 24;
 const LID_LW = 3.4; // 감은 눈 선 굵기(원본 px): 크레용 외곽선과 비슷하게
@@ -197,6 +206,56 @@ function earLayer(src, bx, e) {
   return { img: pc, x: x0, y: y0, w, h, m, back: kc, bx: gx, by: gy, bw: gw, bh: gh, px: e.px, py: e.py, side: e.side }; // m: 귀 자리(조각 왼쪽 위 기준, w × 마스크 높이)
 }
 
+/**
+ * 귀에 걸친 액세서리 조각(12-16 교감 QA '파츠 모션'): 예전에는 액세서리를 몸에 붙여 두고 귀만 그 밑에서 움직여서,
+ *  귀가 쫑긋하거나 쓰다듬어 눕을 때 귀 끝이 리본 · 꽃핀 밖으로 삐져나오고 액세서리는 허공에 떠 보였다.
+ * over(액세서리만 그린 레이어)의 이어진 덩어리 중 무게중심이 귀 칸(조금 넓힌) 안에 있는 것 = 귀에 꽂힌 액세서리 →
+ *  덩어리째 떼어 귀 번호(ear)와 함께 돌려준다(drawPuppet 이 귀와 똑같은 변형으로 맨 위에 그린다).
+ *  안경 · 별 안경처럼 얼굴에 걸친 것(무게중심이 귀 밑동보다 아래이거나 귀보다 훨씬 넓은 것)은 그대로 둔다.
+ * 몸(bx)에서는 그 자리를 원래 털(base = 액세서리 없는 그림)로 되돌린다. 귀 자리(마스크)는 비워 둔 채(귀 레이어가 보이는 구멍).
+ * 돌려주는 배열의 .rest = 떼어 내고 남은 액세서리 레이어(감은 눈 위에 다시 얹는 rig.over 로 쓴다)
+ */
+function earAccessories(over, base, bx, earL) {
+  const W = over.width, H = over.height, od = over.getContext('2d').getImageData(0, 0, W, H), o = od.data;
+  const lab = new Int32Array(W * H).fill(-1), comps = [];
+  for (let i = 0; i < W * H; i++) {
+    if (lab[i] >= 0 || o[i * 4 + 3] < 8) continue;
+    const id = comps.length, q = [i], c = { px: [], sx: 0, sy: 0, x0: W, y0: H, x1: 0, y1: 0 }; lab[i] = id;
+    while (q.length) {
+      const j = q.pop(), x = j % W, y = (j / W) | 0;
+      c.px.push(j); c.sx += x; c.sy += y; c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y);
+      for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+        const xx = x + ox, yy = y + oy, k = yy * W + xx;
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H && lab[k] < 0 && o[k * 4 + 3] >= 8) { lab[k] = id; q.push(k); }
+      }
+    }
+    comps.push(c);
+  }
+  const out = [], restD = new ImageData(new Uint8ClampedArray(o), W, H);
+  const bd = bx.getImageData(0, 0, W, H), b = base.data;
+  for (const c of comps) {
+    const cx = c.sx / c.px.length, cy = c.sy / c.px.length;
+    // 귀 칸(조금 넓힌) 안 + 귀 피벗(밑동)보다 위 + 귀보다 크게 넓지 않음 → 안경 · 별 안경처럼 얼굴에 걸친 건 몸에 남는다
+    const ear = earL.findIndex((e) => cx >= e.x - e.w * 0.25 && cx <= e.x + e.w * 1.25 && cy >= e.y - e.h * 0.25 && cy < e.py && c.x1 - c.x0 < e.w * 1.5);
+    if (ear < 0) continue;
+    const e = earL[ear], mh = e.m.length / e.w, w = c.x1 - c.x0 + 1, h = c.y1 - c.y0 + 1;
+    const [ac, acx] = mk(w, h), ad = acx.createImageData(w, h);
+    for (const j of c.px) {
+      const x = j % W, y = (j / W) | 0, t = ((y - c.y0) * w + x - c.x0) * 4;
+      for (let k = 0; k < 4; k++) { ad.data[t + k] = o[j * 4 + k]; restD.data[j * 4 + k] = 0; }
+      const mx = x - e.x, my = y - e.y, inEar = mx >= 0 && my >= 0 && mx < e.w && my < mh && e.m[my * e.w + mx];
+      if (!inEar) for (let k = 0; k < 4; k++) bd.data[j * 4 + k] = b[j * 4 + k]; // 액세서리 밑 털을 되살린다
+    }
+    acx.putImageData(ad, 0, 0);
+    out.push({ img: ac, x: c.x0, y: c.y0, w, h, ear });
+  }
+  if (!out.length) return out;
+  bx.putImageData(bd, 0, 0);
+  const [rc, rcx] = mk(W, H); rcx.putImageData(restD, 0, 0);
+  out.rest = rc;
+  return out;
+}
+
 /** 몸 레이어(bx)에서 효과선 덩어리를 떼어 낸다: rects 밖으로 이어지지 않는 불투명 덩어리 = 효과선. 가까운 귀 번호(ear)를 붙인다 */
 function fxLayers(bx, rects, ears) {
   if (!rects.length) return [];
@@ -260,21 +319,24 @@ export function rigSprite(im, rig, dy = 0, opt = {}) {
     bx.fillStyle = g; bx.fillRect(t.x, t.y + dy, t.w, t.h);
     bx.restore();
   }
-  // 귀: 귀 모양 그대로(딱 떨어지는 경계) 떼어 내고 몸에서는 그 자리를 비운다 → earLayer. 액세서리는 귀에 붙이지 않는다(over 가 맨 위에 다시 얹는다)
+  // 귀: 귀 모양 그대로(딱 떨어지는 경계) 떼어 내고 몸에서는 그 자리를 비운다 → earLayer. 귀에 꽂힌 액세서리는 아래 earAccessories 가 따로 뗀다
   const earL = (rig.ears || []).map(([ex, ey, ew, eh, px, py, side, poly]) =>
     earLayer(src, bx, { ex, ey: ey + dy, ew, eh, px, py: py + dy, side, poly: poly && poly.map((v, i) => (i % 2 ? v + dy : v)), fx: (rig.fx || []).map(([fx, fy, fw, fh]) => [fx, fy + dy, fw, fh]) })).filter(Boolean);
+  // 귀에 걸친 액세서리(꽃핀 · 리본): 귀와 한 몸으로 움직이게 떼어 낸다(earAccessories). 몸에는 액세서리 밑 원래 털을 되살려 둔다
+  const accL = opt.over && earL.length ? earAccessories(opt.over, src, bx, earL) : [];
   // 효과선(!) 덩어리: fx 칸 안에서 몸과 이어지지 않은 불투명 덩어리만 떼어 따로 그린다(drawPuppet). 몸에 남겨 두면
   //  귀가 털 때 귀 위로 노란 선이 겹쳐 보인다 → 가까운 귀가 휜 만큼 같이 밀려 늘 같은 틈을 둔다
   const fxL = fxLayers(bx, (rig.fx || []).map(([fx, fy, fw, fh]) => [fx, fy + dy, fw, fh]), earL);
-  // 귀에 걸친 액세서리(꽃 · 리본)는 귀 자리를 비울 때 같이 지워졌다 → 그 자리에 액세서리만 다시 그려 둔다: 액세서리는 머리에 꽂힌 채 있고 귀만 그 밑에서 움직인다
-  if (opt.over) for (const e of earL) {
+  // 귀에 걸치지 않은 액세서리(안경 · 브로치 등)가 귀 자리를 비울 때 같이 지워졌으면 그 자리에 다시 그려 둔다(머리에 꽂힌 채)
+  const over = accL.length ? accL.rest : opt.over;
+  if (over) for (const e of earL) {
     const mh = e.m.length / e.w, [mc, mcx] = mk(e.w, mh), md = mcx.createImageData(e.w, mh);
     e.m.forEach((v, i) => { md.data[i * 4 + 3] = v ? 255 : 0; });
     mcx.putImageData(md, 0, 0); mcx.globalCompositeOperation = 'source-in';
-    mcx.drawImage(opt.over, e.x, e.y, e.w, mh, 0, 0, e.w, mh);
+    mcx.drawImage(over, e.x, e.y, e.w, mh, 0, 0, e.w, mh);
     bx.drawImage(mc, e.x, e.y);
   }
-  body.rig = { ...rig, dy, earL, fxL, tailImg: tail, eyeL: eyes, tilt, over: opt.over || null, src: im };
+  body.rig = { ...rig, dy, earL, fxL, accL, tailImg: tail, eyeL: eyes, tilt, over: over || null, src: im };
   body.puppet = true;
   return body;
 }
@@ -362,7 +424,7 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
   for (const e of rig.earL || []) {
     const tw = earTwitch(t, (pose.seed || 0) + e.side), a = e.side * (tw * 0.16 + (pose.ears || 0) * 0.3);
     const sk = (lean(e.y) - lean(e.py)) / (e.y - e.py || 1), len = e.py - e.y, n = Math.ceil(e.h / EAR_STRIP);
-    earOff.push({ a, py: e.py, len });
+    earOff.push({ a, py: e.py, len, sk, tx: dx + (e.px + lean(e.py)) * k, ty: dy + e.py * k });
     x.save();
     x.translate(dx + (e.px + lean(e.py)) * k, dy + e.py * k); x.transform(1, 0, sk, 1, 0, 0);
     x.drawImage(e.back, (e.bx - e.px) * k, (e.by - e.py) * k, e.bw * k, e.bh * k);
@@ -417,6 +479,21 @@ export function drawPuppet(x, im, dx, dy, w, h, pose = {}) {
       x.restore();
     }
     if (rig.over) strips(rig.over, Math.max(0, top), Math.min(STRIPS - 1, bot)); // 안경처럼 눈 위에 걸친 액세서리는 다시 얹는다
+  }
+  // 귀에 꽂힌 액세서리: 귀와 똑같은 변형(피벗 · 머리 기울기 · 높이마다 휜 거리)으로 띠마다 그린다 → 귀와 액세서리의 상대 위치가
+  //  늘 그대로라 귀 끝이 액세서리 밖으로 삐져나오지 않고 액세서리도 귀에서 떨어지지 않는다. 맨 위에 그린다
+  for (const ac of rig.accL || []) {
+    const eo = earOff[ac.ear], e = rig.earL[ac.ear];
+    if (!eo) continue;
+    const bend = Math.abs(eo.a * eo.len) >= 0.05, n = Math.ceil(ac.h / EAR_STRIP);
+    x.save();
+    x.translate(eo.tx, eo.ty); x.transform(1, 0, eo.sk, 1, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const sy = i * EAR_STRIP, hs = Math.min(EAR_STRIP, ac.h - sy), up = Math.max(0, (e.py - (ac.y + sy + hs / 2)) / eo.len);
+      const off = bend ? eo.a * eo.len * up ** 1.4 : 0, hh = Math.min(hs + (i < n - 1 ? 0.6 : 0), ac.h - sy);
+      x.drawImage(ac.img, 0, sy, ac.w, hh, (ac.x - e.px + off) * k, (ac.y + sy - e.py) * k, ac.w * k, hh * k);
+    }
+    x.restore();
   }
   x.restore();
 }

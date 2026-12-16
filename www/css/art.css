@@ -1,0 +1,145 @@
+/* 12-16 GPT 손그림(파스텔 크레용) 화면: 로딩 · 타이틀 키비주얼 · 빈 상태 · 이벤트 배너 · 털색 썸네일.
+   그림은 tools/gpt_art_import.py 가 art/gpt/ 원본에서 만든다(www/assets/img/ui · coats).
+   style.css(핫스팟) 뒤에 읽혀 같은 선택자를 덮는다. 좌표 %는 16:9 그림 = 1280×720 스테이지 기준. */
+
+/* 배경은 화면을 채우고 조작부와 무대는 노치·홈 영역 안에 둔다. */
+#stage #title .title-art.intro-stage.bare {
+  left: calc(var(--sl, 0px) + 4px);
+  bottom: var(--sb, 0px);
+}
+#title .title-text > .title-start { bottom: max(18px, calc(var(--sb, 0px) + 6px)); }
+#title .title-text > h1:has(.title-logo) { top: calc(var(--st, 0px) + 6px); }
+
+/* 배경 흐림(스테이지 바깥 여백): 키비주얼 */
+#backdrop { background-image: url('../assets/img/ui/title_kv.webp'); }
+
+/* ── 로딩: 부엌 그림 + 오른쪽 위 빈 간판에 이름 + 아래 크림색 띠에 진행 막대 ── */
+#loading { display: block; background: var(--peach) url('../assets/img/ui/loading.webp') center / cover; font-size: 30px; }
+#loading .ld-foot { position: absolute; left: 0; right: 0; top: 79%; display: grid; justify-items: center; gap: 14px; }
+#loading .ld-foot b { font-weight: normal; color: #96644a; }
+#loading .ld-bar { width: 420px; height: 22px; border: 4px solid var(--line); border-radius: 14px; background: #fffaf0; overflow: hidden; }
+#loading .ld-bar i { display: block; height: 100%; width: 8%; background: linear-gradient(90deg, #ffc57e, #f2a25a); border-radius: 10px; animation: ld-fill 4s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes ld-fill { to { width: 92%; } }
+
+/* ── 타이틀: 키비주얼 전체 + 가운데 빈 간판에 제목 + 아래 시작 단추 + 왼쪽 아래 울타리 앞에 내 고양이(인트로 퍼펫, 투명 무대) ── */
+#title { display: block; }
+/* 로고 CI (tools/logo_import.py): 세로형 = 타이틀 주 로고 · 가로형 = 간판 · 헤더 · 엠블럼 = 배지
+   .kv-fit 은 배경 그림(cover)과 똑같은 상자라 그 안의 % 가 그림 속 간판 자리에 붙는다(화면 비율이 달라도) */
+#title, #loading { container-type: size; }
+.kv-fit { position: absolute; left: 50%; top: 50%; width: max(100cqw, calc(100cqh * var(--ar))); aspect-ratio: var(--ar); transform: translate(-50%, -50%); pointer-events: none; }
+#title .kv-fit { --ar: 1672 / 941; }
+#loading .kv-fit { --ar: 16 / 9; }
+#title .kv-sign { position: absolute; left: 53.3%; top: 30.2%; width: 7.6%; transform: translate(-50%, -50%); }
+#loading .ld-sign { position: absolute; left: 75.5%; top: 11.9%; width: 17.4%; transform: translate(-50%, -50%); }
+#title h1 { position: absolute; left: calc(16px + var(--sl, 0px)); top: 6px; margin: 0; z-index: 1; }
+#title .title-logo { display: block; height: 340px; filter: drop-shadow(0 4px 0 rgba(150,100,74,.18)); }
+.set-head { display: grid; justify-items: center; gap: 2px; margin: -4px 0 6px; }
+.set-head img { width: 300px; }
+.set-head small { font-size: 15px; color: #a07a62; }
+.town-tag .zt-emblem { width: 38px; height: 38px; margin: -22px 0 1px; filter: drop-shadow(0 2px 0 rgba(150,100,74,.25)); }
+#title .title-bg { inset: 0; background: url('../assets/img/ui/title_kv.webp') center / cover; filter: none; opacity: 1; }
+#title .title-bg::after { display: none; }
+#title .title-text { position: static; }
+#title .title-icon, #title .title-sub { display: none; }
+#title .title-start { position: absolute; left: 0; right: 0; bottom: 18px; width: max-content; margin: 0 auto; font-size: 28px; box-shadow: 0 5px 0 rgba(150,100,74,.25); }
+#title .title-art.intro-stage.bare { position: absolute; left: 4px; bottom: 0; width: 228px; height: 304px; border: 0; border-radius: 0; box-shadow: none; transform: none; background: transparent; overflow: visible; }
+
+/* ── 빈 상태: 빈 접시 든 치즈 ── */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 14px auto; text-align: center; }
+.empty-state .empty-cat { width: 150px; height: auto; }
+.empty-state p { margin: 0; white-space: pre-line; font-size: 19px; color: #a47a60; }
+.empty-state .empty-body { display: grid; justify-items: center; gap: 10px; }
+.empty-state.tdeco-empty { margin: 10px auto; }
+.empty-state.small { flex-direction: row; gap: 12px; margin: 4px 12px; text-align: left; }
+.empty-state.small .empty-cat { width: 64px; }
+.empty-state.small p { font-size: 17px; }
+
+/* ── 라이벌 이벤트 카드 머리: 이벤트 배너(위쪽 하늘 자리에 제목) ── */
+.rival-card .rival-head { min-height: 178px; padding: 14px 16px; align-items: flex-start; border-radius: 18px; border: 3px solid var(--line);
+  background: #cfe6ff url('../assets/img/ui/event_banner.webp') center 70% / cover; }
+.rival-card .rival-head b { color: #f08a4c; -webkit-text-stroke: 5px #fffaf0; paint-order: stroke fill; font-size: 25px; }
+.rival-card .rival-head small { display: table; margin-top: 6px; padding: 2px 10px; border-radius: 12px; background: rgba(255,250,240,.9); }
+.rival-card .rival-record { background: rgba(255,233,168,.95); border: 3px solid var(--line); }
+
+/* ── 털색 고르기: 몸통 색 손그림 ── */
+.coat .coat-pic { width: 34px; height: 34px; object-fit: contain; flex: none; }
+
+/* ── 직원 모집: 크림이 들어와 넷 — 좁은 창(820)에 네 장이 한 줄로 들어가게 ── */
+.hire-list { gap: 10px; }
+.hire-card { min-width: 0; padding: 12px 8px; }
+.hire-card b { font-size: 24px; }
+.hire-card p { font-size: 15px; min-height: 36px; }
+.hire-card .btn { font-size: 18px; padding: 8px 12px; white-space: nowrap; }
+
+/* ── GPT 에셋 2차(12-16) ── */
+/* 12월 타이틀: 크리스마스 키비주얼. 그림 속 가게 간판 자리가 달라 엠블럼은 숨기고, 내 고양이는 오른쪽 아래(눈 쌓인 덤불 앞)로 */
+#title.xmas .title-bg { background-image: url('../assets/img/ui/title_xmas.webp'); }
+#title.xmas .kv-fit { display: none; }
+/* GPT 3차: 3–5월 봄 타이틀(벚꽃 피크닉) — 그림 속 간판 자리가 달라 엠블럼은 숨긴다 */
+#title.spring .title-bg { background-image: url('../assets/img/ui/title_spring.webp'); }
+/* GPT 4차: 1–2월 겨울 · 6–8월 여름 · 9 · 11월 가을 · 10월 할로윈 */
+#title.winter .title-bg { background-image: url('../assets/img/ui/title_winter.webp'); }
+#title.summer .title-bg { background-image: url('../assets/img/ui/title_summer.webp'); }
+#title.autumn .title-bg { background-image: url('../assets/img/ui/title_autumn.webp'); }
+#title.halloween .title-bg { background-image: url('../assets/img/ui/title_halloween.webp'); }
+#title:is(.spring, .winter, .summer, .autumn, .halloween) .kv-fit { display: none; }
+/* 마을 여는 동안: 마을 광장 그림 + 치즈 셰프 */
+.town-loading { background: #bfe09a url('../assets/img/ui/town_square.webp') center / cover; }
+.town-loading-cat { height: 150px; filter: drop-shadow(0 4px 0 rgba(150,100,74,.2)); animation: pop .3s both; }
+/* 이웃 '놀러가기' 머리 그림(친구 방문) */
+.visit-banner { display: block; width: 100%; height: 200px; object-fit: cover; object-position: center 44%; border: 4px solid var(--line); border-radius: 20px; margin: 4px 0 8px; }
+/* 손그림 알바생(직원 고양이 시트) */
+.shop-card .helper-art { height: 96px; width: auto; }
+/* ── GPT 에셋 3차 ── */
+/* 첫 로딩: 바게트를 안고 달리는 치즈(오른쪽 아래, 통통) */
+#loading .ld-cat { position: absolute; right: 4cqw; top: -13cqh; height: 31cqh; animation: ld-hop .7s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes ld-hop { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-14px) rotate(3deg); } }
+/* 창 머리 치즈 포즈 */
+.name-cat.pose-art { height: 150px; width: auto; }
+/* 메뉴 버튼 손그림 아이콘(줄 높이는 그대로) */
+.hud-btn .mi-ico { display: inline-block; width: 30px; height: 30px; margin: -6px 8px -6px -4px; vertical-align: middle; object-fit: contain; }
+/* 게임 방법 3컷 */
+.howto { display: flex; gap: 14px; align-items: flex-start; justify-content: center; margin: 6px 0 4px; }
+.howto-step { margin: 0; width: 236px; text-align: center; }
+.howto-step img { width: 100%; height: 170px; object-fit: contain; }
+.howto-step figcaption { font-size: 19px; word-break: keep-all; line-height: 1.25; color: #7a5240; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.howto-step figcaption b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ffc57e; color: #fff; font-size: 17px; }
+/* ── GPT 4차 ── */
+/* 라이벌 대결 카드: 마롱 대사 옆 마롱 그림(rival_ui.js 는 공유 카드 레인이라 건드리지 않고 CSS 로만) */
+.rival-line { display: flex; align-items: center; gap: 10px; }
+.rival-line::before { content: ''; flex: none; width: 84px; height: 96px; background: url('../assets/img/cats/marong_1.webp') center / contain no-repeat; }
+/* 오븐 러시 창: 오븐 세 대 그림을 옅게 */
+:is(.rush-modal, .rush-intro) .modal { background: linear-gradient(rgba(255, 250, 240, .78), rgba(255, 250, 240, .78)), url('../assets/img/ui/oven_rush.webp') center / cover; }
+/* 상점 머리 그림 */
+.shop-banner { display: block; width: 100%; height: 150px; object-fit: cover; border: 4px solid var(--line); border-radius: 20px; margin: 4px 0 10px; }
+/* 밤에 마을 여는 동안 */
+.town-loading.night { background-image: url('../assets/img/ui/town_square_night.webp'); }
+#pass-banner { object-position: center 30%; }
+
+/* 이야기 앨범(앨범 › 이야기, data/story.js): 표지 머리 · 장면/카드/스티커 칸 · 크게 보기 */
+.story-head { display: flex; align-items: center; gap: 18px; margin: 4px 4px 10px; padding: 10px 16px; background: #fff8ec; border: 3px solid var(--line); border-radius: 20px; }
+.story-head img { width: 150px; height: 150px; object-fit: cover; border-radius: 14px; flex: none; }
+.story-head p { margin: 0; font-size: 20px; line-height: 1.45; white-space: pre-line; word-break: keep-all; }
+.story-sec h3 { margin: 14px 6px 8px; font-weight: normal; font-size: 22px; }
+.story-grid { display: grid; gap: 12px; padding: 4px; }
+.story-grid > * { min-width: 0; }
+.story-grid.k-scene { grid-template-columns: repeat(4, 1fr); }
+.story-grid.k-card { grid-template-columns: repeat(6, 1fr); }
+.story-grid.k-sheet { grid-template-columns: repeat(4, 1fr); }
+.story-it { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; font: inherit; color: inherit; background: #fff; border: 3px solid var(--line); border-radius: 16px; text-align: center; }
+.story-it img { width: 100%; border-radius: 10px; object-fit: cover; }
+.story-grid.k-scene .story-it img { aspect-ratio: 16 / 9; }
+.story-grid.k-card .story-it img { aspect-ratio: 3 / 4; object-fit: contain; background: #fdf3e6; }
+.story-grid.k-sheet .story-it img { aspect-ratio: 3 / 2; object-fit: contain; background: #fdf3e6; }
+.story-it b { font-weight: normal; font-size: 17px; }
+.story-it.off { justify-content: center; background: #f3ebe2; border-style: dashed; color: #a9836b; }
+.story-grid.k-scene .story-it.off { aspect-ratio: 16 / 11; }
+.story-grid.k-card .story-it.off { aspect-ratio: 3 / 5; }
+.story-grid.k-sheet .story-it.off { aspect-ratio: 3 / 2.4; }
+.story-it.off i { font-style: normal; font-size: 34px; }
+.story-it.off small { font-size: 14px; word-break: keep-all; }
+.story-view .modal { max-width: 92vw; }
+.story-big { display: block; margin: 4px auto 14px; max-width: 100%; max-height: 60vh; border: 3px solid var(--line); border-radius: 16px; }
+.story-big.sheet { background: #fdf3e6; }
+.story-it img.noart, .story-big.noart { min-height: 80px; background: #f3ebe2; }
+.story-it img:not([src]) { background: #f6eee4; }

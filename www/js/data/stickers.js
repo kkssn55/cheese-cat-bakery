@@ -37,16 +37,18 @@ export const SEASON_STICKERS = {
   6: { name: 'swim_ring',            label: '여름 튜브',     x: 1206, y: 532, h: 56 },
   7: { name: 'swim_ring',            label: '여름 튜브',     x: 1206, y: 532, h: 56 },
   8: { name: 'swim_ring_paw',        label: '발바닥 튜브',   x: 1206, y: 532, h: 56 },
-  9: { name: 'dumpling_plate',       label: '추석 송편',     x: 1206, y: 528, h: 42 },
+  9: { name: 'flower_bouquet',       label: '추석 꽃다발',   x: 1206, y: 532, h: 66 },
   10: { name: 'pumpkin_candy_basket', label: '핼러윈 호박 바구니', x: 1206, y: 534, h: 66 },
   11: { name: 'holiday_wreath',      label: '리스',          x: 1213, y: 446, h: 58, back: true },
   12: { name: 'holiday_wreath',      label: '리스',          x: 1213, y: 446, h: 58, back: true },
 };
 export const seasonSticker = (date = new Date()) => SEASON_STICKERS[date.getMonth() + 1];
 
+/** 얼굴(눈 · 입 · 볼터치)이 그려진 빵 · 디저트 조각(147 디저트 시트 · 추석 송편) — 12-16 '얼굴 있는 빵은 빼줘'로 게임 어디에도 쓰지 않는다(그림 파일은 기록으로 남김) */
+export const FACE_FOODS = ['cat_pretzel', 'strawberry_cream_cake', 'mont_blanc', 'tiramisu_cup', 'fruit_parfait', 'cat_dango', 'cat_daifuku', 'cat_cookie', 'taiyaki', 'dumpling_plate'];
+
 /** 손님이 빵과 같이 들고 가는 곁들임(147 디저트 · 176 과일 · 170 음료) — 그림만, 값은 그대로 */
 export const SIDE_SNACKS = [
-  'cat_pretzel', 'strawberry_cream_cake', 'mont_blanc', 'tiramisu_cup', 'fruit_parfait', 'cat_dango', 'cat_daifuku', 'cat_cookie', 'taiyaki',
   'apple', 'pear', 'cherry', 'grape', 'peach', 'lemon', 'carrot', 'pumpkin',
   'milk_bottle', 'choco_milk_bottle', 'coffee_milk_bottle', 'melon_soda', 'lemon_soda', 'blue_soda', 'green_tea_soda', 'grapefruit_ade', 'strawberry_ade',
 ];
@@ -76,6 +78,12 @@ export const ROOM_THEMES = [
     { name: 'display_ladder', x: 0.72, y: 0.64, h: 0.3 }, { name: 'retro_tv', x: 0.45, y: 0.99, h: 0.12 },
     { name: 'cat_study_desk', x: 0.84, y: 0.93, h: 0.22 }, { name: 'cushion_stack', x: 0.18, y: 0.95, h: 0.18 },
     { name: 'bread_basket', x: 0.6, y: 0.99, h: 0.1 } ] },
+  // 12-16 GPT 가구 소품 시트(파스텔 크레용 손그림) 8종: 그림은 assets/img/furniture/(dir) — 파스텔 스티커 목록(stickers.json) 밖
+  { id: 'cafe', name: '빵집 카페', lv: 5, dir: 'furniture', items: [
+    { name: 'pendant_lamp', x: 0.5, y: 0.2, h: 0.17 }, { name: 'jam_shelf', x: 0.22, y: 0.36, h: 0.14 },
+    { name: 'brick_oven', x: 0.22, y: 0.7, h: 0.32 }, { name: 'pastry_case', x: 0.82, y: 0.66, h: 0.26 },
+    { name: 'dessert_counter', x: 0.66, y: 0.64, h: 0.18 }, { name: 'round_table', x: 0.84, y: 0.98, h: 0.24 },
+    { name: 'gingham_chair', x: 0.66, y: 0.99, h: 0.21 }, { name: 'flower_pot', x: 0.17, y: 0.99, h: 0.17 } ] },
 ];
 
 /** 교감 포즈 앨범(189 · 151): 쓰다듬은 횟수(S.stats.pets)로 하나씩 열린다 */

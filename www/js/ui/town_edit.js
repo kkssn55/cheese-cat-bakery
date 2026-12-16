@@ -20,6 +20,7 @@ import {
   storeDeco, sellDeco, sellPrice, placeProblem, snap, setItems, setDone, setBonus, townLevel, catalog, seasonNow, tokenWallet, weeklyItem,
   decoSnapshot, decoRestore, presetSlots, savePreset, loadPreset, addPresetSlot, PRESET_MAX, PRESET_SLOT_GEMS, dayNumber, TOWN_SHOPS,
 } from '../data/town_deco.js';
+import { emptyState } from './art_ui.js';
 import { h, $ } from './dom.js';
 import { toast, panel, closeLive, modal, confirmDialog } from './ui.js';
 import { shareImage, haptic } from '../platform/native.js';
@@ -118,7 +119,7 @@ export function decoShopBody(state, refresh, onTry) {
     : list.map((d) => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
   const wallet = h('div', { class: 'tdeco-wallet' }, coinI(), fmt(S.gold || 0), gemI(), fmt(S.gems || 0), tokI(), fmt(tok.n));
   return h('div', { class: 'tdeco-shop' }, h('div', { class: 'tdeco-shop-top' }, tabs, wallet), info, setLine(),
-    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [h('p', { class: 'tdeco-empty' }, state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요')])));
+    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })])));
 }
 
 /** 마을 화면 '상점' 창 */
@@ -211,13 +212,22 @@ export async function reattachEdit(t) {
     if (obj) { obj.userData.dyn = true; s.obj = obj; e.api.scene.add(obj); } else e.sel = null;
   }
   showSel(t);
+  if (!s) warmTray(t);
+}
+
+// 탭을 고른 뒤 처음 보이는 장식만 미리 준비한다. 전체 카탈로그를 디코딩하지 않는다.
+function warmTray(t) {
+  const e = t.edit;
+  if (!e || e.sel || e.pending) return;
+  const ids = tabItems(e.tab).filter(d => invCount(S, d.id) || !buyBlock(S, d.id)).slice(0, 3);
+  for (const d of ids) e.api.loadExtra([d.glb]).catch(() => {}); // 탭할 때 누락을 다시 확인한다.
 }
 
 function drawTray(t) {
   const e = t.edit;
   if (!e) return;
   const tabs = h('div', { class: 'tdeco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
-    h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, onTap: () => { e.tab = k; sfx.tap(); drawTray(t); } }, label)));
+    h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, onTap: () => { e.pending = null; e.tab = k; sfx.tap(); drawTray(t); warmTray(t); } }, label)));
   const side = h('div', { class: 'tdeco-side' },
     h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '↶'),
     h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '▦'),
@@ -225,7 +235,7 @@ function drawTray(t) {
     h('button', { class: 'btn tdeco-done', id: 'tdeco-done', onTap: () => { sfx.tap(); exitEdit(t); } }, '완료'));
   const list = tabItems(e.tab);
   const row = list.length ? list.map((d) => decoCard(d, { mode: 'tray', onPick: (id) => pickItem(t, id) }))
-    : [h('p', { class: 'tdeco-empty' }, '보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요')];
+    : [emptyState('보관함이 비었어요 — 오늘의 추천이나 분류 탭에서 골라 미리 놓아 보세요', { cls: 'tdeco-empty', small: true })];
   e.tray.replaceChildren(h('div', { class: 'tdeco-head' }, tabs, side), h('div', { class: 'tdeco-row' }, ...row));
 }
 
@@ -257,9 +267,16 @@ async function pickItem(t, id) {
   cancelSel(t);
   let obj = e.api.glbObj(d.glb, d.s);
   if (!obj) {
-    toast('장식을 불러오는 중이에요…');
-    await e.api.loadExtra([d.glb]);
-    if (!t.edit) return;
+    const request = e.pending = { id };
+    const timer = setTimeout(() => {
+      if (t.edit === e && e.pending === request) toast('장식을 불러오는 중이에요…');
+    }, 400);
+    try { await e.api.loadExtra([d.glb]); }
+    catch (err) { console.warn('[town] 장식 준비 실패', id, err); }
+    finally { clearTimeout(timer); }
+    if (t.edit !== e || e.pending !== request) return;
+    e.pending = null;
+    if (e.sel || t.root.classList.contains('photo')) return;
     obj = e.api.glbObj(d.glb, d.s);
     if (!obj) { toast('장식을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요'); return; }
   }
@@ -411,6 +428,7 @@ async function sellSel(t) {
 }
 function cancelSel(t) {
   const e = t.edit, s = e?.sel;
+  if (e) e.pending = null;
   if (!s) return;
   if (s.idx < 0) e.api.scene.remove(s.obj);
   else { s.obj.position.set(s.from.x, 0, s.from.z); s.obj.rotation.y = s.from.rot; s.obj.scale.x = Math.abs(s.obj.scale.x) * (s.from.flip ? -1 : 1); }

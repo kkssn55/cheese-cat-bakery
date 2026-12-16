@@ -5,6 +5,8 @@ import { h } from './dom.js';
 
 /** 이름표 안쪽: 1줄 구역 이름, 2줄 상태(잠김: "할 일 n개 더" · 열림: 할 수 있는 일 "가게 확장 ›" + 단계). sign.state 는 class 로 */
 export const zoneTagParts = (z, sign) => [
+  // 베이커리 간판: 로고 엠블럼 배지
+  ...(z.id === 'bakery' ? [h('img', { class: 'zt-emblem', src: 'assets/img/logo/logo_emblem.webp', alt: '' })] : []),
   h('span', { class: 'nm' }, z.name),
   h('small', { class: 'sub' }, sign.state === 'locked' ? (sign.land === 'buy' || sign.land === 'gold' ? sign.tag : `🔒 ${sign.tag}`) : `${z.label} ›`),
 ];
