@@ -980,7 +980,10 @@ function drawPhotoFrame(x, frame) {
     x.fillRect(0, 0, W, 30); x.fillRect(0, 0, 30, H); x.fillRect(W - 30, 0, 30, H); x.fillRect(0, H - 96, W, 96);
     x.lineWidth = 4; x.strokeStyle = LINE; x.strokeRect(30, 30, W - 60, H - 126);
     text(x, `${S.cat.name}의 하루`, 60, H - 48, 40, '#7a4e36', 'left');
-    text(x, `${stamp} · 치즈냥 베이커리`, W - 60, H - 46, 26, '#b08a70', 'right');
+    // 로고 엠블럼 배지 + 날짜
+    const em = img.logo_emblem;
+    if (em) x.drawImage(em, W - 132, H - 90, 84, 84);
+    text(x, `${stamp} · 치즈냥 베이커리`, W - (em ? 148 : 60), H - 46, 26, '#b08a70', 'right');
   } else if (frame === 'sticker') {
     x.lineWidth = 22; x.strokeStyle = '#f9b3ad'; rr(x, 11, 11, W - 22, H - 22, 44); x.stroke();
     x.lineWidth = 5; x.strokeStyle = '#fffaf0'; x.setLineDash([16, 14]); rr(x, 11, 11, W - 22, H - 22, 44); x.stroke(); x.setLineDash([]);

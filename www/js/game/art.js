@@ -33,6 +33,7 @@ export async function loadArt() {
     ...['cheese', 'choco', 'milk', 'calico', 'cream'].map((n) => load(n, `assets/img/cats/${n}.png`)),
     ...CREAM_FACES.map((f) => load('cream_' + f, `assets/img/cats/cream_${f}.webp`)),
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
+    load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
   // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
