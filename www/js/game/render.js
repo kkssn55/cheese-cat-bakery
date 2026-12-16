@@ -151,6 +151,21 @@ function drawClockFace(x) {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; x.beginPath(); x.arc(cx + Math.sin(a) * (r - 12), cy - Math.cos(a) * (r - 12), i % 3 ? 1.2 : 2.2, 0, 7); x.fill(); }
 }
 
+// 가게 배경 그림(GPT 2차 빵집 실내 · assets/img/ui/shop_bg.webp). 못 읽으면 아래 코드 그림(벽지 · 체크 바닥 · 창문)으로 그린다.
+// 그림 바닥선(세로 60%)을 FLOOR_Y 에 맞추고, 게임 영역 밖(넓은 화면 좌우 · 위아래)까지 덮도록 키운다.
+// 창문 · 꼬마전구가 없으므로 하늘 · 햇빛 무늬는 그리지 않고, 밤 불빛은 그림 속 펜던트 조명 자리에서 켠다.
+const ART_FLOOR = 0.6, ART_LAMPS = [[0.242, 0.098], [0.931, 0.098]]; // 그림 크기에 대한 비율
+let artBg = null; // { lamps: [[x, y]] } — 그림 배경을 쓰는 중
+function drawArtBackground(x, im, L, T, FW, B) {
+  const iw = im.width, ih = im.height;
+  const s = Math.max(FW / iw, (FLOOR_Y - T) / (ih * ART_FLOOR), (B - FLOOR_Y) / (ih * (1 - ART_FLOOR)));
+  const dx = W / 2 - (iw * s) / 2, dy = FLOOR_Y - ih * ART_FLOOR * s;
+  x.drawImage(im, dx, dy, iw * s, ih * s);
+  // 앞에 서는 설비 · 손님이 그림 속 가구와 섞이지 않게 아주 옅게 크림색을 덮는다(가시성)
+  x.fillStyle = 'rgba(255,248,236,0.3)'; x.fillRect(L, T, FW, B - T);
+  return { lamps: ART_LAMPS.map(([u, v]) => [dx + u * iw * s, dy + v * ih * s]) };
+}
+
 function buildBackground(ratio) {
   const c = document.createElement('canvas');
   c.width = Math.round(VIEW.w * ratio); c.height = Math.round(VIEW.h * ratio);
@@ -159,7 +174,8 @@ function buildBackground(ratio) {
   x.translate(VIEW.ox, VIEW.oy); // 게임 영역 밖(좌우 · 위아래)까지 벽과 바닥을 이어 그린다
   const L = -VIEW.ox, T = -VIEW.oy, FW = VIEW.w, B = H + VIEW.oy, R = W + VIEW.ox;
   x.lineJoin = x.lineCap = 'round';
-
+  artBg = img.shop_bg ? drawArtBackground(x, img.shop_bg, L, T, FW, B) : null;
+  if (!artBg) {
   // 벽
   const g = x.createLinearGradient(0, T, 0, FLOOR_Y);
   g.addColorStop(0, '#fff1dc'); g.addColorStop(1, '#fde0c6');
@@ -237,6 +253,15 @@ function buildBackground(ratio) {
     }
   });
 
+  }
+  // 설비가 바닥에 닿는 자리의 그림자 · 깔개(고양이 놀이 자리)는 그림 배경 위에도
+  if (artBg) {
+    x.fillStyle = 'rgba(150,100,74,0.16)';
+    for (const k of ['pantry', 'oven', 'shelf', 'counter']) { x.beginPath(); x.ellipse(ST[k].x, ST[k].y - 1, ST[k].w / 2 + 10, 13, 0, 0, 7); x.fill(); }
+    drawRug(x);
+    drawClockFace(x);
+  }
+
   // 문 (오른쪽)
   const d = ST.door;
   box(x, d.x - d.w / 2 - 10, d.y - d.h - 10, d.w + 20, d.h + 10, 18, '#c99670', 5);
@@ -252,7 +277,7 @@ function buildBackground(ratio) {
   x.beginPath(); x.ellipse(d.x - 25, 500, 80, 26, 0, 0, 7); x.fill(); x.stroke();
 
   // 펜던트 조명 (밤에 render 에서 불빛을 켠다)
-  LAMPS.forEach(([lx, ly]) => {
+  if (!artBg) LAMPS.forEach(([lx, ly]) => {
     x.lineWidth = 4; x.strokeStyle = LINE;
     x.beginPath(); x.moveTo(lx, T); x.lineTo(lx, ly - 30); x.stroke();
     x.beginPath(); x.moveTo(lx - 34, ly); x.quadraticCurveTo(lx - 30, ly - 36, lx, ly - 36); x.quadraticCurveTo(lx + 30, ly - 36, lx + 34, ly); x.closePath();
@@ -260,7 +285,7 @@ function buildBackground(ratio) {
     circle(x, lx, ly + 3, 9, '#ffe9a8', 4);
   });
 
-  if (VIEW.ox > 70) drawSideDecor(x, L, R);
+  if (VIEW.ox > 70 && !artBg) drawSideDecor(x, L, R);
 
   // 종이 질감
   for (let i = 0; i < 5000; i++) {
@@ -846,8 +871,8 @@ function drawLighting(x, dn) {
       g.addColorStop(0, `rgba(255,214,150,${a * dn.dark})`); g.addColorStop(1, 'rgba(255,190,120,0)');
       x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2);
     };
-    LAMPS.forEach(([lx, ly]) => { glow(lx, ly + 10, 330, 0.5); glow(lx, ly + 4, 46, 0.9); });
-    BULBS.forEach(([bx, by], i) => glow(bx, by, 26, 0.55 + 0.3 * Math.sin(world.time * 2.2 + i * 1.9))); // 꼬마전구 반짝
+    (artBg?.lamps || LAMPS).forEach(([lx, ly]) => { glow(lx, ly + 10, 330, 0.5); glow(lx, ly + 4, 46, 0.9); });
+    if (!artBg) BULBS.forEach(([bx, by], i) => glow(bx, by, 26, 0.55 + 0.3 * Math.sin(world.time * 2.2 + i * 1.9))); // 꼬마전구 반짝
     glow(ST.counter.x, ST.counter.y - 120, 200, 0.3);
     glow(ST.oven.x, ST.oven.y - 100, 190, 0.35);
   }
@@ -1003,9 +1028,9 @@ export function render(x, ratio) {
   x.lineJoin = x.lineCap = 'round';
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
 
-  drawSky(x, dn);
+  if (!artBg) drawSky(x, dn);
   x.drawImage(bg, -VIEW.ox, -VIEW.oy, VIEW.w, VIEW.h);
-  drawSunPatch(x, dn);
+  if (!artBg) drawSunPatch(x, dn);
   drawClockHands(x, dn);
   drawBoard(x);
   drawShopSign(x);

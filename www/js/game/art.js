@@ -44,7 +44,7 @@ export async function loadArt() {
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
     load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
     // GPT 에셋 2차: 이웃 가게 배경 · 디저트(놀이) · 알바생 그림. 못 읽어도 게임은 지금 그림으로 간다
-    ...[['interior', 'assets/img/ui/interior.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
+    ...[['interior', 'assets/img/ui/interior.webp'], ['shop_bg', 'assets/img/ui/shop_bg.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
       ...HELPERS.filter((d) => d.art).map((d) => [d.art, `assets/img/cats/${d.art}.webp`])].map(([n, s]) => load(n, s).catch(() => {})),
     // GPT 에셋 3차: 밤 이웃 가게 · 재료 손그림(창고 선반 · 오븐 러시)
     ...[['interior_night', 'assets/img/ui/interior_night.webp'], ...['flour', 'milk', 'egg'].map((k) => ['ingart_' + k, `assets/img/ingredients/${k}.webp`])]
