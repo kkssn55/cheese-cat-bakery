@@ -25,8 +25,8 @@
   --gold-star: url('../assets/img/interface/levelup.webp');
   --ink: #613928;
   /* 작은 탭은 프레임과 트레이의 색을 낮춰도 글자 농도를 유지한다. */
-  --tab-ink: #391a10;
-  --tab-active: #460f0e;
+  --tab-ink: #2a1109;
+  --tab-active: #330807;
   --tap: max(64px, var(--min-tap, 88px));
   color: var(--ink);
 }
@@ -279,12 +279,19 @@
 .tasks .task-check { position: absolute; width: 5.2%; left: 14.1%; }
 .tasks .task-prize { position: absolute; left: 75.5%; width: 9%; text-align: center; font-size: 21px; }
 .tasks .reward { gap: 0; font-size: 20px; vertical-align: middle; }
+/* 화면 회전 중 배경만 늦게 그려지면 리본·풀밭이 노출된다. 글자 바로 아래에 원본 그림을 둔다. */
+#stage button > .button-paper {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+}
+#stage button > .button-paper.pressed,
+#stage button:is([aria-pressed="true"], #quest-action:active) > .button-paper:not(.pressed) { display: none; }
+#stage button:is([aria-pressed="true"], #quest-action:active) > .button-paper.pressed { display: block; }
 #stage #quest-action {
   position: absolute; left: 50.5%; bottom: 0; width: 30%; height: 16.8%;
   padding: 19px 0 0 12%; font-size: 22px; white-space: nowrap;
-  background: var(--btn-mint) right center / 60% 78% no-repeat;
+  isolation: isolate; background: none; color: #31130b;
 }
-#stage #quest-action:active { background-image: var(--mint-down); }
+#stage #quest-action > .button-paper { inset: 11% 0 auto auto; width: 60%; height: 78%; }
 
 /* 설정 시트에 인쇄된 X와 대화창의 화살표에는 같은 위치의 투명한 버튼을 쓴다. */
 #stage .panel.settings-panel {
@@ -463,13 +470,16 @@
   isolation: isolate; position: relative; font-size: 21px; padding: 12px 15px 3px; white-space: nowrap;
   min-height: 88px; min-width: 88px; border: 0; border-radius: 0; background: none; box-shadow: none;
 }
-#town .tdeco-tabs .tab::before, #town .round::before {
+#town .round::before {
   content: ''; position: absolute; inset: 4px 0; z-index: -1; pointer-events: none;
   background: var(--skin, var(--tab)) center / 100% 100% no-repeat; filter: var(--quiet);
 }
-#town .tdeco-tabs .tab.on, #town .round:active { --skin: var(--selected); transform: none; color: var(--tab-active); }
-#town .tdeco-tabs .tab.on::before { filter: none; top: 0; }
-#town .tdeco-tabs .tab.on { text-decoration: underline 2px; text-underline-offset: 4px; }
+#town .round:active { --skin: var(--selected); transform: none; color: var(--tab-active); }
+#town .tdeco-tabs .tab > .button-paper { height: calc(100% - 8px); top: 4px; filter: var(--quiet); }
+#town .tdeco-tabs .tab > .button-paper.pressed { height: calc(100% - 4px); top: 0; filter: none; }
+#town .tdeco-tabs .tab.on {
+  transform: none; background: none; color: var(--tab-active); text-decoration: underline 2px; text-underline-offset: 4px;
+}
 #town .round { padding: 13px 0 5px; }
 #town .tdeco-done.btn { min-height: 88px; min-width: 120px; padding-top: 29px; font-size: 23px; }
 #town .tray-art { position: relative; isolation: isolate; width: min(1120px, 100% - 170px); height: 190px; margin: 0 auto; }
@@ -741,8 +751,8 @@
   display: inline-flex; justify-content: center; align-items: center; line-height: 1.14; box-shadow: none;
   border: 0; background: var(--tab) center / 100% 100% no-repeat; white-space: nowrap;
 }
-#stage .tdeco-shop .tdeco-shop-tabs .chip { padding-inline: 9px; color: var(--tab-ink); }
-#stage .tdeco-shop .tdeco-shop-tabs .chip.on { transform: none; background-image: var(--selected); color: var(--tab-active); text-decoration: underline 2px; text-underline-offset: 4px; }
+#stage .tdeco-shop .tdeco-shop-tabs .chip { padding-inline: 9px; color: var(--tab-ink); background: none; isolation: isolate; }
+#stage .tdeco-shop .tdeco-shop-tabs .chip.on { transform: none; background: none; color: var(--tab-active); text-decoration: underline 2px; text-underline-offset: 4px; }
 #stage .tdeco-shop-top { display: flex; justify-content: center; align-items: center; gap: 14px; }
 #stage .tdeco-shop-top .chip { min-width: 103px; padding-inline: 20px; }
 #stage .tdeco-shop-top .chip:disabled { filter: grayscale(.8); color: #705248; opacity: .67; }

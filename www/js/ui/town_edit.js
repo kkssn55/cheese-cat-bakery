@@ -6,7 +6,7 @@
 //  - 놓인 장식은 길게 눌러 바로 끌어 옮긴다(톡 = 고르기). 되돌리기(↶)는 놓기 · 옮기기 · 보관 · 판매 · 프리셋을 한 걸음씩.
 //  - 프리셋(기본 3칸, 냥젤리로 칸 추가) · 사진 모드(화면 글자 · 버튼을 숨기고 찍기).
 //  - 배치 · 이동 · 회전 · 뒤집기 · 보관은 공짜다(냥젤리를 쓰는 것은 장식 사기와 프리셋 칸 늘리기뿐).
-// 마을 화면 '상점' 버튼 · 가게 상점 '마을 꾸미기' 탭은 openDecoShop / decoShopBody 를 쓴다(같은 카드).
+// 마을 화면 '상점' 버튼 · 가게 상점 '마을 꾸미기' 탭은 decoShopPanel에서 같은 카드와 지갑을 쓴다.
 import { S, saveState } from '../core/state.js';
 import { emit } from '../core/bus.js';
 import { VIEW } from '../game/layout.js';
@@ -21,7 +21,7 @@ import {
   decoSnapshot, decoRestore, presetSlots, savePreset, loadPreset, addPresetSlot, PRESET_MAX, PRESET_SLOT_GEMS, dayNumber, TOWN_SHOPS,
 } from '../data/town_deco.js';
 import { emptyState } from './art_ui.js';
-import { h, $, walletAmount } from './dom.js';
+import { h, $, walletAmount, buttonPaper } from './dom.js';
 import { toast, panel, closeLive, modal, confirmDialog } from './ui.js';
 import { shareImage, haptic } from '../platform/native.js';
 import { PHOTO_MAX } from '../core/rules.js';
@@ -114,15 +114,48 @@ export function setLine() {
   return h('div', { class: 'tdeco-sets' }, h('b', {}, `세트 수입 +${Math.round(setBonus(S) * 100)}%`), ...sets);
 }
 
-/** 상점 본문(마을 '상점' 창 · 가게 상점 '마을 꾸미기' 탭). state = { tab } */
-export function decoShopBody(state, refresh, onTry, onBack) {
-  const se = seasonNow(), tok = tokenWallet(S);
-  const list = tabItems(state.tab), pages = Math.max(1, Math.ceil(list.length / 2));
-  const page = state.page = Math.max(0, Math.min(pages - 1, state.page || 0));
-  const turn = n => { state.page = n; refresh(); };
-  const tabs = h('div', { class: 'tabs tdeco-shop-tabs' }, ...SHOP_TABS.map(([k, label]) =>
-    h('button', { class: 'chip' + (state.tab === k ? ' on' : ''), 'data-shop-tab': k, 'aria-pressed': String(state.tab === k), onTap: () => { state.tab = k; turn(0); } }, label)));
+/** 본점과 마을의 꾸미기 상점. 입력 중인 탭과 프레임은 창을 닫을 때까지 유지한다. */
+export function decoShopPanel(state, { onTry, onBack } = {}) {
+  const tabs = h('div', { class: 'tabs tdeco-shop-tabs' }, ...SHOP_TABS.map(([key, label]) =>
+    h('button', { class: 'chip', 'data-shop-tab': key, onTap: () => { state.tab = key; showPage(0); } }, label, buttonPaper('tab', 'tab_on'))));
+  const shelf = h('div', { class: 'shop-deco' });
+  const nav = (offset, label) => h('button', { class: 'chip', 'data-deco-page': offset, onTap: () => showPage(state.page + offset) }, label);
+  const prev = nav(-1, '이전'), next = nav(1, '다음');
+  const index = h('span', { class: 'deco-index', 'aria-live': 'polite' });
+  const wallet = h('div', { class: 'tdeco-wallet' });
+  let last, day;
+
+  // 300ms 주기 수입 갱신으로 버튼·상품·포커스가 사라지지 않게 지갑만 갱신한다.
+  function updateWallet() {
+    const se = seasonNow(), tok = tokenWallet(S);
+    const key = `${S.gold}|${S.gems}|${tok.n}|${se.key}`;
+    if (key === last) return;
+    last = key;
+    wallet.setAttribute('aria-label', `골드 ${fmt(S.gold)} · 냥젤리 ${fmt(S.gems)} · ${se.token} ${fmt(tok.n)}`);
+    wallet.replaceChildren(coinI(), walletAmount(S.gold), gemI(), walletAmount(S.gems), tokI(), walletAmount(tok.n));
+  }
+
+  function showPage(n) {
+    day = dayNumber();
+    const list = tabItems(state.tab), pages = Math.max(1, Math.ceil(list.length / 2));
+    const page = state.page = Math.max(0, Math.min(pages - 1, n || 0));
+    for (const button of tabs.children) {
+      const selected = button.dataset.shopTab === state.tab;
+      button.classList.toggle('on', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    const cards = list.slice(page * 2, page * 2 + 2).map(d => decoCard(d, {
+      mode: 'shop', onChange: () => showPage(state.page), onTry,
+    }));
+    shelf.replaceChildren(...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })]));
+    prev.disabled = page === 0;
+    next.disabled = page === pages - 1;
+    index.textContent = `${page + 1} / ${pages}`;
+    updateWallet();
+  }
+
   const benefits = () => {
+    const se = seasonNow(), tok = tokenWallet(S);
     const notes = state.tab === 'season'
       ? [`${se.name} · ${se.endLabel} · ${se.token} ${fmt(tok.n)}개`, '일일 미션과 냥패스 무료 트랙에서 모아요.', '구매한 장식은 시즌이 끝나도 남아요.']
       : state.tab === 'today'
@@ -133,30 +166,19 @@ export function decoShopBody(state, refresh, onTry, onBack) {
       h('button', { class: 'btn', onTap: () => dialog.remove() }, '확인'));
     dialog.classList.add('deco-details');
   };
-  const cards = list.slice(page * 2, page * 2 + 2).map(d => decoCard(d, { mode: 'shop', onChange: refresh, onTry }));
-  const wallet = h('div', { class: 'tdeco-wallet', 'aria-label': `골드 ${fmt(S.gold)} · 냥젤리 ${fmt(S.gems)} · ${se.token} ${fmt(tok.n)}` },
-    coinI(), walletAmount(S.gold), gemI(), walletAmount(S.gems), tokI(), walletAmount(tok.n));
-  const nav = (offset, label) => h('button', { class: 'chip', disabled: page + offset < 0 || page + offset >= pages,
-    'data-deco-page': offset, onTap: () => turn(page + offset) }, label);
-  return h('div', { class: 'tdeco-shop' }, tabs,
-    h('div', { class: 'shop-deco' }, ...(cards.length ? cards : [emptyState(state.tab === 'inv' ? '보관함이 비었어요' : '지금은 상품이 없어요', { cls: 'tdeco-empty' })])),
+  showPage(state.page);
+  const live = panel('꾸미기 상점', () => h('div', { class: 'tdeco-shop' }, tabs, shelf,
     h('div', { class: 'tdeco-shop-top' },
       onBack && h('button', { class: 'chip', onTap: onBack }, '상점으로'), wallet,
-      h('button', { class: 'chip', id: 'deco-benefits', onTap: benefits }, '세트 혜택'),
-      nav(-1, '이전'), h('span', { class: 'deco-index', 'aria-live': 'polite' }, `${page + 1} / ${pages}`), nav(1, '다음')));
+      h('button', { class: 'chip', id: 'deco-benefits', onTap: benefits }, '세트 혜택'), prev, index, next)),
+  onBack ? 'shop-panel' : 'tdeco-shop-panel');
+  live.update = () => day === dayNumber() ? updateWallet() : showPage(state.page);
+  return live;
 }
 
 /** 마을 화면 '상점' 창 */
 export function openDecoShop(tab = 'today', onTry) {
-  const st = { tab };
-  let redraw = null;
-  const live = panel('꾸미기 상점', () => decoShopBody(st, () => redraw(), onTry && ((id) => { closeLive(); onTry(id); })), 'tdeco-shop-panel');
-  // 창 공통 0.3초 새로 그리기는 카드 · 가로 스크롤을 매번 갈아엎는다 → 지갑이 바뀔 때만 다시 그린다
-  redraw = live.update;
-  const key = () => `${S.gold}|${S.gems}|${tokenWallet(S).n}`;
-  let last = key();
-  live.update = () => { const k = key(); if (k !== last) { last = k; redraw(); } };
-  return live;
+  return decoShopPanel({ tab }, { onTry: onTry && (id => { closeLive(); onTry(id); }) });
 }
 
 // ───────── 꾸미기 모드 ─────────
@@ -245,7 +267,7 @@ function drawTray(t) {
   const tabs = h('div', { class: 'tdeco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
     h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, 'aria-pressed': String(e.tab === k), onTap: () => {
       e.tab = k; e.trayIndex = 0; e.pending = null; sfx.tap(); drawTray(t); warmTray(t);
-    } }, label)));
+    } }, label, buttonPaper('tab', 'tab_on'))));
   const side = h('div', { class: 'tdeco-side' },
     h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '되돌림'),
     h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '저장'),

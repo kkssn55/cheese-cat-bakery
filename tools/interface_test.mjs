@@ -7,6 +7,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createRequire } from 'node:module';
 import { ROOT, serve } from './deco_harness.mjs';
+import { checkDecoWallet } from './deco_wallet_check.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const shots = process.env.UI_SHOTS;
@@ -55,7 +56,9 @@ async function verifyInk(selector, readPixels = false) {
         for (const { left, right, top, bottom } of range.getClientRects()) {
           if (right <= left || bottom <= top || top < 0 || bottom > innerHeight || left < 0 || right > innerWidth) continue;
           const rgb = getComputedStyle(el).color.match(/\d+/g).map(Number);
-          parts.push({ left, right, top, bottom, rgb, text: node.textContent.slice(0, 24) });
+          const tab = el.hasAttribute('data-shop-tab') || el.hasAttribute('data-deco-tab');
+          parts.push({ left, right, top, bottom, rgb, text: node.textContent.slice(0, 24),
+            tab, pressed: el.getAttribute('aria-pressed'), id: el.id });
         }
       }
     }
@@ -87,9 +90,19 @@ async function verifyInk(selector, readPixels = false) {
     const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * (visible ? .9 : .1))];
     contrastSamples++;
     minContrast = Math.min(minContrast, ratio);
-    const location = selector.split(',')[0] + ' ' + info.width + '×' + info.height;
-    if (s.text === '건물') console.log('건물 탭 대비', location, ratio.toFixed(2));
-    if (!(ratio >= 4.5)) issues.add('글자 대비 ' + ratio.toFixed(2) + ' ' + s.text + ' · ' + location);
+    const location = (s.id ? '#' + s.id : selector.split(',')[0]) + ' ' + info.width + '×' + info.height;
+    if (s.text === '건물') console.log('건물 탭 대비', location, ratio.toFixed(2), s.pressed === 'true' ? '선택' : '비선택');
+    if (s.id === 'quest-action') console.log(s.text + ' 대비', location, ratio.toFixed(2));
+    // 글줄 하위 10% 기준을 유지하고, 1280의 꾸미기 상점·트레이는 선택과 무관하게 모두 14 이상.
+    const required = s.tab && info.width === 1280 ? 14 : 4.5;
+    if (!(ratio >= required)) {
+      issues.add('글자 대비 ' + ratio.toFixed(2) + ' < ' + required + ' ' + s.text + ' · ' + location);
+      if (shots) {
+        const key = path.join(shots, 'ui_contrast_' + contrastSamples);
+        fs.writeFileSync(key + '_mask.png', frame);
+        await page.screenshot({ path: key + '_next.png' });
+      }
+    }
   }
 }
 
@@ -252,6 +265,7 @@ async function inspect({ mode, profile }) {
   if (mode === 'tasks') {
     textIn('.tasks li > span:first-of-type, .tasks li small', 'li', [.195, .12, .726, .88]);
     textIn('.task-prize', 'li', [.747, .04, .855, .96]);
+    textIn('#quest-action', '#quest-action', [.45, .36, .95, .81]);
     check(all('.tasks li').length === 4 && all('.tasks .current').length === 1, '인쇄된 체크 칸과 현재 단계');
   }
   if (mode === 'album') textIn('.album-panel h2', '.album-panel', [.2, .18, .8, .27]);
@@ -378,13 +392,33 @@ async function checkDecorTabs(strip, attribute) {
   await choose(current);
   // 회전 직후의 선택 검사에 더해, 작은 화면에서 직접 눌렀을 때도 같은 기준을 적용한다.
   await resize(profiles.find(([w, h]) => w === 640 && h === 360));
+  if (attribute === 'data-shop-tab') await checkDecoWallet(page);
   const frame = await page.locator(strip).evaluateHandle(el => el.closest('.panel, .town-edit'));
+  // 탭에서 손을 떼기 직전부터 100ms까지 검사한다. 마지막 한 장만 정상인 경우도 놓치지 않는다.
+  const trace = await frame.evaluateHandle(el => {
+    const samples = [];
+    const tab = el?.querySelector('[data-shop-tab="building"]');
+    const sample = start => {
+      const style = el && getComputedStyle(el);
+      const elapsed = performance.now() - start;
+      samples.push({ elapsed, connected: el?.isConnected, opacity: style?.opacity, animation: style?.animationName, tab: !tab || tab.isConnected });
+      if (elapsed < 100) requestAnimationFrame(() => sample(start));
+    };
+    window.addEventListener('pointerup', () => sample(performance.now()), { once: true, capture: true });
+    return samples;
+  });
   await choose('building');
   const active = strip + ' [' + attribute + '="building"][aria-pressed="true"]';
   assert.equal((await page.locator(active).innerText()).trim(), '건물');
   await verifyInk(active);
   assert.ok(await frame.evaluate(el => el?.isConnected && getComputedStyle(el).opacity === '1' &&
     getComputedStyle(el).animationName === 'none'), strip + ' 탭 전환 중 프레임 교체·투명화');
+  await page.waitForFunction(rows => rows.at(-1)?.elapsed >= 100, trace);
+  const rows = await trace.jsonValue();
+  assert.ok(rows.length >= 2 && rows.every(r => r.connected && r.tab && r.opacity === '1' && r.animation === 'none'),
+    strip + ' 탭 전환 첫 100ms ' + JSON.stringify(rows));
+  console.log(strip, '전환 첫 100ms', rows.length, '개 표본 · 같은 창 · 불투명도 1');
+  await trace.dispose();
   await frame.dispose();
   if (shots) await shot(attribute + '_building_640');
   await choose(current);
