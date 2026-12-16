@@ -21,7 +21,7 @@ import {
   decoSnapshot, decoRestore, presetSlots, savePreset, loadPreset, addPresetSlot, PRESET_MAX, PRESET_SLOT_GEMS, dayNumber, TOWN_SHOPS,
 } from '../data/town_deco.js';
 import { emptyState } from './art_ui.js';
-import { h, $, walletAmount } from './dom.js';
+import { h, $, walletAmount, buttonPaper } from './dom.js';
 import { toast, panel, closeLive, modal, confirmDialog } from './ui.js';
 import { shareImage, haptic } from '../platform/native.js';
 import { PHOTO_MAX } from '../core/rules.js';
@@ -117,7 +117,7 @@ export function setLine() {
 /** 본점과 마을의 꾸미기 상점. 입력 중인 탭과 프레임은 창을 닫을 때까지 유지한다. */
 export function decoShopPanel(state, { onTry, onBack } = {}) {
   const tabs = h('div', { class: 'tabs tdeco-shop-tabs' }, ...SHOP_TABS.map(([key, label]) =>
-    h('button', { class: 'chip', 'data-shop-tab': key, onTap: () => { state.tab = key; showPage(0); } }, label)));
+    h('button', { class: 'chip', 'data-shop-tab': key, onTap: () => { state.tab = key; showPage(0); } }, label, buttonPaper('tab', 'tab_on'))));
   const shelf = h('div', { class: 'shop-deco' });
   const nav = (offset, label) => h('button', { class: 'chip', 'data-deco-page': offset, onTap: () => showPage(state.page + offset) }, label);
   const prev = nav(-1, '이전'), next = nav(1, '다음');
@@ -267,7 +267,7 @@ function drawTray(t) {
   const tabs = h('div', { class: 'tdeco-tabs' }, ...[['inv', '보관함'], ...SHOP_TABS.filter(([k]) => k !== 'inv')].map(([k, label]) =>
     h('button', { class: 'tab' + (e.tab === k ? ' on' : ''), 'data-deco-tab': k, 'aria-pressed': String(e.tab === k), onTap: () => {
       e.tab = k; e.trayIndex = 0; e.pending = null; sfx.tap(); drawTray(t); warmTray(t);
-    } }, label)));
+    } }, label, buttonPaper('tab', 'tab_on'))));
   const side = h('div', { class: 'tdeco-side' },
     h('button', { class: 'round', id: 'tdeco-undo', disabled: !e.undo.length, 'aria-label': '되돌리기', onTap: () => undo(t) }, '되돌림'),
     h('button', { class: 'round', id: 'tdeco-preset', 'aria-label': '프리셋', onTap: () => openPresets(t) }, '저장'),
