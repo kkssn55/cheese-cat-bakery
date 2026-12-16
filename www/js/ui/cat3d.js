@@ -131,7 +131,7 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
   };
   const st = {
     t: 0, purr: 0, zone: null, handX: 0, handY: 0, lastPet: -9, look: { x: 0, y: 0 },
-    earTwitchAt: 3, twitch: 0, flick: 0, happyUntil: 0, running: true,
+    earTwitchAt: 3, twitch: 0, flick: 0, tailPhase: 0, happyUntil: 0, running: true,
   };
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), v3 = new THREE.Vector3();
   const qTmp = new THREE.Quaternion(), eTmp = new THREE.Euler();
@@ -223,8 +223,11 @@ export async function createCat3D(canvas, { accessory = 'none', onPurr = () => {
     addRot(rig.earL, -sp.earL.v * 0.5 * ea, 0, sp.earL.v * 0.75 * ea);
     addRot(rig.earR, -sp.earR.v * 0.5 * ea, 0, -sp.earR.v * 0.75 * ea);
     const amp = (0.1 + st.purr * 0.2 + st.flick * 0.5) * (rig.tailAmp || 1), speed = 2.1 + st.purr * 3.2 + st.flick * 9;
+    // 속도가 달라질 때마다 게임 전체 시간에 곱하면 위상이 뒤집혀 폴짝
+    // 반응이 사라지기도 했다. 이번 프레임의 이동량만 더한다.
+    st.tailPhase = (st.tailPhase + dt * speed) % (2 * Math.PI);
     rig.tail.forEach((seg, i) => {
-      const w = Math.sin(t * speed - i * 0.75) * amp * (0.45 + i * 0.16);
+      const w = Math.sin(st.tailPhase - i * 0.75) * amp * (0.45 + i * 0.16);
       if (rig.tailAxis === 'y') addRot(seg, -sp.tailLift.v * (0.3 - i * 0.08), w, 0); // 바닥에 누운 꼬리: 좌우 살랑 + 뿌리부터 들어올림
       else addRot(seg, 0, 0, w + sp.tailLift.v * 0.16);
     });
