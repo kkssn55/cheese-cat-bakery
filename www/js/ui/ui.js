@@ -68,6 +68,28 @@ export function toast(msg) {
 export const toastState = () => ({ shown: toastOn ? 1 : 0, queued: toastQ.length });
 
 // ───────── HUD ─────────
+// fit()이 적용한 배율을 되돌려 44 CSS px를 확보한다. 사진 모드도 같은 스테이지 안에 있다.
+function fitHud() {
+  const tap = Math.ceil(44 * VIEW.w / innerWidth);
+  $('#stage').style.setProperty('--min-tap', tap + 'px');
+  const hud = $('#hud'), menu = $('#hud-menu');
+  if (hud.hidden) return;
+
+  // 한 행에 버튼이 여러 개일 수 있다. 해금된 행이 아래로 넘칠 때만
+  // 열을 늘린다. #hud의 높이에는 이미 노치와 홈 인디케이터 여백이 빠져 있다.
+  const rows = [...menu.children].filter((el) => !el.hidden).length;
+  const css = getComputedStyle(menu);
+  const top = menu.parentElement.offsetTop + parseFloat(css.top);
+  const gap = parseFloat(css.rowGap);
+  const height = Math.max(tap, parseFloat(getComputedStyle(menu.querySelector('.hud-btn')).height));
+  const limit = Math.max(1, Math.floor((hud.clientHeight - top) / (height + gap)));
+  const columns = Math.ceil(rows / limit);
+  menu.style.display = columns > 1 ? 'grid' : '';
+  menu.style.gridTemplateRows = columns > 1 ? `repeat(${Math.ceil(rows / columns)}, max-content)` : '';
+  for (const btn of hud.querySelectorAll('button')) btn.style.minHeight = 'var(--min-tap)';
+  $('#btn-menu').style.minWidth = 'var(--min-tap)';
+}
+
 export function initHud() {
   // HUD 는 골드(+젤리)와 메뉴 버튼 하나, 그리고 아래의 "지금 할 일" 한 줄뿐이다.
   // 메뉴 항목은 목표를 진행하면서 하나씩 열린다 (data/goals.js 의 UNLOCK_AT).
@@ -82,7 +104,7 @@ export function initHud() {
       // 가게 확장은 따로 버튼(문 OPEN 은 마을로 나간다)
       h('button', { class: 'hud-round label expand', id: 'btn-expand-quick', 'aria-label': '가게 확장', onTap: () => { sfx.tap(); openExpand(); } }, '확장'),
       h('button', { class: 'hud-round', id: 'btn-menu', onTap: () => { $('#hud-menu').hidden = !$('#hud-menu').hidden; sfx.tap(); } }, h('i', { class: 'burger' }), h('i', { class: 'dot', id: 'dot-menu', hidden: true })),
-      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true },
+      h('div', { class: 'hud-menu', id: 'hud-menu', hidden: true, style: { gridAutoFlow: 'column', justifyItems: 'end' } },
         item('btn-town', '마을', () => openTown('menu')),
         item('btn-decor', '꾸미기', () => openDecor()),
         item('btn-photo', '사진', startPhoto),
@@ -106,6 +128,11 @@ export function initHud() {
       lastHud = '';
     } }, h('span', { class: 'goal-tag' }, '할 일'), h('b', { id: 'goal-text' }), h('div', { class: 'bar' }, h('i', { id: 'goal-bar' })), h('small', { id: 'goal-num' }), h('span', { class: 'reward', id: 'goal-reward' })),
   );
+  // 같은 종횡비로 크기만 바뀌면 논리 높이는 그대로다. 반대로 HUD 복귀나 안전 영역만
+  // 바뀌는 경우에는 window.resize 없이도 다시 맞춘다.
+  fitHud();
+  addEventListener('resize', fitHud);
+  new ResizeObserver(fitHud).observe($('#hud'));
   // 잠시 조작이 없으면 HUD 가 흐려져 장면이 주인공이 된다
   let idle;
   const wake = () => { $('#hud').classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => $('#hud').classList.add('idle'), 6000); };
@@ -128,7 +155,7 @@ export function initHud() {
   setInterval(() => live?.update?.(), 300);
 }
 
-let lastHud = '', hudTick = -1;
+let lastHud = '', hudTick = -1, menuGoal = -1;
 export function updateHud() {
   Meta.tickMeta();
   // '할 일' 바는 위쪽 가운데에 있어 장면(고양이 · 이름표)을 가리지 않는다 (VIEW.goal = null)
@@ -147,7 +174,14 @@ export function updateHud() {
   $('#dot-events').hidden = !claim;
   $('#dot-menu').hidden = !claim;
   $('#hud-gold').parentElement.classList.toggle('boost', R.boosted(S));
-  document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => { const k = el.dataset.unlock; el.hidden = !!k && S.goal.i < UNLOCK_AT[k]; });
+  if (menuGoal !== S.goal.i) {
+    menuGoal = S.goal.i;
+    document.querySelectorAll('#hud-menu [data-unlock]').forEach((el) => {
+      const key = el.dataset.unlock;
+      el.hidden = !!key && menuGoal < UNLOCK_AT[key];
+    });
+    fitHud();
+  }
   // 지금 할 일
   const el = $('#goal');
   el.classList.toggle('done', g.done);
