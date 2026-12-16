@@ -57,7 +57,7 @@ function buy(id, via, { quiet = false } = {}) {
 export function decoCard(d, { mode = 'shop', onPick, onChange, onTry } = {}) {
   const pr = decoPrice(d.id, dayNumber(), lv()), have = ownedCount(S, d.id), inv = invCount(S, d.id), why = buyBlock(S, d.id);
   const locked = why && !inv && !have && LINE_SHOP[d.line] && lv() < LINE_SHOP[d.line].lv;
-  const se = d.season ? seasonNow() : null;
+  const se = d.season && !why ? seasonNow() : null;
   const ribbon = pr.deal ? `오늘의 추천 −${d.gems && !d.gold ? 20 : 30}%` : d.weekly ? '주간 한정' : d.season ? '시즌 한정' : null;
   if (mode === 'tray') {
     // 슬롯에는 그림과 한 가지 상태만. 긴 이름·크기는 고스트를 고르면 도구 줄에 전부 보여 준다.
@@ -71,19 +71,22 @@ export function decoCard(d, { mode = 'shop', onPick, onChange, onTry } = {}) {
     }, h('img', { src: DECO_IMG + d.id + '.webp', alt: '', draggable: false }),
     h('span', { class: 'price' }, ...(inv || locked ? [price] : priceParts(pr)[0] || [])));
   }
+  const source = d.landmark ? '냥패스 보상' : d.event ? '이벤트 보상' : d.pack ? '팩 전용' : '';
   const head = [
+    h('b', { class: 'deco-name' }, d.name),
     h('img', { src: DECO_IMG + d.id + '.webp', alt: '', draggable: false }),
     h('div', { class: 'deco-caption' },
       ribbon && h('span', { class: 'ribbon' + (d.season ? ' season' : '') }, ribbon),
-      h('b', {}, d.name),
       h('small', { class: 'meta' }, `${d.size} 칸`, d.set ? ` · ${DECO_SET_BY_ID[d.set].name.replace(' 세트', '')}` : '', have ? ` · 보유 ${have}` : ''),
+      source && h('small', { class: 'deco-source' }, source),
       se && h('small', { class: 'until' }, `${se.endLabel} · 영구 소장`),
       locked && h('span', { class: 'lock' }, `Lv.${LINE_SHOP[d.line].lv} ${LINE_SHOP[d.line].name}`)),
   ];
   const btn = (via, label) => h('button', { class: 'btn ' + via, ['data-buy-' + via]: d.id, disabled: !!why, onTap: () => { if (buy(d.id, via)) onChange?.(d.id); } }, ...label);
   return h('div', { class: 'tdeco-card shop' + (locked ? ' locked' : '') + (pr.deal ? ' deal' : ''), 'data-deco': d.id }, ...head,
     h('div', { class: 'tdeco-buy' },
-      onTry && !locked ? h('button', { class: 'btn ghost try', 'data-try': d.id, 'aria-label': '사기 전에 놓아 보기', onTap: () => onTry(d.id) }, '미리보기') : null,
+      onTry && (inv || !why) ? h('button', { class: 'btn ghost try', 'data-try': d.id,
+        'aria-label': inv ? '보관한 장식 놓아 보기' : '사기 전에 놓아 보기', onTap: () => onTry(d.id) }, inv ? '놓기' : '미리보기') : null,
       pr.gold ? btn('gold', [coinI(), fmt(pr.gold)]) : null,
       pr.gems ? btn('gems', [gemI(), fmt(pr.gems)]) : null,
       pr.token ? btn('token', [tokI(), fmt(pr.token)]) : null));
@@ -123,7 +126,7 @@ export function decoShopBody(state, refresh, onTry, onBack) {
     const notes = state.tab === 'season'
       ? [`${se.name} · ${se.endLabel} · ${se.token} ${fmt(tok.n)}개`, '일일 미션과 냥패스 무료 트랙에서 모아요.', '구매한 장식은 시즌이 끝나도 남아요.']
       : state.tab === 'today'
-        ? ['매일 자정 추천 3종 · 골드 30%, 냥젤리 20% 할인', '매주 월요일 주간 한정 장식 1종', '무료 냥젤리 · ' + FREE_GEMS.join(' · ')]
+        ? ['매일 자정 추천 3종 · 매주 월요일 한정 장식 1종', '추천 할인 · 골드 30%, 냥젤리 20%', ['무료 냥젤리', ...FREE_GEMS].map((text, i) => h('span', {}, i ? '· ' + text : text))]
         : ['고른 장식을 그대로 받아요.', '배치, 이동, 회전, 보관은 무료예요.'];
     const dialog = modal(h('h2', {}, '혜택과 세트 정보'),
       h('div', { class: 'deco-benefits' }, ...notes.map(line => h('p', { class: 'tdeco-note' }, line)), setLine()),
@@ -159,23 +162,6 @@ export function openDecoShop(tab = 'today', onTry) {
 // ───────── 꾸미기 모드 ─────────
 /** 놓을 자리 표시 색: 됨(크림빛 금색) · 안 됨(산호색) */
 export const FOOT_OK = 0xffd45e, FOOT_BAD = 0xff7a70;
-/** 놓을 자리 표시 그림(흰색): 둥근 네모 점선 테두리 + 안쪽으로 옅어지는 빛 · 가운데는 거의 비친다(칠한 판으로 안 보이게) */
-export function footprintCanvas(size = 128) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d'), m = size * 0.09, w = size - m * 2, rad = size * 0.26;
-  const path = () => { g.beginPath(); g.roundRect(m, m, w, w, rad); };
-  // 안쪽 빛: 테두리에서 안쪽으로 옅어진다(가운데 알파 0.1)
-  g.save(); path(); g.clip();
-  const gr = g.createRadialGradient(size / 2, size / 2, w * 0.12, size / 2, size / 2, w * 0.72);
-  gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.65, 'rgba(255,255,255,0.32)'); gr.addColorStop(1, 'rgba(255,255,255,0.75)');
-  g.fillStyle = gr; g.fillRect(0, 0, size, size); g.restore();
-  // 점선 테두리(그림자 한 겹 아래)
-  g.lineCap = 'round'; g.setLineDash([size * 0.09, size * 0.065]);
-  g.strokeStyle = 'rgba(80,50,20,0.55)'; g.lineWidth = size * 0.075; path(); g.stroke(); // 밝은 바닥(나무 데크 · 판석)에서도 보이게 어두운 테 한 겹
-  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = size * 0.05; path(); g.stroke();
-  g.setLineDash([]);
-  return c;
-}
 
 /** 꾸미기 모드 시작. api: { THREE, scene, glbObj(id, s), loadExtra(ids), rebuild(then), renderNow(), hud() } */
 export function enterEdit(t, api, pick = null) {
@@ -190,10 +176,14 @@ export function enterEdit(t, api, pick = null) {
   e.pointer = h('img', { class: 'tdeco-pointer', src: 'assets/img/interface/tutorial.webp', alt: '', hidden: true });
   e.tools = h('div', { class: 'tdeco-tools', id: 'tdeco-tools', hidden: true });
   t.root.append(e.tray, e.tools, e.pointer);
-  // 놓을 자리 표시(바닥): 칠한 네모 판(12-17 검수 '배치 미리보기 녹색 매트' — 직사각형 색 판) 대신 둥근 점선 테두리 + 가장자리만 옅게 빛나는 발자리.
-  // 됨 = 크림빛 금색 / 안 됨 = 산호색(재질 color 로 물들인다 — 그림은 흰색 한 장). 놓는 물건이 표시를 가리게 깊이 검사는 켠다.
+  // 원본 트레이에서 분리한 실밥에 상태색만 더한다. 내려받기 전 흰 사각형은 표시하지 않는다.
   const { THREE } = api;
-  e.gridTex = new THREE.CanvasTexture(footprintCanvas()); e.gridTex.colorSpace = THREE.SRGBColorSpace;
+  e.gridTex = new THREE.TextureLoader().load('assets/img/interface/placement.webp', () => {
+    if (t.edit !== e) return;
+    e.grid.visible = !!e.sel;
+    e.redraw = true;
+  });
+  e.gridTex.colorSpace = THREE.SRGBColorSpace;
   e.gridMat = new THREE.MeshBasicMaterial({ map: e.gridTex, color: FOOT_OK, transparent: true, depthWrite: false });
   e.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), e.gridMat);
   e.grid.position.y = 0.04; e.grid.visible = false; e.grid.renderOrder = 20;
@@ -397,7 +387,7 @@ function showSel(t) {
   const d = DECO_BY_ID[s.id], bad = problem(t);
   s.obj.position.set(s.x, 0, s.z); s.obj.rotation.y = s.rot;
   s.obj.scale.x = Math.abs(s.obj.scale.x) * (s.flip ? -1 : 1);
-  e.grid.visible = true; e.grid.position.set(s.x, 0.04, s.z);
+  e.grid.visible = !!e.gridTex.image; e.grid.position.set(s.x, 0.04, s.z);
   e.grid.scale.set(d.cells + 0.3, 1, d.cells + 0.3); // 테두리가 물건 바닥 바깥에 오게 조금 넓게
   e.gridMat.color.set(bad ? FOOT_BAD : FOOT_OK);
   const pr = decoPrice(s.id, dayNumber(), lv()), sell = s.idx >= 0 ? sellPrice(s.id) : 0;
@@ -408,11 +398,11 @@ function showSel(t) {
     h('button', { class: 'btn ok', id: 'tdeco-ok', disabled: !!bad, onTap: () => confirmSel(t, via) }, ...okLabel),
     s.buy && pr.gold && pr.gems ? h('button', { class: 'btn ok alt', id: 'tdeco-ok-gems', disabled: !!bad, onTap: () => confirmSel(t, 'gems') }, gemI(), fmt(pr.gems)) : null,
     s.buy && pr.token && (pr.gold || pr.gems) ? h('button', { class: 'btn ok alt', id: 'tdeco-ok-token', disabled: !!bad, onTap: () => confirmSel(t, 'token') }, tokI(), fmt(pr.token)) : null,
-    h('button', { class: 'round', id: 'tdeco-rot', 'aria-label': '돌리기', onTap: () => { s.rot = (s.rot + Math.PI / 4) % (Math.PI * 2); sfx.tap(); showSel(t); } }, '↻'),
-    h('button', { class: 'round', id: 'tdeco-flip', 'aria-label': '뒤집기', onTap: () => { s.flip = !s.flip; sfx.tap(); showSel(t); } }, '⇋'),
-    s.idx >= 0 ? h('button', { class: 'round', id: 'tdeco-store', 'aria-label': '보관하기', onTap: () => storeSel(t) }, '📦') : null,
+    h('button', { class: 'round', id: 'tdeco-rot', 'aria-label': '돌리기', onTap: () => { s.rot = (s.rot + Math.PI / 4) % (Math.PI * 2); sfx.tap(); showSel(t); } }, '회전'),
+    h('button', { class: 'round', id: 'tdeco-flip', 'aria-label': '뒤집기', onTap: () => { s.flip = !s.flip; sfx.tap(); showSel(t); } }, '반전'),
+    s.idx >= 0 ? h('button', { class: 'round', id: 'tdeco-store', 'aria-label': '보관하기', onTap: () => storeSel(t) }) : null,
     s.idx >= 0 && sell ? h('button', { class: 'round sell', id: 'tdeco-sell', 'aria-label': `팔기 ${sell}`, onTap: () => sellSel(t) }, coinI()) : null,
-    h('button', { class: 'round no', id: 'tdeco-cancel', 'aria-label': '취소', onTap: () => { sfx.tap(); cancelSel(t); drawTray(t); } }, '✕')].filter(Boolean));
+    h('button', { class: 'round no', id: 'tdeco-cancel', 'aria-label': '취소', onTap: () => { sfx.tap(); cancelSel(t); drawTray(t); } })].filter(Boolean));
   e.tools.hidden = false;
 }
 /** 작은 우편함 등도 고른 자리가 보이도록 손 그림을 바닥 발자리 바로 옆에 붙인다.
@@ -439,7 +429,7 @@ function afterChange(t, fresh = []) {
   for (const id of fresh) {
     const set = DECO_SET_BY_ID[id];
     grant(set.reward, 'decoSet:' + id);
-    toast(`🎉 ${set.name} 완성! 마을 수입 +${Math.round(set.bonus * 100)}% · 보상을 받았어요`);
+    toast(`${set.name} 완성! 마을 수입 +${Math.round(set.bonus * 100)}% · 보상을 받았어요`);
   }
   e.dirty = true;
   saveState();
@@ -526,7 +516,7 @@ function openPresets(t) {
     const more = presetSlots(S) < PRESET_MAX ? h('button', { class: 'btn pinkbtn', id: 'preset-add', onTap: () => {
       if (addPresetSlot(S, (k, n) => spendFor(k, n, 'presetSlot'))) { saveState(); sfx.ding?.(); draw(); }
     } }, '칸 늘리기 ', gemI(), String(PRESET_SLOT_GEMS)) : null;
-    e.presetEl.replaceChildren(h('div', { class: 'preset-head' }, h('b', {}, '꾸미기 프리셋'), h('button', { class: 'round no', 'aria-label': '프리셋 닫기', id: 'preset-close', onTap: close }, '✕')),
+    e.presetEl.replaceChildren(h('div', { class: 'preset-head' }, h('b', {}, '꾸미기 프리셋'), h('button', { class: 'round no', 'aria-label': '프리셋 닫기', id: 'preset-close', onTap: close })),
       h('div', { class: 'preset-list' }, ...slots), ...(more ? [more] : []));
   };
   e.presetEl = h('div', { class: 'tdeco-presets', id: 'tdeco-presets' });
@@ -541,8 +531,8 @@ function enterPhoto(t) {
   t.root.classList.add('photo');
   e.grid.visible = false;
   const bar = h('div', { class: 'town-photo-bar', id: 'town-photo-bar' },
-    h('button', { class: 'round shot', id: 'town-shot', 'aria-label': '찍기', onTap: () => shoot(t) }, '📸'),
-    h('button', { class: 'round no', id: 'town-photo-x', 'aria-label': '사진 모드 닫기', onTap: () => { bar.remove(); t.root.classList.remove('photo'); } }, '✕'));
+    h('button', { class: 'round shot', id: 'town-shot', 'aria-label': '찍기', onTap: () => shoot(t) }),
+    h('button', { class: 'round no', id: 'town-photo-x', 'aria-label': '사진 모드 닫기', onTap: () => { bar.remove(); t.root.classList.remove('photo'); } }));
   t.root.append(bar);
 }
 function shoot(t) {

@@ -254,6 +254,10 @@ async function inspect({ mode, profile }) {
   }
   if (mode === 'album') textIn('.album-panel h2', '.album-panel', [.2, .18, .8, .27]);
   if (mode === 'deco') {
+    const tabs = all('[data-shop-tab]').map(rect);
+    check(tabs.length === 7 && tabs.every(t => Math.abs(t.top - tabs[0].top) < .6 &&
+      Math.abs(t.width - tabs[0].width) < .6 && Math.abs(t.height - tabs[0].height) < .6), '상단 7개 탭 정렬');
+    textIn('.tdeco-shop-tabs .chip', '.chip', [.10, .19, .90, .87]);
     const promos = all('.tdeco-card.shop .ribbon');
     check(promos.length > 0, '오늘의 추천 카드');
     for (const label of promos) {
@@ -290,6 +294,77 @@ async function inspect({ mode, profile }) {
   }
   if (mode === 'ghost') check(!all('.tray-art').length && all('#tdeco-ok').length === 1, '고스트 배치 전환');
   return { bad, n: active.length, min, minTray, labels };
+}
+
+async function inspectShopCards() {
+  const { DECO, DECO_BY_ID } = await import('./js/data/town_deco.js');
+  const { decoCard } = await import('./js/ui/town_edit.js');
+  const shelf = document.querySelector('.shop-deco');
+  const original = [...shelf.children], bad = [];
+  const inv = __game.S.deco.inv;
+  let count = 0, offers = 0, previews = 0;
+  const rect = e => e.getBoundingClientRect();
+  const intersects = (a, b) => Math.min(a.right, b.right) > Math.max(a.left, b.left) + .5 &&
+    Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + .5;
+  try {
+    // 이번 시즌에 뜨지 않는 상품도 같은 진열대에 올려 긴 이름과 두 통화·미리보기를 검사한다.
+    for (const onTry of [undefined, () => {}]) {
+      if (onTry) __game.S.deco.inv = Object.fromEntries(DECO.map(d => [d.id, 1]));
+      for (let i = 0; i < DECO.length; i += 2) {
+        const cards = DECO.slice(i, i + 2).map(d => decoCard(d, { onTry }));
+        shelf.replaceChildren(...cards);
+        const rail = rect(shelf);
+        for (const card of cards) {
+          count++;
+          const check = (pass, reason) => { if (!pass) bad.push([card.dataset.deco, reason]); };
+          const name = card.querySelector('.deco-name'), title = rect(name);
+          const c = rect(card), icon = card.querySelector('img'), caption = card.querySelector('.deco-caption');
+          const buttons = [...card.querySelectorAll('button')];
+          offers += buttons.length;
+          previews += Number(!!card.querySelector('[data-try]'));
+          check(c.left >= rail.left - .5 && c.right <= rail.right + .5 &&
+            c.top >= rail.top - .5 && c.bottom <= rail.bottom + .5, '카드 잘림');
+          check(parseFloat(getComputedStyle(name).fontSize) >= 26 && title.top >= c.top + c.height * .16 &&
+            title.bottom <= Math.min(rect(icon).top, rect(caption).top) + .5, '이름이 첫 줄 또는 리본 여백을 벗어남');
+          check(!onTry || card.querySelector('[data-try]')?.textContent === '놓기', '보관한 장식 놓기 누락');
+          const items = [name, icon, caption, ...buttons];
+          for (const [j, item] of items.entries()) {
+            const r = rect(item);
+            check(r.left >= c.left + c.width * .055 && r.right <= c.right - c.width * .055 &&
+              r.bottom <= c.bottom - c.height * .07, '테두리 침범 ' + item.className);
+            check(item.scrollWidth <= item.clientWidth + 1 && item.scrollHeight <= item.clientHeight + 1, '내용 잘림 ' + item.className);
+            for (const prev of items.slice(0, j)) check(!intersects(r, rect(prev)), '겹침 ' + item.className + '/' + prev.className);
+            if (item.tagName === 'BUTTON') check(Math.min(r.width, r.height) >= 43.99, '터치 44 미만');
+          }
+          const d = DECO_BY_ID[card.dataset.deco];
+          const currencies = ['gold', 'gems', 'token'].filter(k => d[k]);
+          if (d.pack || d.landmark || d.event) {
+            check(!card.querySelector('.tdeco-buy i') && card.querySelector('.deco-source')?.textContent, '보상 출처 또는 가격 오류');
+          } else {
+            check(currencies.length > 0, '가격 누락');
+            for (const key of currencies) {
+              const icon = card.querySelector('[data-buy-' + key + '] i');
+              check(icon && getComputedStyle(icon).backgroundImage.includes('.webp'), '재화 원화 누락 ' + key);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    __game.S.deco.inv = inv;
+    shelf.replaceChildren(...original);
+  }
+  return { count, previews, offers, bad };
+}
+
+async function auditShopCards() {
+  for (const profile of profiles.filter(([w]) => [640, 852, 1280].includes(w))) {
+    await resize(profile);
+    const r = await page.evaluate(inspectShopCards);
+    assert.ok(r.count > 0 && r.offers >= r.count && r.previews === r.count / 2);
+    for (const [id, reason] of r.bad) issues.add('deco ' + profile[0] + ' ' + id + ' ' + reason);
+    console.log('장식 카드', profile[0], r.count, '가격·미리보기', r.offers, '오류', r.bad.length);
+  }
 }
 
 async function audit(mode, list = profiles) {
@@ -451,10 +526,12 @@ try {
   await scrollEdges('.shop-panel .panel-body');
   await page.tap('.shop-panel [data-tab="deco"]');
   await page.waitForSelector('.shop-deco .tdeco-card');
-  await page.locator('.shop-deco').evaluate(el => el.scrollIntoView());
+  await page.evaluate(() => document.querySelector('.shop-deco').scrollIntoView());
   await page.waitForTimeout(280);
   await audit('deco');
   await shot('deco');
+  await verifyInk('.tdeco-shop-tabs .chip, .deco-name, .deco-caption .meta, .deco-caption .ribbon, .tdeco-buy button');
+  await auditShopCards();
   await scrollEdges('.shop-panel .panel-body');
   await close();
   await panel('album', 'openCards');
@@ -463,10 +540,17 @@ try {
   await audit('daily');
   await shot('daily');
   await page.tap('#daily-more');
-  assert.ok(await page.locator('.missions').evaluate(m => {
-    const p = m.querySelector('button').getBoundingClientRect(), area = m.closest('.panel-body').getBoundingClientRect();
-    return p.bottom <= area.bottom && p.top >= area.top;
-  }), '미션 보기에서 첫 미션까지 이동한다');
+  // 패널은 300ms마다 자식을 교체한다. 탐색과 실측 사이에 노드가 떨어지지 않도록
+  // 한 태스크 안에서 현재 목록·버튼·스크롤 영역을 모두 찾고, 갱신 뒤에도 다시 잰다.
+  const firstMissionVisible = () => page.evaluate(() => {
+    const area = document.querySelector('.event-panel .panel-body');
+    const first = area.querySelector('.missions .list-row:first-child button');
+    const p = first.getBoundingClientRect(), box = area.getBoundingClientRect();
+    return p.height > 0 && p.bottom <= box.bottom && p.top >= box.top;
+  });
+  assert.ok(await firstMissionVisible(), '미션 보기에서 첫 미션까지 이동한다');
+  await page.waitForTimeout(320);
+  assert.ok(await firstMissionVisible(), '목록이 갱신된 뒤에도 첫 미션이 보인다');
   await close();
   for (const [mode, tab] of [['hire', 'staff'], ['helpers', 'helpers']]) {
     await page.evaluate(tab => __game.UI.openHire(tab), tab);

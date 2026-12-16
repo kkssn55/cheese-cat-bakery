@@ -416,10 +416,10 @@ export function openDecor(focus) {
       const nextD = items.find((d) => !S.decor[d.id]), have = items.filter((d) => S.decor[d.id]).pop();
       const show = nextD || have;
       return h('div', { class: 'decor-card' + (focus === slot ? ' focus' : '') + (!nextD ? ' owned' : ''), 'data-slot': slot },
+        h('b', {}, show.name),
         h('img', { class: 'decor-icon', alt: '', src: show.sticker
           ? STICKER_DIR + show.sticker + '.webp' : `assets/img/${DECOR_ICONS[slot]}.webp` }),
         SLOT_NAMES[slot] && h('small', {}, SLOT_NAMES[slot]),
-        h('b', {}, show.name),
         h('span', { class: 'bonus' }, show.bonus ? `수익 +${Math.round(show.bonus * 100)}%` : '꾸미기'),
         have && nextD && h('em', {}, `지금: ${have.name}`),
         !nextD ? h('div', { class: 'tag' }, '놓았어요')

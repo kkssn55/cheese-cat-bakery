@@ -491,7 +491,7 @@
   font-size: 20px; line-height: 1.16; white-space: normal; word-break: keep-all; text-align: center;
 }
 #town .tdeco-tip.bad { color: #992340; }
-#town :is(.tdeco-tools, .town-photo-bar) .round { font-size: 32px; }
+#town :is(.tdeco-tools, .town-photo-bar) .round { font-size: 22px; }
 #town :is(.tdeco-tools, .town-photo-bar) .no { --skin: var(--close); font-size: 0; }
 #town #tdeco-store { --skin: url('../assets/img/icons/bag.webp'); font-size: 0; }
 #town #tdeco-sell { --skin: url('../assets/img/icons/coin.webp'); font-size: 0; }
@@ -720,14 +720,16 @@
 #stage .panel-body:has(> .tdeco-shop) { flex: 1; }
 #stage .tdeco-shop { display: grid; height: 100%; grid-template-rows: max-content minmax(272px, 1fr) max-content; gap: 6px; }
 #stage .tdeco-shop .tabs {
-  display: grid; grid-template-columns: 1.26fr .88fr .88fr .88fr 1.1fr 1.15fr 1fr;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: stretch; width: 100%; gap: 7px; margin: 0;
 }
 #stage .tdeco-shop .chip {
   min-width: 0; min-height: var(--tap); padding: 12px 10px 4px; color: var(--ink); font-size: 21px;
+  display: inline-flex; justify-content: center; align-items: center; line-height: 1.14; box-shadow: none;
   border: 0; background: var(--tab) center / 100% 100% no-repeat; white-space: nowrap;
 }
-#stage .tdeco-shop .chip.on { transform: none; background-image: var(--selected); color: #913722; text-decoration: underline 2px; text-underline-offset: 4px; }
+#stage .tdeco-shop .tdeco-shop-tabs .chip { padding-inline: 9px; }
+#stage .tdeco-shop .tdeco-shop-tabs .chip.on { transform: none; background-image: var(--selected); color: #913722; text-decoration: underline 2px; text-underline-offset: 4px; }
 #stage .tdeco-shop-top { display: flex; justify-content: center; align-items: center; gap: 14px; }
 #stage .tdeco-shop-top .chip { min-width: 103px; padding-inline: 20px; }
 #stage .tdeco-shop-top .chip:disabled { filter: grayscale(.8); color: #705248; opacity: .67; }
@@ -741,30 +743,37 @@
 #stage .deco-benefits { overflow-y: auto; min-height: 0; width: 100%; touch-action: pan-y; }
 #stage .deco-details .btn { min-width: 174px; flex-shrink: 0; }
 #stage .tdeco-note { color: var(--ink); line-height: 1.45; font-size: 22px; word-break: keep-all; text-wrap: balance; opacity: 1; }
+#stage .tdeco-note span { display: inline-block; white-space: nowrap; margin: 0 7px; }
+#stage .tdeco-note span:first-child { font-weight: bold; color: #8a341e; }
 #stage .tdeco-sets { margin-top: 15px; gap: 9px; }
 #stage .tdeco-sets b { flex-basis: 100%; color: #964328; font-size: 24px; }
 #stage .tdeco-set { border: 0; background: none; font-size: 21px; padding: 3px 10px; color: #684328; }
 #stage .tdeco-set.done { color: #385f28; text-decoration: underline; }
 #stage .shop-deco { gap: 16px; flex-wrap: nowrap; align-items: stretch; }
+/* 가로 전용 원화. 세로 인벤토리 슬롯의 리본·발바닥을 양옆으로 당기지 않는다. */
 #stage .shop-deco .tdeco-card {
-  flex: 0 0 calc((100% - 16px) / 2); display: grid; grid-template-columns: 35% minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) max-content; align-items: center; gap: 4px 10px;
-  border: solid transparent; border-width: 56px 28px 22px; padding: 10px 9px 5px;
-  border-image: var(--slot) 125 32 57 32 fill stretch; background: none; box-shadow: none;
+  flex: 0 0 calc((100% - 16px) / 2); display: grid; grid-template-columns: 33% minmax(0, 1fr);
+  grid-template-rows: max-content minmax(0, 1fr) max-content; align-items: center; gap: 3px 8px;
+  border: 0; padding: 57px 33px 28px; background: var(--paper) center / 100% 100% no-repeat;
+  box-shadow: none; color: #572e22;
 }
-#stage .shop-deco .tdeco-card.deal { border-image-source: var(--mint-slot); }
-#stage .tdeco-card.shop .deco-caption { width: 100%; text-align: center; display: grid; align-content: center; gap: 4px; }
+#stage .shop-deco .tdeco-card.deal { background-image: url('../assets/img/interface/album.webp'); }
+#stage .shop-deco .tdeco-card .deco-name { grid-column: 1 / -1; font-size: 28px; line-height: 1.12; word-break: keep-all; }
+#stage .tdeco-card.shop .deco-caption { width: 100%; text-align: center; display: grid; align-content: center; gap: 2px; }
 #stage .tdeco-card.shop :is(.lock, .ribbon) {
   display: block; position: static; transform: none; box-shadow: none; white-space: normal;
   border: 0; background: none; padding: 0; color: #953517; font-size: 19px; line-height: 1.12;
 }
-#stage .tdeco-card.shop b { font-size: 23px; word-break: keep-all; }
-#stage .tdeco-card.shop .until { color: #724892; }
-#stage .tdeco-card.shop :is(.meta, .until) { font-size: 18px; opacity: 1; line-height: 1.12; word-break: keep-all; }
-#stage .tdeco-card.shop > img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-#stage .tdeco-card > img { filter: brightness(1.07) contrast(.82) saturate(.83) sepia(.1); }
-#stage .tdeco-card.locked > img { filter: brightness(1.12) contrast(.75) saturate(.42) sepia(.15); }
-#stage .shop-deco .tdeco-buy { grid-column: 1 / -1; display: flex; justify-content: center; width: 100%; gap: 8px; flex-wrap: nowrap; }
+#stage .tdeco-card.shop :is(.until, .deco-source) { color: #724892; }
+#stage .tdeco-card.shop :is(.meta, .until, .deco-source) { font-size: 18px; opacity: 1; line-height: 1.12; word-break: keep-all; }
+#stage .tdeco-card.shop > img { grid-row: 2 / 4; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#stage .tdeco-card.shop:has(.tdeco-buy > :nth-child(3)) > img { grid-row: 2; }
+#stage .tdeco-card.shop .tdeco-buy:empty { display: none; }
+#stage .tdeco-card > img { filter: brightness(1.045) contrast(.95) saturate(.87) sepia(.08); }
+#stage .tdeco-card.locked > img { filter: brightness(1.075) contrast(.87) saturate(.62) sepia(.1); }
+#stage .shop-deco .tdeco-buy:has(> :nth-child(2)) { padding-right: 15px; }
+#stage .shop-deco .tdeco-buy:has(> :nth-child(3)) { grid-column: 1 / -1; padding-left: 15px; }
+#stage .shop-deco .tdeco-buy { grid-column: 2; display: flex; justify-content: center; width: 100%; gap: 8px; flex-wrap: nowrap; }
 #stage .shop-deco .tdeco-buy .btn { height: max(80px, var(--tap)); min-width: 0; flex: 1 1 0; max-width: 204px; padding: 31px 7px 5px; font-size: 21px; white-space: nowrap; }
 #stage .tdeco-buy i { width: 25px; height: 25px; }
 
@@ -795,18 +804,19 @@
 #stage .decor-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 #stage .decor-card {
   min-width: 0; min-height: 302px; padding: 6px 0 3px; gap: 2px 4px; align-items: center;
-  display: grid; grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: 22px 23px auto 1fr max-content;
+  display: grid; grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: auto 22px 23px 1fr max-content;
   background: none; border: solid transparent; border-width: 86px 20px 27px;
   border-image: var(--slot) 129 30 41 30 fill stretch;
 }
 #stage .decor-card.owned { background: none; border-image-source: var(--mint-slot); }
 #stage .decor-card.focus { background: none; border-image-source: url('../assets/img/interface/slot_blue.webp'); }
 #stage .decor-card > * { grid-column: 1 / -1; justify-self: center; text-align: center; }
-#stage .decor-card .decor-icon { grid-area: 1 / 1 / 3 / 2; width: 100%; height: 48px; }
-#stage .decor-card small { grid-area: 1 / 2; }
-#stage .decor-card .bonus { grid-area: 2 / 2; }
-#stage .decor-card:not(:has(small)) .bonus { grid-row: 1 / 3; }
-#stage .decor-card b { grid-row: 3; font-size: 19px; line-height: 1.12; }
+#stage .decor-card .decor-icon { grid-area: 2 / 1 / 4 / 2; width: 100%; height: 48px; }
+#stage .decor-card small { grid-area: 2 / 2; }
+#stage .decor-card .bonus { grid-area: 3 / 2; }
+#stage .decor-card:not(:has(small)) .bonus { grid-row: 2 / 4; }
+#stage .decor-card b { grid-row: 1; font-size: 24px; line-height: 1.14; color: #542b21; word-break: keep-all; overflow-wrap: anywhere; }
+#stage .decor-card em { grid-row: 4; }
 #stage .decor-card :is(small, .bonus, em) { font-size: 17px; color: #76462f; line-height: 1.12; }
 #stage .decor-card :is(.btn, .tag) {
   grid-row: 5; font-size: 18px; padding: 30px 4px 4px; width: 100%;
