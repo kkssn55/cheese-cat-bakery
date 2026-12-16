@@ -17,23 +17,25 @@ test('133장 + 표지: 장면 79 · 카드 30 · 스티커 24, id 가 겹치지 
   assert.equal(SCENES.at(-1).id, 'ending');
 });
 
-test('그림 파일: 목록과 폴더가 같고, 한 장 200 KB · 합계 9 MB 미만, 원본은 art/gpt/story 에', () => {
-  const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.webp')).sort();
+test('그림 파일: 목록과 폴더가 같고(AVIF 만), 한 장 120 KB · 합계 5 MB 미만, 원본은 art/gpt/story 에', () => {
+  assert.deepEqual(fs.readdirSync(DIR).filter((f) => !/\.(avif|json)$/.test(f)), [], '예전 WebP 가 남지 않는다');
+  const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.avif')).sort();
   const want = [...STORY_ALL.map((it) => path.basename(it.src)), path.basename(STORY_COVER)].sort();
   assert.deepEqual(files, want);
   const sizes = files.map((f) => fs.statSync(path.join(DIR, f)).size);
-  assert.ok(Math.max(...sizes) < 200 * 1024, 'max ' + Math.max(...sizes));
-  assert.ok(sizes.reduce((a, b) => a + b) < 9 * 1024 * 1024);
+  assert.ok(Math.max(...sizes) < 120 * 1024, 'max ' + Math.max(...sizes));
+  assert.ok(sizes.reduce((a, b) => a + b) < 5 * 1024 * 1024, '앱 용량: 합계 ' + sizes.reduce((a, b) => a + b));
+  for (const f of files) assert.equal(fs.readFileSync(path.join(DIR, f)).subarray(4, 12).toString(), 'ftypavif', f);
   const json = JSON.parse(fs.readFileSync(path.join(DIR, 'story.json'), 'utf8'));
   assert.equal(Object.keys(json).length, files.length);
   for (const f of files) {
-    const o = path.join(ROOT, 'art/gpt/story', f);
+    const o = path.join(ROOT, 'art/gpt/story', f.replace(/\.avif$/, '.webp'));
     assert.ok(fs.existsSync(o) && fs.statSync(o).size < 10 * 1024 * 1024, f);
   }
 });
 
-test('스티커 시트만 투명 바탕(webp 알파), 장면 · 카드는 불투명', () => {
-  const alpha = (f) => { const b = fs.readFileSync(path.join(DIR, f)); const i = b.indexOf('VP8X'); return i > 0 && (b[i + 8] & 0x10) !== 0; };
+test('스티커 시트만 투명 바탕(AVIF 알파 보조 이미지), 장면 · 카드는 불투명', () => {
+  const alpha = (f) => fs.readFileSync(path.join(DIR, f)).includes('auxiliary:alpha');
   for (const s of STICKER_SHEETS) assert.ok(alpha(path.basename(s.src)), s.id);
   for (const s of [...SCENES, ...STORY_CARDS]) assert.ok(!alpha(path.basename(s.src)), s.id);
 });
@@ -70,6 +72,7 @@ test('인생 카드: 호감도 · 가게 단계 · 직원 · 날짜로 열린다
 test('앨범 탭 · 저장 · 다른 레인', () => {
   const ui = fs.readFileSync(path.join(WWW, 'js/ui/ui.js'), 'utf8');
   assert.ok(ui.includes("openCards('story')") && ui.includes('storyAlbum()'));
+  assert.ok(/IntersectionObserver/.test(ui) && /'data-src': it.src/.test(ui) && /onerror: noStoryArt/.test(ui), '스크롤 상자 기준 지연 로딩 · 못 읽으면 빈 칸');
   assert.ok(fs.readFileSync(path.join(WWW, 'js/game/world.js'), 'utf8').includes('checkStory(S)'));
   assert.ok(!fs.readFileSync(path.join(WWW, 'js/core/state.js'), 'utf8').includes('story'), 'S.story 는 data/story.js 가 필요할 때 만든다(핫스팟 state.js 는 그대로)');
   const story = fs.readFileSync(path.join(WWW, 'js/data/story.js'), 'utf8');

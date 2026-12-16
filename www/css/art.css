@@ -133,3 +133,5 @@
 .story-view .modal { max-width: 92vw; }
 .story-big { display: block; margin: 4px auto 14px; max-width: 100%; max-height: 60vh; border: 3px solid var(--line); border-radius: 16px; }
 .story-big.sheet { background: #fdf3e6; }
+.story-it img.noart, .story-big.noart { min-height: 80px; background: #f3ebe2; }
+.story-it img:not([src]) { background: #f6eee4; }
