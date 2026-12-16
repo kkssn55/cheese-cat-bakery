@@ -168,7 +168,7 @@ test('공유 문구 · 링크: 템플릿 문구 + 해시태그 · 랜딩이 없�
   assert.match(t, /우리 삼색이랑 옆 가게 라이벌을 이겼어요/); assert.match(t, /4승 2무 1패/); assert.match(t, /#치즈냥베이커리 #고양이게임/);
   assert.equal(SHARE_LINK_BASE, null, '랜딩 주소는 사람이 정한다'); assert.equal(shareUrl(m, 'x'), null);
   const u = new URL(shareUrl(m, 'threads', 'https://example.org/cheesecat'));
-  assert.deepEqual([...u.searchParams.keys()].sort(), ['utm_campaign', 'utm_content', 'utm_medium', 'utm_source']);
+  assert.deepEqual([...u.searchParams.keys()].sort(), ['code', 'utm_campaign', 'utm_content', 'utm_medium', 'utm_source']);
   assert.equal(u.searchParams.get('utm_source'), 'threads'); assert.equal(u.searchParams.get('utm_content'), 'rival_win-calico');
   assert.equal(new URL(shareUrl(m, 'evil', 'https://example.org/')).searchParams.get('utm_source'), 'share_sheet');
   const x = new URL(intentUrl('x', t, 'https://example.org/'));
@@ -214,7 +214,7 @@ test('공유 카드 그리기: 두 크기 모두 판 안에 글자 · 그림 · 
 
 test('유입: 딥링크 · 랜딩 쿼리는 허용 목록만 · 첫 유입만 기기 안에 · 환영 선물은 새로 시작한 사람에게 한 번', () => {
   assert.deepEqual(parseInbound('cheesecat://card?c=rival_win&coat=milk'), { kind: 'rival_win', coat: 'milk', source: null, campaign: null });
-  assert.deepEqual(parseInbound('https://example.org/?utm_source=x&utm_campaign=rival_win&utm_content=rival_win-choco&uid=123&email=a@b.c'),
+  assert.deepEqual(parseInbound('https://example.org/?utm_source=x&utm_campaign=rival_win&utm_content=rival_win-choco&uid=123&email=a@b.c', Date.now(), 'https://example.org/'),
     { kind: 'rival_win', coat: 'choco', source: 'x', campaign: 'rival_win' }, '모르는 키(uid · email)는 버린다');
   assert.deepEqual(parseInbound('cheesecat://card?c=<script>&coat=zebra&utm_source=evil'), null, '허용 값이 하나도 없으면 null');
   assert.equal(parseInbound('not a url'), null);

@@ -4,17 +4,21 @@
 //  - initInbound(): 공유 카드 링크 · 딥링크로 들어온 첫 경로를 기기 안에만 기록, 새로 시작한 사람이면 환영 장식 1개
 //  - tickRival(): 메인 루프 저장 주기마다 진행을 잰다(이벤트가 닫혀 있으면 세이브를 건드리지 않는다)
 // 규칙 · 계산은 core/rival_event.js · core/share_card.js · data/growth.js. 이 파일은 그리기와 연결만.
-import { S, saveState } from '../core/state.js';
+import { S, saveState, writeLocal } from '../core/state.js';
+import { on } from '../core/bus.js';
 import { sfx } from '../core/sfx.js';
 import { RIVAL_EVENTS, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_FRIEND_END } from '../data/rival_event.js';
 import { updateRival, rivalShopBuy, canBuyBundle, grantBundle, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
-import { buildCardModel, renderCard, shareCard, CARD_SIZES } from '../core/share_card.js';
-import { parseInbound, recordInbound, claimWelcome } from '../data/growth.js';
-import { DECO_BY_ID, giveDeco } from '../data/town_deco.js';
+import { buildCardModel, renderCard, shareCard, sharePayload, catImagePath, CARD_SIZES } from '../core/share_card.js';
+import { advanceOnboarding, onboardingStep, receiveCard } from '../core/onboarding.js';
+import { pastedCardCode } from '../data/growth.js';
+import { DECO_BY_ID } from '../data/town_deco.js';
+import { DECOR_BY_ID } from '../data/decor.js';
+import { coatOf } from '../data/coats.js';
 import { priceLabel } from '../data/products.js';
 import { purchase, owns } from '../platform/billing.js';
 import { plugin } from '../platform/native.js';
-import { h } from './dom.js';
+import { h, $ } from './dom.js';
 import { toast, modal, confirmDialog } from './ui.js';
 
 const DECO_IMG = 'assets/img/deco/';
@@ -90,22 +94,55 @@ export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
  */
 export function openShareCard(kind = 'profile', { record = null, ending = false } = {}) {
   sfx.tap?.();
-  let showName = false, size = 'x', dataUrl = null, busy = false;
+  let showName = false, size = 'x', preview = null, revision = 0, busy = false, channel = 'share_sheet';
   const img = h('img', { class: 'share-preview', alt: '공유 카드 미리보기' });
   const model = () => buildCardModel(S, { kind, showName, record, ending });
-  const draw = async () => { dataUrl = await renderCard(model(), size); img.src = dataUrl; };
-  const go = async (channel) => {
-    if (busy || !dataUrl) return;
+  const hint = h('div', { class: 'fx-line' }, '이름은 켠 경우에만 그림에 표시돼요. 문구에 카드 코드가 들어가요.');
+  const draw = async () => {
+    const id = ++revision, card = model();
+    // 이름 공개를 끈 뒤 이전 그림이 늦게 도착해도 그 이미지로 공유할 수 없다.
+    preview = null;
+    img.removeAttribute('src');
+    try {
+      const png = await renderCard(card, size);
+      if (id !== revision || !el.isConnected) return;
+      img.src = png;
+      await img.decode();
+      if (id !== revision || !el.isConnected) return;
+      preview = { card, png };
+      if (kind === 'profile' && S.onboarding && S.onboarding.card == null) {
+        advanceOnboarding(S, Date.now(), true);
+        saveState();
+      }
+    } catch { if (id === revision && el.isConnected) toast('카드를 그리지 못했어요. 문구만 복사할 수 있어요.'); }
+  };
+  const go = async (target) => {
+    if (busy || !preview) return;
+    channel = target;
     busy = true;
-    try { await shareCard(model(), dataUrl, channel, { plugin }); } catch (e) { if (e?.name !== 'AbortError') toast('공유하지 못했어요'); } finally { busy = false; }
+    try {
+      const result = await shareCard(preview.card, preview.png, channel, { plugin });
+      if (result === 'download') toast('그림 저장을 요청했어요. 문구 복사로 카드 코드도 보낼 수 있어요.');
+    } catch { toast('공유하지 못했어요. 문구 복사를 이용해 주세요.'); }
+    finally { busy = false; }
+  };
+  const copy = async () => {
+    const { text, url } = sharePayload(preview?.card || model(), channel);
+    const caption = url ? text + ' ' + url : text;
+    try { await navigator.clipboard.writeText(caption); toast('카드 코드와 문구를 복사했어요.'); }
+    catch {
+      const input = h('input', { class: 'chip', readonly: true, 'aria-label': '복사할 공유 문구', value: caption.replace(/\n/g, ' '), style: { userSelect: 'text', webkitUserSelect: 'text' } });
+      hint.replaceChildren(input);
+      input.focus(); input.select();
+    }
   };
   const nameBtn = h('button', { class: 'chip', id: 'share-name', onTap: () => { showName = !showName; nameBtn.classList.toggle('on', showName); nameBtn.textContent = showName ? '이름 보이기 켬' : '이름 보이기 끔'; draw(); } }, '이름 보이기 끔');
   const sizeBtn = h('button', { class: 'chip', id: 'share-size', onTap: () => { size = size === 'x' ? 'threads' : 'x'; sizeBtn.textContent = size === 'x' ? `가로 ${CARD_SIZES.x.join('×')}` : `세로 ${CARD_SIZES.threads.join('×')}`; draw(); } }, `가로 ${CARD_SIZES.x.join('×')}`);
   const el = modal(
     h('p', { class: 'modal-msg' }, '내 고양이 카드'),
     img,
-    h('div', { class: 'row' }, nameBtn, sizeBtn),
-    h('small', { class: 'fx-line' }, '카드에는 고양이 모습 · 레벨 · 도감 수만 들어가요(계정 · 결제 정보 없음)'),
+    h('div', { class: 'row fx-line' }, nameBtn, sizeBtn, h('button', { class: 'chip', id: 'share-copy', onTap: copy }, '문구 복사')),
+    hint,
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', onTap: () => el.remove() }, '닫기'),
       h('button', { class: 'btn', 'data-share': 'share_sheet', onTap: () => go('share_sheet') }, '공유'),
@@ -116,20 +153,84 @@ export function openShareCard(kind = 'profile', { record = null, ending = false 
   return el;
 }
 
-/**
- * 첫 유입 기록: 웹은 지금 주소, 앱은 딥링크(appUrlOpen). 기기 안(S.growth)에만 — 서버로 보내지 않는다.
- * 새로 시작한 사람(첫 실행 24시간 안)이면 환영 장식 1개를 보관함에 넣는다(누가 공유했는지와 상관없음).
- */
-export function initInbound(href = typeof location !== 'undefined' ? location.href : '', now = Date.now()) {
-  const take = (u) => {
-    const inb = parseInbound(u);
-    if (!inb) return;
-    recordInbound(S, inb, now);
-    const w = claimWelcome(S, now);
-    if (w && DECO_BY_ID[w.deco]) { giveDeco(S, w.deco); toast(`어서 와요! 환영 선물 '${DECO_BY_ID[w.deco].name}' — 마을 꾸미기 보관함에 넣어 뒀어요`); }
-    saveState();
+function takeCard(input, now = Date.now()) {
+  if (!S || !input) return false;
+  const gift = receiveCard(S, input, now);
+  if (!gift) return false;
+  writeLocal(); // 타이틀에서 들어온 경우에도 오프라인 수입의 기준 시각은 유지
+  showCardCat();
+  toast(`환영 선물 '${DECO_BY_ID[gift.deco].name}'을 꾸미기 보관함에 넣었어요.`);
+  return true;
+}
+
+function showCardCat() {
+  const row = $('#card-inbound');
+  if (!row) return;
+  const coat = coatOf(S), avatar = row.closest('.modal')?.querySelector('.name-cat');
+  if (avatar) avatar.src = catImagePath(coat.id); // 공유 카드에서 쓰던 그림 그대로
+  row.replaceChildren(h('span', { class: 'fx-line' }, '카드 속 ' + coat.name + '와 함께 빵집을 열어요!'));
+}
+
+// 부팅 때는 메뉴와 이름 창이 아직 없다. 해당 요소가 처음 추가될 때까지만 살핀다.
+function whenReady(parent, selector, mount) {
+  const root = $(parent);
+  if (!root) return;
+  const check = () => {
+    const el = root.querySelector(selector);
+    if (el) { observer.disconnect(); mount(el); }
   };
-  take(href);
+  const observer = new MutationObserver(check);
+  observer.observe(root, { childList: true });
+  check();
+}
+
+function connectFirstShop() {
+  // 라이벌이나 메뉴 해금 조건과 관계없이 앨범 옆에서 자랑 카드에 들어간다. 메뉴 높이는 그대로다.
+  whenReady('#hud', '#btn-cards', (album) => {
+    const row = h('div', { class: 'row' });
+    album.replaceWith(row);
+    row.append(album, h('button', { class: 'hud-btn', id: 'btn-share-profile', onTap: () => {
+      $('#hud-menu').hidden = true;
+      openShareCard('profile');
+    } }, '내 고양이 카드'));
+  });
+  if (onboardingStep(S) === 'name') whenReady('#layer-modal', '#name-input', (name) => {
+    if (S.cat.name || onboardingStep(S) !== 'name') return;
+    const row = h('div', { id: 'card-inbound', class: 'row modal-msg' });
+    name.after(row);
+    if (S.growth?.first) { showCardCat(); return; }
+    const code = h('input', { class: 'chip', id: 'card-code', placeholder: '카드 코드 (선택)', 'aria-label': '카드 코드',
+      autocomplete: 'off', size: 13, maxlength: 16, style: { userSelect: 'text', webkitUserSelect: 'text' } });
+    // 사용자가 직접 붙여넣은 공유 문구에서 코드만 채운다. 적용 전에는 귀속하지 않는다.
+    code.addEventListener('paste', (e) => {
+      if (!e.clipboardData) return;
+      e.preventDefault();
+      code.value = pastedCardCode(e.clipboardData.getData('text/plain')) || '';
+      if (!code.value) toast('유효한 카드 코드 한 개를 붙여넣어 주세요.');
+    });
+    const apply = () => { if (!takeCard(code.value)) toast('카드 코드와 사용 기간을 확인해 주세요.'); };
+    code.addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
+    row.append(code, h('button', { class: 'mini', id: 'card-apply', onTap: apply }, '적용'));
+  });
+  on('goal', (i) => {
+    const step = onboardingStep(S);
+    if (i === 1 && step === 'decor1') {
+      const left = Math.max(0, DECOR_BY_ID.plant1.cost - Math.floor(S.gold));
+      toast('메뉴 → 꾸미기에서 작은 화분을 놓아요.' + (left ? ' ' + left + '코인 더 모으면 돼요.' : ''));
+    }
+    if (i === 2 && step === 'card') toast('첫 꾸미기 완성! 메뉴에서 내 고양이 카드를 볼 수 있어요.');
+  });
+}
+
+let connected = false;
+/** 웹 첫 주소 · 앱 콜드 스타트 · 실행 중 열기를 같은 규칙으로 검증한다. */
+export function initInbound(href = globalThis.location?.href, now = Date.now()) {
+  takeCard(href, now);
+  if (connected) return;
+  connected = true;
+  connectFirstShop();
   const App = plugin('App');
-  App?.addListener?.('appUrlOpen', (e) => take(e?.url || ''));
+  const open = (event) => takeCard(event?.url); // 부팅 시각 대신 실제 수신 시각
+  App?.addListener?.('appUrlOpen', open)?.catch?.(() => {});
+  if (App?.getLaunchUrl) Promise.resolve().then(() => App.getLaunchUrl()).then(open).catch(() => {});
 }
