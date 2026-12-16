@@ -1,0 +1,339 @@
+{
+ "_doc": "자동 생성: python3 tools/mycat_ui_import.py (원본 art/gpt/). 손으로 고치지 말고 도구를 다시 돌린다. 문서: docs/MY_CAT_UI.md",
+ "parts": {
+  "bg_room": {
+   "file": "ui/bg_room.webp",
+   "w": 1600,
+   "h": 900
+  },
+  "pill_pink": {
+   "file": "ui/pill_pink.webp",
+   "w": 323,
+   "h": 101,
+   "text": [
+    49,
+    306
+   ]
+  },
+  "pill_pink_long": {
+   "file": "ui/pill_pink_long.webp",
+   "w": 545,
+   "h": 101,
+   "text": [
+    49,
+    528
+   ]
+  },
+  "pill_yellow": {
+   "file": "ui/pill_yellow.webp",
+   "w": 326,
+   "h": 102,
+   "text": [
+    49,
+    309
+   ]
+  },
+  "pill_yellow_long": {
+   "file": "ui/pill_yellow_long.webp",
+   "w": 551,
+   "h": 102,
+   "text": [
+    49,
+    534
+   ]
+  },
+  "pill_green": {
+   "file": "ui/pill_green.webp",
+   "w": 317,
+   "h": 99,
+   "text": [
+    48,
+    300
+   ]
+  },
+  "pill_green_long": {
+   "file": "ui/pill_green_long.webp",
+   "w": 535,
+   "h": 99,
+   "text": [
+    48,
+    518
+   ]
+  },
+  "pill_purple": {
+   "file": "ui/pill_purple.webp",
+   "w": 333,
+   "h": 104,
+   "text": [
+    49,
+    316
+   ]
+  },
+  "pill_purple_long": {
+   "file": "ui/pill_purple_long.webp",
+   "w": 562,
+   "h": 104,
+   "text": [
+    49,
+    545
+   ]
+  },
+  "tag_yellow": {
+   "file": "ui/tag_yellow.webp",
+   "w": 453,
+   "h": 132,
+   "text": [
+    91,
+    362
+   ]
+  },
+  "tag_pink": {
+   "file": "ui/tag_pink.webp",
+   "w": 462,
+   "h": 133,
+   "text": [
+    92,
+    370
+   ]
+  },
+  "bubble": {
+   "file": "ui/bubble.webp",
+   "w": 226,
+   "h": 162,
+   "text": [
+    0.12,
+    0.1,
+    0.88,
+    0.72
+   ],
+   "tail": [
+    0.12,
+    0.98
+   ]
+  },
+  "icon_home": {
+   "file": "ui/icon_home.webp",
+   "w": 344,
+   "h": 352
+  },
+  "icon_mail": {
+   "file": "ui/icon_mail.webp",
+   "w": 352,
+   "h": 352
+  },
+  "icon_gift": {
+   "file": "ui/icon_gift.webp",
+   "w": 352,
+   "h": 352
+  },
+  "icon_check": {
+   "file": "ui/icon_check.webp",
+   "w": 348,
+   "h": 352
+  },
+  "icon_star": {
+   "file": "ui/icon_star.webp",
+   "w": 348,
+   "h": 348
+  },
+  "slot": {
+   "file": "ui/slot.webp",
+   "w": 348,
+   "h": 348,
+   "inner": [
+    0.5,
+    0.555,
+    0.3
+   ]
+  },
+  "slot_jelly": {
+   "file": "ui/slot_jelly.webp",
+   "w": 248,
+   "h": 244,
+   "inner": [
+    0.5,
+    0.45,
+    0.25
+   ]
+  },
+  "paw_body": {
+   "file": "ui/paw_body.webp",
+   "w": 227,
+   "h": 208
+  },
+  "paw_ears": {
+   "file": "ui/paw_ears.webp",
+   "w": 229,
+   "h": 192
+  },
+  "paw_tail": {
+   "file": "ui/paw_tail.webp",
+   "w": 229,
+   "h": 198
+  },
+  "paw_face": {
+   "file": "ui/paw_face.webp",
+   "w": 227,
+   "h": 192
+  },
+  "paw_head": {
+   "file": "ui/paw_head.webp",
+   "w": 238,
+   "h": 222
+  },
+  "paw_glasses": {
+   "file": "ui/paw_glasses.webp",
+   "w": 228,
+   "h": 197
+  },
+  "paw_neck": {
+   "file": "ui/paw_neck.webp",
+   "w": 234,
+   "h": 201
+  },
+  "paw_held": {
+   "file": "ui/paw_held.webp",
+   "w": 231,
+   "h": 195
+  },
+  "frame_cream": {
+   "file": "ui/frame_cream.webp",
+   "w": 473,
+   "h": 473,
+   "inner": [
+    40,
+    106,
+    440,
+    446
+   ],
+   "kind": "awning",
+   "jelly": false
+  },
+  "frame_strawberry": {
+   "file": "ui/frame_strawberry.webp",
+   "w": 467,
+   "h": 467,
+   "inner": [
+    34,
+    92,
+    438,
+    436
+   ],
+   "kind": "ribbon",
+   "jelly": false
+  },
+  "frame_mint": {
+   "file": "ui/frame_mint.webp",
+   "w": 467,
+   "h": 467,
+   "inner": [
+    34,
+    92,
+    438,
+    436
+   ],
+   "kind": "ribbon",
+   "jelly": false
+  },
+  "frame_sky": {
+   "file": "ui/frame_sky.webp",
+   "w": 467,
+   "h": 467,
+   "inner": [
+    34,
+    92,
+    438,
+    436
+   ],
+   "kind": "ribbon",
+   "jelly": false
+  },
+  "frame_stamp": {
+   "file": "ui/frame_stamp.webp",
+   "w": 473,
+   "h": 473,
+   "inner": [
+    40,
+    106,
+    440,
+    446
+   ],
+   "kind": "awning",
+   "jelly": false
+  },
+  "frame_friend": {
+   "file": "ui/frame_friend.webp",
+   "w": 467,
+   "h": 467,
+   "inner": [
+    34,
+    92,
+    438,
+    436
+   ],
+   "kind": "ribbon",
+   "jelly": false
+  },
+  "frame_sakura": {
+   "file": "ui/frame_sakura.webp",
+   "w": 506,
+   "h": 506,
+   "inner": [
+    50,
+    186,
+    458,
+    434
+   ],
+   "kind": "recipe",
+   "jelly": true
+  },
+  "frame_bakery": {
+   "file": "ui/frame_bakery.webp",
+   "w": 502,
+   "h": 502,
+   "inner": [
+    50,
+    187,
+    458,
+    436
+   ],
+   "kind": "recipe",
+   "jelly": true
+  },
+  "frame_starry": {
+   "file": "ui/frame_starry.webp",
+   "w": 506,
+   "h": 506,
+   "inner": [
+    50,
+    186,
+    458,
+    434
+   ],
+   "kind": "recipe",
+   "jelly": true
+  },
+  "dialog": {
+   "file": "ui/dialog.webp",
+   "w": 467,
+   "h": 322,
+   "inner": [
+    34,
+    85,
+    438,
+    293
+   ]
+  },
+  "tray": {
+   "file": "ui/tray.webp",
+   "w": 1249,
+   "h": 283,
+   "inner": [
+    40,
+    108,
+    1216,
+    256
+   ]
+  }
+ }
+}

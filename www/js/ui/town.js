@@ -19,7 +19,7 @@ import * as M from '../data/meta.js';
 import { missionState, passClaimable } from '../game/meta.js';
 import { ownedBox, SHOP_TAG_AT, RIVAL_STALL_AT } from '../data/town_plots.js';
 import { ensureTownPack } from '../game/town_pack.js';
-import { placeBubbles } from '../game/bubbles.js';
+import { rectsHit } from '../game/bubbles.js';
 import { zoneTagParts, zoneTagClass, zoneCardStatus } from './town_sign.js';
 import { enterEdit, exitEdit, reattachEdit, editTap, editDragTo, editHit, editLongPress, placeTools, openDecoShop, checkLevelUp } from './town_edit.js';
 import { CUSTOMERS } from '../data/customers.js';
@@ -49,6 +49,7 @@ export const townOpen = () => !!cur;
 /** 측정용: 보이는 텍스처 크기 목록(큰 것부터) */
 export const texList = () => { if (!cur?.scene) return null; const m = new Map(); cur.scene.traverse((o) => { if (!o.isMesh || !o.visible) return; for (const mt of [].concat(o.material || [])) for (const [k, v] of Object.entries(mt)) if (v?.isTexture && v.image?.width) m.set(v, `${v.image.width}x${v.image.height} ${k} ${o.name || o.parent?.name || ''}`); }); return [...m.values()].sort((a, b) => parseInt(b) - parseInt(a)).slice(0, 25).join('\n'); };
 export const townState = () => cur && {
+  camSettled: !cur.goal && cur.cam.zoom === cur.zoomTo && !cur.vel.x && !cur.vel.z,
   mode: cur.mode, cam: { ...cur.cam }, selected: cur.selected?.id || null, walkers: cur.walkers.length,
   visible: cur.walkers.filter((w) => w.vis).length, frames: cur.frames, drags: cur.drags, taps: cur.taps, pinches: cur.pinches,
   calls: cur.renderer?.info.render.calls ?? 0, glbs: cur.layer?.loaded.length ?? 0, skipped: cur.layer?.skipped.length ?? 0, loading: !!cur.loading, ms: +(cur.cost / Math.max(1, cur.frames)).toFixed(2),
@@ -664,7 +665,9 @@ function loop(t, now) {
   const dt = Math.max(0, Math.min(0.05, (now - t.last) / 1000));
   t.last = now; t.time += dt; t.frames++;
   // 카메라: 목표가 있으면 부드럽게 따라가고, 없으면 관성
-  const k = 1 - Math.exp(-dt * 7);
+  // 로딩을 걷은 첫 화면은 문 앞의 원래 구도다. 느린 기기에서도 첫 두 렌더가 이동 시간을 소비하지 않게 한다.
+  const holdDoor = t.from === 'door' && t.goal && !t.closing && t.frames <= 2;
+  const k = holdDoor ? 0 : 1 - Math.exp(-dt * 7);
   if (t.cam.zoom !== t.zoomTo) {
     t.cam.zoom += (t.zoomTo - t.cam.zoom) * k;
     if (Math.abs(t.zoomTo - t.cam.zoom) < 0.002) t.cam.zoom = t.zoomTo;
@@ -693,37 +696,48 @@ function loop(t, now) {
   t.raf = requestAnimationFrame((n) => loop(t, n));
 }
 
-const tagRect = (el, p, tail) => { if (!el._w) { el._w = el.offsetWidth; el._h = el.offsetHeight; } return { l: p.x - el._w / 2, r: p.x + el._w / 2, t: p.y - el._h, b: p.y + tail }; };
+// 지도와 함께 움직이는 핀은 조작부와 겹치거나 노치에 걸리는 동안만 접는다.
+// 지도 자체의 탭/드래그는 그대로이며, 다시 화면에 들어오면 이름표도 돌아온다.
 function placeLabels(t) {
+  if (t.edit) return;
+  const top = parseFloat(t.root.parentElement.style.getPropertyValue('--st')) || 0;
   const fixed = [];
-  for (const { z, el } of t.tags) {
-    const p = project(z.at[0], LABEL_Y, z.at[1], t.cam, VIEW.w, VIEW.h);
+  for (const el of t.root.querySelectorAll('.town-top,.town-wallet,.town-actions,.town-card:not([hidden])')) {
+    if (!el.offsetWidth) continue;
+    fixed.push({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, t: el.offsetTop, b: el.offsetTop + el.offsetHeight });
+  }
+  const place = (el, at, y, lift = false) => {
+    const p = project(at[0], y, at[1], t.cam, VIEW.w, VIEW.h);
+    const width = el.offsetWidth, height = el.offsetHeight;
+    // 화면 밖의 월드 좌표를 고정 HUD로 바꾸지 않는다. 가장자리에 걸친 핀만 안전선 안쪽으로 당긴다.
+    const dx = Math.min(VIEW.w - VIEW.sr - width / 2 - 5, Math.max(VIEW.sl + width / 2 + 5, p.x));
+    const dy = Math.min(VIEW.h - VIEW.sb - 10, Math.max(top + height + 5, p.y));
+    if (Math.abs(p.x - dx) <= width / 2 && Math.abs(p.y - dy) <= height / 2) { p.x = dx; p.y = dy; }
+    const rect = { l: p.x - width / 2 - 4, r: p.x + width / 2 + 4, t: p.y - height - 3, b: p.y + 9 };
+    // 가판 앞을 걷는 이웃이 간판과 겹치면 이름표를 간판 위로 한 칸 올린다.
+    if (lift) {
+      const hit = fixed.find(r => rectsHit(rect, r));
+      if (hit && hit.t - height - 7 >= top) {
+        const dy = rect.b - hit.t + 1;
+        p.y -= dy; rect.t -= dy; rect.b -= dy;
+      }
+    }
+    const fits = rect.l >= VIEW.sl && rect.r <= VIEW.w - VIEW.sr && rect.t >= top && rect.b <= VIEW.h - VIEW.sb;
+    const visible = fits && !fixed.some(r => rectsHit(rect, r));
+    el.style.visibility = visible ? '' : 'hidden';
+    if (!visible) return;
+    fixed.push(rect);
     el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-    fixed.push(tagRect(el, p, 9));
+  };
+  if (t.rivalTag && !t.rivalTag.hidden) place(t.rivalTag, RIVAL_STALL_AT, 3);
+  for (const { z, el } of t.tags) place(el, z.at, LABEL_Y);
+  for (const [el, kind, y] of [[t.catTag, 'cat', 2], [t.marongTag, 'neighbor', 1.9]]) {
+    if (!el) continue;
+    const w = t.walkers.find(a => a.kind === kind);
+    el.hidden = !w?.vis;
+    if (!el.hidden) place(el, [w.x, w.z], y, kind === 'neighbor');
   }
-  const c = t.walkers.find((w) => w.kind === 'cat');
-  const p = project(c.x, 2.0, c.z, t.cam, VIEW.w, VIEW.h);
-  t.catTag.hidden = false;
-  // 고양이 이름표가 구역 이름표를 덮는 동안은 숨긴다(구역 이름표가 먼저)
-  t.catTag.hidden = !c.vis || !placeBubbles([{ rect: tagRect(t.catTag, p, 8), p: 0 }], fixed).length;
-  t.catTag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
-  const m = t.walkers.find((w) => w.kind === 'neighbor');
-  if (t.marongTag) {
-    const mp = m && project(m.x, 1.9, m.z, t.cam, VIEW.w, VIEW.h);
-    t.marongTag.hidden = !m || !m.vis || !placeBubbles([{ rect: tagRect(t.marongTag, mp, 8), p: 0 }], fixed).length;
-    if (mp) t.marongTag.style.transform = `translate(${mp.x.toFixed(1)}px, ${mp.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
-  if (t.rivalTag && !t.rivalTag.hidden) {
-    const q = project(RIVAL_STALL_AT[0], 3.0, RIVAL_STALL_AT[1], t.cam, VIEW.w, VIEW.h);
-    t.rivalTag.style.visibility = placeBubbles([{ rect: tagRect(t.rivalTag, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
-    t.rivalTag.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
-  for (const { sh, el } of t.shopTags || []) {
-    if (el.hidden) continue;
-    const at = SHOP_TAG_AT[sh.id], q = project(at[0], 4.6, at[1], t.cam, VIEW.w, VIEW.h);
-    el.style.visibility = placeBubbles([{ rect: tagRect(el, q, 8), p: 0 }], fixed).length ? '' : 'hidden';
-    el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -100%)`;
-  }
+  for (const { sh, el } of t.shopTags || []) if (!el.hidden) place(el, SHOP_TAG_AT[sh.id], 4.6);
 }
 
 function resize(t) {

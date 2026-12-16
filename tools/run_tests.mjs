@@ -20,6 +20,8 @@ const TESTS = [
   ['idle_sim', [W, 'tools/idle_sim.mjs'], 1],
   ['check_glb', ['tools/check_glb.mjs', '--all'], 2],
   ['smoke_test', ['tools/smoke_test.mjs'], 93],
+  ['mobile_qa_test', ['tools/mobile_qa_test.mjs'], 48],
+  ['landscape_gate', ['tools/landscape_gate.mjs'], 45],
   ['online_test', ['tools/online_test.mjs'], 5],
   ['intro_test', ['tools/intro_test.mjs'], 38],
   ['guest_test', ['tools/guest_test.mjs'], 11],
@@ -30,10 +32,14 @@ const TESTS = [
   ['town_return_e2e', [W, 'tools/town_return_e2e.mjs'], 20],
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 30],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],
+  ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
     'tools/town_content.test.mjs', 'tools/stickers.test.mjs', 'tools/town_walk.test.mjs',
-    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/rival_share_growth.test.mjs', 'tools/gpt_art2.test.mjs', 'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs', 'tools/marong_guest.test.mjs', 'tools/shop_bg.test.mjs'], 45],
+    'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs',
+    'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
+    'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs',
+    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
