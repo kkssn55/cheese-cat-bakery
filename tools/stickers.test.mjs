@@ -40,7 +40,7 @@ test('자리: 모든 조각이 자기 무리(group)의 자리에 하나 이상 �
     shop: SHOP_STICKERS.map((t) => t.name),
     season: Object.values(SEASON_STICKERS).map((t) => t.name),
     food: SIDE_SNACKS.filter((n) => man[n]?.group === 'food'), drink: SIDE_SNACKS.filter((n) => man[n]?.group === 'drink'),
-    room: ROOM_THEMES.flatMap((t) => t.items.map((i) => i.name)),
+    room: ROOM_THEMES.filter((t) => !t.dir).flatMap((t) => t.items.map((i) => i.name)), // dir 이 있는 테마(GPT 가구)는 이 목록 밖 → gpt_art2.test.mjs
     pose: POSES.map((p) => p.name),
     town: TOWN_BILLBOARDS.map(([n]) => n),
   };
@@ -111,8 +111,8 @@ test('마을 빈 밭 채움 빌보드: 테마 맞는 나무 · 꽃 · 거리 소
   }
 });
 
-test('교감: 방 테마 4(호감도 1 ~ 4) · 포즈 12(쓰다듬기 횟수 순)', () => {
-  assert.deepEqual(ROOM_THEMES.map((t) => t.lv), [1, 2, 3, 4]);
+test('교감: 방 테마 5(호감도 1 ~ 5, 5 = 12-16 GPT 가구 \'빵집 카페\') · 포즈 12(쓰다듬기 횟수 순)', () => {
+  assert.deepEqual(ROOM_THEMES.map((t) => t.lv), [1, 2, 3, 4, 5]);
   for (const t of ROOM_THEMES) for (const i of t.items) assert.ok(i.x >= 0 && i.x <= 1 && i.y > i.h && i.y <= 1, `${t.id} ${i.name}`);
   assert.equal(POSES.length, 12); assert.equal(POSES[0].pets, 0);
   for (let i = 1; i < POSES.length; i++) assert.ok(POSES[i].pets > POSES[i - 1].pets);

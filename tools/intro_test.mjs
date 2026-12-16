@@ -72,6 +72,18 @@ try {
     const lay = await p.evaluate(async () => {
       const logo = document.querySelector('#title .title-logo');
       await logo.decode();
+      // 실제 시즌 타이틀과 기본 그림의 간판 배치를 한 해상도에서 각각 확인한다.
+      const title = document.getElementById('title');
+      const seasonal = !logo.closest('.kv-fit');
+      const first = logo.getBoundingClientRect();
+      const firstVisible = first.width > 0 && first.left >= 0 && first.right <= innerWidth &&
+        first.top >= 0 && first.bottom < document.querySelector('.title-start').getBoundingClientRect().top;
+      const { layoutTitle } = await import('./js/ui/intro.js');
+      if (seasonal) {
+        const { titleSeason } = await import('./js/data/gpt_art2.js');
+        title.classList.remove(titleSeason());
+        layoutTitle(title, null);
+      }
       const bottomInset = innerWidth === 1024 ? 20 : 0;
       document.documentElement.style.setProperty('--sab', bottomInset + 'px');
       window.dispatchEvent(new Event('resize'));
@@ -80,7 +92,7 @@ try {
       const k = Math.max(innerWidth / 1672, innerHeight / 941);
       const x = (innerWidth - 1672 * k) / 2, y = (innerHeight - 941 * k) / 2;
       return {
-        hudHidden: document.querySelector('#hud').hidden, alt: logo.alt,
+        firstVisible, hudHidden: document.querySelector('#hud').hidden, alt: logo.alt,
         extras: document.querySelectorAll('#title .kv-sign, #title canvas, #title .intro-stage').length,
         background: getComputedStyle(document.querySelector('#title .title-bg')).backgroundImage !== 'none',
         onSign: (r.left - x) / k >= 715 && (r.right - x) / k <= 1060 && (r.top - y) / k >= 262 && (r.bottom - y) / k <= 331,
@@ -88,7 +100,7 @@ try {
         crop: [css.objectFit, css.objectPosition, Math.round(r.height * logo.naturalWidth / r.width)],
       };
     });
-    assert.ok(lay.hudHidden && lay.inside && lay.background && lay.onSign, JSON.stringify(lay));
+    assert.ok(lay.firstVisible && lay.hudHidden && lay.inside && lay.background && lay.onSign, JSON.stringify(lay));
     assert.equal(lay.alt, '치즈냥 베이커리');
     assert.equal(lay.extras, 0, '추가 치즈 그림과 엠블럼 없음');
     assert.deepEqual(lay.crop, ['cover', '50% 100%', 165], '한글 영역만 보인다');
@@ -152,7 +164,7 @@ try {
     assert.ok(ear.maxTw <= 1 && ear.maxTw > 0.5 && ear.duty < 0.07, `귀 쫑긋 세기 ${ear.maxTw.toFixed(2)} · 움직이는 시간 ${(ear.duty * 100).toFixed(1)}%`);
     assert.deepEqual(ear.bad, [], '귀 자리 몸에 남은 픽셀 0 · 귀 조각 = 원본 귀 · 효과선 제외 · 가만히 있으면 원본과 같음');
     assert.deepEqual(ear.accBad, [], '귀에 걸친 액세서리가 지워지지 않음');
-    assert.ok(ear.rows.some(([k]) => k === 'mycat') && ear.rows.length >= 10, '귀가 있는 퍼펫: ' + ear.rows.map(([k]) => k).join(','));
+    assert.ok(ear.rows.some(([k]) => k === 'mycat') && ear.rows.length >= 9, '귀가 있는 퍼펫(알바생 라떼 · 모카 · 베리는 손그림 그림이라 빠짐): ' + ear.rows.map(([k]) => k).join(','));
     assert.deepEqual(errors, []);
     await p.close();
     step(`타이틀 치즈 귀 · 귀 퍼펫 ${ear.rows.length}종: 쫑긋 최대 ${ear.maxTw.toFixed(2)}(≤1) · 몸에 남은 원래 귀 0px(두 겹 없음) · 귀 조각 = 원본 · 효과선 제외 · 정지 = 원본 · 귀에 걸친 액세서리 6종 그대로`);

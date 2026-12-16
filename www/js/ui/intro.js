@@ -9,6 +9,7 @@
 //    타이틀을 먼저 닫으면 읽던 모델은 버린다. 임시 · 가짜 모델은 넣지 않는다. 검수 기준: docs/3D_PROPS.md "검수 기준".
 import { img } from '../game/art.js';
 import { drawPuppet } from '../game/puppet.js';
+import { titleSeason } from '../data/gpt_art2.js';
 
 export const INTRO_CAM = { from: [0, 1.4, 6.5], to: [0.4, 1.0, 3.6], look: [0, 0.8, 0], fov: 32, dur: 3.2 };
 export const INTRO_SLOT = { key: 'intro', file: 'intro_cat.glb' }; // www/assets/models/intro_cat.glb (10 MB 이하, tools/check_glb.mjs --slot intro)
@@ -26,13 +27,18 @@ export async function introModel() {
 
 // 1672×941 배경의 간판에서 발바닥 아래 빈칸은 x 715~1060, y 262~331.
 // 배경을 따라 확대되는 상자 안에 제목을 넣어 화면 비율이 바뀌어도 간판과 함께 움직인다.
-function layoutTitle(title) {
+export function layoutTitle(title, season) {
   const frame = title?.querySelector('.kv-fit'), heading = title?.querySelector('h1');
   const logo = heading?.querySelector('.title-logo');
   if (!frame || !logo) return;
-  frame.replaceChildren(heading);
+  frame.replaceChildren();
+  // 계절 그림에는 같은 위치에 간판이 없다. 숨겨진 간판과 분리하고 왼쪽 위 안전 영역에 둔다.
+  (season ? title : frame).append(heading);
   // 세로형 CI의 아래쪽 한글만 표시한다. 로딩 화면의 가로형 CI와 원본은 그대로 둔다.
-  Object.assign(heading.style, {
+  Object.assign(heading.style, season ? {
+    left: 'calc(var(--sl, 0px) + 16px)', top: 'calc(var(--st, 0px) + 10px)',
+    width: '26%', aspectRatio: '800 / 165', transform: 'none',
+  } : {
     left: '53.2%', top: '31.5%', transform: 'translate(-50%, -50%)',
     width: '17.8%', aspectRatio: '800 / 165',
   });
@@ -47,9 +53,11 @@ function layoutTitle(title) {
  *  mode: '2.5d' → (모델이 오면) '3d'. ready: 3D 시도가 끝나면 풀리는 Promise ('3d' | '2.5d' 와 이유) */
 export async function mountIntro(host, keyartSrc, { timeoutMs = INTRO_TIMEOUT_MS } = {}) {
   const bare = host.dataset?.bare === '1';
+  const season = titleSeason();
+  host.closest?.('#title')?.classList.toggle('xmas', season === 'xmas');
   let slot;
   if (bare) {
-    layoutTitle(host.closest('#title'));
+    layoutTitle(host.closest('#title'), season);
     host.hidden = true;
     keyartSrc = null;
     slot = await introModel();

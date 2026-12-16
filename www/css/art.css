@@ -70,3 +70,15 @@
 .hire-card b { font-size: 24px; }
 .hire-card p { font-size: 15px; min-height: 36px; }
 .hire-card .btn { font-size: 18px; padding: 8px 12px; white-space: nowrap; }
+
+/* ── GPT 에셋 2차(12-16) ── */
+/* 12월 타이틀: 크리스마스 키비주얼. 그림 속 가게 간판 자리가 달라 엠블럼은 숨기고, 내 고양이는 오른쪽 아래(눈 쌓인 덤불 앞)로 */
+#title.xmas .title-bg { background-image: url('../assets/img/ui/title_xmas.webp'); }
+#title.xmas .kv-fit { display: none; }
+/* 마을 여는 동안: 마을 광장 그림 + 치즈 셰프 */
+.town-loading { background: #bfe09a url('../assets/img/ui/town_square.webp') center / cover; }
+.town-loading-cat { height: 150px; filter: drop-shadow(0 4px 0 rgba(150,100,74,.2)); animation: pop .3s both; }
+/* 이웃 '놀러가기' 머리 그림(친구 방문) */
+.visit-banner { display: block; width: 100%; height: 200px; object-fit: cover; object-position: center 44%; border: 4px solid var(--line); border-radius: 20px; margin: 4px 0 8px; }
+/* 손그림 알바생(직원 고양이 시트) */
+.shop-card .helper-art { height: 96px; width: auto; }

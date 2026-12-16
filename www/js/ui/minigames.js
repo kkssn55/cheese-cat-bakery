@@ -3,6 +3,7 @@
 //   match  짝 맞추기    : 빵 카드 12장의 짝을 찾는다
 //   timing 타이밍 굽기  : 게이지가 노릇한 구간에 왔을 때 오븐에서 꺼낸다 (5번)
 import { BREADS } from '../data/breads.js';
+import { DESSERTS, MATCH_PAIRS } from '../data/gpt_art2.js';
 import { sfx } from '../core/sfx.js';
 import { haptic } from '../platform/native.js';
 import { img } from '../game/art.js';
@@ -52,6 +53,9 @@ function catchGame(body, finish) {
   const x = cv.getContext('2d');
   let catX = CW / 2, t = 0, spawn = 0.4, got = 0, total = 0, last = performance.now();
   const drops = [];
+  // 떨어지는 것: 우리 빵 + 디저트 손그림(12-16 GPT). 받은 개수 · 점수는 그대로
+  const drop = [...BREADS.map((b) => img[b.id]), ...DESSERTS.map((d) => img['ds_' + d.id])].filter(Boolean);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const move = (e) => { const r = cv.getBoundingClientRect(); catX = Math.max(50, Math.min(CW - 50, ((e.clientX - r.left) / r.width) * CW)); };
   cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move);
   const loop = (now) => {
@@ -59,7 +63,7 @@ function catchGame(body, finish) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     if ((spawn -= dt) <= 0 && t < TIME - 1) {
       spawn = Math.max(0.32, 0.8 - t * 0.025);
-      drops.push({ x: 40 + Math.random() * (CW - 80), y: -30, v: 150 + t * 7 + Math.random() * 50, im: img[BREADS[Math.floor(Math.random() * BREADS.length)].id], r: Math.random() * 6 });
+      drops.push({ x: 40 + Math.random() * (CW - 80), y: -30, v: 150 + t * 7 + Math.random() * 50, im: pick(drop), r: Math.random() * 6 });
       total++;
     }
     x.clearRect(0, 0, CW, CH);
@@ -79,8 +83,12 @@ function catchGame(body, finish) {
 
 // ── 짝 맞추기 ──
 function matchGame(body, finish) {
-  const deck = [...BREADS, ...BREADS].map((b, i) => ({ b, i })).sort(() => Math.random() - 0.5);
-  const info = h('p', { class: 'mini-info' }, '같은 빵을 찾아 주세요');
+  // 카드: 디저트 손그림(12-16 GPT) 12종 중 6종 — 못 읽었으면 우리 빵 6종. 짝 수가 같아 점수식은 그대로
+  const kinds = DESSERTS.filter((d) => img['ds_' + d.id]).length >= MATCH_PAIRS
+    ? DESSERTS.filter((d) => img['ds_' + d.id]).sort(() => Math.random() - 0.5).slice(0, MATCH_PAIRS).map((d) => ({ id: 'ds_' + d.id }))
+    : BREADS.slice(0, MATCH_PAIRS);
+  const deck = [...kinds, ...kinds].map((b, i) => ({ b, i })).sort(() => Math.random() - 0.5);
+  const info = h('p', { class: 'mini-info' }, '같은 디저트를 찾아 주세요');
   const grid = h('div', { class: 'match-grid' });
   body.append(info, grid);
   let open = [], lock = false, pairs = 0, tries = 0;
@@ -95,16 +103,16 @@ function matchGame(body, finish) {
       const [a, b] = open; open = [];
       if (a.card.b === b.card.b) {
         pairs++; a.el.classList.add('ok'); b.el.classList.add('ok'); sfx.coin();
-        if (pairs === BREADS.length) {
+        if (pairs === kinds.length) {
           const sec = (performance.now() - start) / 1000;
-          const pts = Math.max(10, Math.round(100 - (tries - BREADS.length) * 5 - Math.max(0, sec - 20)));
+          const pts = Math.max(10, Math.round(100 - (tries - kinds.length) * 5 - Math.max(0, sec - 20)));
           setTimeout(() => finish(pts / 100, pts), 500);
         }
       } else {
         lock = true;
         setTimeout(() => { a.el.classList.remove('open'); b.el.classList.remove('open'); lock = false; }, 650);
       }
-      info.textContent = `시도 ${tries}번 · 찾은 짝 ${pairs}/${BREADS.length}`;
+      info.textContent = `시도 ${tries}번 · 찾은 짝 ${pairs}/${kinds.length}`;
     } }, h('img', { src: card.b ? img[card.b.id].src : '' }));
     grid.append(el);
   });

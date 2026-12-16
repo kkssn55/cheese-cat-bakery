@@ -409,7 +409,7 @@ export function openCatRoom() {
   const drawRoom = () => {
     const t = themeOf();
     roomBack.dataset.theme = t.id;
-    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: STICKER_DIR + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
+    roomBack.replaceChildren(...t.items.map((it) => h('img', { class: 'room-item', src: (t.dir ? `assets/img/${t.dir}/` : STICKER_DIR) + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
       style: { left: it.x * 100 + '%', top: it.y * 100 + '%', height: it.h * 100 + '%' }, onerror: (e) => e.target.remove() })));
   };
   drawRoom();

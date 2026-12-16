@@ -1,5 +1,6 @@
 // 이미지 로딩 + 캔버스로 만드는 임시 아트(동물 손님, 코인, 액세서리).
 import { HELPERS } from '../data/meta.js';
+import { DESSERTS, DESSERT_DIR } from '../data/gpt_art2.js';
 import { BREADS } from '../data/breads.js';
 import { CUSTOMERS } from '../data/customers.js';
 import { RIGS, rigSprite, openBakedWink, CREAM_FACE_EYES } from './puppet.js';
@@ -34,6 +35,9 @@ export async function loadArt() {
     ...CREAM_FACES.map((f) => load('cream_' + f, `assets/img/cats/cream_${f}.webp`)),
     ...ACC_ART.map((a) => load('acc_' + a, `assets/img/acc/acc_${a}.webp`)),
     load('logo_emblem', 'assets/img/logo/logo_emblem.webp'),
+    // GPT 에셋 2차: 이웃 가게 배경 · 디저트(놀이) · 알바생 그림. 못 읽어도 게임은 지금 그림으로 간다
+    ...[['interior', 'assets/img/ui/interior.webp'], ...DESSERTS.map((d) => ['ds_' + d.id, DESSERT_DIR + d.id + '.webp']),
+      ...HELPERS.filter((d) => d.art).map((d) => [d.art, `assets/img/cats/${d.art}.webp`])].map(([n, s]) => load(n, s).catch(() => {})),
     ...BREADS.map((b) => load(b.id, `assets/img/breads/${b.id}.png`)),
   ]);
   // 밀크 원본의 윙크(>)를 뜬 눈으로 고친 그림으로 바꾼다: 직원 모집 · 알바(라떼 · 베리) · 비밀 손님(달냥) · 포토카드가 모두 이 그림을 쓴다
@@ -48,7 +52,11 @@ export async function loadArt() {
   img.coin = makeCoin();
   img.gem = makeGem();
   Object.assign(img, makeIcons());
-  HELPERS.forEach((d) => { img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint, d.base !== 'choco'), RIGS[d.base]); });
+  HELPERS.forEach((d) => {
+    const a = d.art && img[d.art];
+    if (a) { a.face = d.face; img['h_' + d.id] = a; } // 손그림 알바생: 퍼펫 없이 그림 그대로(뒤집어서 가는 쪽을 본다)
+    else img['h_' + d.id] = rigSprite(tinted(img[d.base], d.tint, d.base !== 'choco'), RIGS[d.base]);
+  });
   CUSTOMERS.forEach((c) => { if (c.base) img[c.id] = rigSprite(tinted(img[c.base], c.tint, c.base !== 'choco'), RIGS[c.base]); }); // 비밀 고양이
   // 직원 고양이: 원본 그림은 img.<이름>_src 로 남기고, 장면에는 퍼펫(레이어 분리본)을 쓴다
   img.cream = dressCream(img.cream); // 셰프 모자 · 방울 목걸이(액세서리 시트 그림)를 씌운 크림
