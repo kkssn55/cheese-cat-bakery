@@ -19,6 +19,7 @@ import { advanceDay, dayState } from './daynight.js';
 import { spinProp, propPerch } from './props3d.js';
 import { W, FLYER, ST, BADGE, slotPos, doorX, HUD_GOLD, catFloorMax, VIEW, CAT_LABEL_H, GUEST_SPOTS, LANE_Y, CAT_ZONE, DUST_SPOTS, COIN_FROM, DECOR_POS } from './layout.js';
 import { bubbleRect, wideWidth, rectsHit } from './bubbles.js';
+import { checkStory } from '../data/story.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -374,6 +375,7 @@ function checkCards() {
       emit('card', card);
     }
   }
+  checkStory(S); // 이야기 앨범: 달 카드는 그 달에 게임을 해야 열리니 여기서 1초마다 기록
 }
 
 // ───────── 손님 (분위기 연출) ─────────

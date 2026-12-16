@@ -1,0 +1,94 @@
+// 이야기 앨범(앨범 › 이야기 탭): GPT 에셋 4–17차 중 기능 화면에 쓰지 않은 그림 101장 + 표지.
+// 그림은 www/assets/img/story/<kind>_<id>.webp (tools/gpt_story_import.py), 이 파일이 목록 · 제목 · 해금 조건의 기준이다.
+// 해금: 장면 · 스티커는 맞이한 손님 수(S.stats.visits)로 차례차례, 명절 · 계절 카드는 그 달에 게임을 하면,
+// 인생 카드는 진행(호감도 · 가게 단계 · 직원)으로. 한 번 열린 것은 S.story[id] 에 시각을 남겨 계속 열려 있다.
+
+const DIR = 'assets/img/story/';
+
+// 장면 59장: 순서대로 손님 30마리마다 하나씩(첫 장면은 손님 10마리). 엔딩은 마지막.
+const SCENE_LIST = [
+  ['rainy_day', '비 오는 날'], ['bread_parade', '빵 축제 행진'], ['bubble_bath', '거품 목욕'], ['birthday_party', '생일 파티'],
+  ['town_map', '마을 지도'], ['expansion', '가게 넓히기'], ['nap_time', '다 같이 낮잠'], ['delivery', '빵 배달'],
+  ['marong_salon', '마롱의 살롱'], ['bake_duel', '빵 대결'], ['cheer', '응원단'], ['yoga', '고양이 요가'],
+  ['bread_4cut', '빵 굽기 4컷'], ['post_office', '우체국'], ['library', '도서관'], ['camping', '캠핑'],
+  ['fishing', '낚시'], ['choir', '합창단'], ['flower_shop', '꽃집'], ['picnic', '소풍'],
+  ['painting', '그림 그리기'], ['ballet', '발레'], ['orchestra', '오케스트라'], ['cafe', '카페'],
+  ['swimming', '수영장'], ['skating', '스케이트'], ['magic_show', '마술쇼'], ['band', '밴드 공연'],
+  ['bakery_front', '빵집 앞'], ['circus', '서커스'], ['ski', '스키장'], ['cooking_contest', '요리 대회'],
+  ['theater', '연극'], ['bakery_night', '밤의 빵집'], ['space', '우주 여행'], ['surfing', '서핑'],
+  ['fashion_show', '패션쇼'], ['cinema', '영화관'], ['bookstore', '서점'], ['explore', '탐험'],
+  ['farming', '농사'], ['birthday_cake', '생일 케이크'], ['zoo', '동물원'], ['pharmacy', '약국'],
+  ['pirate', '해적'], ['garden', '정원'], ['cookie_baking', '쿠키 굽기'], ['aquarium', '수족관'],
+  ['hair_salon', '미용실'], ['knight', '기사'], ['hiking', '등산'], ['pizza', '피자'],
+  ['amusement_park', '놀이공원'], ['hospital', '병원'], ['wizard', '마법사'], ['bicycle', '자전거'],
+  ['sandwich', '샌드위치'], ['train_trip', '기차 여행'], ['ending', '모두 모여 엔딩'],
+];
+export const sceneVisits = (i) => (i === 0 ? 10 : i * 30);
+export const SCENES = SCENE_LIST.map(([id, title], i) => {
+  const n = sceneVisits(i);
+  return { id, title, kind: 'scene', src: `${DIR}scene_${id}.webp`, hint: `손님 ${n}마리`, cond: (S) => S.stats.visits >= n };
+});
+
+// 카드 22장: 명절 · 계절(month: 열리는 달 1–12) · 인생 이벤트(cond)
+const inMonth = (...ms) => (S, now) => ms.includes(now.getMonth() + 1);
+const CARD_LIST = [
+  ['opening', '개업', '첫 손님 맞이', (S) => S.stats.visits >= 1],
+  ['invite', '친구 초대', '손님 50마리', (S) => S.stats.visits >= 50],
+  ['moving', '이사', '가게 2단계', (S) => S.shopLv >= 2],
+  ['job', '취업', '정직원 고용', (S) => Object.values(S.staff).some(Boolean)],
+  ['entrance', '입학', '호감도 Lv.2', (S) => S.cat.level >= 2],
+  ['graduation', '졸업', '호감도 Lv.5', (S) => S.cat.level >= 5],
+  ['promotion', '승진', '가게 3단계', (S) => S.shopLv >= 3],
+  ['bread_festival', '빵 축제 포스터', '손님 300마리', (S) => S.stats.visits >= 300],
+  ['wedding', '결혼', '호감도 Lv.8', (S) => S.cat.level >= 8],
+  ['birth', '출산', '호감도 Lv.10', (S) => S.cat.level >= 10],
+  ['new_year', '새해', '1월에 열려요', inMonth(1)],
+  ['valentine', '발렌타인', '2월에 열려요', inMonth(2)],
+  ['spring', '봄', '3–5월에 열려요', inMonth(3, 4, 5)],
+  ['childrens_day', '어린이날', '5월에 열려요', inMonth(5)],
+  ['parents_day', '어버이날', '5월에 열려요', inMonth(5)],
+  ['teachers_day', '스승의 날', '5월에 열려요', inMonth(5)],
+  ['summer', '여름', '7–8월에 열려요', inMonth(7, 8)],
+  ['chuseok', '추석', '9월에 열려요', inMonth(9)],
+  ['autumn', '가을', '9–11월에 열려요', inMonth(9, 10, 11)],
+  ['halloween', '할로윈', '10월에 열려요', inMonth(10)],
+  ['winter', '겨울', '12–2월에 열려요', inMonth(12, 1, 2)],
+  ['xmas', '크리스마스', '12월에 열려요', inMonth(12)],
+];
+export const STORY_CARDS = CARD_LIST.map(([id, title, hint, cond]) => ({ id, title, hint, cond, kind: 'card', src: `${DIR}card_${id}.webp` }));
+
+// 스티커 시트 20장: 손님 15마리부터 40마리마다 한 장
+const SHEET_LIST = [
+  ['buildings', '마을 건물'], ['props', '마을 소품'], ['frames', '말풍선 · 틀'], ['orders', '주문 말풍선'],
+  ['staff_faces', '직원 표정'], ['regulars', '단골손님'], ['recipe_cards', '레시피 카드'], ['wardrobe', '옷장'],
+  ['stamps', '발바닥 도장'], ['badges', '배지'], ['signs', '가게 간판'], ['hair', '헤어'],
+  ['glasses', '안경'], ['hats', '모자'], ['shoes', '신발'], ['bags', '가방'],
+  ['necklaces', '목걸이'], ['earrings', '귀걸이'], ['bracelets', '팔찌'], ['rings', '반지'],
+];
+export const sheetVisits = (i) => 15 + i * 40;
+export const STICKER_SHEETS = SHEET_LIST.map(([id, title], i) => {
+  const n = sheetVisits(i);
+  return { id, title, kind: 'sheet', src: `${DIR}sheet_${id}.webp`, hint: `손님 ${n}마리`, cond: (S) => S.stats.visits >= n };
+});
+
+export const STORY_COVER = `${DIR}cover_album_cover.webp`;
+export const STORY_ALL = [...SCENES, ...STORY_CARDS, ...STICKER_SHEETS];
+export const STORY_SECTIONS = [
+  { id: 'scene', title: '장면', items: SCENES },
+  { id: 'card', title: '카드', items: STORY_CARDS },
+  { id: 'sheet', title: '스티커', items: STICKER_SHEETS },
+];
+const key = (it) => `${it.kind}_${it.id}`;
+
+/** 지금 조건을 채운 것을 S.story 에 기록하고 새로 열린 것을 돌려준다(달 카드는 그 달이 지나도 남는다) */
+export function checkStory(S, now = new Date()) {
+  S.story ||= {};
+  const fresh = [];
+  for (const it of STORY_ALL) {
+    const k = key(it);
+    if (!S.story[k] && it.cond(S, now)) { S.story[k] = now.getTime(); fresh.push(it); }
+  }
+  return fresh;
+}
+export const storyOpen = (S, it) => !!S.story?.[key(it)];
+export const storyCount = (S) => STORY_ALL.filter((it) => storyOpen(S, it)).length;

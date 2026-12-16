@@ -1,0 +1,512 @@
+{
+ "card_autumn": {
+  "w": 420,
+  "h": 560,
+  "kb": 62
+ },
+ "card_birth": {
+  "w": 420,
+  "h": 560,
+  "kb": 51
+ },
+ "card_bread_festival": {
+  "w": 420,
+  "h": 560,
+  "kb": 54
+ },
+ "card_childrens_day": {
+  "w": 420,
+  "h": 560,
+  "kb": 64
+ },
+ "card_chuseok": {
+  "w": 420,
+  "h": 560,
+  "kb": 59
+ },
+ "card_entrance": {
+  "w": 420,
+  "h": 560,
+  "kb": 63
+ },
+ "card_graduation": {
+  "w": 420,
+  "h": 560,
+  "kb": 60
+ },
+ "card_halloween": {
+  "w": 420,
+  "h": 560,
+  "kb": 74
+ },
+ "card_invite": {
+  "w": 560,
+  "h": 280,
+  "kb": 21
+ },
+ "card_job": {
+  "w": 420,
+  "h": 560,
+  "kb": 58
+ },
+ "card_moving": {
+  "w": 420,
+  "h": 560,
+  "kb": 57
+ },
+ "card_new_year": {
+  "w": 420,
+  "h": 560,
+  "kb": 34
+ },
+ "card_opening": {
+  "w": 420,
+  "h": 560,
+  "kb": 61
+ },
+ "card_parents_day": {
+  "w": 420,
+  "h": 560,
+  "kb": 59
+ },
+ "card_promotion": {
+  "w": 420,
+  "h": 560,
+  "kb": 62
+ },
+ "card_spring": {
+  "w": 420,
+  "h": 560,
+  "kb": 62
+ },
+ "card_summer": {
+  "w": 420,
+  "h": 560,
+  "kb": 61
+ },
+ "card_teachers_day": {
+  "w": 420,
+  "h": 560,
+  "kb": 54
+ },
+ "card_valentine": {
+  "w": 560,
+  "h": 315,
+  "kb": 46
+ },
+ "card_wedding": {
+  "w": 420,
+  "h": 560,
+  "kb": 58
+ },
+ "card_winter": {
+  "w": 420,
+  "h": 560,
+  "kb": 55
+ },
+ "card_xmas": {
+  "w": 420,
+  "h": 560,
+  "kb": 42
+ },
+ "cover_album_cover": {
+  "w": 560,
+  "h": 560,
+  "kb": 45
+ },
+ "scene_amusement_park": {
+  "w": 640,
+  "h": 361,
+  "kb": 79
+ },
+ "scene_aquarium": {
+  "w": 640,
+  "h": 361,
+  "kb": 79
+ },
+ "scene_bake_duel": {
+  "w": 640,
+  "h": 361,
+  "kb": 45
+ },
+ "scene_bakery_front": {
+  "w": 640,
+  "h": 360,
+  "kb": 74
+ },
+ "scene_bakery_night": {
+  "w": 640,
+  "h": 360,
+  "kb": 75
+ },
+ "scene_ballet": {
+  "w": 640,
+  "h": 361,
+  "kb": 69
+ },
+ "scene_band": {
+  "w": 640,
+  "h": 360,
+  "kb": 76
+ },
+ "scene_bicycle": {
+  "w": 640,
+  "h": 361,
+  "kb": 80
+ },
+ "scene_birthday_cake": {
+  "w": 640,
+  "h": 361,
+  "kb": 73
+ },
+ "scene_birthday_party": {
+  "w": 640,
+  "h": 360,
+  "kb": 48
+ },
+ "scene_bookstore": {
+  "w": 640,
+  "h": 361,
+  "kb": 86
+ },
+ "scene_bread_4cut": {
+  "w": 640,
+  "h": 214,
+  "kb": 23
+ },
+ "scene_bread_parade": {
+  "w": 640,
+  "h": 360,
+  "kb": 56
+ },
+ "scene_bubble_bath": {
+  "w": 640,
+  "h": 360,
+  "kb": 43
+ },
+ "scene_cafe": {
+  "w": 640,
+  "h": 361,
+  "kb": 72
+ },
+ "scene_camping": {
+  "w": 640,
+  "h": 361,
+  "kb": 63
+ },
+ "scene_cheer": {
+  "w": 640,
+  "h": 361,
+  "kb": 48
+ },
+ "scene_choir": {
+  "w": 640,
+  "h": 361,
+  "kb": 64
+ },
+ "scene_cinema": {
+  "w": 640,
+  "h": 361,
+  "kb": 65
+ },
+ "scene_circus": {
+  "w": 640,
+  "h": 360,
+  "kb": 75
+ },
+ "scene_cookie_baking": {
+  "w": 640,
+  "h": 361,
+  "kb": 75
+ },
+ "scene_cooking_contest": {
+  "w": 640,
+  "h": 361,
+  "kb": 74
+ },
+ "scene_delivery": {
+  "w": 640,
+  "h": 360,
+  "kb": 55
+ },
+ "scene_ending": {
+  "w": 640,
+  "h": 360,
+  "kb": 41
+ },
+ "scene_expansion": {
+  "w": 640,
+  "h": 361,
+  "kb": 54
+ },
+ "scene_explore": {
+  "w": 640,
+  "h": 361,
+  "kb": 81
+ },
+ "scene_farming": {
+  "w": 640,
+  "h": 361,
+  "kb": 83
+ },
+ "scene_fashion_show": {
+  "w": 640,
+  "h": 361,
+  "kb": 84
+ },
+ "scene_fishing": {
+  "w": 640,
+  "h": 361,
+  "kb": 61
+ },
+ "scene_flower_shop": {
+  "w": 640,
+  "h": 361,
+  "kb": 73
+ },
+ "scene_garden": {
+  "w": 640,
+  "h": 361,
+  "kb": 82
+ },
+ "scene_hair_salon": {
+  "w": 640,
+  "h": 360,
+  "kb": 69
+ },
+ "scene_hiking": {
+  "w": 640,
+  "h": 360,
+  "kb": 72
+ },
+ "scene_hospital": {
+  "w": 640,
+  "h": 361,
+  "kb": 66
+ },
+ "scene_knight": {
+  "w": 640,
+  "h": 360,
+  "kb": 75
+ },
+ "scene_library": {
+  "w": 640,
+  "h": 361,
+  "kb": 60
+ },
+ "scene_magic_show": {
+  "w": 640,
+  "h": 361,
+  "kb": 73
+ },
+ "scene_marong_salon": {
+  "w": 640,
+  "h": 360,
+  "kb": 48
+ },
+ "scene_nap_time": {
+  "w": 640,
+  "h": 361,
+  "kb": 47
+ },
+ "scene_orchestra": {
+  "w": 640,
+  "h": 361,
+  "kb": 73
+ },
+ "scene_painting": {
+  "w": 640,
+  "h": 361,
+  "kb": 65
+ },
+ "scene_pharmacy": {
+  "w": 640,
+  "h": 361,
+  "kb": 71
+ },
+ "scene_picnic": {
+  "w": 640,
+  "h": 361,
+  "kb": 69
+ },
+ "scene_pirate": {
+  "w": 640,
+  "h": 361,
+  "kb": 75
+ },
+ "scene_pizza": {
+  "w": 640,
+  "h": 361,
+  "kb": 74
+ },
+ "scene_post_office": {
+  "w": 640,
+  "h": 360,
+  "kb": 54
+ },
+ "scene_rainy_day": {
+  "w": 640,
+  "h": 360,
+  "kb": 45
+ },
+ "scene_sandwich": {
+  "w": 640,
+  "h": 361,
+  "kb": 80
+ },
+ "scene_skating": {
+  "w": 640,
+  "h": 361,
+  "kb": 72
+ },
+ "scene_ski": {
+  "w": 640,
+  "h": 360,
+  "kb": 69
+ },
+ "scene_space": {
+  "w": 640,
+  "h": 361,
+  "kb": 81
+ },
+ "scene_surfing": {
+  "w": 640,
+  "h": 361,
+  "kb": 81
+ },
+ "scene_swimming": {
+  "w": 640,
+  "h": 361,
+  "kb": 72
+ },
+ "scene_theater": {
+  "w": 640,
+  "h": 361,
+  "kb": 78
+ },
+ "scene_town_map": {
+  "w": 640,
+  "h": 360,
+  "kb": 59
+ },
+ "scene_train_trip": {
+  "w": 640,
+  "h": 361,
+  "kb": 84
+ },
+ "scene_wizard": {
+  "w": 640,
+  "h": 361,
+  "kb": 83
+ },
+ "scene_yoga": {
+  "w": 640,
+  "h": 360,
+  "kb": 38
+ },
+ "scene_zoo": {
+  "w": 640,
+  "h": 361,
+  "kb": 77
+ },
+ "sheet_badges": {
+  "w": 640,
+  "h": 480,
+  "kb": 86
+ },
+ "sheet_bags": {
+  "w": 640,
+  "h": 320,
+  "kb": 64
+ },
+ "sheet_bracelets": {
+  "w": 640,
+  "h": 320,
+  "kb": 69
+ },
+ "sheet_buildings": {
+  "w": 640,
+  "h": 427,
+  "kb": 74
+ },
+ "sheet_earrings": {
+  "w": 640,
+  "h": 320,
+  "kb": 45
+ },
+ "sheet_frames": {
+  "w": 640,
+  "h": 427,
+  "kb": 62
+ },
+ "sheet_glasses": {
+  "w": 640,
+  "h": 320,
+  "kb": 50
+ },
+ "sheet_hair": {
+  "w": 640,
+  "h": 320,
+  "kb": 55
+ },
+ "sheet_hats": {
+  "w": 640,
+  "h": 320,
+  "kb": 54
+ },
+ "sheet_necklaces": {
+  "w": 640,
+  "h": 320,
+  "kb": 60
+ },
+ "sheet_orders": {
+  "w": 640,
+  "h": 427,
+  "kb": 67
+ },
+ "sheet_props": {
+  "w": 640,
+  "h": 480,
+  "kb": 83
+ },
+ "sheet_recipe_cards": {
+  "w": 640,
+  "h": 640,
+  "kb": 64
+ },
+ "sheet_regulars": {
+  "w": 640,
+  "h": 640,
+  "kb": 71
+ },
+ "sheet_rings": {
+  "w": 640,
+  "h": 320,
+  "kb": 81
+ },
+ "sheet_shoes": {
+  "w": 640,
+  "h": 320,
+  "kb": 61
+ },
+ "sheet_signs": {
+  "w": 640,
+  "h": 320,
+  "kb": 66
+ },
+ "sheet_staff_faces": {
+  "w": 640,
+  "h": 480,
+  "kb": 89
+ },
+ "sheet_stamps": {
+  "w": 640,
+  "h": 480,
+  "kb": 71
+ },
+ "sheet_wardrobe": {
+  "w": 640,
+  "h": 320,
+  "kb": 55
+ }
+}

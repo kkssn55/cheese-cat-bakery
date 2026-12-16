@@ -39,6 +39,7 @@ export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
 import { dayState } from '../game/daynight.js';
+import { STORY_SECTIONS, STORY_ALL, STORY_COVER, checkStory, storyOpen, storyCount } from '../data/story.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
 
@@ -549,20 +550,41 @@ function cardEl(card, got) {
 
 export function openCards(tab = 'cards') {
   const n = CARDS.filter((c) => S.cards[c.id]).length;
+  checkStory(S);
   const tabs = () => h('div', { class: 'tabs' },
     h('button', { class: 'chip' + (tab === 'cards' ? ' on' : ''), onTap: () => openCards('cards') }, `포토카드 ${n}/${CARDS.length}`),
     h('button', { class: 'chip' + (tab === 'dex' ? ' on' : ''), id: 'tab-dex', onTap: () => openCards('dex') }, `손님 도감 ${CUSTOMERS.filter((c) => S.dex[c.id]).length}/${CUSTOMERS.length}`),
-    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`));
+    h('button', { class: 'chip' + (tab === 'photos' ? ' on' : ''), id: 'tab-photos', onTap: () => openCards('photos') }, `내 사진 ${S.photos.length}/${R.PHOTO_MAX}`),
+    h('button', { class: 'chip' + (tab === 'story' ? ' on' : ''), id: 'tab-story', onTap: () => openCards('story') }, `이야기 ${storyCount(S)}/${STORY_ALL.length}`));
   panel('앨범', () => h('div', {}, tabs(),
     tab === 'cards'
       ? h('div', { class: 'card-grid' }, CARDS.map((c) => cardEl(c, S.cards[c.id])))
       : tab === 'dex' ? dexGrid()
+      : tab === 'story' ? storyAlbum()
       : S.photos.length
         ? h('div', { class: 'photo-grid' }, S.photos.map((ph, i) => h('div', { class: 'photo' },
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
         : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
           h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))));
+}
+
+// 이야기 앨범(GPT 4–17차 장면 · 카드 · 스티커 시트): 열린 것은 그림 · 제목, 아직이면 ? 와 조건(그림은 안 불러온다)
+function storyAlbum() {
+  return h('div', { class: 'story' },
+    h('div', { class: 'story-head' }, h('img', { src: STORY_COVER, alt: '' }), h('p', {}, '손님을 맞이하고 계절을 보내면\n치즈의 이야기가 한 장씩 채워져요')),
+    STORY_SECTIONS.map((sec) => h('section', { class: 'story-sec', 'data-sec': sec.id },
+      h('h3', {}, `${sec.title} ${sec.items.filter((it) => storyOpen(S, it)).length}/${sec.items.length}`),
+      h('div', { class: `story-grid k-${sec.id}` }, sec.items.map((it) => storyOpen(S, it)
+        ? h('button', { class: 'story-it', 'data-story': it.id, onTap: () => openStory(it) }, h('img', { src: it.src, alt: '', loading: 'lazy' }), h('b', {}, it.title))
+        : h('div', { class: 'story-it off', 'data-story': it.id }, h('i', {}, '?'), h('small', {}, it.hint)))))));
+}
+
+function openStory(it) {
+  sfx.pop();
+  const el = modal(h('h2', {}, it.title), h('img', { class: `story-big ${it.kind}`, src: it.src, alt: it.title }),
+    h('button', { class: 'btn', id: 'story-ok', onTap: () => el.remove() }, '닫기'));
+  el.classList.add('story-view');
 }
 
 /** 고양이의 '놀자' 말풍선을 탭: 행동력을 쓰고 미니게임 한 판을 바로 시작 */
