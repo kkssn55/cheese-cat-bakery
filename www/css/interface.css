@@ -191,6 +191,9 @@
 
 /* 화면을 가리는 바깥 딤과 실제로 스크롤되는 본문을 분리한다. */
 #stage :is(.panel-wrap, .modal-wrap) { background: rgb(75 43 32 / .38); grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+/* 창 위에 창(12-17 QA 모달 잔상): 목록 창에서 모달을 열면 아래 창의 틀 · 목록 · 딤이 모달 둘레로 비쳐 겹쳐 보였다.
+   모달이 떠 있는 동안 아래 창은 그대로 두되(닫으면 같은 스크롤 · 탭으로 돌아온다) 보이지도 눌리지도 않게 한다. */
+#stage:has(#layer-modal > .modal-wrap) #layer-pop > * { visibility: hidden; }
 #stage .panel {
   width: min(1130px, 98%); height: min(656px, 99%); max-height: none;
   border: 0; border-radius: 0; box-shadow: none; padding: 113px 65px 58px;
