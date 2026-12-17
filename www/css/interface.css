@@ -182,6 +182,8 @@
   padding: 28px 84px 19px 64px; border: 0; border-radius: 0;
   display: grid; align-content: center; word-break: keep-all; background: var(--hint) center / 100% 100% no-repeat;
 }
+/* 창 위 알림(#158): 자리는 toast_place.js 가 잰다. 둘 곳이 없으면 창이 바뀔 때까지 숨긴 채 시간도 멈춘다. */
+#toasts .toast.toast-held { visibility: hidden; animation-play-state: paused; }
 #toasts .level-up::before {
   content: ''; position: absolute; width: 85px; height: 82px; top: 0; left: -20px;
   background: var(--gold-star) center / contain no-repeat;

@@ -46,6 +46,7 @@ export { openShop, openExpand, openEvents, openMini };
 import { openSocial, openLogin, maybeNudgeLogin, accountRow } from './social_ui.js';
 export { openSocial, openLogin, maybeNudgeLogin };
 import { dayState } from '../game/daynight.js';
+import { placeToast, watchToastPlace } from './toast_place.js';
 import { STORY_SECTIONS, STORY_ALL, STORY_COVER, checkStory, storyOpen, storyCount } from '../data/story.js';
 
 let live = null; // 현재 열려 있는 팝오버/패널 { el, update }
@@ -65,7 +66,19 @@ function nextToast() {
   toastOn = h('div', { class: 'toast ' + next.kind, role: 'status' }, next.msg);
   box.replaceChildren(toastOn);
   const el = toastOn;
-  setTimeout(() => { el.remove(); if (toastOn === el) nextToast(); }, TOAST_MS);
+  // 창이 열려 있으면 리본 · 제목 · 닫기 · 버튼을 피한 자리로 옮긴다(#158). 둘 곳이 없어 보류된 시간은 표시 시간에서 뺀다.
+  watchToastPlace();
+  placeToast();
+  let left = TOAST_MS, last = performance.now();
+  const tick = () => {
+    const now = performance.now();
+    if (!el.classList.contains('toast-held')) left -= now - last;
+    last = now;
+    if (left > 0 && el.isConnected) return void setTimeout(tick, Math.min(left, 200));
+    el.remove();
+    if (toastOn === el) nextToast();
+  };
+  setTimeout(tick, 200);
 }
 export function toast(msg, kind = '') {
   if (toastOn?.textContent === msg || toastQ.some((t) => t.msg === msg)) return;
