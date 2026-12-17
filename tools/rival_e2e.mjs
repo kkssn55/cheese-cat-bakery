@@ -31,6 +31,23 @@ const step = (name, n = 1) => { checks += n; console.log('  ✓', name); };
 const closeAll = () => p.evaluate(() => { document.querySelectorAll('.modal-wrap, .panel-wrap').forEach((e) => e.remove()); });
 const openTownUI = () => p.evaluate(async () => { const m = await import('./js/ui/town.js'); if (!m.townOpen()) m.openTown(); });
 
+// 첫 진행에는 마을 버튼이 한 개 더 있다. 읽는 순서와 화면 위치를 함께 확인한다.
+async function checkShareActions(page, orientation) {
+  const card = page.locator('.share-card-modal');
+  assert.equal(await card.locator('#share-size').innerText(), orientation);
+  assert.doesNotMatch(await card.innerText(), /\d+\s*[×x]\s*\d+/, '공유 창에 해상도 숫자 없음');
+  const close = card.locator('#share-close');
+  assert.equal(await close.innerText(), '닫기');
+  assert.ok(await close.evaluate((btn) => {
+    const r = btn.getBoundingClientRect();
+    return !btn.nextElementSibling && [...btn.parentElement.children].every((other) => {
+      if (other === btn) return true;
+      const b = other.getBoundingClientRect();
+      return b.right <= r.left && Math.abs(b.top - r.top) < 1;
+    });
+  }), '닫기는 같은 줄의 맨 오른쪽');
+}
+
 try {
   await newGame(p, url);
   await p.evaluate(async () => { window.__T = await import('./js/ui/town.js'); }); // waitForFunction 은 async 판정을 기다리지 않는다(Promise 는 늘 참) → 판정은 동기로
@@ -164,13 +181,18 @@ try {
   const dim = () => p.evaluate(async () => { const i = document.querySelector('.share-preview'); await (i.complete && i.naturalWidth ? 0 : new Promise((r) => { i.onload = r; })); return [i.naturalWidth, i.naturalHeight]; });
   await p.waitForFunction(() => document.querySelector('.share-preview')?.naturalWidth > 0, null, { timeout: 8000 });
   assert.deepEqual(await dim(), [1200, 675]);
+  await checkShareActions(p, '가로');
   assert.equal(await p.$eval('#share-name', (b) => b.classList.contains('on')), false, '이름 보이기 기본 끔');
   assert.equal(await p.$$eval('[data-share]', (bs) => bs.map((b) => b.dataset.share).join()), 'share_sheet,x,threads');
   const src0 = await p.$eval('.share-preview', (i) => i.src);
   await tap('#share-size');
   await p.waitForFunction((s) => document.querySelector('.share-preview').src !== s && document.querySelector('.share-preview').naturalWidth > 0, src0, { timeout: 8000 });
   assert.deepEqual(await dim(), [1080, 1350]);
+  await checkShareActions(p, '세로');
   await shot('rival_share_modal');
+  await tap('#share-close');
+  assert.equal(await p.$('.share-card-modal'), null, '세로 카드 닫기');
+  step('가로·세로 방향만 표시, 닫기는 맨 오른쪽에서 동작', 3);
   step('내 고양이 카드: 1200×675 미리보기 · 이름 기본 끔 · 세로 1080×1350 · 공유 버튼 3개', 4);
   await closeAll();
 
@@ -275,6 +297,7 @@ try {
   // 꾸미기 보상을 받은 자리에서 내 고양이 카드가 열린다(메뉴를 거치지 않음 · 공유는 선택)
   await q.waitForSelector('.share-card-modal #share-town');
   await q.waitForFunction(() => __game.S.onboarding.done != null && document.querySelector('.share-preview')?.naturalWidth);
+  await checkShareActions(q, '가로');
   const steps = await q.evaluate(() => __game.S.onboarding);
   assert.deepEqual(Object.keys(steps).sort(), ['card', 'decor1', 'done', 'firstGoal', 'name', 'open', 'ticks3']);
   // 모의 클립보드로만 확인한다. 실제로 보내지 않는다.
@@ -305,7 +328,10 @@ try {
   await tapQ('#btn-menu'); await q.waitForSelector('#btn-share-profile'); await tapQ('#btn-share-profile');
   await q.waitForSelector('.share-card-modal');
   assert.ok(!(await q.$('.share-card-modal #share-town')), '메뉴에서 연 카드에는 마을 버튼 없음');
-  await tapQ('.share-card-modal .btn.ghost');
+  await checkShareActions(q, '가로');
+  await tapQ('#share-close');
+  assert.equal(await q.$('.share-card-modal'), null, '메뉴 카드 닫기');
+  step('첫 진행과 메뉴 카드의 닫기 위치, 메뉴로 돌아가기', 3);
   step(`첫 수입 · 꾸미기 → 보상 자리에서 카드 미리보기 → 마을(첫 보상부터 ${firstTaps}번) · 첫 화분 뒤 목록 자동 닫힘 · 이름 없는 문구 복사 · 권한 거절 시 직접 선택`, 12);
 
   // ⑧ q는 첫 실행 뒤 대결에 들어간 적이 없다. 마지막 날 4번째 승리 직전 저장을 두고 게임 루프가 정산하기를 기다린다.
