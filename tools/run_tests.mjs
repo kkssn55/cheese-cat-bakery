@@ -34,6 +34,7 @@ const TESTS = [
   ['deco_benefits_e2e', [W, 'tools/deco_benefits_e2e.mjs'], 18],
   ['town_first_view_e2e', [W, 'tools/town_first_view_e2e.mjs'], 20],
   ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
+  ['modal_stack_e2e', [W, 'tools/modal_stack_e2e.mjs'], 15],
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
     'tools/town_chunks.test.mjs', 'tools/town_rig.test.mjs',
