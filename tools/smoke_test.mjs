@@ -569,6 +569,8 @@ try {
   // 마을은 닫을 때 구도를 기억한다(ui/town.js lastView — tools/town_return_e2e.mjs 가 따로 본다). 아래 이름표 시험은 첫 구도 기준이라 기억을 지운다
   await p.evaluate(async () => (await import('./js/ui/town.js')).forgetTownView());
   await p.mouse.click(1215, 380);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#town')].map(el => el.classList.contains('out'))),
+    [false], '퇴장 중 문(OPEN) 재탭 → 이전 마을을 정리하고 새 마을 하나만 즉시 연다');
   await townWait('&& !document.querySelector("#town.out")');
   await p.waitForTimeout(900); // 문 앞으로 다가가는 카메라가 멈출 때까지
   const box = async (id) => (await p.$(`.town-tag[data-zone="${id}"]`)).boundingBox();
