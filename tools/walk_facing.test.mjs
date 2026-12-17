@@ -81,3 +81,32 @@ test('쉬는 자리로 미끄러져 갈 때는 가는 쪽, 멈추면 쉬는 방�
   assert.ok(slideOff < 45, `미끄러지는 동안 몸이 가는 쪽과 ${slideOff.toFixed(1)}° 어긋났다`);
   assert.ok(ang(w.walkYaw - w.dir) < 10, `멈춘 뒤 쉬는 방향과 ${ang(w.walkYaw - w.dir).toFixed(1)}° 어긋났다`);
 });
+
+// 진단 로그와 같은 방향 오차를 만드는 고정 경로다. 당시의 개체나 실제 경로를 추정하지 않는다.
+for (const [kind, state, step, next, stride = .08] of [
+  ['guest', 'go', -75, 35], ['guest', 'leave', 75, -35],
+  ['stroll', 'walk', -58, 31], ['delivery', 'walk', 78, -34],
+  ['stroll', 'walk', 133, -34, .03], ['delivery', 'walk', 117, -38, .0433],
+]) {
+  test(`${kind} ${state} ${step}°: 비켜서며 한 발이 길 쪽을 향해도 몸은 실제 보행을 따른다`, () => {
+    // 길 옆을 걷던 고양이가 옆으로 한 발 밀린 뒤 같은 쪽으로 계속 간다.
+    // 앞뒤 구간은 45° 안이지만 가운데 한 발만 보고 즉시 돌면 다음 구간과 46~124° 어긋난다.
+    const rad = deg => deg * Math.PI / 180;
+    const dir = rad(step - Math.sign(step) * Math.min(38, Math.abs(step / 2)));
+    const w = { vis: true, kind, state, x: 0, z: 0, dir, tdir: dir };
+    const advance = heading => {
+      w.prevX = w.x; w.prevZ = w.z;
+      w.x += stride * Math.sin(rad(heading)); w.z += stride * Math.cos(rad(heading));
+      w.shiftX = w.x; w.shiftZ = 0;
+      faceMotion(w, stride / 1.6);
+    };
+    for (let i = 0; i < 16; i++) advance(0);
+    advance(step);
+    const at = { x: w.x, z: w.z, yaw: w.walkYaw };
+    const incoming = Math.atan2(Math.sin(rad(step)), 8 + Math.cos(rad(step)));
+    assert.ok(ang(rad(next) - incoming) <= 45, '모퉁이가 아닌 같은 진행 구간');
+    for (let i = 0; i < 9; i++) advance(next);
+    const off = ang(Math.atan2(w.x - at.x, w.z - at.z) - at.yaw);
+    assert.ok(off <= 45, `몸 방향이 ${off.toFixed(1)}° 어긋남`);
+  });
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 마을을 걷는 것들의 '가는 쪽 = 보는 쪽' e2e(헤드리스 브라우저, 실제 앱 · 실제 3D 마을)
 //  - 손님 스티커 · 이웃: 프레임마다 화면에서 실제로 움직인 가로 방향과, 그림이 보는 쪽(stickers.json face × 좌우 배율)이 같다
-//  - 내 고양이(3D 모델): 몸이 바라보는 쪽(모델 앞 = +Z 를 돌린 방향)이 땅 위에서 실제로 움직인 방향과 같다
+//  - 산책 · 배달 · 손님 등 3D 모델: 몸이 바라보는 쪽(모델 앞 = +Z 를 돌린 방향)이 땅 위에서 실제로 움직인 방향과 같다
 //   node tools/town_walkers_e2e.mjs        (TOWN_WALK_SHOTS=폴더 → 걷는 장면 스크린샷)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -53,6 +53,7 @@ try {
 
     const frames = await sample(360); // 약 6초
     let sticker = 0, bad = [], cat3d = 0, badCat = [];
+    const byState = new Map(), worst = new Map();
     const kinds = new Set();
     // 그 프레임 앞 0.25초 · 뒤 0.15초 동안 0.1초(6프레임)마다 같은 쪽으로 분명히(3px 넘게, 세로보다 가로로) 간 것만 본다
     //  — 길 모퉁이에서 돌아서는 순간(0.1초 버팀 + 속도 다듬기)은 빼고 '한참 같은 쪽으로 걷는 중' 만
@@ -76,9 +77,20 @@ try {
           const h1 = Math.atan2(...g1), h2 = Math.atan2(...g2);
           if (Math.abs(Math.atan2(Math.sin(h2 - h1), Math.cos(h2 - h1))) > Math.PI / 4) continue; // 도는 중
           cat3d++;
+          const who = `${m.kind}/${m.state}`;
+          byState.set(who, (byState.get(who) || 0) + 1);
           // 모델 앞(+Z)을 rotation.y 만큼 돌린 방향 = (sin y, cos y). 실제로 가는 방향과 이루는 각
           const off = Math.abs(Math.atan2(Math.sin(h2 - m.yaw3d), Math.cos(h2 - m.yaw3d)));
-          if (off > Math.PI / 4) badCat.push(`내 고양이(${m.state}) 땅 (${g2[0].toFixed(2)}, ${g2[1].toFixed(2)}) 으로 가는데 몸은 ${(off * 180 / Math.PI).toFixed(0)}° 어긋남`);
+          worst.set(who, Math.max(worst.get(who) || 0, off));
+          if (off > Math.PI / 4 && !badCat.length) {
+            // 과거 실행에는 이후 변위만 남았다. 문제가 생기면 앞뒤 발자취와 몸 방향도 기록한다.
+            const trace = at.slice(f - 9, f + 10).map(row => {
+              const q = row.get(m.i);
+              return q && [q.wx, q.wz, q.yaw3d, q.tdir];
+            });
+            console.log('보행 경로 [x,z,몸,목표] (각도 rad)', JSON.stringify(trace));
+          }
+          if (off > Math.PI / 4) badCat.push(`${m.kind}#${m.i}(${m.state}) ${f}프레임 땅 (${g2[0].toFixed(2)}, ${g2[1].toFixed(2)}) 으로 가는데 몸은 ${(off * 180 / Math.PI).toFixed(0)}° 어긋남`);
         }
       }
     }
@@ -107,8 +119,9 @@ try {
     step(`손님 스티커 ${kinds.size}종 · ${sticker}프레임: 화면에서 가는 쪽 = 그림이 보는 쪽`);
     if (frames.some((fr) => fr.some((m) => m.yaw3d != null))) {
       assert.ok(cat3d > 20, `걷는 3D 고양이 표본(${cat3d})`);
+      console.log('상태별 최대 각도', [...worst].map(([k, a]) => k + ' ' + (a * 180 / Math.PI).toFixed(3) + '°').join(', '));
       assert.deepEqual([...new Set(badCat)].slice(0, 5), [], '3D 고양이: 가는 쪽 = 몸이 보는 쪽');
-      step(`내 고양이 3D ${cat3d}프레임: 땅 위에서 가는 쪽 = 몸이 보는 쪽(45° 안)`);
+      step(`고양이 3D ${cat3d}프레임: 땅 위에서 가는 쪽 = 몸이 보는 쪽(45° 안) · ${[...byState].map(([k, n]) => k + ' ' + n).join(', ')}`);
     }
 
     // 잠긴 땅 미리보기(12-17 검수): 마을을 먼저 보이고 뒤에서 받은 첫 단계 건물 · 나무가 잠긴 땅에만 안개 빛으로 선다

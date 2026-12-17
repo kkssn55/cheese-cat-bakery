@@ -247,6 +247,27 @@ try {
     await p.evaluate(() => import('./js/ui/ui.js').then((m) => m.openCatRoom()));
     await p.waitForSelector('#btn-mycat-room');
     assert.equal(await p.$('#btn-mycat-room .mc-new'), null, '한 번 열어 봤으면 NEW 없음');
+    const room = await p.locator('[data-room=cafe]').elementHandle();
+    assert.ok(await room.isDisabled(), '빵집 카페는 아직 잠김');
+    await tap('[data-room=cafe]');
+    assert.equal(await p.locator('.room-back').getAttribute('data-theme'), 'cozy');
+    await p.evaluate(() => { __game.S.cat.level = 5; });
+    await p.waitForSelector('[data-room=cafe]:enabled');
+    assert.ok(await room.evaluate(el => el.isConnected), '레벨이 올라도 같은 방 버튼을 해제');
+    for (const key of ['lounge', 'fireside', 'study', 'cozy', 'cafe']) {
+      await tap(`[data-room="${key}"]`);
+      assert.equal(await p.locator('[data-room][aria-pressed=true]').getAttribute('data-room'), key);
+      assert.equal(await p.locator('.room-back').getAttribute('data-theme'), key);
+      const loaded = await p.$$eval('.room-item', async items => {
+        await Promise.all(items.map(img => img.decode()));
+        return items.filter(img => img.naturalWidth).length;
+      });
+      assert.equal(loaded, 2, key + ' 양옆 가구 원화');
+    }
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('cheesecat.save.v1')).cat.room), 'cafe');
+    await p.evaluate(() => { __game.UI.closeLive(); __game.UI.openCatRoom(); });
+    assert.equal(await p.locator('.room-back').getAttribute('data-theme'), 'cafe');
+    step('잠긴 방 차단 · 레벨 해제 · 방 다섯 곳 · 저장 후 다시 열기');
     await tap('#btn-mycat-room');
     await p.waitForSelector('.mycat');
     await tap('#mc-close');
@@ -357,6 +378,35 @@ try {
     }));
     assert.deepEqual(rig, [2, 0, 0], '뜬 눈은 깜빡임 2개 · 감은 눈 · 안경은 안 깜빡임');
     step('저장 → 게임 안 고양이가 파츠 그림(눈 깜빡임 자리 포함) · 고양이 코드 v1');
+    // 턱 앞에 목도리 뒤쪽 고리가 드러나거나 술이 발밑까지 닿지 않는지 원화 픽셀을 확인한다.
+    const collars = await p.evaluate(async parts => {
+      const { composeParts, alphaBox, partsSprite } = await import('./js/game/mycat_compose.js');
+      return Object.keys(parts).filter(k => k.startsWith('body/')).map(key => {
+        const body = key.split('/')[1], look = { body, neck: 'scarf' };
+        const [x, y] = parts[key].anchors.neck.at.map(Math.round);
+        const collar = composeParts(look, slot => slot === 'neck'), box = alphaBox(collar);
+        const ctx = collar.getContext('2d');
+        const alpha = offset => ctx.getImageData(x, y + offset, 1, 1).data[3];
+        const hole = alpha(-30), band = alpha(30);
+        // 몸통과 목도리만 올려 호흡·기울기·쓰다듬기 도중 두 레이어의 실측 변환을 비교한다.
+        const sprite = partsSprite(look), out = document.createElement('canvas').getContext('2d');
+        const draw = out.drawImage.bind(out), matrices = [];
+        out.drawImage = (...args) => { matrices.push(out.getTransform().toString()); draw(...args); };
+        let together = true;
+        for (const t of [0, .33, .72, 1.04, 1.8, 2.22]) {
+          matrices.length = 0;
+          sprite.drawParts(out, 0, 0, 240, 240, { t, sway: Math.sin(3 * t), closed: t > 1 ? 1 : 0, smile: t > 1 });
+          together &&= matrices.length >= 2 && matrices[0] === matrices.at(-1);
+        }
+        return { body, hole, band, gap: parts[key].at[1] - box[3], together };
+      });
+    }, REAL.parts);
+    assert.ok(collars.length >= 6);
+    for (const c of collars) {
+      assert.ok(c.hole < 8 && c.band >= 200 && c.gap >= 28, '목도리 착용 위치 ' + JSON.stringify(c));
+      assert.ok(c.together, c.body + ' 몸통과 목도리의 호흡·쓰다듬기 변환 분리');
+    }
+    step(`목도리 몸통 ${collars.length}종 · 턱과 발 여백 · 호흡/쓰다듬기 각 6프레임`);
 
     await tap('#mc-to-card');
     await p.waitForSelector('#mc-card');
