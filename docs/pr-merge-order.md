@@ -136,4 +136,24 @@
 
 - [#159 PR 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49914107974/job/153835016926)가 22/22, 단위 297/297로 통과했다. 병합 후 `32749c1`의 두 부모와 파일 트리를 대조했다. [해당 SHA의 push 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699391)에서 세 작업과 전체 결과가 통과했는지 확인한 뒤 #154의 최신 검사와 다시 대조한다. [Android 빌드](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699339)에서 APK와 AAB 각각 웹 파일 1,273개를 대조해 차이 0건을 확인했다. [TestFlight 업로드](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49916699868)는 성공했다. 처리 완료·실기기 설치는 미확인이다.
 
+## 12월 17일 보행 복구와 후속 순서
+
+승인 순서는 **#163 병합 → main CI 279 실패 → 보행 복구 PR 병합 → #161 → #160 → #167 → #166 → #164(58° 보행 재검증 후)**이다. 각 PR은 직전 병합본을 반영한 커밋으로 검증한다. 병합 직후 `main`의 전체 SHA를 대조하고, 해당 `push` CI와 Android·iOS 빌드 결과를 확인한다. `main`이 실패하면 승인된 복구 외의 다음 병합을 보류한다. 실패한 실행은 재실행하지 않는다.
+
+| PR | PR 검사 | 병합 커밋 | main CI | Android | iOS |
+|---|---|---|---|---|---|
+| [#165](https://github.com/kkssn55/cheese-cat-bakery/pull/165) | [20/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49939109938) | [`7c85517bba99361157f8b6b5f7fd6fbe482839c8`](https://github.com/kkssn55/cheese-cat-bakery/commit/7c85517bba99361157f8b6b5f7fd6fbe482839c8) | [22/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49941870784) | 실행 없음 | 실행 없음 |
+| [#162](https://github.com/kkssn55/cheese-cat-bakery/pull/162) | [22/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49942032488) | [`cc20d48f1b6feafa5726b7a08ace68b766a05f57`](https://github.com/kkssn55/cheese-cat-bakery/commit/cc20d48f1b6feafa5726b7a08ace68b766a05f57) | [22/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49944744368) | [성공](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49944744367) | [성공](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49944744463) |
+| [#163](https://github.com/kkssn55/cheese-cat-bakery/pull/163) | [22/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49943269651) | [`8afcf45bfdc4817c3457923829e1141db9c63e11`](https://github.com/kkssn55/cheese-cat-bakery/commit/8afcf45bfdc4817c3457923829e1141db9c63e11) | [실패 · 21/22 통과](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49947514526) | [성공](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49947514550) | [성공](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49947514562) |
+| [#161](https://github.com/kkssn55/cheese-cat-bakery/pull/161) | 동기화 대기 | 대기 | 대기 | 대기 | 대기 |
+| [#160](https://github.com/kkssn55/cheese-cat-bakery/pull/160) | 동기화 대기 | 대기 | 대기 | 대기 | 대기 |
+| [#167](https://github.com/kkssn55/cheese-cat-bakery/pull/167) | 동기화 대기 | 대기 | 대기 | 대기 | 대기 |
+| [#166](https://github.com/kkssn55/cheese-cat-bakery/pull/166) | 동기화 대기 | 대기 | 대기 | 대기 | 대기 |
+| [#164](https://github.com/kkssn55/cheese-cat-bakery/pull/164) | 동기화 대기 | 대기 | 대기 | 대기 | 대기 |
+
+- #165는 CI 제한을 15분에서 40분으로 바꾼 단독 PR이다. 기존 보행 138°와 정류장 터치 5초 초과를 기록하고 예외 승인을 받아 병합했다. 45°와 5초 기준을 유지한다.
+- #163 병합 뒤 [main CI 279](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49947514526/job/153950819359)는 퇴장 손님 64°로 실패했다. 다음 일반 PR보다 [보행 복구](qa-gate.md#퇴장-손님-보행-재검수)를 먼저 검증한다.
+- #166에서는 `tools/run_tests.mjs`의 털색 검사와 병렬 묶음 검사를 모두 보존한다. #164는 [취소 전 58°를 기록한 검사](https://github.com/kkssn55/cheese-cat-bakery/actions/runs/49936917811/job/153923714498)의 이동량 (−0.11, −1.07)을 재구성하고 실제 3D 보행도 확인한다. 당시의 전체 경로와 난수는 기록되지 않았다.
+- 자동 검사와 실기기·재미 검수는 별도다. 빌드 성공은 화면 합격이나 출시 승인이 아니다.
+
 화면과 상호작용의 판정은 [QA 게이트](qa-gate.md)에 기록한다.
