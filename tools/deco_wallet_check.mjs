@@ -17,7 +17,7 @@ export async function checkDecoWallet(page, { firstVisit = false } = {}) {
     S.gems = next;
     if (firstVisit) {
       // 별도 새 게임에서 지갑이 갱신되기 전에 실제 첫 구매와 도감 지급을 끝낸다.
-      const guest = G.spawnCustomer('bear');
+      const guest = G.spawnCustomer('bunny');
       Object.assign(guest, { state: 'browse', t: 0 });
       G.update(1 / 30);
     }

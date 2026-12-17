@@ -1,5 +1,5 @@
 // 손님 도감. 조건(cond)을 채우면 그 손님이 가게에 찾아오기 시작하고, 처음 다녀가면 도감에 등록된다.
-// 동물 손님은 캔버스로 그리는 임시 아트(game/art.js makeCritter), 비밀 고양이는 고양이 그림에 색을 입힌다.
+// 손님 그림은 스티커 원화(sticker), 비밀 고양이는 고양이 그림에 색을 입힌다. 캔버스 동물 그림(game/art.js makeCritter)은 원화를 못 읽을 때만 쓴다.
 // secret: 도감에 '???' 로 보이고 귀띔(hint)만 준다. 다녀갈 때 지금 수익의 pay×15틱어치를 선물하고, 처음 만나면 젤리를 더 준다.
 import { rivalNeighbor } from '../core/rival_event.js';
 const has = (S, id) => !!S.breads[id]?.unlocked;
@@ -7,11 +7,10 @@ const menuCount = (S) => Object.values(S.breads).filter((b) => b.unlocked).lengt
 
 export const CUSTOMERS = [
   { id: 'bunny', name: '토끼',     body: '#fffaf3', accent: '#f9b8b8', hint: '처음부터 찾아와요', sticker: 'bunny' },
-  { id: 'bear',  name: '곰',       body: '#cfa074', accent: '#f3dcc0', hint: '처음부터 찾아와요' },
   { id: 'puppy', name: '강아지',   body: '#f8e3bd', accent: '#b9835c', hint: '크루아상을 팔기 시작하면', cond: (S) => has(S, 'croissant'), sticker: 'puppy' },
   { id: 'chick', name: '병아리',   body: '#ffe88f', accent: '#f6a44c', hint: '손님 30마리를 맞이하면',   cond: (S) => S.stats.visits >= 30, sticker: 'chick' },
   { id: 'pig',   name: '아기돼지', body: '#ffd0d4', accent: '#f59aa6', hint: '멜론빵을 팔기 시작하면',   cond: (S) => has(S, 'melon_pan'), sticker: 'piglet' },
-  // ── 12-15 Tripo 이미지 합격본(파스텔 스티커) 손님: sticker = assets/img/stickers/<이름>.webp (tools/slice_stickers.py). 위 네 마리는 그림만 바꾸고(곰은 코드 그림 그대로),
+  // ── 12-15 Tripo 이미지 합격본(파스텔 스티커) 손님: sticker = assets/img/stickers/<이름>.webp (tools/slice_stickers.py). 위 네 마리는 그림만 바꾸고,
   //    아래는 새 손님. 그림을 못 읽으면 body · accent 로 코드 동물 그림. 조건은 손님 수 · 메뉴 · 고양이 · 가게 단계로 하나씩 열린다
   { id: 'croissant_hamster', name: '크루아상 햄스터', body: '#e9e4e0', accent: '#f4c7a8', hint: '손님 45마리를 맞이하면',  cond: (S) => S.stats.visits >= 45,  sticker: 'hamster' },
   { id: 'acorn_squirrel', name: '도토리 다람쥐',       body: '#c9773e', accent: '#f6d9a8', hint: '손님 60마리를 맞이하면',  cond: (S) => S.stats.visits >= 60,  sticker: 'squirrel' },
@@ -56,6 +55,11 @@ export const CUSTOMERS = [
   { id: 'gourmet', name: '미식냥', secret: true, base: 'choco',  tint: { h: 195, s: -0.7, l: 0.14 },  pay: 4, hint: '메뉴가 세 가지 넘게 늘면…',
     cond: (S) => menuCount(S) >= 3 },
 ];
-export const CUSTOMER_BY_ID = Object.fromEntries(CUSTOMERS.map((c) => [c.id, c]));
+/** 도감 · 방문에서 뺀 손님. 곰은 스티커 원화가 없어 코드 그림으로만 나와 12-17 에 뺐다(QA 임시 그림 P0).
+ *  id 와 저장 기록(S.dex.bear)은 그대로 둔다: CUSTOMER_BY_ID 로는 찾히고, 예전 호출(spawnCustomer('bear'))은 to 손님으로 온다 */
+export const RETIRED_CUSTOMERS = [
+  { id: 'bear', name: '곰', body: '#cfa074', accent: '#f3dcc0', hint: '처음부터 찾아와요', retired: true, to: 'bunny' },
+];
+export const CUSTOMER_BY_ID = Object.fromEntries([...CUSTOMERS, ...RETIRED_CUSTOMERS].map((c) => [c.id, c]));
 export const DEX_GEMS = { normal: 2, secret: 10 }; // 도감 첫 등록 보상(젤리)
 export const SECRET_CHANCE = 0.1;                  // 조건 만족 시 비밀 손님 등장 비율
