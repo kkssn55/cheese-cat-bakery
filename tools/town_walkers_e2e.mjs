@@ -53,7 +53,7 @@ try {
 
     const frames = await sample(360); // 약 6초
     let sticker = 0, bad = [], cat3d = 0, badCat = [];
-    const byState = new Map();
+    const byState = new Map(), worst = new Map();
     const kinds = new Set();
     // 그 프레임 앞 0.25초 · 뒤 0.15초 동안 0.1초(6프레임)마다 같은 쪽으로 분명히(3px 넘게, 세로보다 가로로) 간 것만 본다
     //  — 길 모퉁이에서 돌아서는 순간(0.1초 버팀 + 속도 다듬기)은 빼고 '한참 같은 쪽으로 걷는 중' 만
@@ -81,6 +81,15 @@ try {
           byState.set(who, (byState.get(who) || 0) + 1);
           // 모델 앞(+Z)을 rotation.y 만큼 돌린 방향 = (sin y, cos y). 실제로 가는 방향과 이루는 각
           const off = Math.abs(Math.atan2(Math.sin(h2 - m.yaw3d), Math.cos(h2 - m.yaw3d)));
+          worst.set(who, Math.max(worst.get(who) || 0, off));
+          if (off > Math.PI / 4 && !badCat.length) {
+            // 과거 실행에는 이후 변위만 남았다. 문제가 생기면 앞뒤 발자취와 몸 방향도 기록한다.
+            const trace = at.slice(f - 9, f + 10).map(row => {
+              const q = row.get(m.i);
+              return q && [q.wx, q.wz, q.yaw3d, q.tdir];
+            });
+            console.log('보행 경로 [x,z,몸,목표] (각도 rad)', JSON.stringify(trace));
+          }
           if (off > Math.PI / 4) badCat.push(`${m.kind}#${m.i}(${m.state}) ${f}프레임 땅 (${g2[0].toFixed(2)}, ${g2[1].toFixed(2)}) 으로 가는데 몸은 ${(off * 180 / Math.PI).toFixed(0)}° 어긋남`);
         }
       }
@@ -110,6 +119,7 @@ try {
     step(`손님 스티커 ${kinds.size}종 · ${sticker}프레임: 화면에서 가는 쪽 = 그림이 보는 쪽`);
     if (frames.some((fr) => fr.some((m) => m.yaw3d != null))) {
       assert.ok(cat3d > 20, `걷는 3D 고양이 표본(${cat3d})`);
+      console.log('상태별 최대 각도', [...worst].map(([k, a]) => k + ' ' + (a * 180 / Math.PI).toFixed(3) + '°').join(', '));
       assert.deepEqual([...new Set(badCat)].slice(0, 5), [], '3D 고양이: 가는 쪽 = 몸이 보는 쪽');
       step(`고양이 3D ${cat3d}프레임: 땅 위에서 가는 쪽 = 몸이 보는 쪽(45° 안) · ${[...byState].map(([k, n]) => k + ' ' + n).join(', ')}`);
     }
