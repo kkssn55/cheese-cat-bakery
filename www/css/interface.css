@@ -233,6 +233,11 @@
 }
 #stage .modal:has(.modal-msg) { min-height: 375px; padding-top: 112px; }
 #stage .modal .modal-msg { margin: 0 auto 13px; max-width: 590px; word-break: keep-all; }
+/* 리본 끝은 dialog.webp 높이의 약 22%까지 내려온다. 놀이 중·결과와 이웃 방문의 제목을 같은 여백 안에 둔다. */
+#stage .modal-wrap:is(.mini-modal, .visit) > .modal {
+  padding-block: 152px 52px;
+}
+#stage .mini-modal .mini-info { color: #70412d; }
 #stage .modal-wrap.name-dialog { background: rgb(57 32 25 / .56); }
 #title[data-busy] .title-start { display: none; }
 #stage .name-dialog .modal, #stage .name-dialog .modal:has(#card-inbound) {
@@ -491,11 +496,12 @@
 #stage .panel:has(.tdeco-shop), #town .town-edit { animation: none; }
 #town .tdeco-head { justify-content: center; width: fit-content; max-width: 100%; margin: 0 auto -5px; gap: 17px; }
 #town .tdeco-tabs { gap: 7px; flex: 0 1 auto; }
-#town .tdeco-tabs .tab { color: var(--tab-ink); }
 #town .tdeco-tabs .tab, #town .round {
   isolation: isolate; position: relative; font-size: 21px; padding: 12px 15px 3px; white-space: nowrap;
   min-height: 88px; min-width: 88px; border: 0; border-radius: 0; background: none; box-shadow: none;
 }
+/* 최소 폭 640에서 무대 배율이 0.5여도 탭 이름은 12px 이상으로 읽힌다. */
+#town .tdeco-tabs .tab { color: var(--tab-ink); font-size: 24px; padding-inline: 13px; }
 #town .round::before {
   content: ''; position: absolute; inset: 4px 0; z-index: -1; pointer-events: none;
   background: var(--skin, var(--tab)) center / 100% 100% no-repeat; filter: var(--quiet);
@@ -727,20 +733,22 @@
 #stage :is(.photo-result img, .photo-img) { border: 0; margin-bottom: 8px; max-width: 100%; max-height: 311px; object-fit: contain; }
 
 /* 공유는 미리보기와 전송하는 PNG가 동일하다. 이름 선택과 공유는 분리한다. */
-#stage .share-card-modal .modal {
+/* 제목과 조작부는 종이 안쪽에 고정하고, 안내 문구·복사 입력창에 맞춰 미리보기만 줄인다. */
+#stage .share-card-modal .modal:has(.modal-msg) {
   background-image: var(--paper); width: 940px; height: 658px; padding: 116px 78px 66px;
-  display: grid; justify-items: center; align-content: center; gap: 5px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  justify-items: center; align-items: center; gap: 5px;
 }
 #stage .share-card-modal .modal-msg { margin: 0; font-size: 28px; }
 #stage .share-card-modal .share-preview {
-  width: 490px; height: min(260px, calc(335px - var(--tap))); max-height: none; border: 0; background: none;
+  width: min(490px, 100%); height: 100%; min-height: 0; max-height: none; border: 0; background: none;
 }
 #stage .share-card-modal .chip {
   min-width: 210px; min-height: max(66px, var(--tap)); font-size: 21px; padding: 15px 21px 6px;
   background: var(--tab) center / 100% 100% no-repeat; border: 0;
 }
 #stage .share-card-modal .chip.on { background-image: var(--selected); text-decoration: underline; }
-#stage .share-card-modal small { color: #764328; font-size: 18px; margin: 0; }
+#stage .share-card-modal .fx-line { color: #613921; font-size: 19px; margin: 0; }
 #stage .share-card-modal .btn:not(.login) { min-width: 139px; min-height: max(76px, var(--tap)); padding-top: 27px; }
 
 /* 선택한 실제 모형 쪽으로 발끝을 향하게 한다. 사진에는 어떤 편집 도구도 남기지 않는다. */

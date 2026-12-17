@@ -334,6 +334,14 @@ async function inspect({ mode, profile }) {
     }
     check(rect(document.querySelector('.tdeco-head')).top > h * .52, '가운데 장면 가림');
     textIn('.tdeco-card.tray .price', '.tdeco-card', [.085, .55, .915, .90]);
+    const tabs = document.querySelector('.tdeco-tabs');
+    check(tabs.scrollWidth <= tabs.clientWidth + 1, '트레이 마지막 탭 잘림');
+    const scale = Math.min(w / 1280, h / 720);
+    for (const tab of all('.tdeco-tabs .tab')) {
+      const size = parseFloat(getComputedStyle(tab).fontSize) * scale;
+      check(size >= 12, tab.innerText + ' 탭 표시 글자 크기 ' + size);
+    }
+    textIn('.tdeco-tabs .tab', '.tab', [.08, .18, .92, .91]);
     check(all('.tdeco-tabs .on[aria-pressed="true"]').length === 1, '선택 분류 구분');
   }
   if (mode === 'ghost') check(!all('.tray-art').length && all('#tdeco-ok').length === 1, '고스트 배치 전환');
@@ -650,6 +658,16 @@ try {
   await auditShopCards();
   await scrollEdges('.shop-panel .panel-body');
   await close();
+  // ＋가 찍힌 위치에서 실제 상품 목록으로 들어간다. 상품 구매는 누르지 않는다.
+  for (const profile of profiles.filter(([w]) => w === 640 || w === 852)) {
+    await resize(profile);
+    const b = await page.locator('#hud-gems-pill').boundingBox();
+    assert.ok(b && b.width >= 44 && b.height >= 44, '냥젤리 바 터치 영역');
+    await page.touchscreen.tap(b.x + b.width * .91, b.y + b.height * .52);
+    await page.waitForSelector('.shop-panel #jelly-banner');
+    await close();
+  }
+  await resize(profiles.at(-1));
   await panel('album', 'openCards');
   await page.evaluate(() => __game.UI.openEvents('daily'));
   await page.waitForTimeout(290);

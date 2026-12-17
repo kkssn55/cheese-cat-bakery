@@ -337,14 +337,19 @@ export function decorHintSlot() {
   const d = DECOR.find((o) => o.tier === 1 && !o.gems && !best[o.slot] && S.gold >= o.cost);
   return d ? d.slot : null;
 }
+export function decorHintCenter(slot) {
+  const p = DECOR_POS[slot];
+  const offset = slot === 'garland' ? 10 : slot === 'frame' || slot === 'menu' ? 0 : FLOOR_FLAT.includes(slot) ? -10 : -30;
+  return { x: p.x, y: p.y + offset };
+}
 function drawDecorHint(x) {
   const slot = decorHintSlot();
   if (!slot) return;
-  const p = DECOR_POS[slot], cy = p.y + (slot === 'garland' ? 10
-    : slot === 'frame' || slot === 'menu' ? 0 : FLOOR_FLAT.includes(slot) ? -10 : -30);
+  const p = decorHintCenter(slot);
   x.globalAlpha = .92 + .08 * Math.sin(world.time * 2.5);
-  x.drawImage(img.ui_tab, p.x - 30, cy - 30, 60, 58);
-  text(x, '+', p.x, cy + 3, 29);
+  x.drawImage(img.ui_tab, p.x - 36, p.y - 36, 72, 70);
+  // 냥젤리 바 오른쪽의 손그림 단추만 잘라 쓴다. 바닥에 글꼴 기호를 찍지 않는다.
+  x.drawImage(img.ui_jelly, 300, 38, 51, 75, p.x - 20, p.y - 18, 40, 42);
   x.globalAlpha = 1;
 }
 

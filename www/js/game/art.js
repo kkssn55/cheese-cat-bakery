@@ -54,7 +54,7 @@ export async function loadArt() {
     load('shop_bg', 'assets/img/interface/bakery.webp')
       .catch(() => load('shop_bg', 'assets/img/ui/shop_bg.webp'))
       .catch(() => load('shop_bg', 'assets/img/ui/interior.webp')),
-    ...['ticket', 'speech', 'tab', 'card_rose', 'radio_on', 'love_track', 'love_fill'].map(k => load('ui_' + k, `assets/img/interface/${k}.webp`)),
+    ...['ticket', 'speech', 'tab', 'jelly', 'card_rose', 'radio_on', 'love_track', 'love_fill'].map(k => load('ui_' + k, `assets/img/interface/${k}.webp`)),
     load('ui_gift', 'assets/img/icons/gift.webp'),
     load('gem', 'assets/img/interface/gem.webp'),
     load('heart', 'assets/img/icons/heart.webp'),

@@ -79,8 +79,18 @@ export function layoutReview(page, verifyInk) {
   if (output) fs.mkdirSync(output, {recursive:true});
   return {
     async capture(mode, [width, height]) {
-      if (!Object.hasOwn(textByScreen, mode) || ![640, 852].includes(width)) return;
+      if (!Object.hasOwn(textByScreen, mode)) return;
       await page.evaluate(() => document.fonts.ready);
+      if (mode === 'share') {
+        // 제목과 버튼이 통과해도 작은 안내문이 빠지지 않도록 별도 표본을 요구한다.
+        const guide = '.share-card-modal .modal > .fx-line:not(.row)';
+        const lines = await verifyInk(guide);
+        const ink = await verifyInk(guide, true);
+        assert.ok(lines.count && ink.count === lines.count && Math.min(ink.min, lines.min) >= 4.5,
+          '공유 안내문 대비 ' + JSON.stringify({width, height, lines, ink}));
+        console.log(`공유 안내문 ${width}×${height} · 바탕 ${lines.min.toFixed(2)} · 획 ${ink.min.toFixed(2)}`);
+      }
+      if (![640, 852].includes(width)) return;
       const image = await page.screenshot();
       const info = await sharp(image).metadata();
       assert.deepEqual([info.width, info.height], [width, width === 640 ? 360 : 393]);

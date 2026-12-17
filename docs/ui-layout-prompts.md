@@ -30,7 +30,7 @@ LAYOUT_SHOTS=./layout-review npm test -- --serial interface_test
 | 따뜻한 파스텔 | 인쇄 영역에서 따뜻하고 옅은 색이 95% 이상인지 검사 | 최저 99.2% |
 | 깨끗한 내부 | 밝고 불투명한 픽셀 98% 이상, 휘도 95·5백분위 차 18 이내 | 25영역, 밝은 면 최저 99.3% |
 | 장식 절제 | 불투명 면의 진한 색 비율 35% 이하, 리본·숫자 겹침 육안 확인 | 최대 33.3%, 아래 8장 확인 |
-| 대비 | 실제 배경에서 4.5 이상, 기존 1280 꾸미기 탭 14 이상 | 224줄 최저 5.12, 해당 탭 최저 15.25 |
+| 대비 | 실제 배경에서 4.5 이상, 기존 1280 꾸미기 탭 14 이상 | 242줄 최저 5.12, 해당 탭 최저 15.25 |
 | 화면 검수 | 가로 640×360·852×393 원본 크기 확인, 두 폭 모두 관계된 화면을 촬영 | 8장, 버튼 1,116회 최저 44px, 트레이 49.9px |
 
 [검사 코드](../tools/layout_qa.mjs)의 색 범위는 튀는 시트를 찾는 보조 기준이다. [화면 검사](../tools/interface_test.mjs)에서 실제 글자와 배경을 다시 측정한다. 원화 검수와 실기기·재미 판정은 따로 남긴다.
@@ -38,9 +38,35 @@ LAYOUT_SHOTS=./layout-review npm test -- --serial interface_test
 | 실제 화면 | 640×360 · 최저 대비 | 852×393 · 최저 대비 | 육안 확인 |
 | --- | --- | --- | --- |
 | 본점 | [6.11](screenshots/ui_layout/main_640.webp) | [6.12](screenshots/ui_layout/main_852.webp) | 재화 수치와 아이콘이 분리되고 치즈의 얼굴이 보임 |
-| 마을 꾸미기 | [8.43](screenshots/ui_layout/tray_640.webp) | [8.41](screenshots/ui_layout/tray_852.webp) | 장식 탭 밑줄과 가격, 양쪽 넘김 버튼이 보임 |
+| 마을 꾸미기 | [8.43](screenshots/ui_layout/tray_640.webp) | [8.42](screenshots/ui_layout/tray_852.webp) | 장식 탭 밑줄과 가격, 양쪽 넘김 버튼이 보임 |
 | 상점 | [6.18](screenshots/ui_layout/shop_640.webp) | [6.19](screenshots/ui_layout/shop_852.webp) | 세 상품의 이름과 가격이 리본·테두리 안쪽에 들어옴 |
 | 내 고양이 카드 | [8.36](screenshots/ui_layout/share_640.webp) | [8.36](screenshots/ui_layout/share_852.webp) | 이름과 방향을 읽을 수 있고 닫기가 맨 오른쪽에 있음 |
+
+## 안내문과 터치 동선 재검수
+
+이전 측정에서 공유 안내문이 제목·버튼과 같은 묶음에 들어가지 않았다. 실제 안내 문단은 `div.fx-line`인데 별도 잉크색은 `small`에만 지정돼 있었다. 이제 공유 창 안에서만 색과 글자 크기를 바꾸고, 안내 문단의 표본 수와 배경 대비·렌더된 획 대비를 각각 확인한다. 복사 권한이 없을 때는 같은 자리에 선택 가능한 입력창이 들어간다.
+
+- [교체 전](screenshots/ui_layout/guide_before_640.webp) 3.43 → [교체 후](screenshots/ui_layout/guide_after_640.webp) 최저 8.97. 실제 획 측정값은 3.46 → 9.06이다.
+- 640·667·852·915·932·1280에서 첫 안내와 메뉴, 가로·세로 [카드](screenshots/ui_layout/guide_start_852.webp)를 조합한 24건을 따로 확인했다. 미달은 24건에서 0건, 팝업 안의 상하 스크롤도 0건이다. 닫기는 맨 오른쪽이며 해상도 숫자는 없다.
+- 자동 검사에서 위 안내문을 9개 화면 조건 각각에서 다시 잰다. `tools/rival_e2e.mjs`는 제목 여백, 버튼과 미리보기, 복사 거절 시 입력창도 검사한다.
+
+| 확인 항목 | 640×360 | 852×393 | 확인 결과 |
+| --- | --- | --- | --- |
+| 본점 바닥 ＋ | [이전](screenshots/ui_layout/floor_before_640.webp) · [선택](screenshots/ui_layout/rug_640.webp) | [선택](screenshots/ui_layout/rug_852.webp) | 가구 제안 칸이다. 냥젤리 원화의 손그림 단추를 잘라 썼다. 화분을 보유한 저장에서 체크 러그가 열렸다. |
+| 냥젤리 ＋ | [도착 화면](screenshots/ui_layout/jelly_640.webp) | [도착 화면](screenshots/ui_layout/jelly_852.webp) | 재화바 전체가 버튼이다. 오른쪽 91% 위치를 누르면 냥젤리 탭으로 이동했다. 최소 영역은 82×44px이다. 실제 결제는 실행하지 않았다. |
+| 트레이 탭 글자 | [이전 10.5](screenshots/ui_layout/tray_before_640.webp) → [12px](screenshots/ui_layout/tray_640.webp) | 11.46 → [13.1px](screenshots/ui_layout/tray_852.webp) | 640·667·852·915·1280에서 7개씩 모두 표시됐다. 글자 옆 여백은 최소 6.5px, 터치 높이는 최소 44px이다. |
+
+## 미니게임 제목
+
+[수정 전 빵 받기](screenshots/modal_titles/before_catch_640.webp)에서는 제목이 리본 영역에 있었다. 리본은 프레임 높이의 22%까지 내려온다. 640·852·1280에서 각 3종의 진행·결과와 이웃 방문 창을 열어 실제 제목 행의 맨 위를 쟀다. 21곳 중 침범 21 → 0, 최솟값 14.74% → 23.01%. 본문과 버튼의 프레임 이탈도 확인한다. 이 변경은 제목 위치 수정이며 창 틀 원화는 후속 B1에 남긴다.
+
+| 실제 제목 | 640×360 | 852×393 |
+| --- | --- | --- |
+| 빵 받기 | [진행](screenshots/modal_titles/catch_640.webp) · [결과](screenshots/modal_titles/catch_done_640.webp) | [진행](screenshots/modal_titles/catch_852.webp) · [결과](screenshots/modal_titles/catch_done_852.webp) |
+| 타이밍 굽기 | [진행](screenshots/modal_titles/timing_640.webp) | [진행](screenshots/modal_titles/timing_852.webp) |
+| 짝 맞추기 | [진행](screenshots/modal_titles/match_640.webp) | [진행](screenshots/modal_titles/match_852.webp) |
+
+[함께 확인한 이웃 가게 방문](screenshots/modal_titles/visit_852.webp)도 같은 리본 아래에서 제목을 표시한다. 실기기와 재미는 미검수다.
 
 ## 시트 규격
 
