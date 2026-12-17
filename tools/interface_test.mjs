@@ -7,6 +7,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createRequire } from 'node:module';
 import { ROOT, serve } from './deco_harness.mjs';
+import { checkLayoutPaper, layoutReview } from './layout_qa.mjs';
 import { checkDecoWallet } from './deco_wallet_check.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -25,6 +26,7 @@ const profiles = [
   [852, 393, 59, 59, 0, 21], [915, 412, 48, 0, 0, 24],
   [956, 440, 62, 62, 0, 21], [1024, 768, 0, 0, 24, 20], [1280, 720, 0, 0, 0, 0],
 ];
+await checkLayoutPaper(ROOT);
 const { server, url } = serve();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
@@ -75,6 +77,7 @@ async function verifyInk(selector, readPixels = false) {
   const { data, info } = await sharp(frame).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const linear = c => { const v = c / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
   const luma = (r, g, b) => .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+  let localMin = Infinity;
   for (const s of samples) {
     const ink = luma(...s.rgb);
     const ratios = [];
@@ -88,6 +91,7 @@ async function verifyInk(selector, readPixels = false) {
     // 실제 글자의 획 안쪽(가장자리의 안티앨리어싱 제외)과 바탕의 어두운 쪽을 각각 잰다.
     assert.ok(ratios.length, s.text + ' 획과 바탕이 구분되지 않음');
     const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * (visible ? .9 : .1))];
+    localMin = Math.min(localMin, ratio);
     contrastSamples++;
     minContrast = Math.min(minContrast, ratio);
     const location = (s.id ? '#' + s.id : selector.split(',')[0]) + ' ' + info.width + '×' + info.height;
@@ -104,7 +108,10 @@ async function verifyInk(selector, readPixels = false) {
       }
     }
   }
+  return { count: samples.length, min: localMin };
 }
+
+const layout = layoutReview(page, verifyInk);
 
 async function resize(profile, clocked = false) {
   const [width, height] = profile;
@@ -460,6 +467,7 @@ async function audit(mode, list = profiles) {
   for (const profile of list) {
     await resize(profile, mode === 'plaza');
     const result = await page.evaluate(inspect, { mode, profile });
+    await layout.capture(mode, profile);
     if (shots && profile[0] === 852 && ['title', 'shop', 'tasks', 'tray', 'ghost', 'settings', 'share', 'town', 'furnished', 'name', 'deco', 'hire', 'helpers', 'cat'].includes(mode)) await shot(mode + '_852');
     for (const fail of result.bad) issues.add(mode + ' ' + profile.join('/') + ' ' + fail);
     if (result.bad.length) console.log('FAIL', mode, profile[0], [...new Set(result.bad)].join(' | '));
@@ -601,6 +609,13 @@ try {
     await page.tap('#btn-menu');
     await page.tap('#btn-menu');
   }
+  for (const profile of profiles.filter(([w]) => w === 640 || w === 852)) {
+    await resize(profile);
+    await layout.capture('main', profile);
+  }
+  await resize(profiles.at(-1));
+  await page.tap('#btn-menu');
+  await page.tap('#btn-menu');
   await shot('main');
   await page.waitForFunction(() => getComputedStyle(document.getElementById('btn-menu')).opacity === '1');
   await verifyInk('#hud-gold, #hud-rate, #hud-gems, #goal-text, #goal-num, .goal-tag, .hud-round');
@@ -814,6 +829,7 @@ try {
     const b = e.getBoundingClientRect(), area = e.closest('.panel-body').getBoundingClientRect();
     return b.top >= area.top - 1 && b.bottom <= area.bottom + 1;
   }), '누른 칠판이 목록의 보이는 영역에 있어야 한다');
+  layout.finish();
   console.log(`그림 ${files.length}장 / 가로 화면·방향 ${profiles.length}개 / 버튼 ${controls}회 / 인쇄 여백 ${texts}회 / 최소 터치 ${minTap.toFixed(1)}px · 트레이 ${minSlot.toFixed(1)}px`);
   console.log('실제 바탕 대비 ' + contrastSamples + '줄 · 최저 ' + minContrast.toFixed(2) + ' 대 1');
   assert.deepEqual(errors, []);
