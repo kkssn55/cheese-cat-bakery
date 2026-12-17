@@ -11,7 +11,7 @@ import { RIVAL_EVENTS, RIVAL_SHOP, RIVAL_BUNDLE, RIVAL_ENDING, RIVAL_FRIEND_END 
 import { updateRival, rivalShopBuy, canBuyBundle, grantBundle, rivalOpen, currentRivalEvent } from '../core/rival_event.js';
 import { CARD_GUIDE } from '../data/card_print.js';
 import { img as art } from '../game/art.js';
-import { buildCardModel, renderCard, browserEnv, shareCard, sharePayload, catImagePath, CARD_SIZES } from '../core/share_card.js';
+import { buildCardModel, renderCard, browserEnv, shareCard, sharePayload, catImagePath } from '../core/share_card.js';
 import { advanceOnboarding, onboardingStep, receiveCard } from '../core/onboarding.js';
 import { pastedCardCode } from '../data/growth.js';
 import { DECO_BY_ID } from '../data/town_deco.js';
@@ -147,19 +147,23 @@ export function openShareCard(kind = 'profile', { record = null, ending = false,
     }
   };
   const nameBtn = h('button', { class: 'chip', id: 'share-name', 'aria-pressed': 'false', onTap: () => { showName = !showName; nameBtn.setAttribute('aria-pressed', String(showName)); nameBtn.classList.toggle('on', showName); nameBtn.textContent = showName ? '이름 보이기 켬' : '이름 보이기 끔'; draw(); } }, '이름 보이기 끔');
-  const sizeBtn = h('button', { class: 'chip', id: 'share-size', onTap: () => { size = size === 'x' ? 'threads' : 'x'; sizeBtn.textContent = size === 'x' ? `가로 ${CARD_SIZES.x.join('×')}` : `세로 ${CARD_SIZES.threads.join('×')}`; draw(); } }, `가로 ${CARD_SIZES.x.join('×')}`);
+  const sizeBtn = h('button', { class: 'chip', id: 'share-size', onTap: () => {
+    size = size === 'x' ? 'threads' : 'x';
+    sizeBtn.textContent = size === 'x' ? '가로' : '세로';
+    draw();
+  } }, '가로');
   const el = modal(
     h('p', { class: 'modal-msg' }, '내 고양이 카드'),
     img,
     h('div', { class: 'row fx-line' }, nameBtn, sizeBtn, h('button', { class: 'chip', id: 'share-copy', onTap: copy }, '문구 복사')),
     hint,
     h('div', { class: 'row' },
-      h('button', { class: 'btn ghost', onTap: () => el.remove() }, '닫기'),
       // 첫 가게 흐름: 카드를 본 다음 칸이 마을이라 닫기 → 메뉴 → 마을 세 번을 한 번으로 줄인다. 공유는 그대로 선택
       toTown && h('button', { class: 'btn ghost', id: 'share-town', onTap: () => { el.remove(); openTown('menu'); } }, '마을 구경'),
       h('button', { class: 'btn', 'data-share': 'share_sheet', onTap: () => go('share_sheet') }, '공유'),
       h('button', { class: 'btn', 'data-share': 'x', onTap: () => go('x') }, 'X'),
-      h('button', { class: 'btn', 'data-share': 'threads', onTap: () => go('threads') }, 'Threads')));
+      h('button', { class: 'btn', 'data-share': 'threads', onTap: () => go('threads') }, 'Threads'),
+      h('button', { class: 'btn ghost', id: 'share-close', onTap: () => el.remove() }, '닫기')));
   el.classList.add('share-card-modal');
   draw();
   return el;
