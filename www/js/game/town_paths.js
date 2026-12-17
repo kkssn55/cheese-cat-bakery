@@ -32,7 +32,7 @@ function avoidScenery(w, grid) {
     const co = Math.cos(w.dir), si = Math.sin(w.dir);
     const forward = dx * si + dz * co, right = dx * co - dz * si;
     const steer = forward < 0 && Math.abs(right) < .24 * reach && w.path
-      ? (right < 0 ? -1 : 1) * .08 * reach : 0;
+      ? (right < 0 ? -1 : 1) * Math.min(.08, .08 * reach) : 0;
     const ux = d < EPS ? co : dx + steer * co, uz = d < EPS ? -si : dz - steer * si;
     const scale = reach / Math.hypot(ux, uz);
     w.x = x + ux * scale; w.z = z + uz * scale;
@@ -76,7 +76,11 @@ export function resolveWalkers(walkers, grid, dt) {
     // 큰 상자를 비켜선 거리가 멀수록 지수 감쇠만으로는 제자리로 잡아끄는 힘도 커진다.
     // 목표선으로 복귀하는 프레임당 보정량에 상한을 둬서 저프레임에서도 반대편으로 뛰지 않는다.
     const shift = Math.hypot(w.shiftX || 0, w.shiftZ || 0);
-    const decay = shift > EPS ? Math.max(keep, 1 - .205 / shift) : keep;
+    // 옆에서 맞닿은 둘이 바로 길 한가운데로 당겨지면 다음 프레임에 다시 부딪친다.
+    // 한 몸 폭 정도까지는 보행 속도에 맞춰 복귀하고, 멀어지면 거리만큼 빠르게 따라잡는다.
+    const limit = w.crowded ? Math.min(.205, dt * (.4 * (w.speed || 1.6) + 2 * Math.max(0, shift - 1.5))) : .205;
+    const decay = shift > EPS ? Math.max(keep, 1 - limit / shift) : keep;
+    w.crowded = false;
     w.x += (w.shiftX || 0) * decay; w.z += (w.shiftZ || 0) * decay;
   }
   for (let pass = 0; pass < 12; pass++) {
@@ -85,7 +89,11 @@ export function resolveWalkers(walkers, grid, dt) {
       const w = walkers[i]; if (!w.vis) continue;
       for (let j = i + 1; j < walkers.length; j++) {
         const other = walkers[j];
-        if (other.vis && avoidPair(w, other)) changed = true;
+        if (other.vis && avoidPair(w, other)) {
+          changed = true;
+          // 마주 지나가는 둘은 서로 지나친 직후 바로 제 길로 돌아간다.
+          if (Math.cos(w.dir - other.dir) > -.8) w.crowded = other.crowded = true;
+        }
       }
     }
     for (const w of walkers) if (w.vis && avoidScenery(w, grid)) changed = true;
@@ -105,6 +113,7 @@ export function faceMotion(w, dt) {
     w.right = undefined;
     w.walkYaw = w.dir;
     w.trail = [];
+    w.lastStepYaw = null;
     w.stride = w.bob || 0; w.pace = 0;
   }
   w.travelTime += dt;
@@ -140,10 +149,16 @@ export function faceMotion(w, dt) {
   // 12-17 QA: 발자취 9개의 현(약 150ms, 저프레임이면 더 길다)만 보면 모퉁이 · 되돌아서기 직후 몸이 옛 방향에 남아
   // 걸어가는 쪽과 45° 넘게 어긋났다(60fps 모퉁이 4프레임 · U턴 5프레임 뒷걸음). 평소에는 그대로 현을 따르되(작은 비켜서기 · 흔들림은 걸러진다),
   // 걷는 중 이번 걸음이 길 방향(tdir)과 맞는데 현이 그 걸음과 43° 넘게 벌어지면 걸음과 43° 안으로 바로 돌린다.
-  // 다른 고양이 · 소품에 밀리는 걸음(길 방향과 어긋남)과 쉬는 중의 밀림은 예전처럼 현으로 거른다.
+  // 충돌 보정 중 한 발만 잠깐 길을 향해도 몸 전체가 돌아가는 것을 막는다.
+  // 발자취가 발 너비의 1/4에 못 미칠 때만 앞선 걸음이나 단기 속도로 방향을 확인한다.
   const sx = w.x - w.prevX, sz = w.z - w.prevZ, stepYaw = sx * sx + sz * sz > STEP_MIN2 ? Math.atan2(sx, sz) : null;
   const near = (a, b, lim) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) <= lim;
-  const sure = w.state !== 'rest' && near(stepYaw, w.tdir, PATH_AGREE);
+  const displaced = (w.shiftX || 0) ** 2 + (w.shiftZ || 0) ** 2 > STEP_MIN2;
+  const sure = displaced
+    ? dx * dx + dz * dz < (PAW / 4) ** 2 && moved > .01 &&
+      (near(stepYaw, w.lastStepYaw, PATH_AGREE) || speed > EPS && near(stepYaw, Math.atan2(w.vx, w.vz), PATH_AGREE))
+    : w.state !== 'rest' && near(stepYaw, w.tdir, PATH_AGREE);
+  w.lastStepYaw = stepYaw;
   const chord = dx * dx + dz * dz > .0016 ? Math.atan2(dx, dz) : null;
   const base = chord ?? w.walkYaw, lag = Math.atan2(Math.sin(base - stepYaw), Math.cos(base - stepYaw));
   if (sure && Math.abs(lag) > LAG_MAX) w.walkYaw = stepYaw + Math.sign(lag) * LAG_MAX; // 현 쪽에 가장 가깝게, 걸음과 43° 안으로만
@@ -157,5 +172,5 @@ export function faceMotion(w, dt) {
   w.right = walkerFlip(side, 1, w.right ?? fallback, TURN_MIN).right;
 }
 const TURN_MIN = .07;
-/** 걸음 방향을 믿는 조건: 한 프레임 이동 0.004 이상, 길 방향과 45° 이내(쉬는 중 제외). 현이 그보다 43° 넘게 뒤처지면 43° 안으로 당긴다 */
+/** 평소 길과의 일치 또는 비켜서기 중 걸음 사이의 일치 45°. 몸이 그보다 늦으면 43° 안으로 당긴다. */
 const STEP_MIN2 = .004 ** 2, PATH_AGREE = Math.PI / 4, LAG_MAX = 43 * Math.PI / 180;
