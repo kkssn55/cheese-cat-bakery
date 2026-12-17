@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CUSTOMERS } from '../www/js/data/customers.js';
+import { CUSTOMERS, CUSTOMER_BY_ID, RETIRED_CUSTOMERS } from '../www/js/data/customers.js';
 import { GUEST_SHEETS } from '../www/js/data/guest_sheets.js';
 import { DECOR } from '../www/js/data/decor.js';
 import { SHOP_STICKERS, SEASON_STICKERS, SIDE_SNACKS, FACE_FOODS, ROOM_THEMES, POSES, TOWN_BILLBOARDS, seasonSticker } from '../www/js/data/stickers.js';
@@ -67,6 +67,21 @@ test('손님: 스티커 손님 37(바꾼 4 + 새 26 + GPT 3차 6 + 이웃 마롱
   assert.ok(CUSTOMERS.slice(firstSecret).every((c) => c.secret));
   for (const c of st.slice(4)) assert.ok(typeof c.cond === 'function' && c.hint && c.body && c.accent, `${c.id}: 조건 · 귀띔 · 코드 그림 색`);
   assert.equal(new Set(CUSTOMERS.map((c) => c.name)).size, CUSTOMERS.length, '도감 이름 겹침 없음');
+});
+
+test('손님 그림: 도감 · 방문 손님은 모두 원화(스티커 · 고양이 그림) — 코드 그림 손님 0 · 뺀 곰은 id · 저장 기록 유지', () => {
+  const code = CUSTOMERS.filter((c) => !c.sticker && !c.base).map((c) => c.id);
+  assert.deepEqual(code, [], '스티커 원화도 고양이 그림도 없는 손님(캔버스 makeCritter 로만 나오는 손님)');
+  for (const c of CUSTOMERS.filter((c) => c.sticker)) {
+    const file = c.sticker.includes('/') ? `www/assets/img/${c.sticker}.webp` : `www/assets/img/stickers/${c.sticker}.webp`;
+    assert.ok(fs.existsSync(new URL('../' + file, import.meta.url)), `${c.id}: ${file}`);
+  }
+  assert.ok(!CUSTOMERS.some((c) => c.id === 'bear'), '곰은 도감 · 방문 목록에 없다');
+  assert.deepEqual(RETIRED_CUSTOMERS.map((c) => c.id), ['bear']);
+  for (const r of RETIRED_CUSTOMERS) {
+    assert.equal(CUSTOMER_BY_ID[r.id], r, `${r.id}: 예전 저장(S.dex.${r.id}) · 호출이 찾는 id 는 남긴다`);
+    assert.ok(CUSTOMERS.includes(CUSTOMER_BY_ID[r.to]) && !CUSTOMER_BY_ID[r.to].cond, `${r.id} → ${r.to}: 처음부터 오는 손님으로 대신 온다`);
+  }
 });
 
 test('가게 꾸미기: 스티커 17종 = 젤리 전용 +1% · 자리마다 하나 · 자리 이름이 다른 자리의 앞부분이 아님(산 것 판정 startsWith)', () => {

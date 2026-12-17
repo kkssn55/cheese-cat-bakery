@@ -419,7 +419,8 @@ export function spawnCustomer(forceKind) {
   if (!free.length || laneBusy() || world.cat?.state === 'toTower') return null;
   const spot = pick(free);
   const un = R.unlockedBreads(S);
-  const c = actor(doorX(), LANE_Y, { kind: forceKind || pickCustomer(), state: 'in', spot, want: pick(un).id, has: false, t: 0, dir: -1, greeted: false });
+  const kind = CUSTOMER_BY_ID[forceKind]?.to || forceKind || pickCustomer(); // 도감에서 뺀 손님(곰)을 부르면 대신 오는 손님
+  const c = actor(doorX(), LANE_Y, { kind, state: 'in', spot, want: pick(un).id, has: false, t: 0, dir: -1, greeted: false });
   world.customers.push(c);
   if (c.kind === 'marong') marongVisit(c);
   return c;

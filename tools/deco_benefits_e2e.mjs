@@ -21,7 +21,7 @@ try {
     const { S, G } = __game;
     G.world.customers.length = 0;
     G.world.guestT = 60;
-    delete S.dex.bear;
+    delete S.dex.bunny;
     S.gems = 120;
     S.goal.i = 10;
     __game.UI.updateHud();
@@ -31,7 +31,7 @@ try {
   await home.setViewportSize({ width: 640, height: 360 });
   await home.waitForSelector('.tdeco-wallet');
   await checkDecoWallet(home, { firstVisit: true });
-  assert.deepEqual(await home.evaluate(() => [__game.S.dex.bear, __game.S.gems]), [1, 122], '첫 손님 1회 보상 보존');
+  assert.deepEqual(await home.evaluate(() => [__game.S.dex.bunny, __game.S.gems]), [1, 122], '첫 손님 1회 보상 보존');
   console.log('  ✓ 본점 640×360 · 731 + 첫 방문 2 = 733 · 차액 회수 후 122 · 탭·포커스·상품 유지');
   await home.close();
 

@@ -162,7 +162,7 @@ function tinted(src, { h = 0, s = 0, l = 0 }, keepLine = true) {
 
 const ell = (x, cx, cy, rx, ry, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, 7); x.fill(); x.stroke(); };
 
-// 동글동글한 동물 손님 (140 x 160). 정식 아트가 나오면 이미지로 교체.
+// 동글동글한 동물 손님 (140 x 160). 손님 그림은 모두 스티커 원화이고, 이 그림은 원화를 못 읽을 때만 쓰는 대체 그림이다.
 // 동물 손님은 얼굴을 오른쪽으로 돌린 3/4 얼굴로 그린다(RIGS.critter.face = 1): 몸통 · 발 · 손은 그대로, 눈 · 볼 · 입 · 주둥이는 TURN 만큼,
 // 귀 · 머리 깃은 그 절반쯤 오른쪽으로. 먼 쪽(오른쪽) 눈 · 볼은 덜 옮기고 작게 그려 좁아 보이게.
 // 걸을 때 render.js actorScaleX 가 뒤집어 늘 가는 쪽을 본다 (예전엔 정면 대칭이라 어느 쪽으로 가도 앞만 봤다)
@@ -177,8 +177,6 @@ function makeCritter({ id, body, accent }, eyes = true) {
     x.fillStyle = accent; x.strokeStyle = 'transparent';
     ell(x, 48 + ex, 36, 6, 19, -0.15); ell(x, 92 + ex, 36, 5.5, 19, 0.15);
     x.strokeStyle = LINE;
-  } else if (id === 'bear') {
-    ell(x, 34 + ex, 58, 16, 16); ell(x, 106 + ex, 58, 15, 16);
   } else if (id === 'pig') {
     x.fillStyle = accent;
     x.beginPath(); x.moveTo(26 + ex, 70); x.lineTo(30 + ex, 42); x.lineTo(54 + ex, 56); x.closePath(); x.fill(); x.stroke();
@@ -197,11 +195,6 @@ function makeCritter({ id, body, accent }, eyes = true) {
   if (id === 'chick') { // 머리 깃
     const hx = 70 + ex;
     x.beginPath(); x.moveTo(hx, 50); x.quadraticCurveTo(hx - 12, 34, hx - 4, 30); x.moveTo(hx, 50); x.quadraticCurveTo(hx + 10, 32, hx + 6, 28); x.stroke();
-  }
-  if (id === 'bear') { // 주둥이
-    x.fillStyle = accent; x.strokeStyle = 'transparent';
-    ell(x, mx, 104, 19, 15);
-    x.strokeStyle = LINE;
   }
   // 얼굴 (돌린 쪽 = 오른쪽): 가까운 볼은 크게, 먼 볼은 작게
   x.fillStyle = '#f7a8a0'; x.strokeStyle = 'transparent';
@@ -226,7 +219,7 @@ function makeCritter({ id, body, accent }, eyes = true) {
   }
   // 손
   x.lineWidth = 5; x.fillStyle = id === 'chick' ? body : '#fffaf3';
-  if (id === 'bear' || id === 'pig' || id === 'puppy') x.fillStyle = body;
+  if (id === 'pig' || id === 'puppy') x.fillStyle = body;
   ell(x, 38, 128, 11, 10); ell(x, 102, 128, 11, 10);
   return c;
 }
