@@ -256,9 +256,30 @@
   padding: 21px 58px 10px; font-size: 27px; background: var(--hint) center / 100% 100% no-repeat;
 }
 #stage #name-ok { width: 204px; min-height: 88px; padding-top: 29px; font-size: 24px; }
-#stage .panel.cat-room { flex-direction: row; padding: 97px 68px 56px; }
-#stage .cat-stage { height: 100%; background-color: transparent; border: 0; border-radius: 0; }
-#stage .cat-side { padding: 6px; }
+/* 방 선택은 세로 스크롤과 분리한다. 위아래 리본·꽃은 터치 영역에서 제외. */
+#stage .panel.cat-room {
+  display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px 20px; padding: 97px 68px 66px;
+}
+#stage .cat-room [hidden] { display: none; }
+#stage .cat-side { padding: 0 6px; }
+#stage .cat-overview { display: flex; flex-direction: column; gap: 4px; justify-content: space-between; min-height: 100%; }
+#stage .cat-room .cat-name { gap: 8px; }
+#stage .cat-room .mc-new { top: 3px; right: 2px; color: #8a2743; background: none; font-size: 14px; font-weight: bold; padding: 0; }
+#stage .cat-room .cat-name h2 { font-size: 29px; }
+#stage .cat-room .cat-name .mini { padding-inline: 18px; font-size: 20px; }
+#stage .cat-room .fx-line { color: var(--ink); font-size: 19px; margin: 0; }
+#stage .cat-room .room-row {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px; margin: 0 65px;
+}
+#stage .cat-room .room-row .chip {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
+  padding: 14px 6px 5px; line-height: 1.15; font-size: 20px; min-height: max(82px, var(--tap));
+  white-space: nowrap; color: var(--tab-ink);
+}
+#stage .cat-room .room-row .chip:disabled { color: #604233; }
+#stage .cat-room .room-row small { font-size: 17px; color: inherit; margin: 0; }
 #stage .cat-side .love .bar { --meter-width: 154px; height: 38px; }
 #stage .cat-side .love span { font-size: 17px; }
 
@@ -882,7 +903,10 @@
   white-space: nowrap; font-size: 23px;
 }
 #stage .helpers .shop-card.owned .tag { min-height: var(--tap); display: grid; align-items: center; }
-#stage .cat-room .coat-row { flex-wrap: wrap; gap: 5px; }
+#stage .cat-room .coat-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; gap: 6px; }
+#stage .cat-room .coat-row .coat { flex-direction: column; padding: 14px 3px 6px; justify-content: center; gap: 0; min-height: max(82px, var(--tap)); }
+#stage .cat-room .coat-pic { width: 36px; height: 36px; }
+#stage .cat-room .treat.btn img { vertical-align: middle; width: 20px; height: 18px; object-fit: contain; }
 #stage .cat-room :is(.chip, .coat, .pose) {
   height: auto; min-height: max(70px, var(--tap)); min-width: max(72px, var(--tap)); padding: 13px 15px 4px;
   border: 0; border-radius: 0; box-shadow: none; font-size: 19px;
@@ -895,7 +919,7 @@
 #stage .cat-room .pose.locked img { visibility: hidden; }
 #stage .cat-room .next-lv {
   background: var(--hint) center / 100% 100% no-repeat; color: var(--ink);
-  border: 0; padding: 24px 88px 18px 57px; font-size: 19px; justify-content: center;
+  margin: 0; border: 0; padding: 21px 70px 14px 54px; font-size: 18px; justify-content: center;
 }
 #stage .cat-room .next-lv b, #stage .cat-room .love b { color: #963928; }
 #stage .cat-room .treat.btn { min-height: 122px; padding: 38px 12px 8px; }
