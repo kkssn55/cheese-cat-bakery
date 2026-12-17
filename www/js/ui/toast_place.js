@@ -4,8 +4,9 @@
 // 창(.panel · .modal)이 있으면 비어 있는 자리를 찾는다.
 //   1) 창 바깥 위 · 아래에 알림이 통째로 들어가면 그곳.
 //   2) 패널이면 창 아래 테두리 쪽에 알림을 두고, 본문 높이를 알림 위까지만 쓴다(본문은 안에서 스크롤).
-//      본문 윗부분과 버튼 자리는 그대로라 손가락 밑에서 버튼이 움직이지 않는다.
-//   3) 둘 다 안 되면(화면을 꽉 채운 대화상자) 창이 바뀔 때까지 알림을 잠시 보류한다. 보류한 시간은 표시 시간에 넣지 않는다.
+//      본문 윗부분과 버튼 자리는 그대로라 손가락 밑에서 버튼이 움직이지 않는다. 통째로 보이던 버튼 · 카드를 자르게 되면 이 자리는 쓰지 않는다.
+//   3) 본문 안에서 버튼을 피한 자리에 잠깐 얹는다. 카드 · 안내 글도 비어 있는 곳을 먼저, 없으면 덮는 면적이 가장 작은 곳.
+//   4) 다 안 되면(화면을 꽉 채운 대화상자) 창이 바뀔 때까지 알림을 잠시 보류한다. 보류한 시간은 표시 시간에 넣지 않는다.
 // 지켜야 할 사각형: 창 맨 위(리본)부터 제목 · 닫기 아래까지의 띠, 닫기, 보이는 버튼 · 입력칸, 패널 본문, 안전 영역 바깥.
 // 교감 방(.cat-room)처럼 제목 줄이 없는 창은 기존 자리를 그대로 둔다.
 
@@ -58,6 +59,14 @@ function safeBox(stage) {
   return { left: s.left + v('--sl'), top: s.top + v('--st'), right: s.right - v('--sr'), bottom: s.bottom - v('--sb'), k, s };
 }
 
+/** 본문 안에서 잘리면 안 되는 것: 버튼 · 입력칸 · 상품 카드 */
+function items(body) {
+  const els = [...body.querySelectorAll(CONTROLS + ', [class*="card"]')];
+  // 카드 묶음(목록 틀)이 아니라 낱개 카드만: 안에 또 카드가 있으면 뺀다.
+  return els.filter((e) => e.matches(CONTROLS) || !e.querySelector('[class*="card"]'))
+    .map((e) => Object.assign(rect(e).toJSON(), { ctl: e.matches(CONTROLS) })).filter(visible);
+}
+
 function reset(toastEl, body) {
   toastEl.style.removeProperty('position'); toastEl.style.removeProperty('left'); toastEl.style.removeProperty('top');
   toastEl.style.removeProperty('max-width'); toastEl.style.removeProperty('margin');
@@ -73,7 +82,7 @@ function releaseBodies(keep) {
 }
 
 /**
- * 표시 중인 알림의 자리를 정한다. 'css' 기본 자리 · 'outside' 창 바깥 · 'dock' 창 아래 테두리 · 'hold' 보류.
+ * 표시 중인 알림의 자리를 정한다. 'css' 기본 자리 · 'outside' 창 바깥 · 'dock' 창 아래 테두리 · 'slot' 본문 안 빈 줄 · 'hold' 보류.
  * 알림이 없으면 패널 본문을 원래대로 돌린다.
  */
 export function placeToast() {
@@ -113,16 +122,36 @@ export function placeToast() {
     const bottom = at(safe.bottom - GAP - hgt);
     for (const r of [at(safe.top + GAP), bottom]) if (fits(r, guards)) return put(r, 'outside');
     if (body) {
-      // 본문을 알림 위까지만 쓰게 줄인다. 너무 납작해지면(48 CSS px 미만) 줄이지 않고 보류한다.
-      const b = rect(body);
-      const room = bottom.top - GAP - b.top;
-      if (room >= 48) {
-        body.style.maxHeight = room / safe.k + 'px';
+      // 2) 본문을 알림 위까지만 쓰게 줄인다. 지금 통째로 보이는 버튼 · 카드를 하나라도 자르게 되면 줄이지 않는다.
+      const b = rect(body), limit = bottom.top - GAP;
+      const whole = items(body).filter((r) => r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5);
+      if (limit - b.top >= 48 && whole.every((r) => r.bottom <= limit)) {
+        body.style.maxHeight = (limit - b.top) / safe.k + 'px';
         body.dataset.toastRoom = '1';
         const after = guardRects(card).concat({ ...rect(body).toJSON(), kind: 'body' });
         if (fits(bottom, after)) return put(bottom, 'dock');
         body.style.removeProperty('max-height'); delete body.dataset.toastRoom;
       }
+      // 3) 본문 안에서 버튼(+ 카드)을 피하는 자리. 가로는 가운데 · 본문 왼쪽 · 오른쪽 끝을 본다.
+      //    카드도 피하는 자리가 있으면 그곳, 없으면 버튼만 피하고 덮는 카드 그림 · 글 면적이 가장 작은 곳.
+      const hard = guards.filter((g) => g.kind !== 'body');
+      const soft = items(body).filter((r) => !r.ctl).map((r) => clip(r, b)).filter(visible)
+        .concat([...body.querySelectorAll('p, small, b, span, img, h3, h4, .tdeco-wallet')].filter((e) => !e.closest(CONTROLS)).map((e) => clip(rect(e), b)).filter(visible));
+      const from = Math.max(...guards.filter((g) => g.kind === 'band').map((g) => g.bottom)) + GAP;
+      const xs = [cx, b.left, b.right - w].map((x) => Math.min(Math.max(x, safe.left + GAP), safe.right - GAP - w));
+      let best = null;
+      for (let y = from; y + hgt <= Math.min(safe.bottom, c.bottom) - GAP; y += 3) {
+        for (const x of xs) {
+          const r = { left: x, top: y, right: x + w, bottom: y + hgt, width: w, height: hgt };
+          if (!fits(r, hard)) continue;
+          let cost = 0;
+          for (const q of soft) { const o = clip(q, r); cost += o.width * o.height; }
+          if (!best || cost < best.cost - 0.5) best = { r, cost };
+          if (cost === 0) break;
+        }
+        if (best?.cost === 0) break;
+      }
+      if (best) return put(best.r, 'slot');
     }
     el.classList.add('toast-held');
     return 'hold';

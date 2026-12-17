@@ -53,8 +53,25 @@ function measure() {
   const guards = [['리본 띠', { left: c.left, top: c.top, right: c.right, bottom: bandBottom }]];
   if (h2) guards.push(['제목', R(h2)]);
   if (x) guards.push(['닫기', R(x)]);
-  if (body) guards.push(['본문', R(body)]);
-  else guards.push(['창', c]);
+  if (!body) guards.push(['창', c]);
+  // 본문을 줄였으면: 줄이기 전에 통째로 보이던 버튼 · 카드가 줄인 뒤에도 통째로 보여야 한다(버튼 잘림 0).
+  if (body) {
+    const pick = () => { const b = R(body); return [...body.querySelectorAll('button, .btn, [class*="card"]')].filter((e) => e.matches('button, .btn') || !e.querySelector('[class*="card"]'))
+      .map((e) => [e, R(e)]).filter(([, r]) => r.width && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5).map(([e]) => e); };
+    const mh = body.style.maxHeight;
+    body.style.maxHeight = '';
+    const was = pick();
+    body.style.maxHeight = mh;
+    const now = new Set(pick());
+    const cut = was.filter((e) => !now.has(e));
+    if (cut.length) out.hits.push(`본문 줄임으로 잘린 버튼·카드 ${cut.length}개`);
+    out.dock = mh ? 'dock' : '';
+    // 본문 위에 얹힌 경우 덮인 안내 글(버튼 · 카드 아님) 수를 기록만 한다.
+    const bb = R(body), inBody = (r) => ({ left: Math.max(r.left, bb.left), top: Math.max(r.top, bb.top), right: Math.min(r.right, bb.right), bottom: Math.min(r.bottom, bb.bottom) });
+    const txt = [...body.querySelectorAll('p, small, span, b')].filter((e) => !e.closest('button, .btn, [class*="card"]') && area(tr, inBody(R(e)))).length;
+    const cards = [...body.querySelectorAll('[class*="card"]')].filter((e) => !e.matches('button, .btn') && !e.querySelector('[class*="card"]') && area(tr, inBody(R(e)))).length;
+    out.covered = txt || cards ? `글 ${txt} · 카드 ${cards}` : '0';
+  }
   const br = body && R(body);
   let minTouch = Infinity;
   for (const b of card.querySelectorAll('button, .btn, input, select, [role=button]')) {
@@ -91,7 +108,7 @@ async function fresh(W, H, inset) {
 async function check(p, W, H, name, { expectShown = true } = {}) {
   const m = await p.evaluate(measure);
   const label = `${W}×${H} ${name}`;
-  const row = { label, text: m.text, toast: m.toast, held: m.held, hits: m.hits, safe: m.safe, minTouch: m.minTouch, toastH: m.toastH };
+  const row = { label, covered: m.covered, dock: m.dock, text: m.text, toast: m.toast, held: m.held, hits: m.hits, safe: m.safe, minTouch: m.minTouch, toastH: m.toastH };
   rows.push(row);
   if (!m.toast) { fails.push(`${label}: 알림이 없다`); return m; }
   if (expectShown && m.held) fails.push(`${label}: 알림이 보류됐다(창이 열린 동안 보여야 한다)`);
@@ -138,6 +155,16 @@ for (const [W, H, inset] of SIZES) {
   await wait(p, 350);
   await check(p, W, H, 'card_first');
   await closeAll(p);
+  await clearToasts(p);
+
+  // 3-1) 장식을 여럿 가진 가게: 카드에 '바꾸기'가 붙어 첫 줄이 본문 바닥까지 찬다. 버튼 · 카드를 자르지 않아야 한다.
+  const keepDecor = await p.evaluate(() => { const k = __game.S.decor; __game.S.decor = { plant1: true, plant2: true, rug1: true, menu1: true, cushion1: true }; __game.UI.openDecor(); return k; });
+  await wait(p, 300);
+  await p.evaluate(() => __game.UI.toast('첫 꾸미기 완성! 메뉴에서 내 고양이 카드를 볼 수 있어요.'));
+  await wait(p, 400);
+  await check(p, W, H, 'owned');
+  await closeAll(p);
+  await p.evaluate((k) => { __game.S.decor = k; }, keepDecor);
   await clearToasts(p);
 
   // 4) 꾸미기 상점에서 잔액보다 비싼 골드 상품.
@@ -237,7 +264,7 @@ await browser.close();
 server.server.close();
 
 const pad = (s, n) => String(s).padEnd(n);
-console.log('\n' + pad('경우', 26) + pad('알림 [좌,위,우,아래]', 26) + pad('높이', 6) + pad('최소 버튼', 10) + '겹침 · 안전 영역');
-for (const r of rows) console.log(pad(r.label, 26) + pad(r.held ? '보류' : JSON.stringify(r.toast), 26) + pad(r.toastH ?? '', 6) + pad(r.minTouch ?? '', 10) + ([...r.hits, ...r.safe].join(', ') || '0'));
+console.log('\n' + pad('경우', 26) + pad('알림 [좌,위,우,아래]', 26) + pad('높이', 6) + pad('최소 버튼', 10) + pad('덮인 안내 글', 12) + '겹침 · 안전 영역');
+for (const r of rows) console.log(pad(r.label, 26) + pad(r.held ? '보류' : JSON.stringify(r.toast), 26) + pad(r.toastH ?? '', 6) + pad(r.minTouch ?? '', 10) + pad(r.covered ?? '', 12) + ([...r.hits, ...r.safe].join(', ') || '0'));
 if (fails.length) { console.error('\n실패 ' + fails.length + '건\n- ' + fails.join('\n- ')); process.exit(1); }
 console.log(`\ntoast_ribbon_e2e 통과: ${rows.length}개 측정, 겹침 0 · 안전 영역 침범 0`);
