@@ -13,6 +13,28 @@ const { server, url } = serve();
 const browser = await chromium.launch();
 const fails = [];
 try {
+  // 첫 방문 지급과 300ms 지갑 갱신이 같은 구간에 들어온 본점. 마을 검사는 별도 새 게임이다.
+  const home = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
+  home.on('pageerror', e => fails.push('본점 ' + e.message));
+  await newGame(home, url);
+  await home.evaluate(() => {
+    const { S, G } = __game;
+    G.world.customers.length = 0;
+    G.world.guestT = 60;
+    delete S.dex.bear;
+    S.gems = 120;
+    S.goal.i = 10;
+    __game.UI.updateHud();
+  });
+  await home.tap('#hud-shop');
+  await home.tap('.shop-panel [data-tab="deco"]');
+  await home.setViewportSize({ width: 640, height: 360 });
+  await home.waitForSelector('.tdeco-wallet');
+  await checkDecoWallet(home, { firstVisit: true });
+  assert.deepEqual(await home.evaluate(() => [__game.S.dex.bear, __game.S.gems]), [1, 122], '첫 손님 1회 보상 보존');
+  console.log('  ✓ 본점 640×360 · 731 + 첫 방문 2 = 733 · 차액 회수 후 122 · 탭·포커스·상품 유지');
+  await home.close();
+
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await newGame(p, url);

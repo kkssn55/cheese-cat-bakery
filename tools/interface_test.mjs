@@ -608,7 +608,18 @@ try {
   await verifyInk('#hud-gold, #hud-rate, #hud-gems, .hud-round', true);
   await shot('idle');
   await page.tap('#hud-shop');
-  await page.waitForTimeout(250);
+  // 첫 열기에서만 180ms 등장과 실제 종이 그림의 디코딩을 확인한다.
+  // 종이가 빠지면 상점 제목 대비가 1.62까지 떨어진다. 탭 전환은 아래에서 첫 프레임부터 별도 측정한다.
+  const shopFrame = await page.locator('.shop-panel').evaluate(async el => {
+    const background = getComputedStyle(el).backgroundImage;
+    const url = /^url\("([^"]+\/panel\.webp)"\)$/.exec(background)?.[1];
+    if (!url) throw new Error('상점 배경 누락 ' + background);
+    const paper = new Image();
+    paper.src = url;
+    await Promise.all([paper.decode(), ...el.getAnimations().filter(a => a.animationName === 'panel-in').map(a => a.finished)]);
+    return el.isConnected && getComputedStyle(el).opacity === '1' && getComputedStyle(el).backgroundImage === background;
+  });
+  assert.ok(shopFrame, '상점 등장 도중 프레임 교체·투명화·배경 변경');
   await audit('shop');
   await shot('shop');
   await verifyInk('.shop-panel h2, .shop-panel .chip, .product-head b, .shop-card p, .shop-card [data-buy]');
