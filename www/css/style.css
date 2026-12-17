@@ -13,7 +13,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #f3cdb0; tou
 body, button, input { font-family: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: var(--ink); }
 [hidden] { display: none !important; }
 
-#stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; /* 크기는 fit() 이 화면에 맞춰 덮어쓴다 */ transform-origin: 0 0; overflow: hidden; background: var(--peach); }
+/* 창 버튼에 포커스가 이동해도 축소 전 1280 너비까지 문서가 밀리지 않게 한다. */
+#stage { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; /* 크기는 fit() 이 화면에 맞춰 덮어쓴다 */ transform-origin: 0 0; overflow: hidden; background: var(--peach); }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #hud, #layer-pop, #layer-modal, #toasts { position: absolute; inset: 0; pointer-events: none; }
 /* 풀스크린: 스테이지는 화면 전체. HUD 는 세이프 에어리어 안쪽, 말풍선 레이어는 16:9 게임 영역에 맞춘다 (값은 main.js fit) */

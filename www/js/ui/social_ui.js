@@ -73,7 +73,7 @@ export function openSocial(tab = 'visit') {
     const mine = O.myShop();
     const input = h('input', { type: 'text', maxlength: 30, placeholder: '가게 한마디 (예: 갓 구운 빵 있어요)', value: S.social.msg || '', id: 'shop-msg' });
     return h('div', { class: 'me-shop' },
-      h('div', { class: 'me-art' }, shopArt(mine, 380, 214), h('b', {}, shopName(mine)), h('small', {}, `받은 좋아요 ♥ ${fmt(data?.likes ?? S.social.likes ?? 0)} · 이번 주 빵 ${fmt(mine.weekSold)}개`)),
+      h('div', { class: 'me-art' }, shopArt(mine, 380, 214), h('b', {}, shopName(mine)), h('small', {}, `받은 좋아요 ${fmt(data?.likes ?? S.social.likes ?? 0)} · 이번 주 빵 ${fmt(mine.weekSold)}개`)),
       h('div', { class: 'me-side' },
         h('h3', {}, '대표 사진'),
         S.photos.length
@@ -98,7 +98,7 @@ function openVisit(s) {
   const likeBtn = h('button', { class: 'btn pinkbtn', id: 'visit-like' });
   const paint = () => {
     const done = O.likedToday(s.id), left = O.likesLeft();
-    likeBtn.textContent = done ? '♥ 좋아요를 남겼어요' : left > 0 ? '♥ 좋아요' : '오늘 좋아요를 다 썼어요';
+    likeBtn.textContent = done ? '좋아요를 남겼어요' : left > 0 ? '좋아요' : '오늘 좋아요를 다 썼어요';
     likeBtn.toggleAttribute('disabled', done || left <= 0);
   };
   likeBtn.addEventListener('pointerdown', async (e) => {

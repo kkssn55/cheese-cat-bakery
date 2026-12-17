@@ -59,6 +59,58 @@ const ROUTES = {
   visit: async () => { await open(async () => (await import('./js/ui/social_ui.js')).openSocial('visit')); await tap('.neighbor[data-shop]'); },
 };
 
+// 복귀 보상이 이미 열린 도움말 위에 뜨는 경우. 실제 받기와 닫기를 차례로 누른다.
+async function nested(w, sa) {
+  await ROUTES.howto();
+  await p.waitForSelector('#howto-ok');
+  await p.evaluate(() => {
+    const { S, UI } = window.__game;
+    const modal = document.querySelector('#layer-modal .guide-dialog');
+    const settings = document.querySelector('.settings-panel .panel-body');
+    window.oldLayers = { modal, settings, y: settings.scrollTop };
+    S.pendingAway = { sec: 1800, gold: 31, visits: 11, love: 1, clean: 88, ratePerTick: 1.2 };
+    UI.showOffline(S.pendingAway);
+  });
+  await p.waitForSelector('#offline-claim');
+  await p.waitForTimeout(350);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/modal_return_${w}.png` });
+  const result = await p.evaluate(([l, r, b]) => {
+    const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
+    const modals = [...document.querySelectorAll('#layer-modal > .modal-wrap')];
+    const underneath = document.querySelector('#howto-ok');
+    underneath.focus();
+    const rr = document.querySelector('#offline-claim').getBoundingClientRect();
+    return {
+      count: modals.length, visible: modals.filter(visible).length, lower: visible(underneath),
+      focus: document.activeElement === underneath,
+      target: document.elementFromPoint(rr.x+rr.width/2, rr.y+rr.height/2)?.closest('button')?.id,
+      safe: [...modals.at(-1).querySelectorAll('button')].every(el => {
+        const d = el.getBoundingClientRect();
+        return d.left >= l && d.right <= innerWidth-r && d.top >= 0 && d.bottom <= innerHeight-b
+          && d.height >= 44 && d.width >= 44;
+      }),
+    };
+  },sa);
+  assert.deepEqual(result, { count: 2, visible: 1, lower: false, focus: false, target: 'offline-claim', safe: true }, `${w} 도움말 위 복귀 보상 ${JSON.stringify(result)}`);
+  await p.click('#offline-claim');
+  await p.waitForSelector('#howto-ok');
+  assert.ok(await p.evaluate(() => {
+    const { modal } = window.oldLayers;
+    return !__game.S.pendingAway && modal.isConnected && document.querySelector('#layer-modal > :only-child') === modal;
+  }), `${w} 보상 닫은 뒤 원래 도움말 한 장`);
+  await p.click('#howto-ok');
+  await p.waitForSelector('#btn-howto');
+  assert.ok(await p.evaluate(() => {
+    const { settings, y } = window.oldLayers;
+    delete window.oldLayers;
+    const box = document.querySelector('#stage').getBoundingClientRect();
+    return settings.isConnected && settings.scrollTop === y && !document.querySelector('#layer-modal > *')
+      && Math.abs(box.x) < 1 && Math.abs(box.y) < 1;
+  }), `${w} 설정의 같은 창과 스크롤 위치 복구`);
+  await p.evaluate(() => window.__game.UI.closeLive());
+  checks += 3;
+}
+
 try {
   await newGame(p, url);
   await p.evaluate(() => { window.__game.S.gold += 5000; window.__game.S.gems += 50; window.__game.S.energy = 99; });
@@ -66,6 +118,7 @@ try {
     await p.setViewportSize({ width: w, height: hgt });
     await p.evaluate(([l, r, b]) => { const s = document.documentElement.style; s.setProperty('--sal', l + 'px'); s.setProperty('--sar', r + 'px'); s.setProperty('--sab', b + 'px'); dispatchEvent(new Event('resize')); }, sa);
     await p.waitForTimeout(300);
+    await nested(w, sa);
     for (const [name, route] of Object.entries(ROUTES)) {
       if (!['howto', 'visit'].includes(name)) await p.evaluate(() => { window.__game.S.energy = 30; });
       await route();
@@ -95,7 +148,7 @@ try {
   }
   assert.deepEqual(errors, [], errors.join('\n'));
   checks++;
-  console.log(`modal_stack_e2e: ${checks} checks OK (3 크기 × 5 경로, 모달 뒤 창 비침 0 · 제목 21곳)`);
+  console.log(`modal_stack_e2e: ${checks} checks OK (3 크기 × 5 경로, 보상·도움말·설정 복귀, 모달 뒤 창 비침 0 · 제목 21곳)`);
 } finally {
   await browser.close();
   server.close();

@@ -194,6 +194,8 @@
 /* 창 위에 창(12-17 QA 모달 잔상): 목록 창에서 모달을 열면 아래 창의 틀 · 목록 · 딤이 모달 둘레로 비쳐 겹쳐 보였다.
    모달이 떠 있는 동안 아래 창은 그대로 두되(닫으면 같은 스크롤 · 탭으로 돌아온다) 보이지도 눌리지도 않게 한다. */
 #stage:has(#layer-modal > .modal-wrap) #layer-pop > * { visibility: hidden; }
+/* 복귀 보상이나 확인 창이 겹쳐도 맨 위의 한 장만 그린다. 아래 창은 닫지 않아 입력과 스크롤이 남는다. */
+#layer-modal > .modal-wrap:not(:last-child) { display: none; }
 #stage .panel {
   width: min(1130px, 98%); height: min(656px, 99%); max-height: none;
   border: 0; border-radius: 0; box-shadow: none; padding: 113px 65px 58px;
@@ -238,6 +240,12 @@
   padding-block: 152px 52px;
 }
 #stage .mini-modal .mini-info { color: #70412d; }
+/* 방문 그림 아래의 인라인 기준선 여백을 없애고, 두 줄 인사에도 단추 자리를 남긴다. */
+#stage .visit .modal { width: 760px; }
+#stage .visit-art { width: min(414px, 100%); }
+#stage .visit-art .shop-art { display: block; border: 0; border-radius: 0; }
+#stage .visit .visit-msg { color: #8c3453; overflow-wrap: anywhere; }
+#stage .visit .fx-line { color: var(--ink); }
 #stage .modal-wrap.name-dialog { background: rgb(57 32 25 / .56); }
 #title[data-busy] .title-start { display: none; }
 #stage .name-dialog .modal, #stage .name-dialog .modal:has(#card-inbound) {
@@ -361,7 +369,7 @@
 #stage .offline-lines { margin: 0 auto 4px; width: max-content; position: relative; min-height: 63px; justify-content: center; color: #764834; }
 #stage .offline-lines .pose-art { position: absolute; right: 100%; height: 68px; width: 80px; object-fit: contain; }
 #stage .offline-lines .dim { opacity: 1; font-size: 17px; }
-#stage .offline-dialog .btn:not(.login) { min-width: 180px; min-height: 80px; padding-top: 29px; font-size: 24px; }
+#stage .offline-dialog .btn:not(.login) { min-width: 180px; min-height: max(80px, var(--tap)); padding-top: 29px; font-size: 24px; }
 
 /* 로딩 CI와 마을 야경은 유지한다. 낮 광장은 실제 지도가 준비될 때까지만 보인다. */
 #loading { background-image: url('../assets/img/interface/loading.webp'); }
