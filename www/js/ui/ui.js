@@ -518,20 +518,19 @@ export function openCatRoom() {
     x.drawImage(c, 0, 0, c.width, c.height, 0, 0, cv.width, cv.width * c.height / c.width);
   };
   const tip = h('p', { class: 'cat-tip', role: 'status' }, '쓰다듬어 주세요');
-  // 교감 방 테마(파스텔 스티커 131 · 149 · 157 · 184): 3D 고양이 뒤 무대에 가구 그림. 호감도 단계로 열리고 고른 것은 S.cat.room
-  const roomBack = h('div', { class: 'room-back' });
+  // 방마다 바닥에 놓는 가구만 고른다. 벽·바닥 경계와 발밑 깔개는 테마가 바뀌어도 고정한다.
+  const roomBack = h('div', { class: 'room-back', 'aria-hidden': true });
   const themeOf = () => ROOM_THEMES.find((t) => t.id === S.cat.room && S.cat.level >= t.lv) || ROOM_THEMES[0];
   const drawRoom = () => {
     const t = themeOf();
+    if (roomBack.dataset.theme === t.id) return;
     roomBack.dataset.theme = t.id;
-    // 가구는 좌우 벽면 한 쌍과 선반 하나만. 발밑과 안내 문구는 모든 테마에서 비운다.
-    const wall = t.items.filter((it) => it.y < .74);
-    const furniture = [wall[0] || t.items[0], wall[1] || t.items[1], wall[2] || t.items[2]].filter(Boolean);
-    const corners = [[.16, .23, .14], [.84, .25, .15], [.14, .56, .175]];
-    roomBack.replaceChildren(...furniture.map((it, i) => h('img', { class: 'room-item', src: (t.dir ? `assets/img/${t.dir}/` : STICKER_DIR) + it.name + '.webp', alt: '', draggable: false, 'data-sticker': it.name,
-      style: { left: corners[i][0] * 100 + '%', top: corners[i][1] * 100 + '%', height: corners[i][2] * 100 + '%' }, onerror: (e) => e.target.remove() })));
+    const dir = t.dir ? `assets/img/${t.dir}/` : STICKER_DIR;
+    roomBack.replaceChildren(...t.floor.map((name) => h('img', {
+      class: 'room-item', src: dir + name + '.webp', alt: '', draggable: false, 'data-sticker': name,
+      onerror: (e) => e.target.remove(),
+    })));
   };
-  drawRoom();
   const stage = h('div', { class: 'cat-stage' }, roomBack, cv3, cv, tip);
   // 포즈 앨범: 열린 포즈를 톡 하면 무대 구석에 잠깐 띄운다
   const showPose = (ps) => {
@@ -588,68 +587,124 @@ export function openCatRoom() {
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 
-  const side = h('div', { class: 'cat-side' });
-  const update = () => {
+  // 다섯 방 모두 스크롤 밖 같은 자리에 둔다. 정기 갱신 중에도 누른 버튼과 초점은 그대로 둔다.
+  const rooms = h('div', { class: 'room-row', role: 'group', 'aria-label': '방 선택' }, ROOM_THEMES.map((t) =>
+    h('button', {
+      class: 'chip', 'data-room': t.id,
+      onTap: () => {
+        if (S.cat.level < t.lv || themeOf().id === t.id) return;
+        S.cat.room = t.id; saveState(); sfx.tap(); refreshRooms();
+      },
+    }, h('span', {}, t.name), h('small', {}, `Lv.${t.lv}`))));
+  function select(btn, on) {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  function refreshRooms() {
+    drawRoom();
+    ROOM_THEMES.forEach((t, i) => {
+      const btn = rooms.children[i];
+      btn.disabled = S.cat.level < t.lv;
+      btn.lastElementChild.hidden = !btn.disabled;
+      select(btn, roomBack.dataset.theme === t.id);
+    });
+  }
+
+  const name = h('h2');
+  const badge = h('i', { class: 'mc-new' }, 'NEW');
+  const nameRow = h('div', { class: 'cat-name' }, name,
+    h('button', { class: 'mini', onTap: async () => {
+      const n = await askName(S.cat.name);
+      if (n) { S.cat.name = n; saveState(); update(); }
+    } }, '이름 변경'),
+    h('button', { class: 'mini mc-entry', id: 'btn-mycat-room', onTap: () => openMyCat({ onDone: (saved) => {
+      if (saved) mount();
+      update();
+    } }) }, '나만의 고양이', badge));
+  const coats = h('div', { class: 'coat-row', role: 'group', 'aria-label': '털색' }, COATS.map((co) =>
+    h('button', {
+      class: 'coat', 'data-coat': co.id, 'aria-label': co.name,
+      onTap: () => {
+        if (coatOf(S).id === co.id) return;
+        S.cat.coat = co.id; saveState(); sfx.tap(); mount(); update();
+      },
+    }, h('img', { class: 'coat-pic', src: `assets/img/coats/coat_${co.id}.webp`, alt: '' }), h('span', {}, co.short))));
+  const meter = (type) => h('div', { class: 'love ' + type }, h('b'), h('div', { class: 'bar' }, h('i')), h('span'));
+  const love = meter('affection'), mood = meter('mood'), hearts = meter('hearts');
+  const message = h('p', { class: 'fx-line' });
+  const next = h('div', { class: 'next-lv' }, h('b'), h('span'));
+  const overview = h('div', { class: 'cat-overview' }, nameRow, coats, love, mood, hearts, message, next);
+  const poseCount = h('b');
+  const poses = h('div', { class: 'poses' }, POSES.map((ps) =>
+    h('button', { class: 'pose', 'data-pose': ps.name, onTap: () => {
+      if ((S.stats.pets || 0) >= ps.pets) { sfx.tap(); showPose(ps); }
+    } }, h('img', { src: STICKER_DIR + ps.name + '.webp', alt: ps.label, draggable: false }))));
+  const treats = h('div', { class: 'row' }, TREATS.map((t) =>
+    h('button', { class: 'btn treat', 'data-treat': t.id, onTap: () => {
+      if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); }
+    } }, h('b', {}, t.name), h('span', {}, h('img', { src: 'assets/img/pet/heart.webp', alt: '호감도' }), '+' + t.love), coin(fmt(t.cost)))));
+  const accessories = h('div', { class: 'row wrap' }, ACCESSORIES.map((a) =>
+    h('button', { class: 'chip', 'data-acc': a.id, onTap: () => {
+      S.cat.accessory = a.id; composeMyCat(a.id, coatOf(S).id);
+      if (cat3d) cat3d.setAccessory(a.id); else drawCat();
+      saveState(); update();
+    } }, a.name, h('small', {}, a.iap ? a.from : `Lv.${a.needLv}`))));
+  const snacks = h('div', {}, h('h3', {}, '간식 주기'), treats);
+  const extras = h('div', {}, h('h3', {}, '꾸미기'), accessories);
+  const side = h('div', { class: 'cat-side' }, overview, h('div', { class: 'pose-row' }, poseCount, poses));
+  const setText = (el, str) => { if (el.textContent !== str) el.textContent = str; };
+  function setMeter(el, label, ratio, value) {
+    setText(el.firstElementChild, label);
+    el.querySelector('i').style.width = (ratio * 100) + '%';
+    setText(el.lastElementChild, value);
+  }
+  function updateGold() {
+    TREATS.forEach((t, i) => { treats.children[i].disabled = S.gold < t.cost || S.cat.level >= R.CAT_MAX_LV; });
+    update.gold = S.gold;
+  }
+  function update() {
     G.regenPetEnergy(); G.regenMood();
     const c = S.cat, need = R.loveNeed(c.level), max = c.level >= R.CAT_MAX_LV;
-    const nextAcc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
-    side.replaceChildren(...[
-      h('div', { class: 'cat-name' }, h('h2', {}, c.name),
-        h('button', { class: 'mini', onTap: async () => { const n = await askName(c.name); if (n) { c.name = n; saveState(); update(); } } }, '이름 변경'),
-        h('button', { class: 'mini mc-entry', id: 'btn-mycat-room', onTap: () => openMyCat({ onDone: (saved) => { if (saved) { composeMyCat(c.accessory, coatOf(S).id); mount(); } update(); } }) },
-          '나만의 고양이', !S.mycat?.seen && h('i', { class: 'mc-new' }, 'NEW'))),
-      // 털색: 언제든 무료로 바꿀 수 있다 (내 고양이의 모습이라 잠그지 않는다)
-      // 파츠로 만든 고양이를 쓰는 중이면 털색 · 꾸미기는 '나만의 고양이'에서 고른다
-      !usesParts(S) && h('div', { class: 'coat-row' }, h('b', {}, '털색'), COATS.map((co) =>
-        h('button', {
-          class: 'coat' + (coatOf(S).id === co.id ? ' on' : ''), 'data-coat': co.id, 'aria-label': co.name, 'aria-pressed': String(coatOf(S).id === co.id),
-          onTap: () => { if (coatOf(S).id === co.id) return; c.coat = co.id; saveState(); sfx.tap(); mount(); update(); },
-        }, h('img', { class: 'coat-pic', src: `assets/img/coats/coat_${co.id}.webp`, alt: '' }), h('span', {}, co.short)))), // 털색 손그림(몸통 색 시트)
-      h('div', { class: 'love' },
-        h('b', {}, `호감도 Lv.${c.level}`),
-        h('div', { class: 'bar' }, h('i', { style: { width: (max ? 100 : (c.love / need) * 100) + '%' } })),
-        h('span', {}, max ? 'MAX' : `${c.love}/${need}`)),
-      // 기분은 쓰다듬을수록 좋아진다. 좋으면 팁을 더 자주 받고 비밀 손님도 찾아온다
-      h('div', { class: 'love mood' },
-        h('b', {}, '기분'),
-        h('div', { class: 'bar' }, h('i', { style: { width: c.mood + '%' } })),
-        h('span', {}, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 UP' : ''))),
-      h('div', { class: 'love hearts' },
-        h('b', {}, '하트'),
-        h('div', { class: 'bar' }, h('i', { style: { width: (c.petEnergy / R.PET_ENERGY_MAX) * 100 + '%' } })),
-        h('span', {}, `${c.petEnergy}/${R.PET_ENERGY_MAX}`)),
-      h('p', { class: 'fx-line' }, c.petEnergy > 0 ? '쓰다듬으면 하트를 써서 호감도가 올라요' : '하트가 없어요. 손님이 다녀가면 하트를 받아요!'),
-      // 다음 레벨에 무엇을 얻는지 한 줄로: 교감의 보상이 보이게
-      !max && h('div', { class: 'next-lv' }, h('b', {}, `Lv.${c.level + 1} 달성 시`),
-        h('span', {}, `수익 +${c.level * 5}%` + (nextAcc ? ` · ${nextAcc.name} 꾸미기` : ''))),
-      // 간식 · 꾸미기는 처음에는 숨겨 두고, 호감도 Lv.2 부터 보여 준다
-      h('div', { class: 'room-row' }, h('b', {}, '방'), ROOM_THEMES.map((t) => h('button', {
-        class: 'chip' + (themeOf().id === t.id ? ' on' : ''), disabled: c.level < t.lv, 'data-room': t.id,
-        onTap: () => { c.room = t.id; saveState(); sfx.tap(); drawRoom(); update(); },
-      }, t.name, c.level < t.lv && h('small', {}, `Lv.${t.lv}`)))),
-      h('div', { class: 'pose-row' }, h('b', {}, `포즈 앨범 ${POSES.filter((ps) => (S.stats.pets || 0) >= ps.pets).length}/${POSES.length}`),
-        h('div', { class: 'poses' }, POSES.map((ps) => {
-          const ok = (S.stats.pets || 0) >= ps.pets;
-          return h('button', { class: 'pose' + (ok ? '' : ' locked'), 'data-pose': ps.name, title: ok ? ps.label : `쓰다듬기 ${ps.pets}번`, onTap: () => ok && (sfx.tap(), showPose(ps)) },
-            h('img', { src: STICKER_DIR + ps.name + '.webp', alt: ps.label, draggable: false }));
-        }))),
-      c.level >= 2 && h('h3', {}, '간식 주기'),
-      c.level >= 2 && h('div', { class: 'row' }, TREATS.map((t) =>
-        h('button', { class: 'btn treat', disabled: S.gold < t.cost || max, 'data-treat': t.id, onTap: () => { if (G.giveTreat(t)) { burst(); cat3d?.cheer(); update(); } } },
-          h('b', {}, t.name), h('span', {}, `♥+${t.love}`), coin(fmt(t.cost))))),
-      c.level >= 2 && !usesParts(S) && h('h3', {}, '꾸미기'),
-      c.level >= 2 && !usesParts(S) && h('div', { class: 'row wrap' }, ACCESSORIES.map((a) => {
-        const ok = G.accessoryUnlocked(a);
-        return h('button', {
-          class: 'chip' + (c.accessory === a.id ? ' on' : ''), disabled: !ok, 'data-acc': a.id,
-          onTap: () => { c.accessory = a.id; composeMyCat(a.id, coatOf(S).id); cat3d ? cat3d.setAccessory(a.id) : drawCat(); saveState(); update(); },
-        }, a.name, !ok && h('small', {}, a.iap ? a.from : `Lv.${a.needLv}`));
-      })),
-    ].filter(Boolean)); // 조건부 항목의 false 가 글자로 찍히지 않게
-  };
+    const parts = usesParts(S);
+    setText(name, c.name);
+    if (S.mycat?.seen) badge.remove();
+    if (parts) coats.remove();
+    else if (!coats.parentElement) nameRow.after(coats);
+    COATS.forEach((co, i) => select(coats.children[i], coatOf(S).id === co.id));
+    setMeter(love, `호감도 Lv.${c.level}`, max ? 1 : c.love / need, max ? 'MAX' : `${c.love}/${need}`);
+    setMeter(mood, '기분', c.mood / 100, R.moodLabel(c.mood) + (c.mood >= 70 ? ' · 팁 UP' : ''));
+    setMeter(hearts, '하트', c.petEnergy / R.PET_ENERGY_MAX, `${c.petEnergy}/${R.PET_ENERGY_MAX}`);
+    setText(message, c.petEnergy > 0 ? '쓰다듬으면 하트를 써서 호감도가 올라요' : '하트가 없어요. 손님이 다녀가면 하트를 받아요!');
+    next.hidden = max;
+    if (!max) {
+      const acc = ACCESSORIES.find((a) => a.needLv === c.level + 1);
+      setText(next.firstElementChild, `Lv.${c.level + 1} 달성 시`);
+      setText(next.lastElementChild, `수익 +${c.level * 5}%` + (acc ? ` · ${acc.name} 꾸미기` : ''));
+    }
+    refreshRooms();
+    const pets = S.stats.pets || 0;
+    setText(poseCount, `포즈 앨범 ${POSES.filter((ps) => pets >= ps.pets).length}/${POSES.length}`);
+    POSES.forEach((ps, i) => {
+      const btn = poses.children[i];
+      btn.classList.toggle('locked', pets < ps.pets);
+      btn.title = pets >= ps.pets ? ps.label : `쓰다듬기 ${ps.pets}번`;
+    });
+    if (c.level < 2) snacks.remove();
+    else if (!snacks.parentElement) side.append(snacks);
+    if (c.level < 2 || parts) extras.remove();
+    else if (!extras.parentElement) side.append(extras);
+    ACCESSORIES.forEach((a, i) => {
+      const btn = accessories.children[i];
+      btn.disabled = !G.accessoryUnlocked(a);
+      btn.lastElementChild.hidden = !btn.disabled;
+      select(btn, c.accessory === a.id);
+    });
+    updateGold();
+    update.level = c.level; update.energy = c.petEnergy; update.mood = c.mood; update.love = c.love;
+  }
   const burst = () => {
     for (let i = 0; i < 6; i++) {
-      const s = h('span', { class: 'pet-heart' }, '♥');
+      const s = h('img', { class: 'pet-heart', src: 'assets/img/pet/heart.webp', alt: '', draggable: false });
       s.style.left = 120 + Math.random() * 200 + 'px';
       s.style.top = 150 + Math.random() * 200 + 'px';
       s.style.animationDelay = i * 60 + 'ms';
@@ -660,12 +715,16 @@ export function openCatRoom() {
   update();
   const el = h('div', { class: 'panel-wrap', onTap: closeLive },
     h('div', { class: 'panel cat-room', onTap: () => {} },
-      h('button', { class: 'x', 'aria-label': '닫기', onTap: closeLive }, '×'), stage, side));
+      h('button', { class: 'x', 'aria-label': '닫기', onTap: closeLive }, '×'), stage, side, rooms));
   $('#layer-pop').append(el);
   mount();
   live = {
     el,
-    update: () => { if (S.gold !== update.g) { update.g = S.gold; update(); } },
+    update: () => {
+      const c = S.cat;
+      if (c.level !== update.level || c.petEnergy !== update.energy || c.mood !== update.mood || c.love !== update.love) update();
+      else if (S.gold !== update.gold) updateGold();
+    },
     close: () => {
       closed = true;
       window.removeEventListener('pointerup', onUp);
