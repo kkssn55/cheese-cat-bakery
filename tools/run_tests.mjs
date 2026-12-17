@@ -20,6 +20,7 @@ const TESTS = [
   ['interface_test', ['tools/interface_test.mjs'], 45],
   ['online_test', ['tools/online_test.mjs'], 5],
   ['intro_test', ['tools/intro_test.mjs'], 38],
+  ['scene_shapes_e2e', [W, 'tools/scene_shapes_e2e.mjs'], 10],
   ['toast_ribbon_e2e', [W, 'tools/toast_ribbon_e2e.mjs'], 150],
   ['greeting_test', [W, 'tools/greeting_test.mjs'], 18],
   ['guest_test', ['tools/guest_test.mjs'], 11],

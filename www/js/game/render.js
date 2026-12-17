@@ -25,10 +25,20 @@ function rr(x, px, py, w, h, r) {
   x.beginPath();
   x.roundRect(px, py, w, h, r);
 }
-function circle(x, cx, cy, r, fill, lw = 0) {
-  x.beginPath(); x.arc(cx, cy, r, 0, 7);
-  if (fill) { x.fillStyle = fill; x.fill(); }
-  if (lw) { x.lineWidth = lw; x.strokeStyle = LINE; x.stroke(); }
+// 효과 · 그림자도 그림으로 그린다(12-17 QA P0 '코드 원형'): 원 · 타원 · 하트 곡선을 코드로 칠하지 않는다.
+// 아직 못 읽은 그림은 그 프레임에 빼고, 코드 도형으로 대신하지 않는다.
+/** 그림 한 장을 (cx, cy) 가운데에 너비 w 로. 높이는 그림 비율 */
+function pic(x, name, cx, cy, w) {
+  const im = stickerNow(name);
+  if (!im) return;
+  const h = w * im.height / im.width;
+  x.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+}
+/** 바닥 그림자: 교감 화면과 같은 접지 그림(pet/ground)을 (cx, cy) 가운데 반지름 rx · ry 로 늘린다 */
+function groundShadow(x, cx, cy, rx, ry) {
+  const im = img.pet_shadow;
+  if (!im?.width) return;
+  x.drawImage(im, cx - rx, cy - ry, rx * 2, ry * 2);
 }
 function text(x, str, px, py, size, color = '#7a4e36', align = 'center', outline = 0) {
   x.font = FONT(size); x.textAlign = align; x.textBaseline = 'middle';
@@ -160,8 +170,7 @@ function drawActor(x, im, a, hgt) {
   const tilt = a.moving ? Math.sin(ph) * 0.07 : 0;
   const breathe = a.moving ? 0 : Math.sin(a.walkT * 6) * 0.02;
   const hop = a.hop > 0 ? Math.sin((a.hop / 0.3) * Math.PI) * 24 : 0;
-  x.fillStyle = 'rgba(150,100,74,0.16)';
-  x.beginPath(); x.ellipse(a.x, a.y - 3, wd * 0.36, 9, 0, 0, 7); x.fill();
+  groundShadow(x, a.x, a.y - 3, wd * 0.36, 9);
   x.save();
   x.translate(a.x, a.y - bob - hop); x.rotate(tilt); x.scale(actorScaleX(a, im) * (1 - breathe), 1 + breathe);
   const nap = a.state === 'nap', joy = nap ? 0 : joyEyes(a);
@@ -272,11 +281,6 @@ const DECOR_DRAW = {
     }
   },
 };
-function star(x, cx, cy, r, fill) {
-  x.beginPath();
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; x.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); }
-  x.closePath(); x.fillStyle = fill; x.fill(); x.lineWidth = 2.5; x.strokeStyle = LINE; x.stroke();
-}
 const FLOOR_FLAT = ['rug', 'cushion'];       // 바닥에 깔리는 것 (캐릭터 아래)
 const IN_SCENE = ['plant'];                  // 앞뒤 정렬이 필요한 것
 /** 꾸미기 가구. layer: 'wall' (벽 · 실내 상부 · 계산대 위) | 'floor' (바닥에 깔림) */
@@ -285,7 +289,7 @@ function drawSticker(x, name, px, py, h, shadow = false) {
   const im = stickerNow(name);
   if (!im) return false;
   const w = (h * im.width) / im.height;
-  if (shadow) { x.fillStyle = 'rgba(150,100,74,0.16)'; x.beginPath(); x.ellipse(px, py - 3, w * 0.4, 7, 0, 0, 7); x.fill(); }
+  if (shadow) groundShadow(x, px, py - 3, w * 0.4, 7);
   x.drawImage(im, px - w / 2, py - h, w, h);
   return true;
 }
@@ -348,10 +352,11 @@ function drawDust(x) {
   for (const d of world.dust) {
     const a = Math.min(1, d.t / 1.2);
     x.globalAlpha = 0.75 * a;
-    x.fillStyle = '#cbb8a8';
-    [[-10, 0, 13], [6, -3, 11], [0, -9, 9], [14, 4, 7]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(d.x + dx, d.y + dy, r, 0, 7); x.fill(); });
+    // 바닥 얼룩: 접지 그림 두 장을 겹쳐 뭉친 먼지처럼(코드 원 네 개 대신)
+    groundShadow(x, d.x + 2, d.y - 2, 30, 13);
+    groundShadow(x, d.x - 4, d.y - 7, 20, 9);
     x.globalAlpha = a * (0.5 + 0.5 * Math.sin(world.time * 3 + d.x)); // 반짝 표시 (치울 수 있다)
-    star(x, d.x + 20, d.y - 18, 6, '#fffaf0');
+    pic(x, 'twin_stars', d.x + 20, d.y - 18, 20);
     x.globalAlpha = 1;
   }
 }
@@ -366,10 +371,10 @@ function drawFx(x) {
       text(x, f.text, f.x, f.y - k * 46, f.size || 26, f.color, 'center', 6);
     } else if (f.type === 'heart') {
       x.globalAlpha = 1 - k;
-      heart(x, f.x + f.vx * f.t, f.y + f.vy * f.t, 11 + k * 5);
+      pic(x, 'pet/heart', f.x + f.vx * f.t, f.y + f.vy * f.t - 4, (11 + k * 5) * 2.4);
     } else if (f.type === 'spark') {
       x.globalAlpha = 1 - k;
-      circle(x, f.x + f.vx * f.t, f.y + f.vy * f.t + 120 * f.t * f.t, 6 * (1 - k) + 2, '#ffd45e');
+      pic(x, 'star_plain', f.x + f.vx * f.t, f.y + f.vy * f.t + 120 * f.t * f.t, (6 * (1 - k) + 2) * 2.6);
     } else if (f.type === 'fly') {
       const e = k * k * (3 - 2 * k), im = img[f.img];
       const px = f.x0 + (f.x1 - f.x0) * e, py = f.y0 + (f.y1 - f.y0) * e - Math.sin(k * Math.PI) * 70;
@@ -380,14 +385,6 @@ function drawFx(x) {
   }
 }
 
-function heart(x, px, py, r) {
-  x.fillStyle = '#ff8fa0';
-  x.beginPath();
-  x.moveTo(px, py + r * 0.9);
-  x.bezierCurveTo(px - r * 1.6, py - r * 0.3, px - r * 0.6, py - r * 1.3, px, py - r * 0.4);
-  x.bezierCurveTo(px + r * 0.6, py - r * 1.3, px + r * 1.6, py - r * 0.3, px, py + r * 0.9);
-  x.fill();
-}
 
 function drawHint(x) {
   const h = world.hint;
@@ -406,12 +403,11 @@ export const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n
 function drawMotes(x, dn) {
   const day = 1 - dn.dark;
   if (day < 0.1) return;
-  x.fillStyle = '#fffdf0';
   for (let i = 0; i < 14; i++) {
     const k = (world.time * (0.018 + (i % 4) * 0.006) + i * 0.173) % 1;
     const px = 1010 - k * 300 + Math.sin(world.time * 0.6 + i * 2.1) * 14 + ((i * 53) % 90), py = 300 + k * 330 + ((i * 37) % 40);
     x.globalAlpha = day * 0.55 * Math.sin(k * Math.PI) * (0.6 + 0.4 * Math.sin(world.time * 2 + i));
-    x.beginPath(); x.arc(px, py, 1.6 + (i % 3) * 0.7, 0, 7); x.fill();
+    pic(x, 'star_plain', px, py, 5 + (i % 3) * 2);
   }
   x.globalAlpha = 1;
 }
@@ -449,8 +445,7 @@ function drawTower(x) {
     text(x, fmt(R.TOWER_COST), tx + 15, ty + 21, 22);
     return;
   }
-  x.fillStyle = 'rgba(150,100,74,0.16)';
-  x.beginPath(); x.ellipse(cx, by - 8, 78, 14, 0, 0, 7); x.fill();
+  groundShadow(x, cx, by - 8, 78, 14);
   if (!drawProp(x, 'cattower', cx, by)) { // 3D 를 못 쓰는 환경의 2D 폴백
     const tower = img.ui_tower, tw = h * tower.width / tower.height;
     x.drawImage(tower, cx - tw / 2, by - h, tw, h);
@@ -510,13 +505,19 @@ function drawFlyer(x) {
 }
 
 // 놀자 말풍선 (털실 공): 탭하면 미니게임 한 판
+const YARN = { cx: 81, cy: 201, r: 40 }; // pose_yarn_play.webp 251×272 안의 실뭉치(원본 픽셀)
 function drawPlay(x, cat, top) {
   const b = Math.abs(Math.sin(world.time * 5)) * 7, gx = cat.x, gy = top - 14 - b;
   bubble(x, gx, gy, 62, 54, '#dff3ff');
-  circle(x, gx, gy - 27, 15, '#f79aa8', 3);
-  x.lineWidth = 2.5; x.strokeStyle = LINE;
-  x.beginPath(); x.arc(gx - 6, gy - 27, 13, -0.9, 0.9); x.stroke();
-  x.beginPath(); x.arc(gx + 8, gy - 30, 12, 2.2, 4.0); x.stroke();
+  // 털실 공: 놀이 스티커(pose_yarn_play)의 실뭉치 부분만 잘라 쓴다(고양이 발은 빼고). 코드 원 대신
+  const yarn = stickerNow('pose_yarn_play');
+  if (yarn) {
+    const r = 17, s = r / YARN.r;
+    x.save();
+    x.beginPath(); x.ellipse(gx, gy - 27, r, r, 0, 0, 7); x.clip(); // 그리는 모양이 아니라 잘라 내는 틀
+    x.drawImage(yarn, gx - YARN.cx * s, gy - 27 - YARN.cy * s, yarn.width * s, yarn.height * s);
+    x.restore();
+  }
 }
 
 function drawPhotoFilter(x, filter) {
