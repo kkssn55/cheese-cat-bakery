@@ -102,7 +102,27 @@ try {
   step('메뉴로 다시 열기: 문을 거치지 않고 기억한 구도에서 바로(움직임 0)', 2);
 
   // ④ 가게 문으로 다시: 문 앞 → 기억한 구도
-  await p.evaluate(() => window.__game.Town.closeTown()); await closed();
+  // 280ms 퇴장 중 이름표·버튼에 남은 pointer-events:auto가 가게 문 탭을 가로챘다.
+  // 닫기와 같은 태스크에서 검사해서 느린 러너에서도 타이머가 지난 빈 DOM을 통과시키지 않는다.
+  const fade = await p.evaluate(() => {
+    const root = document.querySelector('#town');
+    const targets = [...root.querySelectorAll('.town-tag, button')].map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, el };
+    }).filter(({ x, y, el }) => el.contains(document.elementFromPoint(x, y)));
+    window.__game.Town.closeTown();
+    const leaks = targets.filter(({ x, y }) => root.contains(document.elementFromPoint(x, y)));
+    return {
+      closing: root.isConnected && root.classList.contains('out'),
+      tags: targets.filter(({ el }) => el.matches('.town-tag')).length,
+      buttons: targets.filter(({ el }) => el.matches('button')).length,
+      caught: leaks.map(({ el }) => el.dataset.zone || el.id || el.className),
+    };
+  });
+  assert.ok(fade.closing && fade.tags && fade.buttons, JSON.stringify(fade));
+  assert.deepEqual(fade.caught, [], '퇴장 중인 마을은 베이커리 터치를 받지 않는다');
+  step(`닫는 순간 이름표 ${fade.tags}곳 · 버튼 ${fade.buttons}곳 터치 가로채기 0`, 2);
+  await closed();
   const door2 = await firstDoorFrame();
   await settled();
   const out2 = (await town()).cam;
