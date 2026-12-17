@@ -476,6 +476,8 @@ i.lock { position: absolute; left: 0; right: 0; bottom: 2px; font-style: normal;
 #town { z-index: 1; } /* 마을 HUD · 이름표가 창(#layer-pop) · 알림 위로 새지 않게 한 겹으로 묶는다 */
 #layer-pop { z-index: 10; }
 #town.out { opacity: 0; pointer-events: none; }
+/* inert 미지원 WebView에서도 자식의 pointer-events:auto가 뒤의 가게 문을 가로채지 않게 한다. */
+#town.out * { pointer-events: none !important; }
 #town.dragging { cursor: grabbing; }
 .town-gl { position: absolute; left: 0; top: 0; display: block; }
 .town-labels { position: absolute; inset: 0; pointer-events: none; }
