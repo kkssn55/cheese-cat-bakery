@@ -252,6 +252,8 @@ export function closeTown(then) {
   sfx.tap();
   const b = zoneById('bakery').at;
   t.goal = { cx: b[0], cz: b[1] + 3, zoom: 1.9 }; t.zoomTo = 1.9; // 가게 문으로 다가가며 닫힌다
+  // 마을을 그리는 마지막 280ms에도 하위 이름표·버튼은 문 재탭과 키보드 포커스를 받지 않는다.
+  t.root.inert = true;
   t.root.classList.add('out');
   // 닫기 마무리는 한 번만: 닫히는 중(280 ms)에 문을 다시 누르면 openTown 이 바로 마무리하고 새로 연다(느린 기기에서 타이머가 밀려도 문이 먹히게)
   t.finish = () => {
