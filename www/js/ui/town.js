@@ -224,7 +224,11 @@ export async function openTown(from = 'door', { flat = false } = {}) {
 
   makeWalkers(t);
   try { if (flat) throw new Error('flat'); await initGL(t); t.mode = 'webgl'; } catch (e) { console.warn('[town] WebGL 없음 → 2D 로 그림', e?.message || e); initFlat(t); }
-  if (cur !== t) { disposeGL(t); return null; } // 로딩 중에 닫혔다
+  // 로딩 중에 닫혔다. 닫기를 눌렀지만 정리(finish, 280ms 뒤)가 아직이면 cur 는 그대로다.
+  // initGL 은 t.closing 을 보고 손님 모형을 만들기 전에 멈추므로 여기서 그리기 루프를 돌리면 안 된다(drawGL 오류, 12-17 QA).
+  // 정리는 예약된 finish 가 한다.
+  if (t.closing && cur === t) return null;
+  if (cur !== t) { disposeGL(t); return null; }
   t.loading = false; root.classList.remove('loading'); t.openMs = Math.round(performance.now() - t.t0);
   previewLater(t);
   hud(t);

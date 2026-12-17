@@ -137,6 +137,27 @@ try {
   assert.equal(await p.evaluate(() => window.__game.Town.townBack()), false, '마을이 없으면 townBack 은 false(안드로이드는 앱을 내린다)');
   step('뒤로 가기 한 단계씩: 창 그대로 → 꾸미기 끝 → 구역 카드 닫기 → 마을 닫기 → 베이커리', 6);
 
+  // ⑥ 읽는 중에 닫기(12-17 QA): 닫기를 누른 뒤 정리(280ms)보다 모형 읽기가 먼저 끝나면
+  //    손님 모형 없이 그리기 루프가 돌아 drawGL 이 'setting visible' 오류를 냈다(main 에서 45회 중 22회).
+  const race = await p.evaluate(async () => {
+    const T = window.__game.Town, out = [];
+    for (const d of [0, 100, 150, 200, 300, 450]) for (let i = 0; i < 2; i++) {
+      const opened = T.openTown('menu');
+      if (d) await new Promise((r) => setTimeout(r, d));
+      T.closeTown();
+      const res = await opened;
+      await new Promise((r) => setTimeout(r, 600));
+      out.push({ d, res: res === null ? 'null' : typeof res, open: !!T.townState(), dom: !!document.querySelector('#town') });
+    }
+    return out;
+  });
+  assert.deepEqual(errors, [], '읽는 중 닫기 → 페이지 오류 0\n' + errors.join('\n'));
+  assert.ok(race.every((r) => !r.open && !r.dom), '읽는 중 닫기 → 마을이 남지 않음 ' + JSON.stringify(race));
+  await p.evaluate(() => { window.__game.Town.openTown('menu'); });
+  await p.waitForFunction(() => { const s = window.__game.Town.townState(); return s && !s.loading && s.frames > 10; }, null, { timeout: 20000 });
+  await p.evaluate(() => window.__game.Town.closeTown()); await closed();
+  step(`읽는 중 닫기 ${race.length}회(0~450ms): 오류 0 · 마을 남지 않음 · 다시 열면 정상`, 3);
+
   assert.deepEqual(errors, [], errors.join('\n'));
   step('페이지 오류 0');
   console.log(`town_return_e2e: ${checks} checks OK`);
