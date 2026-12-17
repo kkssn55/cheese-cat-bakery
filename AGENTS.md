@@ -101,11 +101,12 @@ gh issue list --label status:in-progress
 
 | 워크플로우 | 언제 | 하는 일 |
 | --- | --- | --- |
-| `ci.yml` | 모든 PR, `main` 푸시 | 충돌 표식 · 큰 파일 · 시크릿 파일 검사, 문서 검증, `npm test`, 웹 번들 아티팩트 |
+| `ci.yml` | 모든 PR, `main` 푸시 | 저장소 검사, 문서 검증, `npm test` 묶음별 병렬 검사, 전체 통과 후 웹 번들 아티팩트 |
 | `android.yml` (PR 1 머지 후) | `main` 푸시(앱 경로), 수동 | APK/AAB 빌드, 시크릿이 있으면 Play 내부 테스트 |
 | `ios-testflight.yml` (PR 1 머지 후) | `main` 푸시(앱 경로), 수동, 작업 브랜치 커밋 메시지 `[testflight]` · `[build]` | TestFlight 업로드. 수동 실행에서 업로드를 끄거나 커밋 메시지가 `[build]` 면 **빌드만**(서명 없는 아카이브, App Store Connect 접속 없음). 심사 제출 단계는 없다 |
 
 - PR 을 올리기 전에 로컬에서 `npm test` 를 돌린다.
+- 새 검사는 `tools/run_tests.mjs`에 등록하면 일반 묶음에 자동으로 배정된다. 전용 러너가 필요하면 `tools/ci_groups.mjs`에서 한 묶음에만 지정한다. `node tools/run_tests.mjs --ci-matrix`로 묶음을 조회하고 `npm test -- --group walkers --serial`처럼 실패한 실행을 로컬에서 재현한다.
 - CI 가 빨갛면 테스트를 끄거나 건너뛰지 말고 원인을 고친다.
 - 네이티브 빌드(특히 macOS 러너)는 비싸다. 브랜치에서 확인이 필요하면 Actions 탭에서 `workflow_dispatch` 로 수동 실행한다. iOS 는 컴파일만 확인하려면 "TestFlight 에 업로드" 체크를 끈다.
 - 워크플로우 파일을 바꾸는 PR 은 `area:ci` 라벨을 붙이고 단독으로 올린다.
@@ -113,7 +114,7 @@ gh issue list --label status:in-progress
 ### 병합 후 main CI 확인
 
 1. 병합 직후 PR 번호, 병합 커밋 전체 SHA와 현재 `main` SHA를 확인한다. GitHub Actions에서 해당 병합 SHA에 연결된 `CI`의 `push` 실행을 열고 실행 링크를 기록한다.
-2. 저장소 검사, 문서 검증, 테스트·웹 번들 세 작업과 실행 전체의 결과가 모두 `success`인지 확인한다. PR 검사와 모바일 빌드는 별도로 기록한다. 대기·진행 중, 결과 누락, 건너뜀, 실패, 취소는 통과로 집계하지 않는다.
+2. 저장소 검사, 문서 검증, 모든 `npm test` 묶음, 최종 ‘테스트 · 웹 번들’ 작업과 실행 전체의 결과가 모두 `success`인지 확인한다. PR 검사와 모바일 빌드는 별도로 기록한다. 대기·진행 중, 결과 누락, 건너뜀, 실패, 취소는 통과로 집계하지 않는다.
 3. 통과 전에는 다음 일반 PR 병합을 보류한다. 실패한 작업의 로그·캡처와 보류 사유를 남긴다. 실행 환경 문제는 같은 SHA에서 원인을 확인한 뒤 재실행한다. 제품이나 검사 코드 결함은 기존 기준을 유지해 수정하고 PR 검사를 통과한 복구 PR만 먼저 병합한다. 복구 직후에도 1단계부터 확인한다.
 4. 다음 병합 직전에 최신 `main` SHA를 다시 대조한다. 중간에 다른 병합이 들어오면 이전 실행 상태를 그대로 남기고 새 SHA의 `push` 검사까지 확인한다. [병합 기록](docs/pr-merge-order.md) 또는 해당 PR 본문에 SHA·실행 링크·결과와 남은 화면 QA를 기록한다.
 

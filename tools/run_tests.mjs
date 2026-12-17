@@ -1,16 +1,9 @@
 #!/usr/bin/env node
-// npm test 실행기 — 전체 검사를 여러 줄(레인)로 나눠 동시에 돌린다.
-//
-// 예전에는 package.json 에서 15개 검사를 `&&` 로 하나씩 돌려, 느린 CI 러너에서
-// 15분 제한(ci.yml timeout-minutes)을 넘겨 잡이 취소됐다(#108).
-// 검사 목록 · 내용은 그대로이고, 도는 방식만 바꾼다:
-//   - 검사마다 서버는 listen(0)(빈 포트) · 스크린샷 파일도 저마다 달라 동시에 돌려도 부딪치지 않는다.
-//   - 오래 걸리는 것부터 빈 레인에 넣는다(가장 긴 작업 먼저 → 끝나는 시각이 고르다).
-//   - 검사마다 출력은 모아 두었다가 끝날 때 한 덩어리로 찍는다(로그가 섞이지 않게).
-//   - 하나라도 실패하면 나머지는 끝까지 돌리고, 실패 목록과 함께 exit 1.
-//
-// 사용: node tools/run_tests.mjs [--jobs N] [--serial] [이름 일부 ...]
-//   TEST_JOBS=N 으로도 줄 수를 정한다(기본 3, CI 러너 4코어 중 하나는 브라우저 · 서버 몫).
+// 로컬 npm test는 전체 목록을 기본 3개 레인으로 실행하고, CI는 그 목록을
+// 독립 러너로 나눈다. 어느 쪽이든 한 검사 실패 후 나머지 검사까지 실행한다.
+// 로컬: npm test -- [--jobs N | --serial] [이름 일부 ...]
+// CI: node tools/run_tests.mjs --ci-matrix → npm test -- --group <이름> --serial
+import { planGroups } from './ci_groups.mjs';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 
@@ -47,19 +40,38 @@ const TESTS = [
     'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/town_paths.test.mjs',
     'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
     'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs',
-    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs', 'tools/coat_match.test.mjs'], 45],
+    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs', 'tools/coat_match.test.mjs',
+    'tools/ci_groups.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
+const plan = planGroups(TESTS);
+if (argv.length === 1 && argv[0] === '--ci-matrix') {
+  console.log(JSON.stringify([...plan.keys()]));
+  process.exit(0);
+}
+
+let group;
 let jobs = Number(process.env.TEST_JOBS) || 3;
 const only = [];
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--serial') jobs = 1;
   else if (argv[i] === '--jobs') jobs = Number(argv[++i]);
-  else only.push(argv[i]);
+  else if (argv[i] === '--group') {
+    if (group || !plan.has(argv[i + 1])) {
+      console.error('검사 묶음을 한 개 지정하세요: ' + [...plan.keys()].join(', '));
+      process.exit(2);
+    }
+    group = argv[++i];
+  } else only.push(argv[i]);
 }
 jobs = Math.max(1, Math.min(jobs | 0 || 1, os.availableParallelism?.() || os.cpus().length));
-const list = (only.length ? TESTS.filter(([n]) => only.some((o) => n.includes(o))) : TESTS).slice();
+if (group && only.length) {
+  console.error('묶음에는 검사 이름 필터를 함께 쓸 수 없습니다.');
+  process.exit(2);
+}
+const list = group ? plan.get(group).slice()
+  : TESTS.filter(([n]) => !only.length || only.some((o) => n.includes(o)));
 if (!list.length) { console.error(`맞는 검사가 없다: ${only.join(' ')}`); process.exit(2); }
 // 가장 긴 것 먼저. --serial 이면 package.json 에 적던 원래 순서 그대로.
 const queue = jobs === 1 ? list : list.sort((a, b) => b[2] - a[2]);
