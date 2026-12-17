@@ -148,6 +148,8 @@ export function openTownDecoShop() {
 
 /** 지난번 마을을 닫을 때의 구도 { cx, cz, zoom } — 앱을 켜 둔 동안만 기억한다(세이브에는 넣지 않는다) */
 let lastView = null;
+/** 첫 구도를 화면 위쪽으로 올리는 거리(월드 단위, 줌 1 에서 약 96 무대 px) */
+const FIRST_LIFT = 3.6;
 /** 테스트용: 기억한 구도 / 지우기 */
 export const townLastView = () => lastView && { ...lastView };
 export const forgetTownView = () => { lastView = null; };
@@ -163,7 +165,9 @@ export async function openTown(from = 'door', { flat = false } = {}) {
   closeLive();
   const front = zoneById('front');
   const door = { cx: front.at[0], cz: front.at[1] - 1.5, zoom: 1.9 };
-  const goal = lastView ? { ...lastView } : { cx: front.at[0] + 5, cz: front.at[1] - 0.5, zoom: 1 };
+  // 첫 구도: 12-17 QA '최초 구도에서 가게 지붕이 잘린다' — 지붕 위 간판이 화면 위 끝에 걸렸다(640 · 852 · 1280).
+  // 화면 위쪽(월드 -x · -z 대각선)으로 3.6 만큼 올려 지붕 · 간판이 상단 바 아래로 다 들어오게 한다(아래의 빈 잔디가 그만큼 줄어든다)
+  const goal = lastView ? { ...lastView } : { cx: front.at[0] + 5 - FIRST_LIFT, cz: front.at[1] - 0.5 - FIRST_LIFT, zoom: 1 };
   const t = {
     t0: performance.now(), timings: {}, openMs: 0, from: from === 'menu' ? 'menu' : 'door',
     mode: '2d', cam: from === 'menu' ? { ...goal } : door, goal, zoomTo: goal.zoom, vel: { x: 0, z: 0 },

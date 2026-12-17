@@ -182,6 +182,8 @@
   padding: 28px 84px 19px 64px; border: 0; border-radius: 0;
   display: grid; align-content: center; word-break: keep-all; background: var(--hint) center / 100% 100% no-repeat;
 }
+/* 창 위 알림(#158): 자리는 toast_place.js 가 잰다. 둘 곳이 없으면 창이 바뀔 때까지 숨긴 채 시간도 멈춘다. */
+#toasts .toast.toast-held { visibility: hidden; animation-play-state: paused; }
 #toasts .level-up::before {
   content: ''; position: absolute; width: 85px; height: 82px; top: 0; left: -20px;
   background: var(--gold-star) center / contain no-repeat;
@@ -825,6 +827,12 @@
 
 /* 가게 가구와 고양이 방은 먼저 그림을 보고 고른 뒤 바꿀 수 있게. */
 #stage .income { gap: 4px; margin-bottom: 8px; }
+/* 보유 가구의 ‘지금’ 한 줄과 알림을 함께 표시한다. 알림이 나타나도 카드와 버튼은 움직이지 않는다. */
+#stage .income:has(+ .decor-list) {
+  display: grid; grid-template-columns: max-content minmax(0, max-content);
+  justify-content: center; justify-items: center; gap: 0 24px;
+}
+#stage .income:has(+ .decor-list) > b { grid-row: span 2; }
 #stage .income .mults span { font-size: 18px; padding: 4px 7px; background: none; border: 0; }
 #stage .income .mults .up { color: #385f28; }
 #stage .income small { font-size: 17px; color: #77523f; }

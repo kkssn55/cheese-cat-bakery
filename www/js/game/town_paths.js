@@ -3,13 +3,16 @@
 import { screenDX, walkerFlip, PITCH, toView } from '../data/town.js';
 
 const CELL = 3, CART = .55, PAW = .36, EPS = 1e-6;
+// 몸 한 폭 안에서 상대에게 다가가는 중에는 한 발의 방향만으로 몸을 꺾지 않는다.
+// 이 여유는 방향 판단에만 쓴다. 실제 충돌 반경과 보행 속도는 그대로다.
+const TURN_ROOM = 2 * PAW;
 const key = (i, j) => i * 1024 + j;
 const radius = w => w.kind === 'cart' ? CART : PAW;
 
 export function walkGrid(circles) {
   const grid = new Map();
   for (const circle of circles) {
-    const [x, z, r] = circle, reach = r + CART;
+    const [x, z, r] = circle, reach = r + CART + TURN_ROOM;
     for (let i = Math.floor((x - reach) / CELL); i <= (x + reach) / CELL; i++)
       for (let j = Math.floor((z - reach) / CELL); j <= (z + reach) / CELL; j++) {
         const k = key(i, j);
@@ -26,7 +29,9 @@ function avoidScenery(w, grid) {
   let changed = false;
   for (const [x, z, r] of nearby) {
     const dx = w.x - x, dz = w.z - z, reach = radius(w) + r;
-    if (dx * dx + dz * dz >= reach * reach - EPS) continue;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < (reach + TURN_ROOM) ** 2 && dx * (w.x - w.prevX) + dz * (w.z - w.prevZ) < 0) w.turnBlocked = true;
+    if (d2 >= reach * reach - EPS) continue;
     const d = Math.hypot(dx, dz);
     // 정면일 때는 진행축에 붙어 있다 반대편으로 튀지 않게 먼저 우측으로 선회한다.
     const co = Math.cos(w.dir), si = Math.sin(w.dir);
@@ -48,9 +53,14 @@ const body = w => w.kind === 'cart' ? .91 : w.kind === 'cat' || w.kind === 'neig
 function avoidPair(a, b) {
   let dx = a.x - b.x, dz = a.z - b.z;
   const d2 = dx * dx + dz * dz, size = body(a) + body(b);
-  if (d2 * front * front >= size * size) return false;
+  if (d2 * front * front >= (size + TURN_ROOM) ** 2) return false;
   const v = toView(dx, dz);
   const width = Math.hypot(v.a, v.b * front);
+  // 투영한 몸의 간격이 줄 때만 미리 비킨다. 서로 멀어지는 모퉁이에서는 바로 돌아본다.
+  if (width < size + TURN_ROOM) {
+    const last = toView(a.prevX - b.prevX, a.prevZ - b.prevZ);
+    if (v.a * (v.a - last.a) + v.b * (v.b - last.b) * front * front < 0) a.turnBlocked = b.turnBlocked = true;
+  }
   if (width >= size - EPS) return false;
   // 두 타원이 맞닿는 최단 방향으로 나눠 밀어낸다. 매 반복마다 진행축에
   // 추가 변위를 넣으면 카메라 대각선에서 한 프레임 만에 크게 튈 수 있다.
@@ -81,6 +91,7 @@ export function resolveWalkers(walkers, grid, dt) {
     const limit = w.crowded ? Math.min(.205, dt * (.4 * (w.speed || 1.6) + 2 * Math.max(0, shift - 1.5))) : .205;
     const decay = shift > EPS ? Math.max(keep, 1 - limit / shift) : keep;
     w.crowded = false;
+    w.turnBlocked = false;
     w.x += (w.shiftX || 0) * decay; w.z += (w.shiftZ || 0) * decay;
   }
   for (let pass = 0; pass < 12; pass++) {
@@ -154,7 +165,8 @@ export function faceMotion(w, dt) {
   const sx = w.x - w.prevX, sz = w.z - w.prevZ, stepYaw = sx * sx + sz * sz > STEP_MIN2 ? Math.atan2(sx, sz) : null;
   const near = (a, b, lim) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) <= lim;
   const displaced = (w.shiftX || 0) ** 2 + (w.shiftZ || 0) ** 2 > STEP_MIN2;
-  const sure = displaced
+  // 첫 접촉의 보정량은 0.004보다 작을 수 있다. 옆을 지나갈 때까지는 실제 발자취를 따른다.
+  const sure = displaced || w.turnBlocked
     ? dx * dx + dz * dz < (PAW / 4) ** 2 && moved > .01 &&
       (near(stepYaw, w.lastStepYaw, PATH_AGREE) || speed > EPS && near(stepYaw, Math.atan2(w.vx, w.vz), PATH_AGREE))
     : w.state !== 'rest' && near(stepYaw, w.tdir, PATH_AGREE);
