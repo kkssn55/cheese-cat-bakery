@@ -66,7 +66,7 @@ function measure() {
     const cut = was.filter((e) => !now.has(e));
     if (cut.length) out.hits.push(`본문 줄임으로 잘린 버튼·카드 ${cut.length}개`);
     out.dock = mh ? 'dock' : '';
-    // 본문 위에 얹힌 경우 덮인 안내 글(버튼 · 카드 아님) 수를 기록만 한다.
+    // 버튼 밖의 배율·청결도 안내와 카드 그림도 알림에 가리면 실패한다.
     const bb = R(body), inBody = (r) => ({ left: Math.max(r.left, bb.left), top: Math.max(r.top, bb.top), right: Math.min(r.right, bb.right), bottom: Math.min(r.bottom, bb.bottom) });
     const txt = [...body.querySelectorAll('p, small, span, b')].filter((e) => !e.closest('button, .btn, [class*="card"]') && area(tr, inBody(R(e)))).length;
     const cards = [...body.querySelectorAll('[class*="card"]')].filter((e) => !e.matches('button, .btn') && !e.querySelector('[class*="card"]') && area(tr, inBody(R(e)))).length;
@@ -113,6 +113,7 @@ async function check(p, W, H, name, { expectShown = true } = {}) {
   if (!m.toast) { fails.push(`${label}: 알림이 없다`); return m; }
   if (expectShown && m.held) fails.push(`${label}: 알림이 보류됐다(창이 열린 동안 보여야 한다)`);
   if (m.hits.length) fails.push(`${label}: 겹침 ${m.hits.join(', ')}`);
+  if (m.covered && m.covered !== '0') fails.push(`${label}: 알림이 본문을 덮음 (${m.covered})`);
   if (m.safe.length) fails.push(`${label}: 안전 영역 침범 ${m.safe.join(', ')}`);
   if (!m.held && m.toastH < 44) fails.push(`${label}: 알림 높이 ${m.toastH} < 44 CSS px`);
   if (m.minTouch != null && m.minTouch < 44) fails.push(`${label}: 닫기·주요 버튼 최소 ${m.minTouch} < 44 CSS px`);
@@ -160,9 +161,24 @@ for (const [W, H, inset] of SIZES) {
   // 3-1) 장식을 여럿 가진 가게: 카드에 '바꾸기'가 붙어 첫 줄이 본문 바닥까지 찬다. 버튼 · 카드를 자르지 않아야 한다.
   const keepDecor = await p.evaluate(() => { const k = __game.S.decor; __game.S.decor = { plant1: true, plant2: true, rug1: true, menu1: true, cushion1: true }; __game.UI.openDecor(); return k; });
   await wait(p, 300);
+  // 오버레이 전후로 화면 안의 가구 구매 버튼이 손가락 밑에서 이동하면 안 된다.
+  const buttons = () => p.evaluate(() => {
+    const box = document.querySelector('.panel-body').getBoundingClientRect();
+    return [...document.querySelectorAll('.decor-card [data-decor]')].flatMap(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= box.top - .5 && r.bottom <= box.bottom + .5
+        ? [[el.dataset.decor, r.left, r.top, r.width, r.height]] : [];
+    });
+  });
+  const before = await buttons();
   await p.evaluate(() => __game.UI.toast('첫 꾸미기 완성! 메뉴에서 내 고양이 카드를 볼 수 있어요.'));
   await wait(p, 400);
-  await check(p, W, H, 'owned');
+  const owned = await check(p, W, H, 'owned');
+  const during = await buttons();
+  if (owned.covered == null || !before.length || during.length !== before.length || before.some(([id, ...box], i) =>
+    during[i][0] !== id || box.some((n, k) => Math.abs(n - during[i][k + 1]) > .5))) {
+    fails.push(`${W}×${H} 가구 버튼 누락 또는 이동: ${JSON.stringify({ before, during })}`);
+  }
   await closeAll(p);
   await p.evaluate((k) => { __game.S.decor = k; }, keepDecor);
   await clearToasts(p);
