@@ -32,6 +32,7 @@ const TESTS = [
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 214],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],
   ['deco_benefits_e2e', [W, 'tools/deco_benefits_e2e.mjs'], 18],
+  ['gift_reward_e2e', [W, 'tools/gift_reward_e2e.mjs'], 15],
   ['town_first_view_e2e', [W, 'tools/town_first_view_e2e.mjs'], 20],
   ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
   ['unit', [W, '--test',
