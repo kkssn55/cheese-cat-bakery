@@ -469,7 +469,7 @@ try {
   const coatMode = await p.evaluate(() => document.querySelector('.cat-stage').dataset.mode);
   await p.waitForTimeout(300); const furChoco = await furOf();
   assert.equal((await S()).cat.coat, 'choco'); assert.equal(coatMode, '2.5d');
-  assert.ok(furChoco[0] + furChoco[1] + furChoco[2] < furCheese[0] + furCheese[1] + furCheese[2] - 40, `검은냥이 2D 그림은 치즈보다 어둡다 ${furCheese} → ${furChoco}`);
+  assert.ok(furChoco[0] + furChoco[1] + furChoco[2] < furCheese[0] + furCheese[1] + furCheese[2] - 40, `턱시도냥이 2D 그림은 치즈보다 어둡다 ${furCheese} → ${furChoco}`);
   await tap('[data-coat=cheese]'); await p.waitForFunction(() => document.querySelector('.cat-stage').dataset.coat === 'cheese' && document.querySelector('.cat-stage').dataset.mode === '2.5d', null, { timeout: 30000 });
   await p.evaluate(() => __game.UI.closeLive());
   step(`털색 선택 · 털색별 3D 슬롯 (흰색 meshopt GLB → ${slots.milk} · 검은색 깨진 파일 → ${slots.choco} · 삼색 ${slots.calico} · 회색 ${slots.grey} · 치즈 ${slots.cheese} · 화면 ${coatMode})`);

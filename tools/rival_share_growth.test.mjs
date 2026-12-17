@@ -146,7 +146,7 @@ test('공유 카드: 허용 목록 모델 — 계정 · 결제 · 재화 · 판�
   S.iap.starterPack = true; S.stats.sold = 55555; S.cards = { open: 1, first: 2, bogus: 3 };
   const m = buildCardModel(S);
   assert.deepEqual(Object.keys(m).sort(), [...MODEL_KEYS].sort());
-  assert.equal(m.name, null, '이름은 기본으로 숨김'); assert.equal(m.coatName, '흰냥이'); assert.equal(m.accessory, '분홍 리본');
+  assert.equal(m.name, null, '이름은 기본으로 숨김'); assert.equal(m.coatName, '크림냥이'); assert.equal(m.accessory, '분홍 리본');
   assert.equal(m.cards, 2, '알려진 포토카드만'); assert.equal(m.title, '단짝 집사');
   const flat = JSON.stringify(m);
   for (const bad of ['987654', '4321', '55555', 'google', '1700000000000', 'starterPack', 'createdAt']) assert.ok(!flat.includes(bad), `${bad} 가 카드에 없다`);

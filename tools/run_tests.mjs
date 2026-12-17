@@ -37,6 +37,7 @@ const TESTS = [
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 214],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],
   ['deco_benefits_e2e', [W, 'tools/deco_benefits_e2e.mjs'], 18],
+  ['town_first_view_e2e', [W, 'tools/town_first_view_e2e.mjs'], 20],
   ['mycat_e2e', [W, 'tools/mycat_e2e.mjs'], 60],
   ['unit', [W, '--test',
     'firebase/functions/detect.test.js', 'tools/check_glb.test.mjs', 'tools/check_guest_parts.test.mjs',
@@ -45,7 +46,7 @@ const TESTS = [
     'tools/town_plots.test.mjs', 'tools/town_deco.test.mjs', 'tools/town_layout.test.mjs', 'tools/town_paths.test.mjs',
     'tools/rival_share_growth.test.mjs', 'tools/card_onboarding.test.mjs', 'tools/gpt_art2.test.mjs',
     'tools/gpt_art3.test.mjs', 'tools/gpt_art4.test.mjs', 'tools/gpt_story.test.mjs',
-    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs'], 45],
+    'tools/marong_guest.test.mjs', 'tools/mycat.test.mjs', 'tools/shop_bg.test.mjs', 'tools/offline_reward.test.mjs', 'tools/recipes.test.mjs', 'tools/first_pace.test.mjs', 'tools/walk_facing.test.mjs', 'tools/coat_match.test.mjs'], 45],
 ];
 
 const argv = process.argv.slice(2);
