@@ -27,6 +27,7 @@ const TESTS = [
   ['town_props_test', ['tools/town_props_test.mjs'], 181],
   ['town_pack_test', [W, 'tools/town_pack_test.mjs'], 1],
   ['rival_e2e', [W, 'tools/rival_e2e.mjs'], 36],
+  ['panel_keep_e2e', [W, 'tools/panel_keep_e2e.mjs'], 40],
   ['town_return_e2e', [W, 'tools/town_return_e2e.mjs'], 20],
   ['town_walkers_e2e', [W, 'tools/town_walkers_e2e.mjs'], 214],
   ['town_edit_e2e', [W, 'tools/town_edit_e2e.mjs'], 42],

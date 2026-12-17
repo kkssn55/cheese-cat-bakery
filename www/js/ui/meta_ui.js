@@ -91,8 +91,9 @@ export function openExpand() {
 }
 
 // ───────── 아르바이트생 (수집) ─────────
+/** tabs: 탭 줄을 만드는 함수(ui.js openHire) */
 export function openHelpers(tabs) {
-  panel('고양이 직원 모집', () => h('div', {}, tabs,
+  panel('고양이 직원 모집', () => h('div', {}, tabs(),
     h('div', { class: 'shop-grid helpers' }, M.HELPERS.map((d) => {
       const own = S.helpers[d.id], locked = Meta.helperLocked(d);
       return h('div', { class: 'shop-card' + (own ? ' owned' : '') + (locked ? ' locked' : '') },
@@ -104,7 +105,7 @@ export function openHelpers(tabs) {
               d.gold > 0 && h('button', { class: 'btn', disabled: S.gold < d.gold, 'data-helper': d.id, onTap: () => Meta.hireHelper(d.id, 'gold') }, coin(fmt(d.gold))),
               h('button', { class: 'btn pinkbtn', 'data-helper-gem': d.id, onTap: () => Meta.hireHelper(d.id, 'gems') }, gem(d.gems))));
     })),
-    h('p', { class: 'fx-line center' }, `모은 알바생 ${Object.keys(S.helpers).length}/${M.HELPERS.length}`)));
+    h('p', { class: 'fx-line center' }, `모은 알바생 ${Object.keys(S.helpers).length}/${M.HELPERS.length}`)), '', { keep: true });
 }
 
 // ───────── 선물: 출석 · 미션 · 냥패스 · 이벤트 ─────────
@@ -155,7 +156,7 @@ export function openEvents(tab = 'daily') {
       h('div', {}, h('b', {}, e.name), h('p', {}, e.desc)),
       h('div', { class: onNow ? 'tag' : 'tag off' }, onNow ? '진행 중' : '예정'));
   }), h('p', { class: 'fx-line center' }, '이벤트는 계속 추가될 예정이에요')));
-  panel('선물', () => h('div', {}, tabs(), tab === 'daily' ? daily() : tab === 'pass' ? pass() : event()), 'event-panel');
+  panel('선물', () => h('div', {}, tabs(), tab === 'daily' ? daily() : tab === 'pass' ? pass() : event()), 'event-panel', { keep: true });
 }
 
 // ───────── 놀이: 미니게임 ─────────

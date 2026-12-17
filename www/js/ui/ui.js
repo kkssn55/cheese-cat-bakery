@@ -29,7 +29,7 @@ import { fmt } from '../game/render.js';
 import { purchase, restore, owns } from '../platform/billing.js';
 import { showRewarded } from '../platform/ads.js';
 import { emptyState, cheesePose, menuIcon, howToStrip } from './art_ui.js';
-import { h, $, coin, walletAmount, buttonPaper } from './dom.js';
+import { h, $, coin, walletAmount, buttonPaper, patch } from './dom.js';
 import { enterPhoto } from './photo.js';
 import { COATS, coatOf } from '../data/coats.js';
 import { createCat25D } from './cat25d.js';
@@ -332,14 +332,15 @@ function popover(x, y, build) {
   live = { el, update, fit };
 }
 
-export function panel(title, build, cls = '') {
+/** keep: 주기 갱신 때 본문을 통째로 바꾸지 않고 바뀐 글자 · 속성만 맞춘다(dom.js patch) — 누르던 버튼 · 포커스 · 스크롤이 남는다 */
+export function panel(title, build, cls = '', { keep = false } = {}) {
   closeLive();
   const body = h('div', { class: 'panel-body' });
   const el = h('div', { class: 'panel-wrap', onTap: closeLive },
     h('div', { class: 'panel ' + cls, onTap: () => {} },
       h('div', { class: 'panel-head' }, h('h2', {}, title), h('button', { class: 'x', 'aria-label': '닫기', onTap: closeLive }, '×')),
       body));
-  const update = () => body.replaceChildren(build());
+  const update = () => (keep && body.firstChild ? patch(body, h('div', {}, build())) : body.replaceChildren(build()));
   update();
   $('#layer-pop').append(el);
   live = { el, update };
@@ -419,7 +420,7 @@ export function openIncome() {
     incomeLines(),
     h('h4', {}, '가게를 키우면'),
     shopLadder(),
-    S.goal.i >= UNLOCK_AT.expand && R.nextShop(S) && h('button', { class: 'btn', id: 'income-expand', onTap: () => openExpand() }, '가게 확장 보기')), 'narrow');
+    S.goal.i >= UNLOCK_AT.expand && R.nextShop(S) && h('button', { class: 'btn', id: 'income-expand', onTap: () => openExpand() }, '가게 확장 보기')), 'narrow', { keep: true });
 }
 export function openDecor(focus) {
   const { el } = panel('가게 꾸미기', () => h('div', {},
@@ -439,7 +440,7 @@ export function openDecor(focus) {
           : nextD.gems ? h('button', { class: 'btn', 'data-decor': nextD.id, onTap: () => G.buyDecor(nextD.id, Meta.spendGems) }, h('i', { class: 'gem' }), ` ${nextD.gems}`)
             : h('button', { class: 'btn', 'data-decor': nextD.id, disabled: S.gold < nextD.cost, onTap: () => G.buyDecor(nextD.id) }, have ? '바꾸기 ' : '놓기 ', coin(fmt(nextD.cost))));
     })),
-  ));
+  ), '', { keep: true });
   // 가게에서 누른 가구가 긴 목록 아래쪽에 있어도 바로 보인다.
   el.querySelector('.decor-card.focus')?.scrollIntoView({ block: 'nearest' });
 }
@@ -500,11 +501,12 @@ export function openTower() {
 
 // ───────── 직원 모집 ─────────
 export function openHire(tab = 'staff') {
-  const tabs = h('div', { class: 'tabs' },
+  // 탭 줄은 그릴 때마다 새로 만든다(같은 노드를 새 본문으로 옮기면 그 순간 포커스가 풀린다). 주기 갱신은 patch 가 맞춘다
+  const tabs = () => h('div', { class: 'tabs' },
     h('button', { class: 'chip' + (tab === 'staff' ? ' on' : ''), onTap: () => openHire('staff') }, '정직원'),
     h('button', { class: 'chip' + (tab === 'helpers' ? ' on' : ''), id: 'tab-helpers', onTap: () => openHire('helpers') }, '아르바이트생'));
   if (tab === 'helpers') return openHelpers(tabs);
-  panel('고양이 직원 모집', () => h('div', {}, tabs, h('div', { class: 'hire-list' }, STAFF.map((s) =>
+  panel('고양이 직원 모집', () => h('div', {}, tabs(), h('div', { class: 'hire-list' }, STAFF.map((s) =>
     h('div', { class: 'hire-card' + (S.staff[s.id] ? ' owned' : '') },
       livePuppet(img[s.sprite + '_pup'], 130) || h('img', { src: img[s.sprite].src }), // 숨 쉬고 깜빡이는 직원
       h('b', {}, s.name), h('span', { class: 'role' }, s.role), h('p', {}, s.desc),
@@ -514,7 +516,7 @@ export function openHire(tab = 'staff') {
         : S.staffLv[s.id] >= R.STAFF_MAX_LV ? h('div', { class: 'tag' }, 'Lv.MAX')
           : h('button', { class: 'btn', disabled: S.gold < R.staffLvCost(S, s), 'data-stafflv': s.id, onTap: () => G.levelUpStaff(s.id) },
             `Lv.${S.staffLv[s.id]} → ${S.staffLv[s.id] + 1} `, coin(fmt(R.staffLvCost(S, s)))),
-    )))), 'narrow');
+    )))), 'narrow', { keep: true });
 }
 
 // ───────── 내 고양이 (육성) ─────────
@@ -806,7 +808,7 @@ export function openCards(tab = 'cards') {
           h('img', { src: ph.d }),
           h('button', { class: 'mini', onTap: () => { S.photos.splice(i, 1); saveState(); live.update(); } }, '삭제'))))
         : emptyState('아직 사진이 없어요.\n사진 모드에서 우리 가게를 찍어 보세요!', { cls: 'photo-empty' },
-          h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))), 'album-panel');
+          h('button', { class: 'btn', onTap: startPhoto }, '사진 찍으러 가기'))), 'album-panel', { keep: true });
 }
 
 // 이야기 앨범(GPT 4–21차 장면 · 카드 · 스티커 시트): 열린 것은 그림 · 제목, 아직이면 ? 와 조건(그림은 안 불러온다).
@@ -816,7 +818,7 @@ let storyView = null; // { key, el }
 function storyAlbum() {
   const key = storyCount(S);
   if (storyView?.key === key) return storyView.el;
-  const el = h('div', { class: 'story' },
+  const el = h('div', { class: 'story', 'data-key': `story-${key}` }, // 이야기 수가 바뀌면 새 칸(지연 로딩 그림은 새 노드에서 다시 본다)
     h('div', { class: 'story-head' }, h('img', { src: STORY_COVER, alt: '' }), h('p', {}, '손님을 맞이하고 계절을 보내면\n치즈의 이야기가 한 장씩 채워져요')),
     STORY_SECTIONS.map((sec) => h('section', { class: 'story-sec', 'data-sec': sec.id },
       h('h3', {}, `${sec.title} ${sec.items.filter((it) => storyOpen(S, it)).length}/${sec.items.length}`),
@@ -896,7 +898,7 @@ export function openSettings() {
         if (await confirmDialog('정말 처음부터 다시 시작할까요?\n모든 진행 상황이 사라져요.')) { resetState(); location.reload(); }
       } }, '데이터 초기화')),
     h('p', { class: 'fx-line' }, `v${APP_VERSION} · 손님 ${fmt(S.stats.visits)}마리 · 번 골드 ${fmt(S.stats.earned)}`),
-  ), 'settings-panel');
+  ), 'settings-panel', { keep: true });
 }
 
 /** 게임 방법(GPT 3차 튜토리얼 3컷): 설정에서 연다 */
