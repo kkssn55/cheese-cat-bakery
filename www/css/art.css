@@ -142,3 +142,15 @@
 .story-big.sheet { background: #fdf3e6; }
 .story-it img.noart, .story-big.noart { min-height: 80px; background: #f3ebe2; }
 .story-it img:not([src]) { background: #f6eee4; }
+
+/* 선물 창 보상 이름 · 숫자(12-17 QA P0): 아이콘 + '골드 300' 처럼 이름과 숫자를 함께, 640 무대(×0.5)에서도 10px 이상.
+   interface.css 의 #stage .day · .pass-cell 글자(18~19px = 640 에서 9px)를 덮는다. */
+#stage .event-panel .reward { gap: 2px 8px; }
+#stage .event-panel .reward .rw { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 21px; line-height: 1.15; }
+#stage .event-panel .reward .rw .rw-name { margin-right: 4px; }
+#stage .event-panel .reward .rw i { width: 24px; height: 24px; }
+#stage .event-panel .reward .rw .rw-name { font-size: 21px; }
+#stage .event-panel .reward .rw b { font-weight: inherit; }
+#stage .event-panel .day > small, #stage .event-panel .pass-col > small { font-size: 21px; }
+#stage .event-panel .day .reward, #stage .event-panel .pass-cell .reward { flex-direction: column; gap: 0; }
+#stage .event-panel .missions .btn .reward { flex-direction: row; flex-wrap: nowrap; }

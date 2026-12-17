@@ -19,9 +19,14 @@ import { rivalSection } from './rival_ui.js';
 const gem = (n) => h('span', { class: 'cost' }, h('i', { class: 'gem' }), n);
 const tabsEl = (items, cur, open) => h('div', { class: 'tabs' }, items.map(([id, label, dot]) =>
   h('button', { class: 'chip' + (cur === id ? ' on' : ''), 'aria-pressed': String(cur === id), 'data-tab': id, onTap: () => open(id) }, label, dot && h('i', { class: 'dot' }))));
+// 선물 창 보상: 실제로 주는 것(meta.js grant)을 빠짐없이, 이름과 숫자를 함께 보인다(12-17 QA P0 '선물 모달 보상명 · 숫자').
+// 숫자는 줄이지 않는다(15,000 을 15.0K 로 쓰지 않음). 아이콘은 그림(interface.css 의 .coin · .gem · .bolt · .tok)이다.
+const REWARD_PARTS = [['gold', '골드', 'coin'], ['gems', '냥젤리', 'gem'], ['energy', '행동력', 'bolt'], ['token', '시즌 토큰', 'tok']];
 const rewardEl = (r) => h('span', { class: 'reward' },
-  r.gold && coin(fmt(r.gold)), r.gems && gem(r.gems), r.energy && h('span', { class: 'cost' }, h('i', { class: 'bolt' }), r.energy),
-  r.theme && h('span', { class: 'cost' }, `테마 ${M.THEME_BY_ID[r.theme].name}`));
+  ...REWARD_PARTS.filter(([k]) => r[k]).map(([k, name, ico]) =>
+    h('span', { class: 'cost rw', 'data-rw': k }, h('i', { class: ico }), h('span', { class: 'rw-name' }, name), h('b', {}, r[k].toLocaleString('ko-KR')))),
+  r.landmark && h('span', { class: 'cost rw', 'data-rw': 'landmark' }, h('i', { class: 'tok' }), h('span', { class: 'rw-name' }, '시즌 랜드마크')),
+  r.theme && h('span', { class: 'cost rw', 'data-rw': 'theme' }, h('span', { class: 'rw-name' }, `테마 ${M.THEME_BY_ID[r.theme].name}`)));
 const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 // ───────── 상점 ─────────
@@ -129,7 +134,7 @@ export function openEvents(tab = 'daily') {
       return h('div', { class: 'list-row' },
         h('div', {}, h('b', {}, m.name), h('div', { class: 'bar' }, h('i', { style: { width: (st.now / m.goal) * 100 + '%' } })), h('small', {}, `${st.now}/${m.goal}`)),
         st.claimed ? h('div', { class: 'tag' }, '완료')
-          : h('button', { class: 'btn', disabled: !st.done, 'data-mission': m.id, onTap: () => Meta.claimMission(m.id) }, gem(m.gems)));
+          : h('button', { class: 'btn', disabled: !st.done, 'data-mission': m.id, onTap: () => Meta.claimMission(m.id) }, rewardEl({ gems: m.gems, token: m.token ?? M.MISSION_TOKEN })));
     })));
   const pass = () => {
     const lv = Meta.passLevel(), prem = S.pass.premium;
