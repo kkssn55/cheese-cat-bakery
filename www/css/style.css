@@ -95,21 +95,22 @@ h2 { font-size: 30px; } h3 { font-size: 23px; }
 .settings { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 /* ── 내 고양이 ── */
-.panel.cat-room { display: flex; gap: 24px; padding: 24px; }
-.cat-stage { position: relative; flex: 0 0 440px; height: 560px; border-radius: 30px; border: 4px solid var(--line); overflow: hidden;
-  background: radial-gradient(circle at 50% 110%, #ffe6e0 0 45%, transparent 46%), linear-gradient(#fffaf2, #ffefe4); }
+.cat-stage { position: relative; overflow: hidden; min-height: 0; }
 /* 교감 화면 뒤: 갈색 그늘 대신 밝은 우유빛 막 — 화면 전체가 탁하게 어두워지지 않게 */
 .panel-wrap:has(> .panel.cat-room) { background: rgba(255, 242, 230, .48); }
-.cat-canvas { position: absolute; left: 8%; bottom: 11%; width: 84%; height: 80%; object-fit: contain; touch-action: none; cursor: grab; }
+.cat-canvas { position: absolute; left: 50%; transform: translateX(-50%); bottom: 57px; width: auto; max-width: 100%; height: calc(100% - 60px); touch-action: none; cursor: grab; }
 .cat-canvas3d { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-/* 교감 방 테마(파스텔 스티커 가구): 3D 캔버스 뒤 무대. 좌표는 아랫변 가운데 */
-.room-back { position: absolute; inset: 0 0 60px; pointer-events: none; }
-.room-back::after { content: ''; position: absolute; left: 0; right: 0; top: 58%; height: 3px; background: rgba(150, 100, 74, .18); } /* 벽 · 바닥 경계 */
-.room-item { position: absolute; max-width: 24%; object-fit: contain; object-position: bottom; transform: translate(-50%, -100%); width: auto; filter: drop-shadow(0 4px 3px rgba(150, 100, 74, .18)); user-select: none; }
+/* 바닥 시작은 실내 원화의 높이 60%. 가구 밑면과 깔개 중심은 모두 그 아래에 둔다. */
+.room-back { position: absolute; inset: 0 0 42px; pointer-events: none; overflow: hidden; border-radius: 32px; }
+.room-back::before { content: ''; position: absolute; inset: 0; background: url('../assets/img/mycat/ui/bg_room.webp') center / cover no-repeat; opacity: .53; }
+.room-back::after { content: ''; position: absolute; inset: auto 16% 0; height: 24%; background: url('../assets/img/stickers/oval_rug.webp') center / 100% 100% no-repeat; }
+.room-item { position: absolute; bottom: 24%; width: 24%; height: 32%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 3px 2px rgba(113, 66, 39, .25)); user-select: none; }
+.room-item:first-child { left: 1%; }
+.room-item:last-child { right: 1%; }
 .pose-pop { position: absolute; right: 14px; top: 14px; height: 30%; animation: pose-pop .35s ease-out; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(150, 100, 74, .25)); }
 @keyframes pose-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.room-row, .pose-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.room-row .chip { font-size: 15px; padding: 4px 10px; min-height: 34px; }
+.pose-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
 .poses { display: flex; gap: 4px; flex-wrap: wrap; }
 .pose { width: 44px; height: 44px; padding: 2px; border-radius: 12px; border: 2px solid var(--line); background: #fffaf2; }
 .pose img { width: 100%; height: 100%; object-fit: contain; }
