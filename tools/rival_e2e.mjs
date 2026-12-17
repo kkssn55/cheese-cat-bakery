@@ -36,6 +36,25 @@ async function checkShareActions(page, orientation) {
   const card = page.locator('.share-card-modal');
   assert.equal(await card.locator('#share-size').innerText(), orientation);
   assert.doesNotMatch(await card.innerText(), /\d+\s*[×x]\s*\d+/, '공유 창에 해상도 숫자 없음');
+  const geometry = await card.locator('.modal').evaluate(async (el) => {
+    await document.fonts.ready;
+    const box = el.getBoundingClientRect();
+    const title = el.querySelector('.modal-msg');
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const label = range.getBoundingClientRect(), preview = el.querySelector('.share-preview').getBoundingClientRect();
+    const targets = [...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    return {
+      scroll: [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight],
+      title: (label.top - box.top) / box.height,
+      preview: preview.height > 0 && preview.top >= label.bottom,
+      buttons: targets.every((r) => r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom
+        && r.height >= 44 && r.width >= 44),
+    };
+  });
+  assert.deepEqual(geometry.scroll, [0, 0], '공유 창 안에서 불필요한 스크롤 없음');
+  assert.ok(geometry.title >= .17 && geometry.preview && geometry.buttons,
+    `리본 아래 제목과 미리보기, 터치 영역 ${JSON.stringify(geometry)}`);
   const close = card.locator('#share-close');
   assert.equal(await close.innerText(), '닫기');
   assert.ok(await close.evaluate((btn) => {
@@ -311,6 +330,7 @@ try {
   const copyField = q.locator('.share-card-modal input[readonly]');
   assert.match(await copyField.inputValue(), /카드 코드 C1-/);
   assert.doesNotMatch(await copyField.inputValue(), /모찌/);
+  await checkShareActions(q, '가로');
   await tapCount('#share-town');
   await q.evaluate(async () => { window.__TT = await import('./js/ui/town.js'); });
   await q.waitForFunction(() => window.__TT.townOpen() && !document.querySelector('.share-card-modal'));

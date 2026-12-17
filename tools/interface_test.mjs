@@ -7,6 +7,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { createRequire } from 'node:module';
 import { ROOT, serve } from './deco_harness.mjs';
+import { checkLayoutPaper, layoutReview } from './layout_qa.mjs';
 import { checkDecoWallet } from './deco_wallet_check.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -25,6 +26,7 @@ const profiles = [
   [852, 393, 59, 59, 0, 21], [915, 412, 48, 0, 0, 24],
   [956, 440, 62, 62, 0, 21], [1024, 768, 0, 0, 24, 20], [1280, 720, 0, 0, 0, 0],
 ];
+await checkLayoutPaper(ROOT);
 const { server, url } = serve();
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, hasTouch: true });
@@ -75,6 +77,7 @@ async function verifyInk(selector, readPixels = false) {
   const { data, info } = await sharp(frame).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const linear = c => { const v = c / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
   const luma = (r, g, b) => .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+  let localMin = Infinity;
   for (const s of samples) {
     const ink = luma(...s.rgb);
     const ratios = [];
@@ -88,6 +91,7 @@ async function verifyInk(selector, readPixels = false) {
     // 실제 글자의 획 안쪽(가장자리의 안티앨리어싱 제외)과 바탕의 어두운 쪽을 각각 잰다.
     assert.ok(ratios.length, s.text + ' 획과 바탕이 구분되지 않음');
     const ratio = ratios.sort((a, b) => a - b)[Math.floor(ratios.length * (visible ? .9 : .1))];
+    localMin = Math.min(localMin, ratio);
     contrastSamples++;
     minContrast = Math.min(minContrast, ratio);
     const location = (s.id ? '#' + s.id : selector.split(',')[0]) + ' ' + info.width + '×' + info.height;
@@ -104,7 +108,10 @@ async function verifyInk(selector, readPixels = false) {
       }
     }
   }
+  return { count: samples.length, min: localMin };
 }
+
+const layout = layoutReview(page, verifyInk);
 
 async function resize(profile, clocked = false) {
   const [width, height] = profile;
@@ -327,6 +334,14 @@ async function inspect({ mode, profile }) {
     }
     check(rect(document.querySelector('.tdeco-head')).top > h * .52, '가운데 장면 가림');
     textIn('.tdeco-card.tray .price', '.tdeco-card', [.085, .55, .915, .90]);
+    const tabs = document.querySelector('.tdeco-tabs');
+    check(tabs.scrollWidth <= tabs.clientWidth + 1, '트레이 마지막 탭 잘림');
+    const scale = Math.min(w / 1280, h / 720);
+    for (const tab of all('.tdeco-tabs .tab')) {
+      const size = parseFloat(getComputedStyle(tab).fontSize) * scale;
+      check(size >= 12, tab.innerText + ' 탭 표시 글자 크기 ' + size);
+    }
+    textIn('.tdeco-tabs .tab', '.tab', [.08, .18, .92, .91]);
     check(all('.tdeco-tabs .on[aria-pressed="true"]').length === 1, '선택 분류 구분');
   }
   if (mode === 'ghost') check(!all('.tray-art').length && all('#tdeco-ok').length === 1, '고스트 배치 전환');
@@ -460,6 +475,7 @@ async function audit(mode, list = profiles) {
   for (const profile of list) {
     await resize(profile, mode === 'plaza');
     const result = await page.evaluate(inspect, { mode, profile });
+    await layout.capture(mode, profile);
     if (shots && profile[0] === 852 && ['title', 'shop', 'tasks', 'tray', 'ghost', 'settings', 'share', 'town', 'furnished', 'name', 'deco', 'hire', 'helpers', 'cat'].includes(mode)) await shot(mode + '_852');
     for (const fail of result.bad) issues.add(mode + ' ' + profile.join('/') + ' ' + fail);
     if (result.bad.length) console.log('FAIL', mode, profile[0], [...new Set(result.bad)].join(' | '));
@@ -601,6 +617,13 @@ try {
     await page.tap('#btn-menu');
     await page.tap('#btn-menu');
   }
+  for (const profile of profiles.filter(([w]) => w === 640 || w === 852)) {
+    await resize(profile);
+    await layout.capture('main', profile);
+  }
+  await resize(profiles.at(-1));
+  await page.tap('#btn-menu');
+  await page.tap('#btn-menu');
   await shot('main');
   await page.waitForFunction(() => getComputedStyle(document.getElementById('btn-menu')).opacity === '1');
   await verifyInk('#hud-gold, #hud-rate, #hud-gems, #goal-text, #goal-num, .goal-tag, .hud-round');
@@ -635,6 +658,16 @@ try {
   await auditShopCards();
   await scrollEdges('.shop-panel .panel-body');
   await close();
+  // ＋가 찍힌 위치에서 실제 상품 목록으로 들어간다. 상품 구매는 누르지 않는다.
+  for (const profile of profiles.filter(([w]) => w === 640 || w === 852)) {
+    await resize(profile);
+    const b = await page.locator('#hud-gems-pill').boundingBox();
+    assert.ok(b && b.width >= 44 && b.height >= 44, '냥젤리 바 터치 영역');
+    await page.touchscreen.tap(b.x + b.width * .91, b.y + b.height * .52);
+    await page.waitForSelector('.shop-panel #jelly-banner');
+    await close();
+  }
+  await resize(profiles.at(-1));
   await panel('album', 'openCards');
   await page.evaluate(() => __game.UI.openEvents('daily'));
   await page.waitForTimeout(290);
@@ -814,6 +847,7 @@ try {
     const b = e.getBoundingClientRect(), area = e.closest('.panel-body').getBoundingClientRect();
     return b.top >= area.top - 1 && b.bottom <= area.bottom + 1;
   }), '누른 칠판이 목록의 보이는 영역에 있어야 한다');
+  layout.finish();
   console.log(`그림 ${files.length}장 / 가로 화면·방향 ${profiles.length}개 / 버튼 ${controls}회 / 인쇄 여백 ${texts}회 / 최소 터치 ${minTap.toFixed(1)}px · 트레이 ${minSlot.toFixed(1)}px`);
   console.log('실제 바탕 대비 ' + contrastSamples + '줄 · 최저 ' + minContrast.toFixed(2) + ' 대 1');
   assert.deepEqual(errors, []);

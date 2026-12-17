@@ -6,7 +6,7 @@ import { ST, BADGE, FLYER, DECOR_POS, townSignX, towerSignX, COUNTER_SIGN, TOWER
 import * as R from '../core/rules.js';
 import * as G from './world.js';
 import { sfx } from '../core/sfx.js';
-import { decorHintSlot } from './render.js';
+import { decorHintCenter, decorHintSlot } from './render.js';
 
 const inRect = (px, py, st, pad = 0) =>
   px > st.x - st.w / 2 - pad && px < st.x + st.w / 2 + pad && py > st.y - st.h - pad && py < st.y + pad;
@@ -63,6 +63,14 @@ export function handleTap(px, py, ui) {
 
   // 5) 꾸미기 자리 (가구가 있거나, 지금 놓을 수 있는 빈자리)
   const hint = decorHintSlot();
+  // 640 가로에서 그림 중심을 기준으로 44×44px를 보장한다. 가구 자체의 탭 영역도 보존한다.
+  if (hint) {
+    const point = decorHintCenter(hint);
+    if (Math.abs(px - point.x) <= 44 && Math.abs(py - point.y) <= 44) {
+      sfx.tap();
+      return ui.decor(hint);
+    }
+  }
   for (const [slot, p] of Object.entries(DECOR_POS)) {
     const [hw, up, down] = DECOR_HIT[slot] || [p.h * 0.6, p.h, 6]; // 파스텔 스티커 꾸미기: 그림 키(h)로
     const owned = Object.keys(S.decor).some((id) => id.startsWith(slot));
