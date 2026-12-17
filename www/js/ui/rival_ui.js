@@ -21,7 +21,8 @@ import { priceLabel } from '../data/products.js';
 import { purchase, owns } from '../platform/billing.js';
 import { plugin, onLaunchLink } from '../platform/native.js';
 import { h, $ } from './dom.js';
-import { toast, modal, confirmDialog } from './ui.js';
+import { toast, modal, confirmDialog, closeLive } from './ui.js';
+import { openTown } from './town.js';
 
 const DECO_IMG = 'assets/img/deco/';
 /** 마을 대결 진입은 진행 중에만 허용한다. 결과 조회와 이웃 마롱은 별개다. */
@@ -94,7 +95,7 @@ export function rivalSection(now = Date.now(), ev = currentRivalEvent(now)) {
  * 공유 카드 창: 미리보기(X 1200×675) · 이름 보이기(기본 끔) · 공유 시트 / X / Threads.
  * 카드에는 허용 목록 값만(core/share_card.js MODEL_KEYS) — 계정 · 결제 · 재화 · 시각 없음. 공유해도 보상은 없다.
  */
-export function openShareCard(kind = 'profile', { record = null, ending = false } = {}) {
+export function openShareCard(kind = 'profile', { record = null, ending = false, toTown = false } = {}) {
   sfx.tap?.();
   let showName = false, size = 'x', preview = null, revision = 0, busy = false, channel = 'share_sheet';
   const img = h('img', { class: 'share-preview', alt: '공유 카드 미리보기' });
@@ -154,6 +155,8 @@ export function openShareCard(kind = 'profile', { record = null, ending = false 
     hint,
     h('div', { class: 'row' },
       h('button', { class: 'btn ghost', onTap: () => el.remove() }, '닫기'),
+      // 첫 가게 흐름: 카드를 본 다음 칸이 마을이라 닫기 → 메뉴 → 마을 세 번을 한 번으로 줄인다. 공유는 그대로 선택
+      toTown && h('button', { class: 'btn ghost', id: 'share-town', onTap: () => { el.remove(); openTown('menu'); } }, '마을 구경'),
       h('button', { class: 'btn', 'data-share': 'share_sheet', onTap: () => go('share_sheet') }, '공유'),
       h('button', { class: 'btn', 'data-share': 'x', onTap: () => go('x') }, 'X'),
       h('button', { class: 'btn', 'data-share': 'threads', onTap: () => go('threads') }, 'Threads')));
@@ -221,13 +224,19 @@ function connectFirstShop() {
     code.addEventListener('keydown', (e) => { if (e.key === 'Enter') apply(); });
     row.append(code, h('button', { class: 'mini', id: 'card-apply', onTap: apply }, '적용'));
   });
+  // 첫 화분: 놓으면 할 일(첫 꾸미기)이 끝나 목록을 따로 닫을 이유가 없다. 그 뒤 구매는 목록을 그대로 둔다
+  on('progress', (kind) => {
+    const o = S.onboarding;
+    if (kind === 'decor' && S.decor.plant1 && o && o.decor1 == null && o.done == null && document.querySelector('#layer-pop [data-slot="plant"]')) closeLive();
+  });
   on('goal', (i) => {
     const step = onboardingStep(S);
     if (i === 1 && step === 'decor1') {
       const left = Math.max(0, DECOR_BY_ID.plant1.cost - Math.floor(S.gold));
       toast('메뉴 → 꾸미기에서 작은 화분을 놓아요.' + (left ? ' ' + left + '코인 더 모으면 돼요.' : ''));
     }
-    if (i === 2 && step === 'card') toast('첫 꾸미기 완성! 메뉴에서 내 고양이 카드를 볼 수 있어요.');
+    // 첫 꾸미기 보상을 받은 그 자리에서 다음 칸(내 고양이 카드)을 연다. 메뉴를 거쳐 찾지 않는다. 공유는 요구하지 않는다
+    if (i === 2 && step === 'card' && !document.querySelector('#layer-modal .share-card-modal')) openShareCard('profile', { toTown: true });
   });
 }
 

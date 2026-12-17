@@ -250,16 +250,30 @@ try {
   // ⑨ 실제 반자동 수입과 구매를 사용한다. 목표 보상이나 화분 가격을 직접 바꾸지 않는다.
   const tapQ = (selector) => q.dispatchEvent(selector, 'pointerdown');
   await q.evaluate(() => { for (let i = 0; i < 400 && !__game.Meta.goalState().done; i++) __game.G.update(0.1); });
-  await tapQ('#goal');
+  // 첫 3분 탭 수(qa-gate P0): 첫 보상 → 꾸미기 자리 → 놓기 → 꾸미기 보상 → 마을까지 사람이 누르는 것은 5번
+  let firstTaps = 0;
+  const tapCount = async (selector) => { firstTaps++; await tapQ(selector); await q.waitForTimeout(150); };
+  await tapCount('#goal');
   assert.equal(await q.evaluate(() => __game.Meta.goalState().def.id), 'decor1');
-  assert.equal(await q.evaluate(async () => {
+  await q.evaluate(async () => {
     const { DECOR_BY_ID } = await import('./js/data/decor.js');
     for (let i = 0; i < 1200 && __game.S.gold < DECOR_BY_ID.plant1.cost; i++) __game.G.update(0.1);
-    return __game.G.buyDecor('plant1');
-  }), true);
-  await tapQ('#goal');
+  });
+  // 가게의 빈 화분 자리를 누른다(논리 좌표 → 화면 좌표)
+  const spot = await q.evaluate(async () => {
+    const { VIEW, DECOR_POS } = await import('./js/game/layout.js');
+    const r = document.querySelector('canvas').getBoundingClientRect(), d = DECOR_POS.plant;
+    return [r.left + (d.x + VIEW.ox) / VIEW.w * r.width, r.top + (d.y - 50 + VIEW.oy) / VIEW.h * r.height];
+  });
+  firstTaps++; await q.mouse.click(spot[0], spot[1]);
+  await q.waitForSelector('#layer-pop [data-slot="plant"] button[data-decor="plant1"]');
+  await tapCount('button[data-decor="plant1"]');
+  assert.equal(await q.evaluate(() => __game.S.decor.plant1), true);
+  assert.ok(!(await q.$('#layer-pop [data-slot="plant"]')), '첫 화분을 놓으면 꾸미기 목록이 저절로 닫힌다');
   assert.equal(await q.evaluate(() => __game.S.onboarding.card), undefined);
-  await tapQ('#btn-menu'); await q.waitForSelector('#btn-share-profile'); await tapQ('#btn-share-profile');
+  await tapCount('#goal');
+  // 꾸미기 보상을 받은 자리에서 내 고양이 카드가 열린다(메뉴를 거치지 않음 · 공유는 선택)
+  await q.waitForSelector('.share-card-modal #share-town');
   await q.waitForFunction(() => __game.S.onboarding.done != null && document.querySelector('.share-preview')?.naturalWidth);
   const steps = await q.evaluate(() => __game.S.onboarding);
   assert.deepEqual(Object.keys(steps).sort(), ['card', 'decor1', 'done', 'firstGoal', 'name', 'open', 'ticks3']);
@@ -274,8 +288,25 @@ try {
   const copyField = q.locator('.share-card-modal input[readonly]');
   assert.match(await copyField.inputValue(), /카드 코드 C1-/);
   assert.doesNotMatch(await copyField.inputValue(), /모찌/);
+  await tapCount('#share-town');
+  await q.evaluate(async () => { window.__TT = await import('./js/ui/town.js'); });
+  await q.waitForFunction(() => window.__TT.townOpen() && !document.querySelector('.share-card-modal'));
+  assert.ok(firstTaps <= 5, `첫 보상부터 마을까지 ${firstTaps}번(예전 10번: 첫 보상 · 자리 · 놓기 · 목록 닫기 · 보상 · 메뉴 · 카드 · 닫기 · 메뉴 · 마을)`);
+  // 첫 가게가 끝난 뒤의 구매는 목록을 그대로 둔다(여러 개를 이어 살 수 있다) · 메뉴에서 연 카드에는 마을 버튼이 없다
+  // 마을이 다 열린 뒤 닫는다(여는 중에 닫으면 main 에도 있는 drawGL 오류가 난다 — 별도 보고)
+  await q.waitForFunction(() => { const s = window.__TT.townState(); return s && !s.loading && s.frames > 10; }, null, { timeout: 30000 });
+  await q.evaluate(() => window.__TT.closeTown());
+  await q.waitForFunction(() => !window.__TT.townOpen());
+  await q.evaluate(() => { __game.S.gold += 1000; __game.UI.openDecor('rug'); });
+  await q.waitForSelector('#layer-pop [data-slot="rug"] button[data-decor]');
+  await tapQ('#layer-pop [data-slot="rug"] button[data-decor]');
+  assert.ok(!!(await q.$('#layer-pop [data-slot="rug"]')), '첫 꾸미기 뒤 구매는 목록 유지');
+  await q.evaluate(() => __game.UI.closeLive());
+  await tapQ('#btn-menu'); await q.waitForSelector('#btn-share-profile'); await tapQ('#btn-share-profile');
+  await q.waitForSelector('.share-card-modal');
+  assert.ok(!(await q.$('.share-card-modal #share-town')), '메뉴에서 연 카드에는 마을 버튼 없음');
   await tapQ('.share-card-modal .btn.ghost');
-  step('첫 수입 · 꾸미기 → 대결 없이 메뉴에서 카드 미리보기 · 이름 없는 문구 복사 · 권한 거절 시 직접 선택', 8);
+  step(`첫 수입 · 꾸미기 → 보상 자리에서 카드 미리보기 → 마을(첫 보상부터 ${firstTaps}번) · 첫 화분 뒤 목록 자동 닫힘 · 이름 없는 문구 복사 · 권한 거절 시 직접 선택`, 12);
 
   // ⑧ q는 첫 실행 뒤 대결에 들어간 적이 없다. 마지막 날 4번째 승리 직전 저장을 두고 게임 루프가 정산하기를 기다린다.
   await q.evaluate(async () => {
