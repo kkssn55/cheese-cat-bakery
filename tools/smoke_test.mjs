@@ -91,7 +91,7 @@ try {
   await tap('[data-decor=plant1]'); await p.waitForTimeout(150);
   const r1 = await p.evaluate(() => import('./js/core/idle.js').then((m) => m.coinsPerTick(__game.S)));
   s0 = await S(); assert.ok(s0.decor.plant1); assert.equal(s0.gold, 60); assert.ok(r1 > r0 * 1.04, '꾸미기 +5%');
-  await tap('.x'); step(`꾸미기: 화분 놓기 (틱 ${r0.toFixed(2)} → ${r1.toFixed(2)})`);
+  assert.equal(await p.$$eval('.decor-card[data-slot=plant]', (e) => e.length), 0, '첫 화분을 놓으면 목록이 저절로 닫힌다(첫 3분 탭 줄이기)'); step(`꾸미기: 화분 놓기 → 목록 자동 닫힘 (틱 ${r0.toFixed(2)} → ${r1.toFixed(2)})`);
 
   // 오븐 러시(선택형 1분 미니게임): 행동력 5 → 오븐 칸 톡 → 점수 × 틱 수익 코인
   await p.evaluate(() => { __game.S.energy = 30; }); await p.mouse.click(370, 420);
