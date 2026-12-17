@@ -293,6 +293,8 @@ try {
   await q.waitForFunction(() => window.__TT.townOpen() && !document.querySelector('.share-card-modal'));
   assert.ok(firstTaps <= 5, `첫 보상부터 마을까지 ${firstTaps}번(예전 10번: 첫 보상 · 자리 · 놓기 · 목록 닫기 · 보상 · 메뉴 · 카드 · 닫기 · 메뉴 · 마을)`);
   // 첫 가게가 끝난 뒤의 구매는 목록을 그대로 둔다(여러 개를 이어 살 수 있다) · 메뉴에서 연 카드에는 마을 버튼이 없다
+  // 마을이 다 열린 뒤 닫는다(여는 중에 닫으면 main 에도 있는 drawGL 오류가 난다 — 별도 보고)
+  await q.waitForFunction(() => { const s = window.__TT.townState(); return s && !s.loading && s.frames > 10; }, null, { timeout: 30000 });
   await q.evaluate(() => window.__TT.closeTown());
   await q.waitForFunction(() => !window.__TT.townOpen());
   await q.evaluate(() => { __game.S.gold += 1000; __game.UI.openDecor('rug'); });
