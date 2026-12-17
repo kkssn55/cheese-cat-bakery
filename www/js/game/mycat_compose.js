@@ -103,7 +103,19 @@ export function composeParts(look, only = () => true) {
       x.translate(at[0] + off[0], at[1] + off[1]);
       if (q.rot) x.rotate((q.rot * Math.PI) / 180);
       x.scale(q.flip ? -k : k, k);
-      x.drawImage(im, -pv[0] * im.naturalWidth, -pv[1] * im.naturalHeight);
+      if (s === 'neck' && part.id === 'scarf') {
+        // 줄무늬 목도리의 술은 오른쪽으로 길다. 띠 중심을 목에 맞추고 뒤쪽 고리는 턱에 가린다.
+        // 원화의 앞자락만 잘라 쓴다. 미리보기와 퍼펫 모두 몸과 같은 목 기준점·호흡 변환이다.
+        const w = im.naturalWidth, h = im.naturalHeight;
+        x.scale(1.16, .83);
+        x.translate(-w * .44, -h * .22);
+        x.beginPath();
+        x.moveTo(0, 0);
+        x.quadraticCurveTo(w * .38, h * .45, w * .8, 0);
+        x.lineTo(w, 0); x.lineTo(w, h); x.lineTo(0, h);
+        x.closePath(); x.clip();
+        x.drawImage(im, 0, 0);
+      } else x.drawImage(im, -pv[0] * im.naturalWidth, -pv[1] * im.naturalHeight);
       x.restore();
     });
   }
