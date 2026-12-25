@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "2.2.0",
+  "checkedAtKST": "2026-12-15T07:13:00+09:00",
+  "appId": "com.studioashbell.cheesecatbakery",
+  "status": "pre_execution_checklist_v2_2_no_merge",
+  "refs": {
+    "main": { "branch": "main", "commit": "e0b3a52" },
+    "pr14": {
+      "number": 14,
+      "branch": "claude/semi-auto-core",
+      "commit": "72850e0",
+      "townPropsCount": 99,
+      "townReadyGlbCount": 143,
+      "townBaseCount": 4,
+      "townShapeCount": 2,
+      "guestActiveCount": 49,
+      "guestHoldCount": 30,
+      "recheckKeys": [
+        "shops_flower_cart",
+        "homes_post_sign",
+        "homes_cheese_lamp",
+        "plaza_donut_parasol",
+        "farm_honey_beehive",
+        "homes_cupcake_topiary"
+      ],
+      "touched": false
+    },
+    "pr50": { "number": 50, "branch": "antigravity/integration-checklist-v2", "commit": "b3769ce" },
+    "pr51": { "number": 51, "branch": "antigravity/integration-checklist-v2-1", "commit": "46bebc9" },
+    "pr52": { "number": 52, "branch": "codex/event-tutorial-audit", "commit": "6830e71", "files": 9 },
+    "pr85": { "number": 85, "branch": "codex/review-merge-order", "commit": "f4db262" },
+    "pr87": { "number": 87, "branch": "codex/goal-text-contrast", "commit": "874248a" },
+    "pr89": { "number": 89, "branch": "codex/rush-last-ten", "commit": "fb4edd5" }
+  },
+  "deltaVsV21": [
+    {
+      "id": "V22_D1_PR52_EVENT_TUTORIAL_MINIGAME_AUDIT",
+      "axis": "PR #52 이벤트·시즌 미니게임 및 튜토리얼·초반 목표 경제 검산",
+      "v21State": "오븐 러시 1분(60초) slots 무역전(146,354G) 및 양 시즌 40 XP/일만 반영",
+      "v22NewInputs": "PR #52(6830e71): 첫 8목표 380G·5젤리 / 전체 19목표 4,000G·60젤리, 59일×18조건 검산, 짝 맞추기 만점 6판/일 기준 무과금 별이 D30->D18·패스 D10->D5 조기 소진 vs 달력+40 XP/일(추가없음 D27, 매판 젤리 D17, 일 최고 등급 차액 D24), 브런치 종료 경계 119점 155G -> 120점 120G 역전, 0점 러시 목표·미션, 월 왕복 재수령, 4종 64중 경합 4건 반영",
+      "v22Resolution": "① 목표 6 무료 대체 경로(가구 재배치 60G 1회) 필수화, ② 1분(60초) 오븐 러시 시작 단가 고정 및 판별 독립 예산으로 브런치 경계 역전(119점>120점) 차단, ③ 미니게임 3종은 일 최고 등급 차액 지급 + 양 시즌 40 XP/일 상한 적용, ④ 0점 러시 인정 차단 및 월 왕복 재수령·미연동 광고 동시 지급 서버 원장 차단."
+    },
+    {
+      "id": "V22_D2_PR14_72850E0_99PROPS_143GLBS_RECHECK_AND_EYE_RULES",
+      "axis": "PR #14 최신(72850e0) 99소품·143 GLB·recheck 6종 · 작은 점눈 & 3D 눈 감기 금지",
+      "v21State": "소품 51->59, ready GLB 19->28, LOD 94,989/95,000 기준",
+      "v22NewInputs": "PR #14 72850e0: TOWN_PROPS 99종, town.json ready 143종, TOWN_BASE 4종, TOWN_SHAPES 2종, 손님 활성 49종·보류 30종, recheck 6종(shops_flower_cart, homes_post_sign, homes_cheese_lamp, plaza_donut_parasol, farm_honey_beehive, homes_cupcake_topiary)",
+      "v22Resolution": "① 99소품·143 GLB 기준 보행 동선 및 줌 1.0/1.9 이름표↔소품 겹침 0 유지, ② town_lod 화면 레이어 <=95,000(전체 <=120,000) 준수, ③ 작은 잘 보이는 점눈(큰 눈알 금지)·무광(쇠맛 금지)·3D 눈 감기 효과 재도입 금지 불변식 고정."
+    }
+  ],
+  "canonicalV22Numbers": {
+    "rushDurationSec": 60,
+    "rushMaxRawScore": 500,
+    "serverSingleRunGoldMaxSlots": 146354,
+    "passDailyXpCapBothSeasons": 40,
+    "tutorialFirst8GoalsGold": 380,
+    "tutorialFirst8GoalsGems": 5,
+    "tutorialAll19GoalsGold": 4000,
+    "tutorialAll19GoalsGems": 60,
+    "pr52MinigameBestMixStarDay": 19,
+    "pr52CalendarNoPlayStarDay": 27,
+    "pr52SixPlaysGemStarDay": 17,
+    "townPropsCountAt72850e0": 99,
+    "townReadyGlbCountAt72850e0": 143,
+    "townScreenTriangleBudget": 120000,
+    "townGlbLayerTriangleBudget": 95000,
+    "visualRules": {
+      "smallVisibleDotEyes": true,
+      "noLargeEyeballs": true,
+      "no3DEyeBlinkReintroduction": true,
+      "noMetallicGloss": true
+    }
+  },
+  "fileOverlapSummary": {
+    "thisPrDirectory": "docs/integration-checklist-v2-2/",
+    "thisPrOverlapWithAllOpenPrs": 0
+  }
+}
